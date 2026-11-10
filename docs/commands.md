@@ -139,8 +139,8 @@ The palette is the overlay view `palette` (`src/windows/panel/PaletteView.tsx`);
 ranks and runs.
 
 - `palette_entries(state, hotkeys, commands)`: the menu-bar menu built with every tool, pruned, flattened
-  (`PaletteEntry`: kind, label, detail, shortcut, command), plus direct commands (the rail, a call check,
-  the CLI install, the log folder, a "Settings: <Title>" entry per Settings page and per former page in `SECTIONS`, the sample overlays in
+  (`PaletteEntry`: kind, label, detail, shortcut, command; [ADR 0041](adr/0041-the-palette-lists-the-menus.md)), plus direct commands (the rail, a call check,
+  the CLI install, the log folder, the README, a "Settings: <Title>" entry per Settings page and per former page in `SECTIONS`, the sample overlays in
   debug builds). A command reads as `Music: Pause`
   (its submenu path, without overflow submenus or a repeat of the label); links, projects, music and contexts
   are named by themselves, with the link's group and "Current" as detail. Each command once; not the status

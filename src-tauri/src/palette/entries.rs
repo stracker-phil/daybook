@@ -184,6 +184,7 @@ fn direct(state: &ToolState, hotkeys: &Hotkeys) -> Vec<PaletteEntry> {
     }
     entries.push(command("Install Command Line Tool", "cli:install", ""));
     entries.push(command("Open Log Folder", "app:logs", ""));
+    entries.push(command("Open the README", "app:readme", ""));
     let sections = SECTIONS.iter().map(|&(id, _, title)| (id, title));
     for (page, title) in PAGES.into_iter().chain(sections) {
         entries.push(command(
@@ -515,6 +516,16 @@ mod tests {
             find(&entries, "app:logs").map(|e| e.label.as_str()),
             Some("Open Log Folder")
         );
+        assert_eq!(
+            find(&entries, "app:readme"),
+            Some(&entry(
+                PaletteKind::Command,
+                "Open the README",
+                "",
+                None,
+                "app:readme"
+            ))
+        );
     }
 
     #[test]
@@ -617,11 +628,23 @@ mod tests {
     #[test]
     fn commands_nobody_registered_are_absent() {
         let commands = CommandsStub {
-            unknown: vec!["cli:install", "app:logs", "status:break", "hub:open"],
+            unknown: vec![
+                "cli:install",
+                "app:logs",
+                "app:readme",
+                "status:break",
+                "hub:open",
+            ],
             ..CommandsStub::default()
         };
         let entries = palette_entries(&fixture(), &hotkeys(), &commands);
-        for command in ["cli:install", "app:logs", "status:break", "hub:open"] {
+        for command in [
+            "cli:install",
+            "app:logs",
+            "app:readme",
+            "status:break",
+            "hub:open",
+        ] {
             assert_eq!(find(&entries, command), None, "{command}");
         }
         assert!(find(&entries, "status:off").is_some());

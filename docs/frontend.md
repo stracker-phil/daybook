@@ -16,7 +16,8 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
    text fields keep Cut, Copy and Paste.
 5. `main.tsx` assigns the store to `window.daybook` only when `import.meta.env.VITE_DEV_HOOKS` is `"1"` (the
    debug bundle of `bun run build:app`, driven by `scripts/dev/js.sh`), then renders
-   `<ErrorBoundary><App/></ErrorBoundary>`.
+   `<ErrorBoundary><App/><TooltipHost/></ErrorBoundary>`; Settings, the panel and the quick-notes editor mount
+   `TooltipHost` the same way, the rail doesn't ([ux.md](ux.md#tooltips)).
 6. `App.tsx` imports the stylesheets (`styles/index.ts`) and runs `useBackendEvents()` once:
    1. `loadSettings()` loads settings and keybindings; then `installCommands()` runs again to apply the
       user's bindings, and `drainLaunches()` pulls the queued launch events (`api.takeLaunchEvents`): `error`

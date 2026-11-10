@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { api, toAppError } from "../../api";
 import { installCommands } from "../../commands";
 import { ErrorBoundary } from "../../components/ErrorBoundary";
+import { TooltipHost } from "../../components/TooltipHost";
 import { installNativeMenuGuard } from "../../lib/nativeMenu";
 import { applyInitialLook } from "../../lib/theme";
 import "../../styles";
@@ -23,6 +24,7 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     <ErrorBoundary>
       <QuickNotesApp />
+      <TooltipHost />
     </ErrorBoundary>
   </React.StrictMode>,
 );

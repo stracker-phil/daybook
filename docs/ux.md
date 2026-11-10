@@ -63,6 +63,16 @@ its tooltip sliding in), `--motion-idle` 500ms (the rail settling), `--motion-pu
 timer that waits for a transition. Under `prefers-reduced-motion` movement is instant, fades are short and the
 pulses stop.
 
+## Tooltips
+
+`components/TooltipHost.tsx`, mounted once in the Daybook window, Settings, the overlay panel and the quick-notes
+editor ([ADR 0039](adr/0039-one-tooltip-host-per-window.md)), replaces the native tooltip: it takes any `title`
+over as `data-tooltip` (an icon-only control keeps it as its `aria-label`) and shows a `--tooltip-bg` bubble
+below the control (above when there's no room) after 450 ms, at once while moving between controls within
+600 ms, and on keyboard focus. A press, a key, the wheel or leaving hides it. Text cut off with an ellipsis
+shows its whole text the same way, before any `title` around it. A control with a key names it in its title,
+"Settings (⌘,)". The rail keeps its own tooltip card ([The rail](#the-rail)).
+
 ## Scrollbars
 
 None are styled: every scroller keeps macOS's overlay scrollbars, shown only while scrolling. Any

@@ -46,3 +46,8 @@ it stands in Daybook. The numbers in this table are Daybook's.
 | [0035](0035-every-release-build-gets-a-new-version.md) | Every release build gets a new version | Accepted (2026-11-10), implemented |
 | [0036](0036-builds-are-signed-with-an-apple-development-certificate.md) | Builds are signed with an Apple Development certificate | Accepted (2026-11-10), implemented |
 | [0037](0037-hardened-runtime-strict-csp-and-no-navigation.md) | Hardened runtime, strict CSP and no navigation | Accepted (2026-11-10), implemented |
+| [0038](0038-appearance-keeps-schemes-and-the-accent.md) | Appearance keeps its schemes and the accent | Accepted (2026-11-10) |
+| [0039](0039-one-tooltip-host-per-window.md) | One tooltip host per window | Accepted (2026-11-10), implemented |
+| [0040](0040-one-menu-component-when-the-first-menu-comes.md) | One in-page menu component, when the first menu comes | Accepted (2026-11-10) |
+| [0041](0041-the-palette-lists-the-menus.md) | The palette lists the menus | Accepted (2026-11-10), implemented |
+| [0042](0042-reads-stay-on-useapiresult-and-pushes.md) | Reads stay on `useApiResult` and pushed events | Accepted (2026-11-10) |

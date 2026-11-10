@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { TooltipHost } from "./components/TooltipHost";
 import { installNativeMenuGuard } from "./lib/nativeMenu";
 import { applyInitialLook } from "./lib/theme";
 import { installModules } from "./modules";
@@ -20,6 +21,7 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     <ErrorBoundary>
       <App />
+      <TooltipHost />
     </ErrorBoundary>
   </React.StrictMode>,
 );
