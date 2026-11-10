@@ -1,0 +1,3 @@
+# Standup
+
+- Yesterday, today, blockers

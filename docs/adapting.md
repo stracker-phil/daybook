@@ -30,6 +30,8 @@ second app with their own name, identifier, data, socket and URL scheme, so they
 | TimeTracker | `~/.local/bin/timetracker` | the stand-in `scripts/dev/demo/timetracker`; commands that change data are only logged | `timetracker/client.rs` `DEFAULT_PATH`, `Cli` |
 | Taskboard | the `taskboard` tool | the debug Taskboard through `taskboard-debug://issue/<key>` | `jira/taskboard.rs` (`Taskboard`, `DebugTaskboard`), `jira/mod.rs` |
 | Prototype import | on the first launch | never | `lib.rs`, `store/import/` |
+| Global shortcuts | registered | none | `shortcuts/` ([ADR 0030](adr/0030-global-shortcuts-only-in-release-builds.md)) |
+| Demo seed | none | an empty data folder gets demo settings; `daybook dev seed --yes [--vault <dir>]` starts over | `demo/`, `lib.rs` |
 | Logs dir | `~/Library/Logs/com.philippstracker.daybook/` | `….daybook.debug/` | Tauri's `app_log_dir`, from the identifier |
 | LaunchAgent | `~/Library/LaunchAgents/Daybook.plist`, written by `tauri-plugin-autostart` and named after `productName` | named after the debug `productName` | `app.rs` (`MacosLauncher::LaunchAgent`, `--hidden`), `autostart.rs` |
 | Keychain | generic passwords, service = the bundle identifier: accounts `slack-token` and `api-token` (the HTTP API) | the debug identifier | `secrets.rs`, `slack/token.rs`, `http_api/token.rs` |

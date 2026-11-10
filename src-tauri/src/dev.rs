@@ -303,7 +303,10 @@ mod tests {
         let events = events_from(&EventSource::BuiltIn, at(10, 0, 0), at(12, 0, 0)).unwrap();
         assert_eq!(events.len(), 8);
         assert_eq!(
-            events.iter().filter(|e| e.event.start.date() == at(11, 0, 0).date()).count(),
+            events
+                .iter()
+                .filter(|e| e.event.start.date() == at(11, 0, 0).date())
+                .count(),
             4
         );
     }

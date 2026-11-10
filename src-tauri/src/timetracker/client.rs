@@ -27,7 +27,10 @@ pub const TIMEOUT: Duration = Duration::from_secs(8);
 /// A debug build talks to the stand-in next to the demo scripts, never the owner's TimeTracker (ADR 0033); a
 /// path in the settings still wins.
 pub const DEFAULT_PATH: &str = if cfg!(debug_assertions) {
-    concat!(env!("CARGO_MANIFEST_DIR"), "/../scripts/dev/demo/timetracker")
+    concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../scripts/dev/demo/timetracker"
+    )
 } else {
     "~/.local/bin/timetracker"
 };

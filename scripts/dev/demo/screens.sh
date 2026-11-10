@@ -1,31 +1,28 @@
 #!/bin/zsh
 # Captures the README screenshots from the debug app with a made-up day, never the owner's data.
 # Usage: scripts/dev/demo/screens.sh [out-dir]   (default: docs/screens)
-# The debug app's data folder is moved aside, filled by prepare.py (generic settings, a demo vault in a temp
-# folder, the TimeTracker stand-in) and restored afterwards; DAYBOOK_DEMO_EVENTS supplies the calendar.
+# Seeds the debug app with a demo day on a demo vault in a temp folder (`daybook dev seed`, ADR 0033), captures,
+# then seeds it back onto the scratch vault.
 set -e
 HERE=${0:A:h}
 ROOT=${HERE:h:h:h}
 DEV="$ROOT/scripts/dev"
 BIN="$ROOT/src-tauri/target/debug/bundle/macos/Daybook (Debug).app/Contents/MacOS/daybook"
-DATA="$HOME/Library/Application Support/com.philippstracker.daybook.debug"
 OUT=${1:-$ROOT/docs/screens}
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/daybook-demo.XXXXXX")
 [[ -x "$BIN" ]] || { echo "Build first: bun run build:app" >&2; exit 1; }
 
 "$ROOT/scripts/stop-app.sh" "$BIN"
-[[ -e "$DATA" ]] && mv "$DATA" "$TMP/data"
-restore() {
+done_capturing() {
   "$ROOT/scripts/stop-app.sh" "$BIN"
-  rm -rf "$DATA"
-  [[ -e "$TMP/data" ]] && mv "$TMP/data" "$DATA"
+  "$BIN" dev seed --yes
   rm -rf "$TMP"
-  echo "Restored the debug app's data; start it again with scripts/dev/launch.sh"
+  echo "The debug app is back on the scratch vault; start it again with scripts/dev/launch.sh"
 }
-trap restore EXIT
+trap done_capturing EXIT
 
-python3 "$HERE/prepare.py" "$DATA" "$TMP/vault"
-DAYBOOK_DEMO_EVENTS="$HERE/events.json" "$DEV/launch.sh"
+"$BIN" dev seed --yes --vault "$TMP/vault"
+"$DEV/launch.sh"
 sleep 6
 mkdir -p "$OUT"
 

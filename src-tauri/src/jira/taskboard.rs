@@ -73,10 +73,18 @@ pub fn debug_issue_link(key: &str) -> String {
 
 impl IssueApp for DebugTaskboard {
     fn open(&self, key: &str) -> Result<(), Failure> {
-        let output = process::run(Path::new("/usr/bin/open"), &[debug_issue_link(key)], TIMEOUT)
-            .map_err(|e| Failure::Failed(e.to_string()))?;
+        let output = process::run(
+            Path::new("/usr/bin/open"),
+            &[debug_issue_link(key)],
+            TIMEOUT,
+        )
+        .map_err(|e| Failure::Failed(e.to_string()))?;
         // `open` fails when no app claims the scheme: the debug Taskboard was never built.
-        if output.success { Ok(()) } else { Err(Failure::Missing) }
+        if output.success {
+            Ok(())
+        } else {
+            Err(Failure::Missing)
+        }
     }
 }
 

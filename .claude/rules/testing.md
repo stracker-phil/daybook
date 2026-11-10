@@ -4,6 +4,7 @@
   commit.
 - Tests pin behavior, not internals. Test through public interfaces: Tauri command results, CLI parsing
   results, rendered UI (Testing Library queries by role/text).
+- Test data is made up (`demo-data.md`); tests never touch the real config dir, the vault or the owner's data.
 - Never test internals, private helpers, or irrelevant side effects (log output, call counts). No log
   assertions.
 - Rust: `#[cfg(test)] mod tests` next to the code; slow tests on real files are `#[ignore]` integration tests on

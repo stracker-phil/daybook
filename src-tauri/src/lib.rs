@@ -15,6 +15,8 @@ pub mod commands;
 pub mod contexts;
 pub mod deep_link;
 #[cfg(debug_assertions)]
+mod demo;
+#[cfg(debug_assertions)]
 mod dev;
 pub mod diagnostics;
 pub mod error;
@@ -97,10 +99,12 @@ pub const LINK_SCHEME: &str = if cfg!(debug_assertions) {
 
 /// Same directory Tauri resolves as `app_config_dir`, but available before the app starts.
 fn config_dir() -> PathBuf {
-    let Some(home) = std::env::home_dir() else {
-        fail("Cannot locate the home directory for Daybook's settings");
-    };
-    home.join("Library/Application Support").join(IDENTIFIER)
+    home().join("Library/Application Support").join(IDENTIFIER)
+}
+
+fn home() -> PathBuf {
+    std::env::home_dir()
+        .unwrap_or_else(|| fail("Cannot locate the home directory for Daybook's settings"))
 }
 
 fn fail(message: &str) -> ! {
@@ -115,6 +119,14 @@ pub fn run() {
         eprintln!("Cannot create {}: {e}", config_dir.display());
     }
     let socket = config_dir.join(SOCKET_NAME);
+    #[cfg(debug_assertions)]
+    if let Some(code) = demo::run_cli(
+        &std::env::args().skip(1).collect::<Vec<_>>(),
+        &config_dir,
+        &home(),
+    ) {
+        std::process::exit(code);
+    }
 
     let outcome = cli::parse(std::env::args_os());
     let (message, log_level, hidden) = match outcome {
@@ -163,7 +175,10 @@ pub fn run() {
     };
 
     let _instance_lock = instance::forward_or_lock(&config_dir, &socket, &message, exit_code);
-    // The debug build never sees the owner's data, the prototype's included (ADR 0033).
+    // The debug build never sees the owner's data, the prototype's included; it starts on the demo seed
+    // (ADR 0033).
+    #[cfg(debug_assertions)]
+    demo::seed_first_run(&config_dir, &home());
     let prototype_import = if cfg!(debug_assertions) {
         None
     } else {

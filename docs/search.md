@@ -22,7 +22,7 @@ overlay shows `Indexing… N notes so far`). A generation counter drops a build 
 recursive `vault::watch::FolderWatch` on the vault calls `SearchIndex::update` with the changed paths: a file is
 read again or removed, a new or renamed folder is read, and everything below a path that is gone is removed.
 
-**Numbers** (ThoughtForge, 2,324 notes, release build on Apple Silicon): a full build takes 75 to 115 ms. A query
+**Numbers** (a vault of about 2,300 notes, release build on Apple Silicon): a full build takes 75 to 115 ms. A query
 scans the notes in memory and takes well under a millisecond.
 
 ## Queries and ranking

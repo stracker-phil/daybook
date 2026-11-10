@@ -1,6 +1,6 @@
 # Architecture
 
-Daybook is the owner's menu-bar companion for the Obsidian vault `~/Obsidian/ThoughtForge`: it guides the day
+Daybook is the owner's menu-bar companion for their Obsidian vault: it guides the day
 (status, focus, routines, journal, meetings, reminders) and gives fast access to the vault (quick notes,
 search, open todos, links), while Obsidian stays a plain editor. It does not track time; TimeTracker does, and
 Daybook will drive it through the `timetracker` CLI. It is a Tauri 2 app: a Rust process owns every piece of

@@ -14,6 +14,9 @@ the binary `daybook`. There is no database: the data is small JSON files in the 
    folder, socket, lock, settings and logs and never touches the release app's
    ([ADR 0014](adr/0014-debug-build-has-its-own-data.md)). `APP_NAME` is `Daybook`, or `Daybook (Debug)` in debug
    builds; the app menu and the tray tooltip use it.
+   A debug build first answers `dev seed --yes [--vault <dir>]` itself (`demo::run_cli`, refused while the
+   debug app runs), and once it holds the instance lock, `demo::seed_first_run` fills an empty data folder
+   with the demo seed ([ADR 0033](adr/0033-the-debug-build-runs-on-demo-data.md), [testing.md](testing.md)).
 2. **CLI.** `cli::parse(std::env::args_os())` returns:
    - `Exit { message }`: `--version`; printed, exit 0.
    - `Run { hidden, log_level }`: no words; becomes `IpcMessage::Activate { hidden }`.
