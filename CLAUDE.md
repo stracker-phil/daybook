@@ -51,8 +51,10 @@ line number.
 Test, lint and format-check commands run through the `ci` agent, never in the main context.
 - `bun run test`: Vitest and Rust unit tests
 - `bun run lint`: IPC types drift check (`src/api/types.gen.ts`), tsc, ESLint and clippy on production code (warnings are errors)
-- `bun run release`: release `.app` and `.dmg` in `src-tauri/target/release/bundle/`, signed, then installed
-- `scripts/install.sh` (the end of `bun run release`): signs the release build (`scripts/sign-app.sh`), links it
+- `bun run release`: release `.app` and `.dmg` in `src-tauri/target/release/bundle/`, signed, installed, then
+  `scripts/clean-build.sh` (removes the app's own artifacts and the incremental caches; the dev profile keeps
+  only line tables, so `target/` stays small)
+- `scripts/install.sh` (run by `bun run release`): signs the release build (`scripts/sign-app.sh`), links it
   as the app and the `daybook` command (a `daybook` it didn't link stays unless `--replace-cli`) and restarts a
   running Daybook on it; debug builds are never linked.
   `scripts/create-signing-cert.sh` (once per Mac) makes the certificate that keeps privacy grants

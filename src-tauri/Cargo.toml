@@ -58,6 +58,13 @@ zeroize = "1"
 # Exposes test helpers to integration tests in tests/.
 test-util = ["dep:tempfile"]
 
+# Debug builds keep file and line numbers for backtraces, not full debug info; dependencies keep none.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
 [profile.release]
 codegen-units = 1
 lto = true
