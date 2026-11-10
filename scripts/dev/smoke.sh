@@ -8,7 +8,8 @@ HERE=${0:A:h}
 BIN="$ROOT/src-tauri/target/debug/bundle/macos/Daybook (Debug).app/Contents/MacOS/daybook"
 SOCK="$HOME/Library/Application Support/com.philippstracker.daybook.debug/daybook.sock"
 [[ -x "$BIN" ]] || { echo "Build first: bun run build:app" >&2; exit 1; }
-pgrep -f 'Daybook \(Debug\)\.app/Contents/MacOS/daybook( --hidden)?$' >/dev/null && [[ -S "$SOCK" ]] \
+source "$ROOT/scripts/app-pids.sh"
+app_pids "$BIN" >/dev/null && [[ -S "$SOCK" ]] \
   || { echo "The debug app isn't running; start it with scripts/dev/launch.sh" >&2; exit 1; }
 DIR=${1:-$(mktemp -d "${TMPDIR:-/tmp}/daybook-smoke.XXXXXX")}
 mkdir -p "$DIR"

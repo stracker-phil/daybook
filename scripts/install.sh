@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Installs the release build as the one Daybook of this machine: ~/Applications/Daybook.app links to
-# it and the `daybook` command links through that app. A running Daybook (any build) restarts on it,
-# its window shown or hidden as before.
+# it and the `daybook` command links through that app. A running release app restarts on it, its window
+# shown or hidden as before; a running debug app is left alone.
 # `bun run release` ends here; debug builds are never installed (scripts/dev/launch.sh runs them by path).
 # A ~/.local/bin/daybook that isn't this script's link (the Glaze prototype's script) stays unless
 # `scripts/install.sh --replace-cli`.
@@ -15,7 +15,8 @@ LINK="$HOME/Applications/Daybook.app"
 BIN="$LINK/Contents/MacOS/daybook"
 CLI="$HOME/.local/bin/daybook"
 
-running() { pgrep -f 'Daybook( \(Debug\))?\.app/Contents/MacOS/daybook( --hidden)?$' >/dev/null; }
+source "$ROOT/scripts/app-pids.sh"
+running() { app_pids "$APP/Contents/MacOS/daybook" >/dev/null; }
 # Re-signing a running app's files can get it killed, so it quits first; a hidden window stays hidden.
 if running; then
   WAS_RUNNING=1

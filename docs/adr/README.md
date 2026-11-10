@@ -43,3 +43,4 @@ it stands in Daybook. The numbers in this table are Daybook's.
 | [0032](0032-a-call-pauses-the-timer-and-shows-while-it-runs.md) | A call pauses the timer and shows in TimeTracker while it runs | Accepted (2026-10-29), implemented; supersedes when 0029 sends a call |
 | [0033](0033-the-debug-build-runs-on-demo-data.md) | The debug build runs on demo data | Accepted (2026-11-10) |
 | [0034](0034-small-feature-modules.md) | Small feature modules with narrow seams | Accepted (2026-11-10) |
+| [0035](0035-every-release-build-gets-a-new-version.md) | Every release build gets a new version | Accepted (2026-11-10), implemented |

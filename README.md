@@ -36,10 +36,10 @@ support. To build it or port it, point a coding agent at [AGENTS.md](AGENTS.md).
 
 ```sh
 bun install
-bun run release
+bun run release patch
 ```
 
-This builds `Daybook.app`, links it into `~/Applications` and the `daybook` command into `~/.local/bin`. A
+This moves the version, builds `Daybook.app` (committing and tagging the release locally), links it into `~/Applications` and the `daybook` command into `~/.local/bin`. A
 `~/.local/bin/daybook` the install didn't make (such as the prototype's script) is left alone;
 `scripts/install.sh --replace-cli` replaces it. Run `scripts/create-signing-cert.sh` once per Mac first, so
 macOS keeps the Accessibility and Calendar grants across rebuilds. It runs on macOS on Apple Silicon only.

@@ -31,13 +31,16 @@ git clone <this repository>
 cd daybook
 bun install
 bun run build:app        # debug bundle: src-tauri/target/debug/bundle/macos/Daybook (Debug).app
-bun run release          # release bundle: src-tauri/target/release/bundle/macos/Daybook.app and a .dmg
+bun run release patch    # release bundle: src-tauri/target/release/bundle/macos/Daybook.app and a .dmg
 ```
 
-The first Rust build takes several minutes. `bun run release` also installs the build (`scripts/install.sh`):
-the app in `~/Applications` and the `daybook` command in `~/.local/bin` link to the release build (a `daybook`
-there that the script didn't link stays unless `scripts/install.sh --replace-cli`), and a running Daybook restarts
-on it. Debug builds are never installed; call them by path.
+The first Rust build takes several minutes. `bun run release major|minor|patch` needs a clean tree, moves the
+version, commits "Release X.Y.Z" and tags it locally
+([ADR 0035](docs/adr/0035-every-release-build-gets-a-new-version.md)); to build without a version, run
+`bun tauri build && scripts/install.sh`. Both install the build (`scripts/install.sh`): the app in
+`~/Applications` and the `daybook` command in `~/.local/bin` link to the release build (a `daybook` there that
+the script didn't link stays unless `scripts/install.sh --replace-cli`), and a running release app restarts on
+it. Debug builds are never installed; call them by path.
 
 ## Verify
 
@@ -46,7 +49,7 @@ on it. Debug builds are never installed; call them by path.
 | `bun run test` | Vitest and Rust unit tests pass |
 | `bun run lint` | exits 0: types drift check, `tsc`, ESLint, `clippy -D warnings` |
 | `cargo fmt --manifest-path src-tauri/Cargo.toml --check` | no differences |
-| `bun run release` | `Daybook.app` and a `.dmg` in `src-tauri/target/release/bundle/` |
+| `bun run release patch` | `Daybook.app` and a `.dmg` in `src-tauri/target/release/bundle/`, a release commit and tag |
 
 Try the app: `scripts/dev/launch.sh` starts the debug build next to the terminal without taking focus. Its
 settings live in `~/Library/Application Support/com.philippstracker.daybook.debug/`, apart from the release

@@ -50,12 +50,13 @@ line number. `docs/ux.md` is the design language: read it before changing the UI
 Test, lint and format-check commands run through the `ci` agent, never in the main context.
 - `bun run test`: Vitest and Rust unit tests
 - `bun run lint`: IPC types drift check (`src/api/types.gen.ts`), tsc, ESLint and clippy on production code (warnings are errors)
-- `bun run release`: release `.app` and `.dmg` in `src-tauri/target/release/bundle/`, signed, installed, then
-  `scripts/clean-build.sh` (removes the app's own artifacts and the incremental caches; the dev profile keeps
-  only line tables, so `target/` stays small)
+- `bun run release major|minor|patch|X.Y.Z` (`scripts/release.sh`, ADR 0035): needs a clean tree, moves the
+  version, builds the release `.app` and `.dmg`, installs it, commits "Release X.Y.Z" and tags `vX.Y.Z` (never
+  pushed), then `scripts/clean-build.sh` (removes the app's own artifacts and the incremental caches; the dev
+  profile keeps only line tables, so `target/` stays small)
 - `scripts/install.sh` (run by `bun run release`): signs the release build (`scripts/sign-app.sh`), links it
   as the app and the `daybook` command (a `daybook` it didn't link stays unless `--replace-cli`) and restarts a
-  running Daybook on it; debug builds are never linked.
+  running release app on it, never the debug one; debug builds are never linked.
   `scripts/create-signing-cert.sh` (once per Mac) makes the certificate that keeps privacy grants
 - `bun run build:app` + `scripts/dev/launch.sh`: debug build, restarted next to the terminal without stealing focus
 - `scripts/dev/js.sh` / `scripts/dev/screenshot.sh` (`--overlay` for the panel): drive (store: `window.daybook`) and capture the running window in the background
