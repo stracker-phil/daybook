@@ -115,6 +115,7 @@ pub fn register(bus: &mut CommandBus<AppHandle>) {
 mod tests {
     use super::*;
     use crate::error::ErrorKind;
+    use crate::timetracker::cli;
 
     #[test]
     fn a_day_is_read_from_year_month_day() {
@@ -166,7 +167,7 @@ mod tests {
         );
         let info = TimeTrackerInfo {
             path: "/bin/tt".into(),
-            default_path: client::DEFAULT_PATH.into(),
+            default_path: cli::DEFAULT_PATH.into(),
             state: TtState::Available,
             version: Some("1.0".into()),
         };
@@ -174,7 +175,7 @@ mod tests {
             serde_json::to_value(info).unwrap(),
             serde_json::json!({
                 "path": "/bin/tt",
-                "defaultPath": client::DEFAULT_PATH,
+                "defaultPath": cli::DEFAULT_PATH,
                 "state": "available",
                 "version": "1.0"
             })

@@ -27,7 +27,7 @@ second app with their own name, identifier, data, socket and URL scheme, so they
 | Data files | in the config dir: `settings.json`, `keybindings.json`, `ui_state.json`, `context.json`, `status-memory.json`, `pending-entries.json`, `routines.json`, `day-message.json`, `slack-shown.json`, `music-held.json`, `jira-tickets.json`, `checkins.json`, `activity.json`, `quick_notes.json` | the same in the debug config dir | `store/settings/store.rs`, `store/keybindings.rs`, `store/ui_state.rs`, `contexts/mod.rs`, `status/memory.rs`, `vault/pending/mod.rs`, `routines/fired.rs`, `slack/day_message.rs`, `slack/shown.rs`, `state.rs` (`music_held`), `jira/tickets.rs`, `activity/pause.rs`, `activity/current.rs`, `quick_notes/mod.rs` |
 | Vault | the vault in the settings | `~/Obsidian/Sandbox`, the scratch vault; screenshots use a demo vault in a temp folder | the demo seed; `scripts/dev/demo/` |
 | Calendar | EventKit | made-up events (`scripts/dev/demo/events.json`, compiled in); `DAYBOOK_DEMO_EVENTS=<file>` swaps them, `DAYBOOK_REAL_CALENDAR=1` reads EventKit | `dev.rs` `demo_events`, `calendar/mod.rs` |
-| TimeTracker | `~/.local/bin/timetracker` | the stand-in `scripts/dev/demo/timetracker`; commands that change data are only logged | `timetracker/client.rs` `DEFAULT_PATH`, `Cli` |
+| TimeTracker | `~/.local/bin/timetracker` | the stand-in `scripts/dev/demo/timetracker`; commands that change data are only logged | `timetracker/cli.rs` `DEFAULT_PATH`, `Cli` |
 | Taskboard | the `taskboard` tool | the debug Taskboard through `taskboard-debug://issue/<key>` | `jira/taskboard.rs` (`Taskboard`, `DebugTaskboard`), `jira/mod.rs` |
 | Prototype import | on the first launch | never | `lib.rs`, `store/import/` |
 | Global shortcuts | registered | none | `shortcuts/` ([ADR 0030](adr/0030-global-shortcuts-only-in-release-builds.md)) |
@@ -77,7 +77,7 @@ launchd has a short one; `process.rs` `EXTRA_PATH` adds the Homebrew folders).
 TimeTracker (`../timetracker`) owns timers; Daybook never tracks time
 ([ADR 0022](adr/0022-daybook-drives-timetracker-through-its-cli.md), [timetracker.md](timetracker.md)).
 
-- **Path:** `settings.timetracker.path`, default `~/.local/bin/timetracker` (`timetracker/client.rs`
+- **Path:** `settings.timetracker.path`, default `~/.local/bin/timetracker` (`timetracker/cli.rs`
   `DEFAULT_PATH`; Settings → Connections → TimeTracker).
 - **Words Daybook runs**, each with `--json`: `status`, `projects --archived`, `timer status`,
   `timer recent --limit <n>`, `timer start <project> [--note=…]`, `timer stop`, `record …`, `recordings <day>`,

@@ -7,6 +7,7 @@
 mod call_drive;
 mod call_suggestion;
 mod call_timer;
+mod cli;
 pub mod client;
 pub mod commands;
 pub mod day;
@@ -32,7 +33,8 @@ pub use commands::register;
 use commands::{TimeTrackerInfo, TimeTrackerProjects};
 pub use watch::{Tracking, TtState, WatchLink};
 
-use self::client::{Cli, resolve_path, state_of};
+use self::cli::{Cli, DEFAULT_PATH, resolve_path, stop_watching};
+use self::client::state_of;
 use self::day::{DayChange, TimeTrackerDay};
 use self::reply::TtProject;
 use crate::error::{AppError, AppResult};
@@ -253,7 +255,7 @@ async fn load_projects_logged(app: &AppHandle) -> Option<Vec<TtProject>> {
 /// Settings → Connections → TimeTracker: where the tool is, whether it runs, its version.
 pub async fn info(app: &AppHandle) -> TimeTrackerInfo {
     let path = cli(app).path().display().to_string();
-    let default_path = client::DEFAULT_PATH.to_string();
+    let default_path = DEFAULT_PATH.to_string();
     match blocking(app, |tool| client::status(tool)).await {
         Ok(status) => TimeTrackerInfo {
             path,
@@ -302,7 +304,7 @@ pub fn install(app: &AppHandle) {
 /// A new path is tried at once; changed links move the timer's project.
 pub fn settings_saved(app: &AppHandle, previous: &Settings, saved: &Settings) {
     if previous.timetracker.path != saved.timetracker.path {
-        client::stop_watching(&service(app).watching);
+        stop_watching(&service(app).watching);
         if let Some(wake) = service(app).wake.lock_unpoisoned().as_ref() {
             let _ = wake.send(());
         }
@@ -314,5 +316,5 @@ pub fn settings_saved(app: &AppHandle, previous: &Settings, saved: &Settings) {
 
 /// Daybook quits: the `watch` ends with it.
 pub fn stop(app: &AppHandle) {
-    client::stop_watching(&service(app).watching);
+    stop_watching(&service(app).watching);
 }

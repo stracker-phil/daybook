@@ -220,7 +220,14 @@ mod tests {
         let config = temp_config_dir();
         let vault = temp_config_dir();
 
-        seed(config.path(), &Seed::DemoDay { vault: vault.path() }, day()).unwrap();
+        seed(
+            config.path(),
+            &Seed::DemoDay {
+                vault: vault.path(),
+            },
+            day(),
+        )
+        .unwrap();
 
         let today_note =
             std::fs::read_to_string(vault.path().join("1-Journal/2026-03-18.md")).unwrap();
@@ -240,7 +247,14 @@ mod tests {
         let config = temp_config_dir();
         let vault = temp_config_dir();
 
-        seed(config.path(), &Seed::DemoDay { vault: vault.path() }, day()).unwrap();
+        seed(
+            config.path(),
+            &Seed::DemoDay {
+                vault: vault.path(),
+            },
+            day(),
+        )
+        .unwrap();
 
         assert_eq!(
             json_files(config.path()),

@@ -4,8 +4,8 @@
 
 pub mod display;
 pub mod front_app;
-pub mod navigation;
 pub(crate) mod native;
+pub mod navigation;
 pub mod panel;
 pub mod presentation;
 pub mod quick_notes;
