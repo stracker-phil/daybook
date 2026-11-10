@@ -28,6 +28,18 @@ use it, see the [project README](../README.md).
 
 Suggested reading order: architecture, then the layer you are changing, then adapting.
 
+## Sibling apps
+
+Daybook is one of several apps of the same owner with one stack, process and look. When this repo has no
+answer yet, look there (read-only; never write to them):
+
+| App | Path | Take from it |
+|---|---|---|
+| Taskboard | `../taskboard` | the newest process, scripts and UI decisions: signing, releases, motion, stable controls, e2e checks |
+| TimeTracker | `../timetracker` | SQLite through sqlx, undo as ops, the demo seed, the CLI and MCP server |
+| DataBee | `../databee` | optional features as plugins, ports with fakes |
+
+
 The rules in [`.claude/rules/`](../.claude/rules/) are binding for changes:
 - [`testing.md`](../.claude/rules/testing.md)
 - [`commits.md`](../.claude/rules/commits.md)

@@ -4,9 +4,10 @@ The owner's menu-bar companion for their Obsidian vault: it guides the day (stat
 focus, routines, journal, meetings, reminders) and gives fast access to the vault (quick notes, search, open
 todos, links), while Obsidian stays a plain editor. Daybook does not track time; TimeTracker does.
 
-TimeTracker (`../timetracker`) is the blueprint for architecture, process and the
-look: the same stack, conventions, docs layout and design system. Daybook differs only where its job differs;
-each deviation has an ADR.
+Daybook shares its stack, process and look with the owner's other apps (`docs/README.md` → Sibling apps):
+**Taskboard** (`../taskboard`) is the reference for process, scripts and the newest UI decisions,
+**TimeTracker** (`../timetracker`) for SQLite, undo and the demo seed, **DataBee** (`../databee`) for plugins.
+Read them; never write to them. Daybook differs only where its job differs; each deviation has an ADR.
 
 ## Rules
 
@@ -18,6 +19,8 @@ each deviation has an ADR.
 - Tests pin behavior, not internals: public interfaces only, no log assertions, no call counts.
 - Refactor continuously: when a file grows large (over ~400 lines of production code) or complex, simplify it
   and split it into focused modules in the same step, without asking.
+- Keep modules small, isolated and replaceable (ADR 0034): by feature, pure cores, a trait only where a second
+  implementation exists today. No speculative abstractions.
 - Never write to the vault, the Glaze prototype or its data folder outside a step that says so; tests use temp
   folders.
 - Demo data only: nothing in the repo carries the owner's data, and the debug build never sees it
@@ -28,7 +31,7 @@ Technical docs live in `docs/` (index: `docs/README.md`). Read `docs/architectur
 layer you change before changing it; `docs/adapting.md` lists everything macOS- or name-specific. Decisions
 are in `docs/adr/` (never edited once accepted; a new record supersedes). Update the affected docs page in the
 same commit when behavior, commands, files or extension points change. Document by file and symbol, never by
-line number.
+line number. `docs/ux.md` is the design language: read it before changing the UI.
 
 ## Stack
 - Rust backend in `src-tauri/` (rustup stable; Homebrew rustup is keg-only: `/opt/homebrew/opt/rustup/bin`)
@@ -38,13 +41,7 @@ line number.
 ## Architecture
 - Rust owns all logic; React only renders. Only `api.ts` files call `invoke`/`listen` (`src/api/index.ts`
   for the core). Tests mock them.
-- `src-tauri/src/`: `main.rs`, `lib.rs` (startup), `instance.rs` (handoff to the running app), `app.rs` (Tauri builder),
-  `handlers.rs` (command registration), `cli/` (argv, replies), `ipc.rs` (single-instance socket),
-  `pending.rs`, `launch.rs`, `remote.rs` (requests the page answers), `deep_link.rs`, `events.rs` (every event
-  name), `state.rs` (`AppState`), `store/` (JSON files: settings, keybindings, ui state), `autostart.rs`,
-  `commands.rs`, `bus/` (the command bus, docs/commands.md), `contexts/`, `projects/`, `status/` (Working, Break, Off; docs/status.md), `calendar/` (EventKit, the day's events; docs/calendar.md), `reminders/`, `presence/` (away), `calls/` (call detection, joining; docs/presence-and-calls.md), `slack/` (Slack status, channel messages, the day's message; docs/slack.md), `focus/` (the daily focus list), `journal/` (journal groups, progress, the overlay's commands; docs/vault.md#journal), `routines/` (checklists in the plan section, the fired triggers; docs/routines.md), `todos/` (the daily-notes index: open todos, days with a note; docs/vault.md#open-todos), `quick_notes/` (topics of today's notes for the editor window, its presentation mode; docs/vault.md#quick-notes), `search/` (the vault index, ranking, scopes, the note preview; docs/search.md), `links/`, `jira/`, `launcher/` (quick-access links, Jira issues, Project Launcher; docs/backend.md#links-jira-and-project-launcher), `music/` (Apple Music control and automation; docs/music.md), `rail/` (the screen-edge rail and its tooltip; docs/windows.md#the-rail), `automation/`, `http_api/` (actions shared by the CLI, links and the HTTP API; docs/automation.md), `stage/` (the Stage presenter hook; docs/stage.md), `timetracker/` (the TimeTracker CLI client, the watched timer, project links, the Activity tab's day; docs/timetracker.md), `activity/` (the activity overlay and check-ins; docs/timetracker.md#the-activity-overlay), `action_log/` (what Daybook sent where and why; docs/backend.md#action-log), `diagnostics/` (Settings → Status), `wizard/` (opens routines and journal groups by itself), `scheduler.rs` (the clock tick), `status_rules/` (absence heads-ups), `net.rs` (the only HTTP client, ADR 0020), `secrets.rs` (Keychain), `tools/`, `hub/` (the Daybook window's view model), `palette/`, `shortcuts/` (global shortcuts),
-  `menu/` (app menu, menu-bar menu model), `help.rs`, `tray.rs`, `notify.rs`, `window/` (Daybook window, Settings window, overlay, quick-notes editor), `vault/` (daily notes: reading, writing, pending changes, Obsidian CLI; docs/vault.md), `error.rs`,
-  `lock.rs`, `clock.rs` (wall-clock helpers), `process.rs` (child processes with a timeout), `locale.rs` (dates in the macOS locale), `dev.rs` (debug builds), `demo/` (the debug build's demo seed, ADR 0033), `test_support/` (tests).
+- Where each module lives and what it does: `docs/architecture.md` → Repository map.
 - Errors cross the boundary as `{ kind, message }` (`error.rs`). IPC types are generated with ts-rs.
 - The data is the vault plus small JSON files; no database (ADR 0012).
 - Frontend state: zustand store in `src/state/store.ts`; components in `src/components/`.

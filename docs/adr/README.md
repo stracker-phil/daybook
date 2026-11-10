@@ -1,10 +1,10 @@
 # Architecture decision records
 
 Each record (`NNNN-<slug>.md`, Nygard format: Status, Context, Decision, Consequences) explains why, in at
-most a page; the docs pages explain how. An accepted decision is never edited: a new record supersedes it,
+most a page; the docs pages explain how. A Decision names the alternatives it rejected. An accepted decision is never edited: a new record supersedes it,
 and a dated amendment under Status only corrects facts that changed.
 
-Records inherited from TimeTracker say so under Status with TimeTracker's number; they state the decision as
+Records inherited from TimeTracker or Taskboard say so under Status with that app's number; they state the decision as
 it stands in Daybook. The numbers in this table are Daybook's.
 
 | No. | Title | Status |
@@ -42,3 +42,4 @@ it stands in Daybook. The numbers in this table are Daybook's.
 | [0031](0031-jira-issues-open-in-taskboard.md) | Jira issues open in Taskboard, the browser is the fallback | Accepted (2026-10-29), implemented |
 | [0032](0032-a-call-pauses-the-timer-and-shows-while-it-runs.md) | A call pauses the timer and shows in TimeTracker while it runs | Accepted (2026-10-29), implemented; supersedes when 0029 sends a call |
 | [0033](0033-the-debug-build-runs-on-demo-data.md) | The debug build runs on demo data | Accepted (2026-11-10) |
+| [0034](0034-small-feature-modules.md) | Small feature modules with narrow seams | Accepted (2026-11-10) |

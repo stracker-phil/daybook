@@ -71,6 +71,14 @@ These rules hold everywhere in the code. Keep them when you change things.
    ([windows.md](windows.md)).
 9. **The look is native** ([ADR 0011](adr/0011-native-macos-look.md)): system font, inset groups, a unified
    toolbar, AppKit control metrics ([ux.md](ux.md)).
+10. **Commands live in Rust** ([ADR 0017](adr/0017-commands-live-in-rust.md)). Menus, shortcuts, the palette,
+    the CLI and links run commands of one bus by id ([commands.md](commands.md)).
+11. **Small feature modules** ([ADR 0034](adr/0034-small-feature-modules.md)): by feature, pure cores, a trait
+    only where a second implementation exists, files under ~400 lines.
+12. **Debug runs on demo data** ([ADR 0033](adr/0033-the-debug-build-runs-on-demo-data.md)); nothing in the
+    repo carries real data ([`demo-data.md`](../.claude/rules/demo-data.md)).
+13. **Local first** ([ADR 0020](adr/0020-network-only-to-listed-hosts.md)): the data is the vault and local
+    files, network only to listed hosts, tokens in the Keychain.
 
 ## A setting, end to end
 
@@ -202,7 +210,8 @@ src-tauri/
   src/autostart.rs           launch at login
   src/vault/                 daily notes: location, note edits, ops, writer, pending changes, Obsidian CLI, watcher (vault.md)
   src/clock.rs process.rs    HH:MM, time windows, `iso_day`/`parse_day`; child processes with a timeout
-  src/dev.rs                 debug builds only: window frame, background launch, eval
+  src/dev.rs                 debug builds only: window frame, background launch, eval, demo events
+  src/demo/                  debug builds only: the demo seed and `dev seed` (ADR 0033)
   src/test_support/          test helpers behind cfg(test) / feature test-util
 src/
   main.tsx modules.ts App.tsx

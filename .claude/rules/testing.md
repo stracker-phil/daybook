@@ -3,7 +3,7 @@
 - Every feature or change ships with unit tests for its observable behavior. Tests run green before every
   commit.
 - Tests pin behavior, not internals. Test through public interfaces: Tauri command results, CLI parsing
-  results, rendered UI (Testing Library queries by role/text).
+  results, stored files, rendered UI (Testing Library queries by role/text).
 - Test data is made up (`demo-data.md`); tests never touch the real config dir, the vault or the owner's data.
 - Never test internals, private helpers, or irrelevant side effects (log output, call counts). No log
   assertions.
@@ -21,6 +21,6 @@ Keep test code and test output out of the main context:
   Independent writers can run in parallel.
 - **Running tests, lint and format checks:** spawn the `ci` agent with the suite (and a filter while
   iterating). Never run `bun run test`, `vitest`, `cargo test`, `cargo clippy` or `bun run lint` in the main
-  context.
+  context. Never run unit tests and lint at the same time: both regenerate `src/api/types.gen.ts`.
 - **On failures:** send the `ci` lines back to the writer that owns the test (or fix the code under test),
   then run `ci` again.
