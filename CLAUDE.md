@@ -57,7 +57,8 @@ Test, lint and format-check commands run through the `ci` agent, never in the ma
 - `scripts/install.sh` (run by `bun run release`): signs the release build (`scripts/sign-app.sh`), links it
   as the app and the `daybook` command (a `daybook` it didn't link stays unless `--replace-cli`) and restarts a
   running release app on it, never the debug one; debug builds are never linked.
-  `scripts/create-signing-cert.sh` (once per Mac) makes the certificate that keeps privacy grants
+  It signs with an Apple Development certificate when there is one, with the hardened runtime and
+  `src-tauri/entitlements.plist` (ADR 0036, 0037); `scripts/create-signing-cert.sh` makes a local fallback
 - `bun run build:app` + `scripts/dev/launch.sh`: debug build, restarted next to the terminal without stealing focus
 - `scripts/dev/js.sh` / `scripts/dev/screenshot.sh` (`--overlay` for the panel): drive (store: `window.daybook`) and capture the running window in the background
 - `scripts/dev/smoke.sh [dir]`: opens and captures every overlay of the running debug app

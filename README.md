@@ -41,8 +41,9 @@ bun run release patch
 
 This moves the version, builds `Daybook.app` (committing and tagging the release locally), links it into `~/Applications` and the `daybook` command into `~/.local/bin`. A
 `~/.local/bin/daybook` the install didn't make (such as the prototype's script) is left alone;
-`scripts/install.sh --replace-cli` replaces it. Run `scripts/create-signing-cert.sh` once per Mac first, so
-macOS keeps the Accessibility and Calendar grants across rebuilds. It runs on macOS on Apple Silicon only.
+`scripts/install.sh --replace-cli` replaces it. Builds are signed with your Apple Development
+certificate (Xcode → Settings → Accounts; a free Apple ID is enough), so macOS keeps the Accessibility, Calendar
+and Automation grants across rebuilds; without one, run `scripts/create-signing-cert.sh` once per Mac first. It runs on macOS on Apple Silicon only.
 
 ## CLI
 

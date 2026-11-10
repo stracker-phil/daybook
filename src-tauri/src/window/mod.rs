@@ -1,9 +1,10 @@
 //! The app's windows: the Daybook window here, Settings in `settings`, the overlay panel in `panel`, the
 //! quick-notes editor in `quick_notes` (presenting in `presentation`), and the native window behaviour
-//! they share (`display`, `front_app`, `native`).
+//! they share (`display`, `front_app`, `native`). `navigation` keeps every webview on the app's pages.
 
 pub mod display;
 pub mod front_app;
+pub mod navigation;
 pub(crate) mod native;
 pub mod panel;
 pub mod presentation;

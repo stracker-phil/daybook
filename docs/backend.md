@@ -597,12 +597,18 @@ pinned to stable in `rust-toolchain.toml`; edition 2024.
 
 ## Content security policy
 
-`app.security.csp` in `tauri.conf.json`:
+`app.security.csp` in `tauri.conf.json` ([ADR 0037](adr/0037-hardened-runtime-strict-csp-and-no-navigation.md)):
 
-- `default-src 'self'`: scripts, fonts and frames come from the bundle only;
+- `default-src 'self'`, `script-src 'self'`: scripts and fonts come from the bundle only;
 - `img-src 'self' data:`: no view loads a remote image;
-- `style-src 'self' 'unsafe-inline'`: React `style` attributes;
-- `connect-src ipc: http://ipc.localhost`: Tauri IPC only; Slack is called from Rust ([ADR 0020](adr/0020-network-only-to-listed-hosts.md)).
+- `style-src 'self' 'unsafe-inline'`: `style` attributes (React) and the `<style>` elements CodeMirror injects
+  for the quick-notes editor;
+- `connect-src ipc: http://ipc.localhost`: Tauri IPC only; Slack is called from Rust ([ADR 0020](adr/0020-network-only-to-listed-hosts.md));
+- `frame-src`, `object-src`, `base-uri`, `form-action` are `'none'`.
 
-`app.security.devCsp` applies under `tauri dev` and adds inline scripts and Vite's HMR websocket on
+`app.security.devCsp` applies under `tauri dev`: the same, plus inline scripts and Vite's HMR websocket on
 `localhost:1420`/`1421`.
+
+Every webview also gets the navigation guard (`window/navigation.rs`, registered in `app.rs`): a navigation to
+anything but the bundled pages (and the dev server in debug builds) is blocked and logged; web links open in
+the browser through `open_url`.

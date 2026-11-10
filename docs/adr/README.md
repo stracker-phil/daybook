@@ -44,3 +44,5 @@ it stands in Daybook. The numbers in this table are Daybook's.
 | [0033](0033-the-debug-build-runs-on-demo-data.md) | The debug build runs on demo data | Accepted (2026-11-10) |
 | [0034](0034-small-feature-modules.md) | Small feature modules with narrow seams | Accepted (2026-11-10) |
 | [0035](0035-every-release-build-gets-a-new-version.md) | Every release build gets a new version | Accepted (2026-11-10), implemented |
+| [0036](0036-builds-are-signed-with-an-apple-development-certificate.md) | Builds are signed with an Apple Development certificate | Accepted (2026-11-10), implemented |
+| [0037](0037-hardened-runtime-strict-csp-and-no-navigation.md) | Hardened runtime, strict CSP and no navigation | Accepted (2026-11-10), implemented |

@@ -16,8 +16,9 @@ window with a timeline, and puts one reminder at the top of the board. It never 
 
 Daybook asks for full access to events (read only; macOS has no read-only grant). The usage strings
 `NSCalendarsFullAccessUsageDescription` and `NSCalendarsUsageDescription` are in `src-tauri/Info.plist`, which
-Tauri merges into the bundle. The app isn't sandboxed and has no hardened runtime, so no entitlement is
-needed. The grant belongs to the bundle id and the signing certificate (`scripts/sign-app.sh`); the debug
+Tauri merges into the bundle. Under the hardened runtime EventKit needs the
+`com.apple.security.personal-information.calendars` entitlement (`src-tauri/entitlements.plist`,
+[ADR 0037](adr/0037-hardened-runtime-strict-csp-and-no-navigation.md)). The grant belongs to the bundle id and the signing certificate (`scripts/sign-app.sh`); the debug
 build (`com.philippstracker.daybook.debug`) is asked separately, and only with `DAYBOOK_REAL_CALENDAR=1`: it
 shows made-up events otherwise ([ADR 0033](adr/0033-the-debug-build-runs-on-demo-data.md)).
 

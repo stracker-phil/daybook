@@ -100,11 +100,14 @@ Never use AppleScript clicks or keystrokes to drive the app; they need focus.
 
 ### Signing
 
-macOS keys privacy grants (Accessibility, Automation, Calendars, which later steps need) to the app's
-designated requirement: with a certificate that is the identifier and the certificate, so a grant survives
-rebuilds; ad hoc it is the build's hash, so every rebuild asks again. `scripts/create-signing-cert.sh` creates
-the self-signed "Daybook Local Signing" certificate once per Mac; `scripts/sign-app.sh` signs with
-`DAYBOOK_SIGN_IDENTITY`, else that certificate, else ad hoc. `launch.sh` signs the debug bundle
-(`com.philippstracker.daybook.debug`), `scripts/install.sh` the release bundle
-(`com.philippstracker.daybook`). The two are separate entries in Privacy & Security, each granted once; both
-share the config dir.
+macOS keys privacy grants (Accessibility, Automation, Calendars) to the app's designated requirement: with an
+Apple Development certificate that is the identifier and the Team ID, so a grant survives rebuilds and the
+certificate's yearly renewal; ad hoc it is the build's hash, so every rebuild asks again
+([ADR 0036](adr/0036-builds-are-signed-with-an-apple-development-certificate.md)). `scripts/sign-app.sh` signs
+with `DAYBOOK_SIGN_IDENTITY`, else the first valid "Apple Development" certificate (by hash), else the
+self-signed "Daybook Local Signing" of `scripts/create-signing-cert.sh` (once per Mac without an Apple ID in
+Xcode; run again, it only lets codesign use the key without a prompt), else ad hoc. It signs with the hardened
+runtime and `src-tauri/entitlements.plist` (Apple Events, Calendars;
+[ADR 0037](adr/0037-hardened-runtime-strict-csp-and-no-navigation.md)). `launch.sh` signs the debug bundle
+(`com.philippstracker.daybook.debug`), `scripts/install.sh` the release bundle (`com.philippstracker.daybook`).
+The two are separate entries in Privacy & Security, each granted once.

@@ -129,7 +129,8 @@ runs `calls::join`, following Settings → Workflows → Joining a Call (`settin
   titles. An ad hoc
   signed debug build loses the grant with every rebuild.
 - **Automation** (Chrome's and Arc's tabs, one grant each): macOS asks with each browser's first script, with the text of
-  `NSAppleEventsUsageDescription` (`src-tauri/Info.plist`; without it the prompt never appears); after a
+  `NSAppleEventsUsageDescription` (`src-tauri/Info.plist`; without it, or without the Apple Events entitlement of
+the hardened runtime in `src-tauri/entitlements.plist`, the prompt never appears); after a
   refusal (`-1743`) Settings → Workflows → App triggers offers Open Privacy Settings.
 
 ## Commands
