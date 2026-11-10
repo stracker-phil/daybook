@@ -105,6 +105,43 @@ pub fn section_holds(
     body_lines(&current) == body_lines(expected)
 }
 
+/// Headings in a topic's `body` at `level` or above it move below the topic, keeping their order among
+/// themselves: under `###`, `#` and `##` become `####` and `#####`. Otherwise they would end the topic,
+/// or the notes section, in the note.
+pub fn nest_headings(body: &str, level: u8) -> String {
+    let mut in_fence = false;
+    let headings: Vec<Option<usize>> = body
+        .split('\n')
+        .map(|line| {
+            let trimmed = line.trim();
+            if is_fence(trimmed) {
+                in_fence = !in_fence;
+            }
+            let indent = line.len() - line.trim_start().len();
+            let heading = SUB_HEADING
+                .captures(trimmed)
+                .filter(|_| !in_fence && indent < 4);
+            heading.map(|heading| heading[1].len())
+        })
+        .collect();
+    let level = usize::from(level);
+    let Some(highest) = headings.iter().flatten().filter(|&&h| h <= level).min() else {
+        return body.to_string();
+    };
+    let shift = level + 1 - highest;
+    body.split('\n')
+        .zip(headings)
+        .map(|(line, heading)| match heading {
+            Some(h) if h <= level => {
+                let text = line.trim_start().trim_start_matches('#');
+                format!("{}{text}", "#".repeat((h + shift).min(6)))
+            }
+            _ => line.to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 /// `body` as writing stores it and reading returns it.
 pub fn stored_body(body: &str) -> String {
     body_lines(body).join("\n")
@@ -250,6 +287,75 @@ mod tests {
                 "{body:?}"
             );
         }
+    }
+
+    #[test]
+    fn headings_at_or_above_the_topic_nest_below_it() {
+        for (body, level, expected) in [
+            ("# A", 3, "#### A"),
+            ("# A\n## B", 3, "#### A\n##### B"),
+            ("## A", 3, "#### A"),
+            ("### A", 3, "#### A"),
+            ("# A\ntext\n#### C", 3, "#### A\ntext\n#### C"),
+            ("#### C\n# A", 3, "#### C\n#### A"),
+        ] {
+            assert_eq!(
+                nest_headings(body, level),
+                expected,
+                "{body:?} under {level}"
+            );
+        }
+    }
+
+    #[test]
+    fn nested_headings_cap_at_level_six() {
+        assert_eq!(nest_headings("# A\n### B", 4), "##### A\n###### B");
+    }
+
+    #[test]
+    fn text_that_is_not_a_heading_is_not_nested() {
+        for body in [
+            "```\n# not a heading\n```",
+            "#tag and more",
+            "    # indented code",
+            "- one\n- two",
+            "",
+        ] {
+            assert_eq!(nest_headings(body, 3), body, "{body:?}");
+        }
+    }
+
+    #[test]
+    fn a_heading_after_a_fenced_block_still_nests() {
+        assert_eq!(
+            nest_headings("```\n# code\n```\n# A", 3),
+            "```\n# code\n```\n#### A"
+        );
+    }
+
+    #[test]
+    fn a_nested_body_stays_inside_its_topic_when_written() {
+        let body = nest_headings("- done\n\n# Wrap-up\nsee you", 3);
+        let result = write(NOTE, "Review", "Review", &body);
+        let lines = Note::parse(&result).lines;
+        assert_eq!(
+            list_note_sections(&lines, "## Notes"),
+            vec![
+                section("Standup", 3),
+                section("Details", 4),
+                section("Review", 3),
+                section("Wrap-up", 4),
+            ]
+        );
+        assert_eq!(
+            read_note_section(&lines, "## Notes", &section("Standup", 3)),
+            Some("- one\n- two\n\n#### Details\ntext".to_string())
+        );
+        assert_eq!(
+            read_note_section(&lines, "## Notes", &section("Review", 3)),
+            Some("- done\n\n#### Wrap-up\nsee you".to_string())
+        );
+        assert!(result.ends_with("## Activity\n- 09:00 _working_"));
     }
 
     #[test]

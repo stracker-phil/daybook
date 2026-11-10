@@ -256,7 +256,7 @@ Derived tokens in `src/styles/theme.css`, the same for every palette:
 | `--sel` | `--accent` at 20% (`--sidebar-selected` in the sidebar) | selected row |
 | `--accent-text` | `--accent` with its lightness capped at `--accent-text-max-l` | the accent as text |
 | `--on-accent` | white on a hue under OKLCH lightness 0.69, near-black on a lighter one (yellow, orange, green, teal) | text on an accent fill; `--on-system-accent` for System |
-| `--context-text`, `--on-context` | `--context` capped like `--accent-text`; the text on a context fill, picked like `--on-accent` | the context's colour as text (the sidebar's context row); a ticked focus box |
+| `--context-text`, `--on-context` | `--context` capped like `--accent-text`; the mark on a context fill: white (`--on-hue`), near-black (`--on-light-hue`) only on yellow, as macOS draws checkboxes | the context's colour as text (the sidebar's context row); a ticked focus box |
 | `--focus-ring` | a 3px ring of the accent at 45% | focus on fields, buttons, segments |
 | `--ui-font-size`, `--data-font-size` | 13px, 12px | set from the Text size setting by `applyAppearance` (`lib/theme.ts`) |
 | `--fs-heading`, `--fs-title`, `--fs-body`, `--fs-meta`, `--fs-caption` | 17, 15, 13, 11 and 10px in rem | the type scale |
@@ -478,10 +478,11 @@ and keeps the text.
 **The quick notes editor** (`src/windows/quicknotes/`): a small floating window that keeps its size and place.
 The title strip beside the window buttons has the heading's `#`s (`--o3`, mono) and the topic's title, editable
 (a new title renames the heading; ↵ goes to the text). Below it CodeMirror 6 with Markdown in `--font-mono`: the
-syntax stays visible and dimmed, headings in `--style-yellow`, bold `--style-purple`, italic teal, links
-`--accent`, quotes with a bar. ↵ continues a list or quote, Tab and ⇧Tab indent, ⌘L makes a line a task or ticks
-it, ⌘B and ⌘I wrap the selection, ⌘Z undoes within the topic. Text saves exactly as typed 0.8 s after typing
-stops and when the window loses focus; the status line says "Saving…", "Saved to today's note" or the error.
+syntax stays visible and dimmed, headings in `--heading-text` (the yellow, darkened on light content), bold
+`--style-purple`, italic teal, links `--accent`, quotes with a bar. ↵ continues a list or quote, Tab and ⇧Tab
+indent, ⌘L makes a line a task or ticks it, ⌘B and ⌘I wrap the selection, ⌘Z undoes within the topic. Text saves
+exactly as typed 0.8 s after typing stops and when the window loses focus; a heading as high as the topic's moves
+below it, and the editor shows it so. The status line says "Saving…", "Saved to today's note" or the error.
 While nothing is unsaved, a change made in Obsidian shows at once; with unsaved text the save is refused
 instead ("Changed in the note meanwhile: your text isn't saved.") and the text stays, until "Load the note"
 copies it to the clipboard and shows the note's text. Neither side is overwritten. Esc saves and closes; it

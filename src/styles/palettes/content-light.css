@@ -59,5 +59,8 @@
   --a-teal: #30b0c7;
   --a-graphite: #8e8e93;
   --a-green: #34c759;
+  /* text on a context fill: white, near-black on the light yellow */
+  --on-hue: #ffffff;
+  --on-light-hue: #161616;
   --style-green: #24853a;
 }

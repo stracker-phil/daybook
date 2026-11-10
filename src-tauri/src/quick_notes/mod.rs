@@ -21,7 +21,8 @@ use crate::store::settings::Settings;
 use crate::vault::commands::blocking;
 use crate::vault::note::Note;
 use crate::vault::ops::notes::{
-    NoteSectionRef, list_note_sections, read_note_section, section_holds, stored_body,
+    NoteSectionRef, list_note_sections, nest_headings, read_note_section, section_holds,
+    stored_body,
 };
 use crate::vault::ops::{NoteLayout, NoteOp};
 use crate::window::display::Presentation;
@@ -112,7 +113,12 @@ pub struct QuickNote {
 )]
 pub enum QuickNoteSaved {
     /// Written, or waiting for today's note; `topic` is its heading now and `body` its text as stored.
-    Saved { topic: NoteSectionRef, body: String },
+    /// `nested`: headings in the text moved below the topic (`nest_headings`), so the editor takes `body`.
+    Saved {
+        topic: NoteSectionRef,
+        body: String,
+        nested: bool,
+    },
     /// The note holds another text for the topic than the editor started from; nothing was written.
     Changed { note: QuickNote },
 }
@@ -262,8 +268,10 @@ pub async fn quick_note_save(
             level: topic.level,
         })?,
     };
-    let stored = stored_body(&body);
-    if let Err(e) = write_topic(&app, &topic, &renamed.title, body, base.clone()).await {
+    let nested_body = nest_headings(&body, topic.level);
+    let nested = nested_body != body;
+    let stored = stored_body(&nested_body);
+    if let Err(e) = write_topic(&app, &topic, &renamed.title, nested_body, base.clone()).await {
         return match changed_since(&app, topic, base).await? {
             Some(note) => Ok(QuickNoteSaved::Changed { note }),
             None => Err(e),
@@ -275,6 +283,7 @@ pub async fn quick_note_save(
     Ok(QuickNoteSaved::Saved {
         topic: renamed,
         body: stored,
+        nested,
     })
 }
 
@@ -346,6 +355,7 @@ mod tests {
                 level: 3,
             },
             body: "- one".into(),
+            nested: true,
         };
         assert_eq!(
             serde_json::to_value(&saved).unwrap(),
@@ -353,6 +363,7 @@ mod tests {
                 "kind": "saved",
                 "topic": { "title": "Standup", "level": 3 },
                 "body": "- one",
+                "nested": true,
             })
         );
     }

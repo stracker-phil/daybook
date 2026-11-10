@@ -68,6 +68,11 @@ export function useQuickNote() {
       }
       topic.current = result.topic;
       base.current = result.body;
+      // Headings moved below the topic show as saved, unless typing went on meanwhile.
+      if (result.nested && latest.current.body === next.body) {
+        latest.current = { ...latest.current, body: result.body };
+        setDraft(latest.current);
+      }
       if (!autosave.isDirty()) setStatus({ kind: "saved" });
     },
     onError: (message) => setStatus({ kind: "error", message }),

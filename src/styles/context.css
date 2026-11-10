@@ -11,12 +11,13 @@
 [data-context="teal"], [data-context="teal"] .sidebar { --context: var(--a-teal); }
 [data-context="graphite"], [data-context="graphite"] .sidebar { --context: var(--a-graphite); }
 /* `--context-text` caps the lightness like `--accent-text`, so yellow stays readable on light surfaces; `--on-context`
-   is the text on a context fill, as `--on-accent` is on the accent. */
+   is the mark on a context fill: white as macOS draws checkboxes, near-black only on yellow. */
 [data-context], [data-context] .sidebar {
   --context-tint: color-mix(in srgb, var(--context) 16%, transparent);
   --context-text: oklch(from var(--context) min(l, var(--accent-text-max-l)) c h);
-  --on-context: oklch(from var(--context) clamp(0.2, (0.69 - l) * 1000, 1) 0 0);
+  --on-context: var(--on-hue);
 }
+[data-context="yellow"], [data-context="yellow"] .sidebar { --on-context: var(--on-light-hue); }
 
 /* The current item in a list, e.g. the current context in the switcher. */
 .context-pill {

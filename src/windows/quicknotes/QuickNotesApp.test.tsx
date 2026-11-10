@@ -151,6 +151,53 @@ describe("QuickNotesApp", () => {
     });
   });
 
+  describe("headings moved below the topic", () => {
+    const EMPTY: QuickNote = { ...PLANNING, body: "" };
+
+    it("shows the stored text as saved, without saving it again", async () => {
+      mocked.quickNoteSave.mockResolvedValue({ kind: "saved", topic: TOPIC, body: "#### Agenda", nested: true });
+      await renderEditor(EMPTY);
+      typeBody("# Agenda");
+      await advance(SAVE_DELAY);
+      expect(view().state.doc.toString()).toBe("#### Agenda");
+      expect(screen.getByText("Saved to today’s note")).toBeInTheDocument();
+      await advance(SAVE_DELAY * 2);
+      expect(view().state.doc.toString()).toBe("#### Agenda");
+      expect(screen.getByText("Saved to today’s note")).toBeInTheDocument();
+      expect(screen.queryByText("Saving…")).not.toBeInTheDocument();
+    });
+
+    it("keeps exactly the typed text when the answer differs but is not nested", async () => {
+      mocked.quickNoteSave.mockResolvedValue({ kind: "saved", topic: TOPIC, body: "Notes", nested: false });
+      await renderEditor(EMPTY);
+      typeBody("Notes  ");
+      await advance(SAVE_DELAY);
+      expect(view().state.doc.toString()).toBe("Notes  ");
+      expect(screen.getByText("Saved to today’s note")).toBeInTheDocument();
+    });
+
+    it("does not replace text typed while the save was running", async () => {
+      let answer!: () => void;
+      mocked.quickNoteSave.mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            answer = () => resolve({ kind: "saved", topic: TOPIC, body: "#### Agenda", nested: true });
+          }),
+      );
+      await renderEditor(EMPTY);
+      typeBody("# Agenda");
+      await advance(SAVE_DELAY);
+      typeBody(" later");
+      await act(async () => {
+        answer();
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(view().state.doc.toString()).toBe("# Agenda later");
+      await advance(SAVE_DELAY);
+      expect(mocked.quickNoteSave).toHaveBeenLastCalledWith(TOPIC, "Planning", "# Agenda later", "#### Agenda");
+    });
+  });
+
   describe("the note changing meanwhile", () => {
     it("shows the note's new text when nothing is unsaved", async () => {
       await renderEditor();
@@ -183,6 +230,7 @@ describe("QuickNotesApp", () => {
           kind: "saved",
           topic: { ...topic, title: newTitle.trim() || topic.title },
           body: body.replace(/^(?:[ \t]*\n)*/, "").trimEnd(),
+          nested: false,
         }));
       });
 

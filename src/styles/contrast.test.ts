@@ -55,6 +55,21 @@ describe.each(["content-light", "content-dark"])("%s palette", (name) => {
     expect(contrastRatio(onHue(hue), hue)).toBeGreaterThanOrEqual(3);
   });
 
+  it("keeps the on-light-hue mark readable on gold, where white would fall below 3:1", () => {
+    const gold = rgb(t, "--a-gold");
+    expect(rgb(t, "--on-hue")).toEqual(WHITE);
+    expect(contrastRatio(rgb(t, "--on-light-hue"), gold)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(WHITE, gold)).toBeLessThan(3);
+  });
+
+  it("reads the heading colour (gold capped at --accent-text-max-l) at 3:1 on the background", () => {
+    const [L, C, H] = rgbToOklch(rgb(t, "--a-gold"));
+    const capped = oklchToRgb(Math.min(L, Number(t["--accent-text-max-l"])), C, H).map((c) =>
+      Math.min(1, Math.max(0, c)),
+    ) as Rgb;
+    expect(contrastRatio(capped, bg)).toBeGreaterThanOrEqual(3);
+  });
+
   it("keeps secondary text (--o2) at 4.5:1 and tertiary text (--o3) at 3:1 on the background", () => {
     const text = rgb(t, "--text");
     expect(contrastRatio(over(text, 0.68, bg), bg)).toBeGreaterThanOrEqual(4.5);

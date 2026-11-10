@@ -9,7 +9,7 @@ import { textChange, toggleTask, toggleWrap, type Edit } from "./markdown";
 
 /** The syntax stays visible and dimmed; headings, emphasis, code, quotes and links are styled. */
 const highlight = HighlightStyle.define([
-  { tag: tags.heading, color: "var(--style-yellow)", fontWeight: "700" },
+  { tag: tags.heading, color: "var(--heading-text)", fontWeight: "700" },
   { tag: tags.strong, color: "var(--style-purple)", fontWeight: "700" },
   { tag: tags.emphasis, color: "var(--a-teal)", fontStyle: "italic" },
   { tag: tags.strikethrough, textDecoration: "line-through" },

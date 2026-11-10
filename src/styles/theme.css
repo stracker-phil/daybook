@@ -29,6 +29,8 @@
   --accent: AccentColor;
   --style-red: var(--a-red);
   --style-yellow: var(--a-gold);
+  /* Markdown headings: the yellow, darkened on light surfaces like `--accent-text`. */
+  --heading-text: oklch(from var(--a-gold) min(l, var(--accent-text-max-l)) c h);
   --style-blue: var(--a-blue);
   --style-purple: var(--a-purple);
   --o2: color-mix(in srgb, var(--text) 68%, transparent);

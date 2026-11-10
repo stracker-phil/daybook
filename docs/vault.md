@@ -215,7 +215,10 @@ around it.
   notes section; the notes section itself is placed by the configured order when missing. A topic that already
   has text keeps it.
 - **Saving** (`quick_note_save`) writes the body verbatim (only blank lines around it are dropped) and renames
-  the heading to the new title. It sends `base`, the text the editor started from, as the op's `expected`: when
+  the heading to the new title. Headings in the body at the topic's level or above move below it
+  (`nest_headings` in `vault/ops/notes.rs`, outside code blocks, keeping their order: under `###`, `#` and `##`
+  become `####` and `#####`), so they stay inside the topic; the answer's `nested` tells the editor to take the
+  stored text. It sends `base`, the text the editor started from, as the op's `expected`: when
   the note holds another text for the topic (edited in Obsidian meanwhile), nothing is written and the answer
   is `changed` with the note's text, so neither side is lost. Without today's note the save waits like every
   other write.
