@@ -38,6 +38,39 @@ the rail, the quick notes editor, the Settings window, dialogs, toasts and the n
 - The accent marks interactive things only: keys, links, focus, selection.
 - Light: the window opens instantly; the app lives in the menu bar and stays out of the way.
 
+## Stable controls
+
+Inherited from Taskboard, for every control, list and overlay:
+
+- **A click never changes what is under the cursor.** Clicking the same spot again does the same thing again:
+  a toggle toggles back, a checkbox unticks. Only closing an overlay and navigating away may replace what was
+  clicked.
+- **Lists don't re-sort or shrink while they are used.** Ticking an item changes only its box. A ticked open
+  todo keeps its row, checked and struck through, until the pointer leaves the list (`TodoList` `useTicking`);
+  a routine step stays in place, ticked (`WizardView`).
+- **Controls keep their size.** A toggle shows its state in color, never by adding an icon or text that changes
+  its width. Buttons that only sometimes apply keep their slot, so their neighbors don't move.
+- **Nothing jumps.** What appears fades in, what leaves fades out (toasts: `Toasts` `useLeave`); see
+  [Motion](#motion).
+
+## Motion
+
+Nothing jumps from one state to another (`styles/motion.css`). Tokens: `--motion-fast` 120ms (hover, press,
+small fades), `--motion-base` 150ms (fades, toggles, overlays, toast exit), `--motion-slow` 200ms (the rail and
+its tooltip sliding in), `--motion-idle` 500ms (the rail settling), `--motion-pulse` and `--motion-pulse-long`
+(the running activity, the current timeline block); easings `--ease-out`, `--ease-in`, `--ease-in-out` and
+`--ease-spring` (the rail). No literal durations elsewhere; `lib/motion.ts` `motionMs` reads a token for a
+timer that waits for a transition. Under `prefers-reduced-motion` movement is instant, fades are short and the
+pulses stop.
+
+## Scrollbars
+
+None are styled: every scroller keeps macOS's overlay scrollbars, shown only while scrolling. Any
+`::-webkit-scrollbar` rule would make WebKit draw a permanent one. Every user-scrollable box is its own
+stacking context (`isolation: isolate`, listed in `base.css`), so a nested scroller's bar never stays behind
+while an outer box scrolls; overlays render outside them. A scroller sits below its titlebar row, so its bar
+never reaches the window buttons.
+
 ## Surfaces
 
 The window is a native macOS window ([ADR 0011](adr/0011-native-macos-look.md)): neutral greys, no tinted page,

@@ -74,15 +74,18 @@
   font: inherit; font-size: 11px; font-weight: 500; line-height: 14px; color: var(--o3); text-align: left;
 }
 .todo-group-head:focus-visible { outline: none; text-decoration: underline; }
-.todo-chevron { flex: none; transition: transform 120ms; }
+.todo-chevron { flex: none; transition: transform var(--motion-fast) var(--ease-out); }
 .todo-group-head[aria-expanded="true"] .todo-chevron { transform: rotate(90deg); }
-.todo-row { display: flex; align-items: flex-start; gap: 10px; padding: 6px 8px; border-radius: 8px; transition: background-color 120ms; }
+.todo-row { display: flex; align-items: flex-start; gap: 10px; padding: 6px 8px; border-radius: 8px; transition: background-color var(--motion-fast) var(--ease-out); }
 .todo-row:hover { background: var(--wash); }
 .todo-check {
   display: grid; flex: none; place-content: center; width: 16px; height: 16px; margin-top: 2px; padding: 0; border: 0; border-radius: 6px;
   background: var(--wash-strong); box-shadow: 0 0.5px 1px color-mix(in srgb, var(--shade) 12%, transparent); color: transparent;
 }
 .todo-check:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+/* A ticked todo keeps its row until the pointer leaves the list (TodoList `useTicking`). */
+.todo-row[data-done="true"] .todo-check { background: var(--context); color: var(--on-context); }
+.todo-row[data-done="true"] .todo-text { color: var(--o3); text-decoration: line-through; }
 .todo-open {
   display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 0; border: 0; background: none;
   font: inherit; color: var(--text); text-align: left;

@@ -1,23 +1,38 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
+import { motionMs } from "../lib/motion";
 import { useStore, type Toast } from "../state/store";
 
 const AUTO_DISMISS_MS = { success: 2500, info: 4000, error: 8000 };
 /** A toast with an action (Undo) stays long enough to reach it. */
 const ACTION_DISMISS_MS = 10_000;
 
-function ToastItem({ toast }: { toast: Toast }) {
+/** Fades the toast out, then removes it. */
+function useLeave(id: number) {
   const dismiss = useStore((s) => s.dismissToast);
+  const [leaving, setLeaving] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const leave = useCallback(() => {
+    setLeaving(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => dismiss(id), motionMs("--motion-base"));
+  }, [dismiss, id]);
+  return { leaving, leave };
+}
+
+function ToastItem({ toast }: { toast: Toast }) {
+  const { leaving, leave } = useLeave(toast.id);
   useEffect(() => {
     const ttl = toast.action ? (toast.action.ttlMs ?? ACTION_DISMISS_MS) : AUTO_DISMISS_MS[toast.kind];
-    const timer = setTimeout(() => dismiss(toast.id), ttl);
+    const timer = setTimeout(leave, ttl);
     return () => clearTimeout(timer);
-  }, [toast, dismiss]);
+  }, [toast, leave]);
   const [details, setDetails] = useState(false);
   const Icon = toast.kind === "error" ? AlertTriangle : toast.kind === "success" ? CheckCircle2 : Info;
   const [headline, ...rest] = toast.kind === "error" ? errorLines(toast.message) : [toast.message];
   return (
-    <div className={`toast ${toast.kind}`} role={toast.kind === "error" ? "alert" : "status"}>
+    <div className={`toast ${toast.kind}`} data-leaving={leaving} role={toast.kind === "error" ? "alert" : "status"}>
       <Icon size="1.154rem" />
       <span className="text">
         {toast.kind === "error" && <strong className="toast-title">Something went wrong{toast.count > 1 ? ` (×${toast.count})` : ""}</strong>}
@@ -37,14 +52,14 @@ function ToastItem({ toast }: { toast: Toast }) {
         <button
           className="link-btn toast-action"
           onClick={() => {
-            dismiss(toast.id);
+            leave();
             toast.action?.run();
           }}
         >
           {toast.action.label}
         </button>
       )}
-      <button className="icon-btn tiny" aria-label="Dismiss" onClick={() => dismiss(toast.id)}>
+      <button className="icon-btn tiny" aria-label="Dismiss" onClick={leave}>
         <X size="0.923rem" />
       </button>
     </div>

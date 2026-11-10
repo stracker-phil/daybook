@@ -25,6 +25,7 @@ Read them; never write to them. Daybook differs only where its job differs; each
   folders.
 - Demo data only: nothing in the repo carries the owner's data, and the debug build never sees it
   (`.claude/rules/demo-data.md`).
+- Stable controls: a click never moves what is under the cursor (`.claude/rules/stable-controls.md`).
 
 ## Docs
 Technical docs live in `docs/` (index: `docs/README.md`). Read `docs/architecture.md` and the page of the
@@ -62,6 +63,7 @@ Test, lint and format-check commands run through the `ci` agent, never in the ma
 - `bun run build:app` + `scripts/dev/launch.sh`: debug build, restarted next to the terminal without stealing focus
 - `scripts/dev/js.sh` / `scripts/dev/screenshot.sh` (`--overlay` for the panel): drive (store: `window.daybook`) and capture the running window in the background
 - `scripts/dev/smoke.sh [dir]`: opens and captures every overlay of the running debug app
+- `scripts/dev/e2e.sh`: fails when a click moves the Daybook window's layout (stable controls)
 - `scripts/dev/demo/screens.sh`: the README screenshots (`docs/screens/`) from the debug app with a made-up day;
   never capture the owner's data for anything that is committed
 

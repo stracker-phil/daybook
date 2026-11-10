@@ -16,7 +16,8 @@ description: Finish a development step in Daybook - clean up and review the code
    (`src-tauri/target/debug/bundle/macos/Daybook (Debug).app/Contents/MacOS/daybook`), not `daybook`.
    Drive the UI with `scripts/dev/js.sh '<js>'` (fire-and-forget; wrap code in an IIFE, the store is
    `window.daybook`) and check it with `scripts/dev/screenshot.sh <png>`. Never use AppleScript clicks or
-   keystrokes; they need focus.
+   keystrokes; they need focus. For UI changes, click every new or changed control twice and run
+   `scripts/dev/e2e.sh` (no drift; `.claude/rules/stable-controls.md`).
 5. Update the affected `docs/` page if behavior, commands, files or extension points changed, and add an ADR
    for each new decision (`docs/adr/README.md`). Check that no
    real data slipped into code, docs, tests or the commit message (`.claude/rules/demo-data.md`).

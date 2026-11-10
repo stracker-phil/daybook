@@ -6,36 +6,53 @@ import { useStore } from "../../state/store";
 
 const keyOf = (todo: OpenTodo) => `${todo.file}:${todo.line}:${todo.text}`;
 
-/** Hides a ticked todo at once and brings it back when writing it to its note fails. */
-function useTicking() {
+/**
+ * Ticking keeps the list still (docs/ux.md → Stable controls): the list freezes at the first tick and a ticked
+ * todo stays in its row, checked, until the pointer leaves the list (`release`). A todo whose write failed
+ * comes back unchecked.
+ */
+function useTicking(groups: TodoGroup[] | undefined) {
   const loadHub = useStore((s) => s.loadHub);
-  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
+  const [frozen, setFrozen] = useState<TodoGroup[] | null>(null);
+  const [done, setDone] = useState<ReadonlySet<string>>(new Set());
   const mark = (key: string, on: boolean) =>
-    setTicked((current) => {
+    setDone((current) => {
       const next = new Set(current);
       if (on) next.add(key);
       else next.delete(key);
       return next;
     });
   const tick = async (todo: OpenTodo) => {
-    const key = keyOf(todo);
-    mark(key, true);
+    setFrozen((current) => current ?? groups ?? null);
+    mark(keyOf(todo), true);
     try {
       await api.todoComplete(todo);
     } catch (e) {
+      mark(keyOf(todo), false);
       fail(e, "Couldn't mark it as done");
     }
     await loadHub();
-    mark(key, false);
   };
-  return { ticked, tick };
+  const release = () => {
+    setFrozen(null);
+    setDone(new Set());
+  };
+  return { frozen, done, tick, release };
 }
 
-function TodoRow({ todo, onTick }: { todo: OpenTodo; onTick: () => void }) {
+function TodoRow({ todo, done, onTick }: { todo: OpenTodo; done: boolean; onTick: () => void }) {
   const open = () => void api.todoOpen(todo.file).catch((e) => fail(e, "Couldn't open the note"));
   return (
-    <div className="todo-row">
-      <button type="button" role="checkbox" aria-checked={false} className="todo-check" aria-label={`Mark “${todo.text}” as done`} onClick={onTick}>
+    <div className="todo-row" data-done={done}>
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={done}
+        aria-disabled={done}
+        className="todo-check"
+        aria-label={`Mark “${todo.text}” as done`}
+        onClick={done ? undefined : onTick}
+      >
         <Check size={12} strokeWidth={3} aria-hidden="true" />
       </button>
       <button type="button" className="todo-open" title="Open the note in Obsidian" onClick={open}>
@@ -46,38 +63,52 @@ function TodoRow({ todo, onTick }: { todo: OpenTodo; onTick: () => void }) {
   );
 }
 
-function Group({ group, folded, onToggle, onTick }: { group: TodoGroup; folded: boolean; onToggle: () => void; onTick: (todo: OpenTodo) => void }) {
+interface GroupProps {
+  group: TodoGroup;
+  folded: boolean;
+  done: ReadonlySet<string>;
+  onToggle: () => void;
+  onTick: (todo: OpenTodo) => void;
+}
+
+function Group({ group, folded, done, onToggle, onTick }: GroupProps) {
   return (
     <section className="todo-group" aria-label={group.label}>
       <button type="button" className="todo-group-head" aria-expanded={!folded} onClick={onToggle}>
         <ChevronRight className="todo-chevron" size={12} aria-hidden="true" />
-        {group.label} ({group.todos.length})
+        {group.label} ({group.todos.filter((todo) => !done.has(keyOf(todo))).length})
       </button>
-      {!folded && group.todos.map((todo) => <TodoRow key={keyOf(todo)} todo={todo} onTick={() => onTick(todo)} />)}
+      {!folded && group.todos.map((todo) => <TodoRow key={keyOf(todo)} todo={todo} done={done.has(keyOf(todo))} onTick={() => onTick(todo)} />)}
     </section>
   );
 }
 
-/** The open todos without the ones being ticked; a group they emptied goes. */
+/** The open todos as shown: frozen while ticking, with the ticked ones still in place. */
 export function useOpenTodos(groups: TodoGroup[] | undefined) {
-  const { ticked, tick } = useTicking();
-  const open = groups
-    ?.map((group) => ({ ...group, todos: group.todos.filter((todo) => !ticked.has(keyOf(todo))) }))
-    .filter((group) => group.todos.length > 0);
-  const count = open?.reduce((sum, group) => sum + group.todos.length, 0) ?? 0;
-  return { open, count, tick };
+  const { frozen, done, tick, release } = useTicking(groups);
+  const shown = frozen ?? groups;
+  const count = shown?.reduce((sum, group) => sum + group.todos.filter((todo) => !done.has(keyOf(todo))).length, 0) ?? 0;
+  return { open: shown, done, count, tick, release };
 }
 
 /** The open todos, grouped by their note's section. */
-export function TodoList({ groups, count, onTick }: { groups: TodoGroup[] | undefined; count: number; onTick: (todo: OpenTodo) => void }) {
+export function TodoList({ groups, done, count, onTick, onRelease }: TodoListProps) {
   const folded = useStore((s) => s.uiState.collapsedTodoGroups);
   const toggle = useStore((s) => s.toggleTodoGroup);
   return (
-    <>
-      {groups && count === 0 && <p className="board-empty o3">Nothing open in your daily notes.</p>}
+    <div className="todo-list" onPointerLeave={onRelease}>
+      {groups && count === 0 && done.size === 0 && <p className="board-empty o3">Nothing open in your daily notes.</p>}
       {groups?.map((group) => (
-        <Group key={group.label} group={group} folded={folded.includes(group.label)} onToggle={() => toggle(group.label)} onTick={onTick} />
+        <Group key={group.label} group={group} folded={folded.includes(group.label)} done={done} onToggle={() => toggle(group.label)} onTick={onTick} />
       ))}
-    </>
+    </div>
   );
+}
+
+interface TodoListProps {
+  groups: TodoGroup[] | undefined;
+  done: ReadonlySet<string>;
+  count: number;
+  onTick: (todo: OpenTodo) => void;
+  onRelease: () => void;
 }

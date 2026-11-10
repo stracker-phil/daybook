@@ -1,0 +1,25 @@
+/* Motion (docs/ux.md → Motion): nothing jumps between states. Components use only these tokens. */
+:root {
+  --motion-fast: 120ms;
+  --motion-base: 150ms;
+  --motion-slow: 200ms;
+  /* The rail settling back to its resting look after the pointer left. */
+  --motion-idle: 500ms;
+  /* One breath of a pulsing marker: the running activity, the current timeline block. */
+  --motion-pulse: 2s;
+  --motion-pulse-long: 2.5s;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  /* A slight overshoot for things that slide in from a screen edge: the rail and its tooltip. */
+  --ease-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Movement and size changes become instant; fades stay, short. Pulses stop where they are declared. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-base: var(--motion-fast);
+    --motion-slow: 0ms;
+    --motion-idle: var(--motion-fast);
+  }
+}

@@ -21,7 +21,7 @@
 /* The grabber: a 10px drag strip over the card's top, its bar shown while the pointer is over the overlay. */
 .panel-grabber {
   position: absolute; top: 0; left: 0; right: 0; z-index: 10; display: flex; justify-content: center; height: 10px;
-  opacity: 0; transition: opacity .15s;
+  opacity: 0; transition: opacity var(--motion-base) var(--ease-out);
 }
 .panel-grabber::before { content: ""; width: 36px; height: 4px; margin-top: 4px; border-radius: 999px; background: var(--line); }
 .panel-root:hover .panel-grabber { opacity: 1; }

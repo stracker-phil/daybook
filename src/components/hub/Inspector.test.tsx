@@ -78,40 +78,72 @@ describe("Inspector", () => {
       await vi.waitFor(() => expect(mocked.hubView).toHaveBeenCalledTimes(1));
     });
 
-    it("hides the todo at once and updates the count and the group while the write is pending", async () => {
+    it("keeps the ticked todo in its row, checked, while the write is pending", async () => {
       await renderInspector([group("Today", [todo("Write report"), todo("Call Sam")])]);
       mocked.todoComplete.mockReturnValueOnce(new Promise(() => {}));
       await userEvent.click(checkbox("Write report"));
-      expect(screen.queryByText("Write report")).not.toBeInTheDocument();
+      expect(screen.getByText("Write report")).toBeInTheDocument();
+      expect(checkbox("Write report")).toHaveAttribute("aria-checked", "true");
+      expect(checkbox("Call Sam")).toHaveAttribute("aria-checked", "false");
+    });
+
+    it("lowers the open count and the group count right after the tick", async () => {
+      await renderInspector([group("Today", [todo("Write report"), todo("Call Sam")])]);
+      mocked.todoComplete.mockReturnValueOnce(new Promise(() => {}));
+      await userEvent.click(checkbox("Write report"));
       expect(screen.getByText("1 open")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Today (1)" })).toBeInTheDocument();
     });
 
-    it("drops a group its last todo leaves", async () => {
-      await renderInspector([group("Today", [todo("Write report")]), group("Last week", [todo("Pay invoice")])]);
+    it("keeps a ticked todo checked and disabled when it is clicked again", async () => {
+      await renderInspector([group("Today", [todo("Write report")])]);
       mocked.todoComplete.mockReturnValueOnce(new Promise(() => {}));
       await userEvent.click(checkbox("Write report"));
-      expect(screen.queryByRole("region", { name: "Today" })).not.toBeInTheDocument();
-      expect(screen.getByRole("region", { name: "Last week" })).toBeInTheDocument();
+      await userEvent.click(checkbox("Write report"));
+      expect(checkbox("Write report")).toHaveAttribute("aria-checked", "true");
+      expect(checkbox("Write report")).toHaveAttribute("aria-disabled", "true");
     });
 
-    it("keeps the todo gone once the reloaded hub no longer has it", async () => {
+    it("keeps the list unchanged while the pointer stays inside, even after the hub reloads without the todo", async () => {
       await renderInspector([group("Today", [todo("Write report"), todo("Call Sam")])]);
       mocked.hubView.mockResolvedValueOnce(await reloaded([group("Today", [todo("Call Sam")])]));
       await userEvent.click(checkbox("Write report"));
       await vi.waitFor(() => expect(useStore.getState().hub?.todos[0].todos).toHaveLength(1));
-      expect(await screen.findByText("1 open")).toBeInTheDocument();
-      expect(screen.queryByText("Write report")).not.toBeInTheDocument();
+      expect(screen.getByText("Write report")).toBeInTheDocument();
+      expect(checkbox("Write report")).toHaveAttribute("aria-checked", "true");
+      expect(screen.getByText("1 open")).toBeInTheDocument();
     });
 
-    it("toasts and brings the row back when the note cannot be written", async () => {
+    it("removes the ticked todo once the pointer leaves the list and the hub no longer has it", async () => {
+      await renderInspector([group("Today", [todo("Write report"), todo("Call Sam")])]);
+      mocked.hubView.mockResolvedValueOnce(await reloaded([group("Today", [todo("Call Sam")])]));
+      await userEvent.click(checkbox("Write report"));
+      await vi.waitFor(() => expect(useStore.getState().hub?.todos[0].todos).toHaveLength(1));
+      await userEvent.unhover(checkbox("Write report"));
+      expect(screen.queryByText("Write report")).not.toBeInTheDocument();
+      expect(screen.getByText("Call Sam")).toBeInTheDocument();
+      expect(screen.getByText("1 open")).toBeInTheDocument();
+    });
+
+    it("drops a group its last todo left once the pointer leaves the list", async () => {
+      await renderInspector([group("Today", [todo("Write report")]), group("Last week", [todo("Pay invoice")])]);
+      mocked.hubView.mockResolvedValueOnce(await reloaded([group("Last week", [todo("Pay invoice")])]));
+      await userEvent.click(checkbox("Write report"));
+      await vi.waitFor(() => expect(useStore.getState().hub?.todos).toHaveLength(1));
+      expect(screen.getByRole("region", { name: "Today" })).toBeInTheDocument();
+      await userEvent.unhover(checkbox("Write report"));
+      expect(screen.queryByRole("region", { name: "Today" })).not.toBeInTheDocument();
+      expect(screen.getByRole("region", { name: "Last week" })).toBeInTheDocument();
+    });
+
+    it("toasts and brings the todo back unchecked when the note cannot be written", async () => {
       const groups = [group("Today", [todo("Write report")])];
       await renderInspector(groups);
       mocked.todoComplete.mockRejectedValueOnce({ kind: "io", message: "The line changed", code: null });
       mocked.hubView.mockResolvedValueOnce(await reloaded(groups));
       await userEvent.click(checkbox("Write report"));
       await vi.waitFor(() => expect(useStore.getState().toasts.map((t) => t.message).join()).toContain("Couldn't mark it as done"));
-      expect(await screen.findByText("Write report")).toBeInTheDocument();
+      await vi.waitFor(() => expect(checkbox("Write report")).toHaveAttribute("aria-checked", "false"));
       expect(screen.getByText("1 open")).toBeInTheDocument();
     });
 

@@ -19,7 +19,7 @@ export function Inspector() {
   // Without the tab the inspector shows the todos and keeps the choice for when it returns.
   const offered = hub?.activityTab ?? false;
   const tab = offered ? chosen : "todos";
-  const { open: groups, count, tick } = useOpenTodos(hub?.todos);
+  const { open: groups, done, count, tick, release } = useOpenTodos(hub?.todos);
   const title = tab === "activity" ? "Activity" : groups ? `${count} open` : "Todos";
   return (
     <aside className="inspector" aria-label="Inspector" data-stage="hub:inspector" data-stage-label="Inspector: open todos or the day's activity" data-stage-role="region">
@@ -27,7 +27,7 @@ export function Inspector() {
         {tab === "activity" && hub && <TimeTrackerButton link={hub.timetracker} stage="hub:activity-timetracker" />}
         {offered && <SegmentedControl label="Inspector tab" options={TABS} value={tab} onChange={choose} />}
       </Toolbar>
-      <div className="inspector-body">{tab === "activity" && hub ? <ActivityTab hub={hub} /> : <TodoList groups={groups} count={count} onTick={(todo) => void tick(todo)} />}</div>
+      <div className="inspector-body">{tab === "activity" && hub ? <ActivityTab hub={hub} /> : <TodoList groups={groups} done={done} count={count} onTick={(todo) => void tick(todo)} onRelease={release} />}</div>
     </aside>
   );
 }

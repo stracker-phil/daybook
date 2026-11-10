@@ -60,12 +60,12 @@ button.reminder:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .timeline-bar { position: absolute; inset: 24px 0 auto; height: 36px; overflow: hidden; border-radius: 6px; background: var(--wash); }
 .timeline-work { position: absolute; top: 0; height: 3px; background: color-mix(in srgb, var(--context) 55%, transparent); pointer-events: none; }
 .timeline-full-day { position: absolute; inset: auto 0 0; height: 3px; background: color-mix(in srgb, var(--context) 55%, transparent); pointer-events: none; }
-.timeline-full-day[data-highlighted="true"] { background: var(--context); animation: timeline-pulse 2.5s ease-in-out infinite; }
+.timeline-full-day[data-highlighted="true"] { background: var(--context); animation: timeline-pulse var(--motion-pulse-long) var(--ease-in-out) infinite; }
 .timeline-block { position: absolute; top: 4px; bottom: 4px; min-width: 3px; }
-.timeline-block-fill { position: absolute; inset: 0; border-radius: 3px; background: color-mix(in srgb, var(--context) 45%, transparent); transition: background-color 120ms; }
+.timeline-block-fill { position: absolute; inset: 0; border-radius: 3px; background: color-mix(in srgb, var(--context) 45%, transparent); transition: background-color var(--motion-fast) var(--ease-out); }
 .timeline-block[data-follows="true"] .timeline-block-fill { left: 1px; }
 .timeline-block[data-past="true"] .timeline-block-fill { background: color-mix(in srgb, var(--context) 22%, transparent); }
-.timeline-block[data-highlighted="true"] .timeline-block-fill { background: var(--context); animation: timeline-pulse 2.5s ease-in-out infinite; }
+.timeline-block[data-highlighted="true"] .timeline-block-fill { background: var(--context); animation: timeline-pulse var(--motion-pulse-long) var(--ease-in-out) infinite; }
 .timeline-now { position: absolute; top: 16px; bottom: 0; width: 2px; transform: translateX(-50%); background: var(--style-red); pointer-events: none; }
 @keyframes timeline-pulse { 50% { opacity: 0.6; } }
 @media (prefers-reduced-motion: reduce) { .timeline [data-highlighted="true"], .timeline [data-highlighted="true"] .timeline-block-fill { animation: none; } }
@@ -75,7 +75,7 @@ button.reminder:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .event-row {
   display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px;
   border: 0; border-radius: 6px; background: none; font: inherit; color: var(--text); text-align: left;
-  transition: background-color 120ms;
+  transition: background-color var(--motion-fast) var(--ease-out);
 }
 .event-row[data-past="true"] { opacity: 0.5; }
 .event-row[data-highlighted="true"] { opacity: 1; background: var(--context-tint); }

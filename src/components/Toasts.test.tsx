@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -22,13 +22,32 @@ describe("Toasts", () => {
       render(<Toasts />);
       await userEvent.click(screen.getByRole("button", { name: "Undo" }));
       expect(run).toHaveBeenCalled();
-      expect(screen.queryByText("Safari is hidden")).not.toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByText("Safari is hidden")).not.toBeInTheDocument());
     });
 
     it("is absent on a toast without an action", () => {
       useStore.getState().toast("info", "Plain");
       render(<Toasts />);
       expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
+    });
+  });
+
+  describe("dismiss button", () => {
+    it("removes the toast once it has faded out", async () => {
+      useStore.getState().toast("info", "Heads up");
+      render(<Toasts />);
+      await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+      await waitFor(() => expect(screen.queryByText("Heads up")).not.toBeInTheDocument());
+    });
+
+    it("marks the toast as leaving before removing it", async () => {
+      vi.useFakeTimers();
+      useStore.getState().toast("info", "Heads up");
+      render(<Toasts />);
+      await act(async () => screen.getByRole("button", { name: "Dismiss" }).click());
+      expect(screen.getByRole("status")).toHaveAttribute("data-leaving", "true");
+      await act(() => vi.advanceTimersByTimeAsync(1));
+      expect(screen.queryByText("Heads up")).not.toBeInTheDocument();
     });
   });
 

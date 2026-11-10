@@ -242,7 +242,8 @@ press on the scrim, and gives the focus back to the element that opened it.
 `toast(kind, message, action?)` adds a `Toast` (`error`, `info`, `success`). An error toast also goes to the
 log through `api.logError`. The same kind and message while it shows only counts up (`×2`). At most five show;
 the oldest drops out. `Toasts` dismisses them after 2.5 s (success), 4 s (info) or 8 s (error); a toast with an
-`action` (a button, e.g. Undo, that dismisses it when run) stays 10 s or its `ttlMs`. An error toast reads
+`action` (a button, e.g. Undo, that dismisses it when run) stays 10 s or its `ttlMs`. Leaving, a toast fades out
+over `--motion-base` (`useLeave`, `lib/motion.ts` `motionMs`) before it is removed. An error toast reads
 "Something went wrong", its first line as the headline (cut at 160 characters) and the rest behind Details.
 `lib/clipboard.ts`'s `copyText(text, what)` copies and confirms with "Copied <what>", or toasts that the
 clipboard is not available.
@@ -264,8 +265,10 @@ Shell components in `components/`:
 - `hub/Inspector.tsx`: the right column: the toolbar ("N open"; the Todos | Activity switch only when
   `hub.activityTab`), then `hub/TodoList.tsx`: `hub.todos` as foldable groups (`uiState.collapsedTodoGroups`),
   each todo a checkbox (`role="checkbox"`, runs `api.todoComplete`, then `loadHub`) and its text, which opens its
-  note through `api.todoOpen`. `useOpenTodos` hides a todo while its tick is written and brings it back with a
-  toast when the write is refused; a group it empties goes, and the count follows.
+  note through `api.todoOpen`. `useOpenTodos` freezes the list at the first tick: a ticked todo keeps its row,
+  checked and struck through, until the pointer leaves the list (`release`), so nothing moves under the cursor
+  ([ux.md](ux.md#stable-controls)); a refused write brings it back unchecked with a toast. The count follows at
+  once.
 - `hub/TodaysNotes.tsx`: the board's last section, `hub.notes` as rows that open the day's note at the topic
   (`api.dailyNoteOpen(day, heading)`).
 - `Toolbar`: the unified toolbar a view renders first: `title`, the actions as children;
@@ -345,7 +348,7 @@ text to the right (a `FormRow` control) and `Checkbox` a checkbox with its label
 
 The CSS is plain and global, imported by `styles/index.ts` in cascade order: the four palettes
 `styles/palettes/{content,sidebar}-{light,dark}.css`, `theme.css` (derived tokens, the sidebar's token
-mapping, the accents), `context.css` (a context's colour as `--context`), then one stylesheet per layer:
+mapping, the accents), `motion.css` (durations and easings, [ux.md](ux.md#motion)), `context.css` (a context's colour as `--context`), then one stylesheet per layer:
 `base.css` (reset, focus, scrollbars, text utilities), `controls.css` (the AppKit-sized controls of
 [ux.md](ux.md#controls)), `shell.css` (the grid, the toolbar, the empty view, the crash screen; the Daybook
 window's `--hairline`, `--wash` and `--wash-strong`), `sidebar.css`, `board.css` (the board's sections),
