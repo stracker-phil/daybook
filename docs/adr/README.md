@@ -21,8 +21,8 @@ it stands in Daybook. The numbers in this table are Daybook's.
 | [0010](0010-a-scheme-per-system-mode.md) | Appearance follows macOS, with one scheme per mode | Accepted (2026-10-24), implemented |
 | [0011](0011-native-macos-look.md) | The app looks native | Accepted (2026-10-24), implemented; partly superseded by [0026](0026-the-daybook-window-follows-the-prototypes-look.md), [0028](0028-overlays-follow-the-prototype.md) |
 | [0012](0012-vault-and-json-no-database.md) | Data is the vault plus small JSON files; no database to start | Accepted (2026-10-24), implemented |
-| [0013](0013-one-settings-model-imported-once.md) | Settings are one JSON model; the prototype is imported once | Accepted (2026-10-24), implemented |
-| [0014](0014-debug-build-has-its-own-data.md) | The debug build has its own data folder and socket | Accepted (2026-10-24), implemented |
+| [0013](0013-one-settings-model-imported-once.md) | Settings are one JSON model; the prototype is imported once | Accepted (2026-10-24), implemented; debug half superseded by [0033](0033-the-debug-build-runs-on-demo-data.md) |
+| [0014](0014-debug-build-has-its-own-data.md) | The debug build has its own data folder and socket | Accepted (2026-10-24), implemented; shared vault superseded by [0033](0033-the-debug-build-runs-on-demo-data.md) |
 | [0015](0015-one-write-path-into-the-vault.md) | Every vault write goes through the note writer; the app never touches frontmatter | Accepted (2026-10-24), implemented |
 | [0016](0016-overlays-never-navigate.md) | Overlays are a non-activating panel that never navigates | Accepted (2026-10-24), implemented |
 | [0017](0017-commands-live-in-rust.md) | Commands live in Rust | Accepted (2026-10-24), implemented |
@@ -41,3 +41,4 @@ it stands in Daybook. The numbers in this table are Daybook's.
 | [0030](0030-global-shortcuts-only-in-release-builds.md) | Global shortcuts only in release builds | Accepted (2026-10-27), implemented; supersedes 0018 |
 | [0031](0031-jira-issues-open-in-taskboard.md) | Jira issues open in Taskboard, the browser is the fallback | Accepted (2026-10-29), implemented |
 | [0032](0032-a-call-pauses-the-timer-and-shows-while-it-runs.md) | A call pauses the timer and shows in TimeTracker while it runs | Accepted (2026-10-29), implemented; supersedes when 0029 sends a call |
+| [0033](0033-the-debug-build-runs-on-demo-data.md) | The debug build runs on demo data | Accepted (2026-11-10) |

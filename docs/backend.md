@@ -335,7 +335,7 @@ target that some link has, after closing the overlay with focus handed on (`vaul
 issue, `browser_url` adds the key to `jira.baseUrl`. `checked_settings` validates `jira` when settings are saved
 (an `https://` URL, a prefix like `QRS`). `jira_open(input)` opens the issue (the overlay closes first, only once
 the key is valid) through `route::open_route`: in Taskboard (`taskboard::Taskboard` runs `taskboard open <KEY>`,
-found in the same folders as `plaunch`), or in the browser when Taskboard is missing or fails and a Jira URL is
+found in the same folders as `plaunch`; a debug build's `DebugTaskboard` opens `taskboard-debug://issue/<KEY>` instead, [ADR 0033](adr/0033-the-debug-build-runs-on-demo-data.md)), or in the browser when Taskboard is missing or fails and a Jira URL is
 set ([ADR 0031](adr/0031-jira-issues-open-in-taskboard.md)); the action log says which. In a
 context with the Jira feature the key is remembered in `JiraTickets` (`jira-tickets.json`: day → keys, the last
 15 days kept). Today's keys, newest first, are `ToolState.tickets`; `jira_suggestions` gives the last 7 days for
@@ -443,7 +443,7 @@ with it.
 
 ### Prototype import
 
-`store/import/` runs once, from `lib.rs` after the single-instance handoff and before the stores open:
+`store/import/` runs once in release builds (never in debug builds, [ADR 0033](adr/0033-the-debug-build-runs-on-demo-data.md)), from `lib.rs` after the single-instance handoff and before the stores open:
 `import::run(prototype_dir(), config_dir)` acts only while Daybook has no `settings.json` and the Glaze
 prototype's data folder (`~/Library/Application Support/app.glaze.macos.2mykv1oc-local/`) has one, and it only
 reads that folder. `settings.rs` maps the prototype's file into Daybook's shape (clients → `projects`, modes
@@ -547,6 +547,10 @@ scripts in `scripts/dev/` can drive the app without disturbing the user:
 - `background()`: `DAYBOOK_BACKGROUND=1` keeps `window::bring_to_front` from taking focus.
 - `eval(app, js)`: runs `IpcMessage::Eval` (sent by `scripts/dev/js.sh`) in the main window, or in the window
   named by a first line `@<label>`.
+- `demo_events(from, to)`: the made-up events `calendar/mod.rs` shows instead of EventKit
+  ([ADR 0033](adr/0033-the-debug-build-runs-on-demo-data.md)): `scripts/dev/demo/events.json`, compiled in,
+  or the file in `DAYBOOK_DEMO_EVENTS`; `DAYBOOK_REAL_CALENDAR=1` reads the calendar (`events_from` with an
+  `EventSource`).
 
 `DAYBOOK_DEV_TERMINAL` (`scripts/dev/launch.sh`) and `DAYBOOK_SIGN_IDENTITY` (`scripts/sign-app.sh`) are read
 by the scripts, not by the app.

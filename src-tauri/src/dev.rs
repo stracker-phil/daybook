@@ -72,16 +72,51 @@ pub async fn dev_wizard_fire(
     Ok(())
 }
 
-/// `DAYBOOK_DEMO_EVENTS=<file.json>` replaces the calendar with made-up events for screenshots
-/// (`scripts/dev/demo/`): a list of `{ "title", "calendar", "start": "HH:MM:SS", "end": "HH:MM:SS", "url"? }`,
-/// repeated on every day from `from` until `to`. `None` without the variable or with an unreadable file.
+/// The made-up events a debug build shows instead of the calendar (ADR 0033), repeated on every day from
+/// `from` until `to`. `DAYBOOK_DEMO_EVENTS=<file.json>` swaps in other ones; `DAYBOOK_REAL_CALENDAR=1` reads
+/// the calendar after all (`None`).
 pub fn demo_events(from: NaiveDateTime, to: NaiveDateTime) -> Option<Vec<CalendarEvent>> {
-    let raw = std::fs::read_to_string(std::env::var("DAYBOOK_DEMO_EVENTS").ok()?).ok()?;
+    let source = if std::env::var("DAYBOOK_REAL_CALENDAR").is_ok_and(|v| v == "1") {
+        EventSource::Calendar
+    } else {
+        match std::env::var("DAYBOOK_DEMO_EVENTS") {
+            Ok(file) => EventSource::File(file.into()),
+            Err(_) => EventSource::BuiltIn,
+        }
+    };
+    events_from(&source, from, to)
+}
+
+/// Where a debug build's events come from.
+pub enum EventSource {
+    /// `scripts/dev/demo/events.json`, compiled in.
+    BuiltIn,
+    /// A list of `{ "title", "calendar", "start": "HH:MM:SS", "end": "HH:MM:SS", "url"? }`.
+    File(std::path::PathBuf),
+    Calendar,
+}
+
+/// The demo events of `source` from `from` until `to`; `None` for the real calendar, none for an unreadable
+/// file.
+pub fn events_from(
+    source: &EventSource,
+    from: NaiveDateTime,
+    to: NaiveDateTime,
+) -> Option<Vec<CalendarEvent>> {
+    let raw = match source {
+        EventSource::Calendar => return None,
+        EventSource::BuiltIn => DEMO_EVENTS.to_string(),
+        EventSource::File(file) => std::fs::read_to_string(file)
+            .inspect_err(|e| log::warn!("DAYBOOK_DEMO_EVENTS couldn't be read: {e}"))
+            .unwrap_or_default(),
+    };
     let demo: Vec<DemoEvent> = serde_json::from_str(&raw)
-        .inspect_err(|e| log::warn!("DAYBOOK_DEMO_EVENTS couldn't be read: {e}"))
-        .ok()?;
+        .inspect_err(|e| log::warn!("The demo events couldn't be read: {e}"))
+        .unwrap_or_default();
     Some(demo_days(&demo, from, to))
 }
+
+const DEMO_EVENTS: &str = include_str!("../../scripts/dev/demo/events.json");
 
 #[derive(serde::Deserialize)]
 struct DemoEvent {
@@ -232,6 +267,82 @@ mod tests {
                 at(12, 12, 0),
             ]
         );
+    }
+
+    fn titles_and_times(events: &[CalendarEvent]) -> Vec<(String, NaiveDateTime)> {
+        events
+            .iter()
+            .map(|e| (e.event.title.clone(), e.event.start))
+            .collect()
+    }
+
+    fn file_with(contents: &str) -> (tempfile::TempDir, EventSource) {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("events.json");
+        std::fs::write(&file, contents).unwrap();
+        (dir, EventSource::File(file))
+    }
+
+    #[test]
+    fn the_built_in_source_gives_the_four_demo_events_of_a_day() {
+        let events = events_from(&EventSource::BuiltIn, at(10, 0, 0), at(11, 0, 0)).unwrap();
+        assert_eq!(
+            titles_and_times(&events),
+            vec![
+                ("Team standup".to_string(), at(10, 9, 30)),
+                ("Acme sync".to_string(), at(10, 12, 0)),
+                ("Design review".to_string(), at(10, 15, 0)),
+                ("Weekly planning".to_string(), at(10, 17, 0)),
+            ]
+        );
+        assert_eq!(events[0].event.end, at(10, 9, 45));
+    }
+
+    #[test]
+    fn the_built_in_source_repeats_on_each_day_of_the_range() {
+        let events = events_from(&EventSource::BuiltIn, at(10, 0, 0), at(12, 0, 0)).unwrap();
+        assert_eq!(events.len(), 8);
+        assert_eq!(
+            events.iter().filter(|e| e.event.start.date() == at(11, 0, 0).date()).count(),
+            4
+        );
+    }
+
+    #[test]
+    fn the_calendar_source_leaves_the_events_to_the_real_calendar() {
+        assert!(events_from(&EventSource::Calendar, at(10, 0, 0), at(11, 0, 0)).is_none());
+    }
+
+    #[test]
+    fn a_file_source_gives_the_events_of_the_file() {
+        let (_dir, source) = file_with(
+            r#"[{ "title": "Lunch", "calendar": "Home", "start": "12:00:00", "end": "13:00:00",
+                  "url": "https://example.com/lunch" }]"#,
+        );
+        assert_eq!(
+            events_from(&source, at(10, 0, 0), at(11, 0, 0)),
+            Some(vec![expected(
+                "Lunch",
+                "Home",
+                at(10, 12, 0),
+                at(10, 13, 0),
+                Some("https://example.com/lunch")
+            )])
+        );
+    }
+
+    #[test]
+    fn a_missing_or_invalid_file_gives_no_events() {
+        let dir = tempfile::tempdir().unwrap();
+        let missing = EventSource::File(dir.path().join("nope.json"));
+        let (_dir, invalid) = file_with("not json");
+        for (name, source) in [("missing", missing), ("invalid", invalid)] {
+            assert_eq!(
+                events_from(&source, at(10, 0, 0), at(11, 0, 0)),
+                Some(vec![]),
+                "{name}"
+            );
+        }
     }
 
     #[test]

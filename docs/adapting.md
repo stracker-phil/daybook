@@ -10,7 +10,8 @@ review changed files. This page lists what such changes touch.
 
 The app's name and ids live in a few places. Change them together. Debug builds (`bun run build:app`) are a
 second app with their own name, identifier, data, socket and URL scheme, so they run beside the release app
-([ADR 0014](adr/0014-debug-build-has-its-own-data.md)).
+([ADR 0014](adr/0014-debug-build-has-its-own-data.md)), and they never read the owner's data
+([ADR 0033](adr/0033-the-debug-build-runs-on-demo-data.md)).
 
 | What | Release | Debug | Where |
 |---|---|---|---|
@@ -24,13 +25,18 @@ second app with their own name, identifier, data, socket and URL scheme, so they
 | Socket, lock | `daybook.sock`, `daybook.lock` in the config dir | the same names in the debug config dir | `lib.rs` `SOCKET_NAME`, `instance.rs` `LOCK_NAME`; `scripts/dev/js.sh`, `scripts/dev/smoke.sh` (the socket) |
 | Config dir | `~/Library/Application Support/com.philippstracker.daybook/` | `….daybook.debug/` | `lib.rs` `config_dir()` |
 | Data files | in the config dir: `settings.json`, `keybindings.json`, `ui_state.json`, `context.json`, `status-memory.json`, `pending-entries.json`, `routines.json`, `day-message.json`, `slack-shown.json`, `music-held.json`, `jira-tickets.json`, `checkins.json`, `activity.json`, `quick_notes.json` | the same in the debug config dir | `store/settings/store.rs`, `store/keybindings.rs`, `store/ui_state.rs`, `contexts/mod.rs`, `status/memory.rs`, `vault/pending/mod.rs`, `routines/fired.rs`, `slack/day_message.rs`, `slack/shown.rs`, `state.rs` (`music_held`), `jira/tickets.rs`, `activity/pause.rs`, `activity/current.rs`, `quick_notes/mod.rs` |
+| Vault | the vault in the settings | `~/Obsidian/Sandbox`, the scratch vault; screenshots use a demo vault in a temp folder | the demo seed; `scripts/dev/demo/` |
+| Calendar | EventKit | made-up events (`scripts/dev/demo/events.json`, compiled in); `DAYBOOK_DEMO_EVENTS=<file>` swaps them, `DAYBOOK_REAL_CALENDAR=1` reads EventKit | `dev.rs` `demo_events`, `calendar/mod.rs` |
+| TimeTracker | `~/.local/bin/timetracker` | the stand-in `scripts/dev/demo/timetracker`; commands that change data are only logged | `timetracker/client.rs` `DEFAULT_PATH`, `Cli` |
+| Taskboard | the `taskboard` tool | the debug Taskboard through `taskboard-debug://issue/<key>` | `jira/taskboard.rs` (`Taskboard`, `DebugTaskboard`), `jira/mod.rs` |
+| Prototype import | on the first launch | never | `lib.rs`, `store/import/` |
 | Logs dir | `~/Library/Logs/com.philippstracker.daybook/` | `….daybook.debug/` | Tauri's `app_log_dir`, from the identifier |
 | LaunchAgent | `~/Library/LaunchAgents/Daybook.plist`, written by `tauri-plugin-autostart` and named after `productName` | named after the debug `productName` | `app.rs` (`MacosLauncher::LaunchAgent`, `--hidden`), `autostart.rs` |
 | Keychain | generic passwords, service = the bundle identifier: accounts `slack-token` and `api-token` (the HTTP API) | the debug identifier | `secrets.rs`, `slack/token.rs`, `http_api/token.rs` |
 | HTTP API | `127.0.0.1:27180` (`settings.api.port`), off by default | the same setting in the debug config dir | `http_api/`, `store/settings/` ([ADR 0021](adr/0021-a-local-http-api-with-guards.md)) |
 | Stage discovery | `~/Library/Application Support/glaze-stage/apps/<identifier>.json` | the debug identifier | `stage/discovery.rs` ([stage.md](stage.md)) |
 | Signing certificate | `Daybook Local Signing` in the login keychain, or `DAYBOOK_SIGN_IDENTITY` | the same certificate | `scripts/create-signing-cert.sh`, `scripts/sign-app.sh`; `tauri.conf.json` `bundle.macOS.signingIdentity: "-"` (ad hoc at build time, re-signed by the scripts). The grant for Accessibility, Calendars and Automation belongs to identifier + certificate ([testing.md](testing.md#signing)) |
-| Env vars | `DAYBOOK_SIGN_IDENTITY` | also `DAYBOOK_WINDOW_FRAME`, `DAYBOOK_BACKGROUND`, `DAYBOOK_DEV_TERMINAL` | `scripts/sign-app.sh`; `dev.rs` (compiled into debug builds only); `scripts/dev/launch.sh` |
+| Env vars | `DAYBOOK_SIGN_IDENTITY` | also `DAYBOOK_WINDOW_FRAME`, `DAYBOOK_BACKGROUND`, `DAYBOOK_DEMO_EVENTS`, `DAYBOOK_REAL_CALENDAR`, `DAYBOOK_DEV_TERMINAL` | `scripts/sign-app.sh`; `dev.rs` (compiled into debug builds only); `scripts/dev/launch.sh` |
 | Store on `window` | none | `window.daybook` (`VITE_DEV_HOOKS=1`) | `src/main.tsx`, `src/vite-env.d.ts`, the dev scripts |
 | Icons | the prototype's app icon | the same | `src-tauri/icons/` generated with `bun tauri icon <1024px png>` (only the desktop files are kept); tray template images in `src-tauri/icons/tray/` |
 | Author, license | Philipp Stracker, MIT | | `Cargo.toml`, `package.json`, `LICENSE` |

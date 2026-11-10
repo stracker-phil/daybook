@@ -24,7 +24,13 @@ use crate::process::{self, RunError};
 
 /// Above TimeTracker's own 5 s socket timeout, so its own answer (not running) wins.
 pub const TIMEOUT: Duration = Duration::from_secs(8);
-pub const DEFAULT_PATH: &str = "~/.local/bin/timetracker";
+/// A debug build talks to the stand-in next to the demo scripts, never the owner's TimeTracker (ADR 0033); a
+/// path in the settings still wins.
+pub const DEFAULT_PATH: &str = if cfg!(debug_assertions) {
+    concat!(env!("CARGO_MANIFEST_DIR"), "/../scripts/dev/demo/timetracker")
+} else {
+    "~/.local/bin/timetracker"
+};
 
 pub const NOT_RUNNING: &str = "TimeTracker isn't running.";
 pub const NO_ANSWER: &str = "TimeTracker didn't answer.";
@@ -1081,12 +1087,17 @@ mod tests {
     }
 
     #[test]
-    fn an_empty_path_is_the_default_tool() {
-        let home = std::env::home_dir().unwrap();
+    fn an_empty_path_is_the_demo_stand_in_in_a_debug_build() {
         for path in ["", "   "] {
-            assert_eq!(
-                resolve_path(path),
-                home.join(".local/bin/timetracker"),
+            let resolved = resolve_path(path);
+            assert!(
+                resolved.ends_with("scripts/dev/demo/timetracker"),
+                "{path:?}: {resolved:?}"
+            );
+            assert!(resolved.exists(), "{path:?}: {resolved:?}");
+            assert_ne!(
+                resolved,
+                std::env::home_dir().unwrap().join(".local/bin/timetracker"),
                 "{path:?}"
             );
         }

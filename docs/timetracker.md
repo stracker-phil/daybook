@@ -7,7 +7,7 @@ it through its `timetracker` command line tool.
 ## The client
 
 `timetracker/client.rs`: the `TimeTracker` trait is the only seam (tests use a fake); `Cli` runs
-`timetracker … --json` (`settings.timetracker.path`, default `~/.local/bin/timetracker`) with an 8 s timeout and
+`timetracker … --json` (`settings.timetracker.path`, default `~/.local/bin/timetracker`; in debug builds the stand-in `scripts/dev/demo/timetracker`, [ADR 0033](adr/0033-the-debug-build-runs-on-demo-data.md)) with an 8 s timeout and
 maps the result (`reply_result`):
 
 | Exit | Means | Error kind |

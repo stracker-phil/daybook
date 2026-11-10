@@ -18,7 +18,8 @@ Daybook asks for full access to events (read only; macOS has no read-only grant)
 `NSCalendarsFullAccessUsageDescription` and `NSCalendarsUsageDescription` are in `src-tauri/Info.plist`, which
 Tauri merges into the bundle. The app isn't sandboxed and has no hardened runtime, so no entitlement is
 needed. The grant belongs to the bundle id and the signing certificate (`scripts/sign-app.sh`); the debug
-build (`com.philippstracker.daybook.debug`) is asked separately.
+build (`com.philippstracker.daybook.debug`) is asked separately, and only with `DAYBOOK_REAL_CALENDAR=1`: it
+shows made-up events otherwise ([ADR 0033](adr/0033-the-debug-build-runs-on-demo-data.md)).
 
 `calendar_info` returns `CalendarInfo { access, calendars }`: the access (`not-determined`, `restricted`,
 `denied`, `full-access`, `write-only`) and, with full access, the titles of this Mac's event calendars, sorted

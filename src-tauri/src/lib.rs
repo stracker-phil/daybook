@@ -163,8 +163,12 @@ pub fn run() {
     };
 
     let _instance_lock = instance::forward_or_lock(&config_dir, &socket, &message, exit_code);
-    let prototype_import =
-        import::prototype_dir().and_then(|prototype| import::run(&prototype, &config_dir));
+    // The debug build never sees the owner's data, the prototype's included (ADR 0033).
+    let prototype_import = if cfg!(debug_assertions) {
+        None
+    } else {
+        import::prototype_dir().and_then(|prototype| import::run(&prototype, &config_dir))
+    };
 
     app::start(
         AppState::open(&config_dir),
@@ -192,6 +196,23 @@ mod tests {
             &release
         };
         assert_eq!(expected["identifier"], serde_json::json!(IDENTIFIER));
+    }
+
+    #[test]
+    fn app_name_matches_the_product_name_in_the_tauri_config() {
+        let release: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let debug: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.debug.conf.json")).unwrap();
+        let expected = if cfg!(debug_assertions) {
+            &debug
+        } else {
+            &release
+        };
+        assert_eq!(expected["productName"], serde_json::json!(APP_NAME));
+        assert_eq!(release["productName"], serde_json::json!("Daybook"));
+        assert_eq!(debug["productName"], serde_json::json!("Daybook (Debug)"));
+        assert_ne!(debug["productName"], release["productName"]);
     }
 
     #[test]

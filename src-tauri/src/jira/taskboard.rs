@@ -1,6 +1,7 @@
-//! The `taskboard` tool: opens an issue in Taskboard, which starts when it isn't running.
+//! The `taskboard` tool: opens an issue in Taskboard, which starts when it isn't running. A debug build opens
+//! the debug Taskboard through its link scheme instead (`DebugTaskboard`, ADR 0033).
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use crate::process;
@@ -60,6 +61,25 @@ impl IssueApp for Taskboard {
     }
 }
 
+/// The debug Taskboard, reached through its link scheme so a debug build never opens the owner's Taskboard.
+pub struct DebugTaskboard;
+
+/// The link that shows `key` in the debug Taskboard.
+pub fn debug_issue_link(key: &str) -> String {
+    const KEY: &percent_encoding::AsciiSet = &percent_encoding::NON_ALPHANUMERIC.remove(b'-');
+    let key = percent_encoding::utf8_percent_encode(key, KEY);
+    format!("taskboard-debug://issue/{key}")
+}
+
+impl IssueApp for DebugTaskboard {
+    fn open(&self, key: &str) -> Result<(), Failure> {
+        let output = process::run(Path::new("/usr/bin/open"), &[debug_issue_link(key)], TIMEOUT)
+            .map_err(|e| Failure::Failed(e.to_string()))?;
+        // `open` fails when no app claims the scheme: the debug Taskboard was never built.
+        if output.success { Ok(()) } else { Err(Failure::Missing) }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -76,6 +96,21 @@ mod tests {
 
     fn script(body: &str) -> (tempfile::TempDir, Taskboard) {
         taskboard_with(&format!("#!/bin/sh\n{body}\n"), 0o755)
+    }
+
+    #[test]
+    fn the_debug_link_keeps_the_dash_of_an_issue_key() {
+        assert_eq!(debug_issue_link("NW-12"), "taskboard-debug://issue/NW-12");
+    }
+
+    #[test]
+    fn the_debug_link_encodes_a_key_so_it_stays_one_path_segment() {
+        for (key, expected) in [
+            ("NW 12", "taskboard-debug://issue/NW%2012"),
+            ("NW/12", "taskboard-debug://issue/NW%2F12"),
+        ] {
+            assert_eq!(debug_issue_link(key), expected, "{key}");
+        }
     }
 
     #[test]

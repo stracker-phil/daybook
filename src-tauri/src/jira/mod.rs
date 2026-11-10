@@ -22,7 +22,7 @@ use crate::{tray, window};
 pub use key::checked_settings;
 use key::{browser_url, issue_key};
 use route::{Opened, open_route};
-use taskboard::Taskboard;
+use taskboard::{DebugTaskboard, Taskboard};
 
 const VIEW: &str = "jira";
 
@@ -54,8 +54,14 @@ async fn remember(app: &AppHandle, key: &str) -> AppResult<()> {
 /// Opens `key` in Taskboard or, failing that, in the browser; says where for the action log.
 async fn show(app: &AppHandle, key: &str, fallback_url: Option<String>) -> AppResult<String> {
     let owned_key = key.to_string();
-    let route =
-        blocking(move || open_route(&owned_key, &Taskboard::default(), fallback_url)).await?;
+    let route = blocking(move || {
+        if cfg!(debug_assertions) {
+            open_route(&owned_key, &DebugTaskboard, fallback_url)
+        } else {
+            open_route(&owned_key, &Taskboard::default(), fallback_url)
+        }
+    })
+    .await?;
     match route {
         Opened::Taskboard => Ok(format!("Opened {key} in Taskboard")),
         Opened::Browser {
