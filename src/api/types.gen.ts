@@ -115,11 +115,6 @@ tag: string | null,
  */
 display: string, };
 
-/**
- * How the Activity tab shows the day.
- */
-export type ActivityTabView = "timeline" | "byProject";
-
 export type ActivityTtProject = { id: string, name: string, client: string | null, 
 /**
  * An accent name, e.g. `blue`; empty before TimeTracker listed its projects.
@@ -375,23 +370,15 @@ export type DayActivity = {
  */
 day: string, isToday: boolean, 
 /**
- * In time order.
+ * Recordings and suggestions as TimeTracker's timesheet lists them.
  */
-rows: Array<DayActivityRow>, 
-/**
- * In first-appearance order; suggestions left out.
- */
-projects: Array<DayActivityProject>, 
+cards: Array<DayActivityCard>, 
 /**
  * The recordings' sum as TimeTracker counts it, suggestions left out: "3h 00m".
  */
 total: string, totalMs: number, 
 /**
- * Under the last row: its end, `now` while it runs; `None` without rows.
- */
-endLabel: string | null, 
-/**
- * "Nothing recorded yet" today, "Nothing recorded" on another day; `None` once there are rows.
+ * "Nothing recorded yet" today, "Nothing recorded" on another day; `None` once there are cards.
  */
 empty: string | null, 
 /**
@@ -400,66 +387,37 @@ empty: string | null,
 running: boolean, };
 
 /**
- * A project in By Project with its recordings.
+ * A recording, or a suggestion still to review in TimeTracker.
  */
-export type DayActivityProject = { projectId: string, project: string, client: string | null, color: string | null, shade: number | null, total: string, totalMs: number, recordings: Array<DayActivityRecording>, };
-
+export type DayActivityCard = { id: string, 
 /**
- * One recording in By Project: every span on one row.
+ * The note, else the project.
  */
-export type DayActivityRecording = { recordingId: string, 
+title: string, 
 /**
- * Verbatim; empty without one.
+ * "Apollo | Acme" under a note, else the client; `None` without either.
  */
-note: string, tag: string | null, 
+subtitle: string | null, tag: string | null, 
 /**
- * "10:30–11:30, 12:00–12:45"; the running span ends with `now`.
+ * "10:30–11:30, 12:00–now".
  */
-spans: string, duration: string, durationMs: number, running: boolean, };
-
-/**
- * One row of the Timeline: a span of a recording or suggestion, or a gap.
- */
-export type DayActivityRow = { kind: DayActivityRowKind, 
-/**
- * `HH:MM`.
- */
-start: string, 
-/**
- * `HH:MM`, or `now` for the running span.
- */
-end: string, 
+spans: string, spanCount: number, 
 /**
  * "1h 05m".
  */
 duration: string, durationMs: number, 
 /**
- * "Apollo · QRS-7061: Data Sync", the project alone without a note, "Nothing recorded"
- * for a gap.
- */
-title: string, project: string | null, client: string | null, 
-/**
- * Verbatim; empty without one.
- */
-note: string, tag: string | null, 
-/**
- * An accent name; `None` for a gap or a project TimeTracker didn't list.
+ * An accent name; `None` for a project TimeTracker didn't list.
  */
 color: string | null, 
 /**
  * 0 to 8, darkest first.
  */
-shade: number | null, 
+shade: number | null, running: boolean, 
 /**
- * "Suggested by Slack: Oscorp" on a suggestion.
+ * "Suggested by Slack: Oscorp" on a suggestion; `None` on a recording.
  */
-suggestedBy: string | null, 
-/**
- * What a click copies: the note, else the project; `None` for a gap.
- */
-copyText: string | null, recordingId: string | null, };
-
-export type DayActivityRowKind = "work" | "running" | "suggestion" | "gap";
+suggestedBy: string | null, };
 
 export type DayEvents = { timeline: DayTimeline, rows: Array<EventRow>, };
 
@@ -1824,7 +1782,7 @@ collapsedTodoGroups: Array<string>,
 /**
  * Stays when the Activity tab is hidden, so it comes back with it.
  */
-inspectorTab: InspectorTab, activityView: ActivityTabView, };
+inspectorTab: InspectorTab, };
 
 export type Vault = { path: string | null, 
 /**

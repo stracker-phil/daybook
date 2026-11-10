@@ -32,7 +32,7 @@ it stands in Daybook. The numbers in this table are Daybook's.
 | [0021](0021-a-local-http-api-with-guards.md) | A local HTTP API, off by default and guarded | Accepted (2026-10-27), implemented |
 | [0022](0022-daybook-drives-timetracker-through-its-cli.md) | Daybook drives TimeTracker through its CLI and never tracks time itself | Accepted (2026-10-27), implemented |
 | [0023](0023-status-drives-the-timer-calls-are-suggestions.md) | The status drives the timer; calls are suggestions | Accepted (2026-10-27), implemented; calls part superseded by [0029](0029-every-call-goes-to-timetracker.md) |
-| [0024](0024-daybook-shows-timetrackers-day-read-only.md) | Daybook shows TimeTracker's day read-only | Accepted (2026-10-27), implemented |
+| [0024](0024-daybook-shows-timetrackers-day-read-only.md) | Daybook shows TimeTracker's day read-only | Accepted (2026-10-27), implemented; its presentation superseded by 0043 |
 | [0025](0025-quick-note-presentation-covers-one-screen.md) | Quick note presentation covers one screen, not macOS full screen | Accepted (2026-10-27), implemented |
 | [0026](0026-the-daybook-window-follows-the-prototypes-look.md) | The Daybook window follows the prototype's look | Accepted (2026-10-27), implemented; partly supersedes 0007, 0009, 0011 |
 | [0027](0027-several-windows-on-a-native-window-layer.md) | Several windows on a native window layer | Accepted (2026-10-27), implemented |
@@ -51,3 +51,4 @@ it stands in Daybook. The numbers in this table are Daybook's.
 | [0040](0040-one-menu-component-when-the-first-menu-comes.md) | One in-page menu component, when the first menu comes | Accepted (2026-11-10) |
 | [0041](0041-the-palette-lists-the-menus.md) | The palette lists the menus | Accepted (2026-11-10), implemented |
 | [0042](0042-reads-stay-on-useapiresult-and-pushes.md) | Reads stay on `useApiResult` and pushed events | Accepted (2026-11-10) |
+| [0043](0043-the-activity-tab-shows-timetrackers-timesheet.md) | The Activity tab shows TimeTracker's timesheet | Accepted (2026-11-11) |

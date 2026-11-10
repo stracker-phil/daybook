@@ -127,7 +127,7 @@ export function createApiMock(): typeof realApi {
     timetrackerTimer: vi.fn().mockResolvedValue({ tt: "available", timer: null }),
     timetrackerDay: vi.fn(async (day: string): Promise<TimeTrackerDay> => ({
       state: "available",
-      activity: { day, isToday: true, rows: [], projects: [], total: "0m", totalMs: 0, endLabel: null, empty: "Nothing recorded yet", running: false },
+      activity: { day, isToday: true, cards: [], total: "0m", totalMs: 0, empty: "Nothing recorded yet", running: false },
     })),
     timetrackerFocus: vi.fn().mockResolvedValue(undefined),
     activitySuggestions: vi.fn().mockResolvedValue([]),

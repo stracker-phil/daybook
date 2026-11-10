@@ -1,5 +1,5 @@
-//! Window layout that survives a restart (`ui_state.json`): the sidebar, the inspector (its tab and the
-//! Activity tab's view) and folded todo groups. Unknown keys are ignored.
+//! Window layout that survives a restart (`ui_state.json`): the sidebar, the inspector and its tab, and
+//! folded todo groups. Unknown keys are ignored.
 
 use std::path::Path;
 
@@ -20,16 +20,6 @@ pub enum InspectorTab {
     Activity,
 }
 
-/// How the Activity tab shows the day.
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq, TS)]
-#[ts(export, export_to = "src/api/types.gen.ts")]
-#[serde(rename_all = "camelCase")]
-pub enum ActivityTabView {
-    #[default]
-    Timeline,
-    ByProject,
-}
-
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq, TS)]
 #[ts(export, export_to = "src/api/types.gen.ts")]
 #[serde(default, rename_all = "camelCase")]
@@ -43,7 +33,6 @@ pub struct UiState {
     pub collapsed_todo_groups: Vec<String>,
     /// Stays when the Activity tab is hidden, so it comes back with it.
     pub inspector_tab: InspectorTab,
-    pub activity_view: ActivityTabView,
 }
 
 pub struct UiStateStore {
@@ -88,7 +77,6 @@ mod tests {
                 hide_past_events: false,
                 collapsed_todo_groups: Vec::new(),
                 inspector_tab: InspectorTab::Todos,
-                activity_view: ActivityTabView::Timeline,
             }
         );
     }
@@ -176,7 +164,6 @@ mod tests {
             hide_past_events: true,
             collapsed_todo_groups: vec!["Today".to_string()],
             inspector_tab: InspectorTab::Activity,
-            activity_view: ActivityTabView::ByProject,
         };
         let saved = UiStateStore::open(dir.path())
             .set(ui.clone())
@@ -241,14 +228,13 @@ mod tests {
                 "inspectorHidden": false,
                 "hidePastEvents": false,
                 "collapsedTodoGroups": [],
-                "inspectorTab": "todos",
-                "activityView": "timeline"
+                "inspectorTab": "todos"
             })
         );
     }
 
     #[test]
-    fn the_inspector_tab_and_activity_view_are_read_from_their_camel_case_names() {
+    fn the_inspector_tab_is_read_from_its_camel_case_name_and_an_old_activity_view_is_ignored() {
         let dir = temp_config_dir();
         std::fs::write(
             dir.path().join("ui_state.json"),
@@ -257,10 +243,9 @@ mod tests {
         .unwrap();
         let loaded = UiStateStore::open(dir.path()).get();
         assert_eq!(loaded.inspector_tab, InspectorTab::Activity);
-        assert_eq!(loaded.activity_view, ActivityTabView::ByProject);
         let json = serde_json::to_value(&loaded).unwrap();
         assert_eq!(json["inspectorTab"], "activity");
-        assert_eq!(json["activityView"], "byProject");
+        assert!(json.get("activityView").is_none());
     }
 
     #[test]

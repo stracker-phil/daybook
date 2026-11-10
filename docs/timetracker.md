@@ -184,18 +184,19 @@ TimeTracker is installed. `timetracker_day { day }` runs `recordings <day> --jso
 `TimeTrackerDay { state, activity }`: no `activity` while TimeTracker isn't running or is missing, an error when it
 refuses.
 
-`day/view.rs` (pure, `day_view`) builds `DayActivity`:
-- **Timeline:** one row per span of each recording and each suggestion, in start order. A span without an end is the
-  running row ("now"). A gap of 5 minutes or more between rows is a "Nothing recorded" row; suggestions count as
-  covered time. Suggestions show "Suggested by Slack" and count toward no total; one without a project reads
-  "No project" in place of the project's name and draws in graphite.
-- **By Project:** projects in order of first appearance with their total, then one line per recording: the note
-  (or "No description"), the tag and its spans ("10:30–11:30, 12:00–12:45").
-- Totals use TimeTracker's durations, formatted like TimeTracker (`1h 05m`, `45m`). Colours come from the project
-  list; a project without one draws in graphite.
+`day/view.rs` (pure, `day_view`) builds `DayActivity` as TimeTracker's timesheet column shows the day
+([ADR 0043](adr/0043-the-activity-tab-shows-timetrackers-timesheet.md)): the recorded total (TimeTracker's
+durations, suggestions left out, formatted like TimeTracker: `1h 05m`, `45m`) and `cards` (`day/cards.rs`, pure):
+one per recording and per suggestion, in the order their first span starts. A card's title is the note, else the
+project ("No project" for a suggestion without one); under a note the subtitle is "Project | Client", else the
+client. It carries the tag, its spans ("10:30–11:30, 12:00–now", the hover text), how many there are, the
+duration, the project's colour and shade from the project list (graphite when unlisted), whether it runs, and on a
+suggestion "Suggested by Slack: Oscorp". Rust sends every text, so the page builds none.
 
-Rust sends every text (`title`, `copyText`, `suggestedBy`, `empty`), so the page builds none. Clicking a duration
-copies it; clicking a note or a work row copies the note.
+The page (`ActivityTab`, `ActivityCard`) fills each card from the project's shade with TimeTracker's tokens
+(`--block-fill-*`, `--block-text-*` in the content palettes); suggestions sit on faded stripes. A click or ↵ on a
+card runs the day's TimeTracker command (`HubView.timetracker`, below), which brings TimeTracker to the front on
+that day.
 
 **Reloads:** Rust remembers the day the tab asked for last and emits `activity_changed` when `day/reload.rs`
 (`reloads`, pure) says so: a `watch` data line for recordings, rules, tags or projects of that day (or of no day;
@@ -203,8 +204,8 @@ projects after the colours reloaded), TimeTracker starting or quitting, and the 
 today. The page also reloads on a day change, on window focus and every minute while the tab shows.
 
 `activity:showTab` ("Day Activity", in the menu-bar menu's Hub tool and the palette) shows the Daybook window and
-emits `show_activity_tab`; the page opens the inspector on the tab. The tab (`inspectorTab`) and its view
-(`activityView`: timeline or byProject) are kept in `ui_state.json`. The tab's toolbar link is
+emits `show_activity_tab`; the page opens the inspector on the tab. The tab (`inspectorTab`) is kept in
+`ui_state.json`. The tab's toolbar link is
 `HubView.timetracker` (`timetracker/commands.rs` `show_link`): "Open in TimeTracker" (`timetracker:show`) today, "Show <date> in
 TimeTracker" (`timetracker:show:<YYYY-MM-DD>`, the date by `DateLocale::long_date` in the Mac's locale) on
 another day.

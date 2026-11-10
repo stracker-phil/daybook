@@ -14,8 +14,6 @@ export interface ViewStateSlice {
   toggleTodoGroup: (label: string) => void;
   /** The inspector's tab: the open todos or the day's activity. */
   setInspectorTab: (tab: UiState["inspectorTab"]) => void;
-  /** The Activity tab's view: the timeline or the projects. */
-  setActivityView: (view: UiState["activityView"]) => void;
   /** Target of the `show_activity_tab` event. */
   showActivityTab: () => void;
 }
@@ -59,10 +57,6 @@ export const viewStateSlice: Slice<ViewStateSlice> = {
 
       setInspectorTab(tab) {
         patchUiState(() => ({ inspectorTab: tab }));
-      },
-
-      setActivityView(view) {
-        patchUiState(() => ({ activityView: view }));
       },
 
       showActivityTab() {

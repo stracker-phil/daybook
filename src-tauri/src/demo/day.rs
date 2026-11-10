@@ -65,7 +65,7 @@ pub fn state(today: NaiveDate) -> Vec<(&'static str, Value)> {
             "ui_state.json",
             json!({
                 "sidebarHidden": false, "inspectorHidden": false, "hidePastEvents": false,
-                "collapsedTodoGroups": [], "inspectorTab": "todos", "activityView": "timeline",
+                "collapsedTodoGroups": [], "inspectorTab": "todos",
             }),
         ),
     ]

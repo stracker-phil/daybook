@@ -1,46 +1,48 @@
-/* The inspector's Activity tab: TimeTracker's day as a time ray or per project; notes and durations copy on click. */
+/* The inspector's Activity tab: TimeTracker's timesheet (its `day.css` and `blocks.css`), one card per recording or
+   suggestion filled from the project's shade `--rec`; the fill and text keep 4.5:1 for every shade. */
 .activity { display: flex; flex-direction: column; gap: var(--space-3); }
-.activity > .segmented { display: flex; }
-.activity > .segmented button { flex: 1; }
-.activity-total { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-2); font-size: var(--fs-meta); }
+.activity-head { display: flex; flex-direction: column; gap: 2px; padding: 0 var(--space-1); }
+.activity-label { font-size: var(--fs-meta); font-weight: 600; color: var(--o2); }
+.activity-total { font-size: var(--fs-heading); font-weight: 700; color: var(--text-strong); font-variant-numeric: tabular-nums; }
+.activity-empty { margin: 0; padding: 0 var(--space-1); }
 .activity-state { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: 0 var(--space-2); }
 .activity-state p { margin: 0; }
-.copyable { padding: 0; border: 0; border-radius: 0.308rem; background: none; font: inherit; color: inherit; text-align: left; }
-.copyable:hover { color: var(--accent-text); }
-.copyable:focus-visible { outline: none; text-decoration: underline; }
-.activity-duration { flex: none; font-size: var(--data-font-size); color: var(--o2); font-variant-numeric: tabular-nums; }
-.activity-duration.strong { color: var(--text-strong); font-weight: 600; }
+.activity-cards { display: flex; flex-direction: column; gap: var(--space-2); }
 
-.ray { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
-.ray-row { padding: 0 var(--space-2); border-radius: var(--radius-sm); }
-.ray-row:is(.work, .running) { cursor: pointer; }
-.ray-row:is(.work, .running):hover { background: var(--fill); }
-.ray-time { display: block; font-size: var(--fs-caption); line-height: 1.538rem; color: var(--o3); font-variant-numeric: tabular-nums; }
-.ray-span { display: flex; gap: var(--space-2); padding-left: var(--space-1); }
-.ray-marker { flex: none; display: flex; flex-direction: column; align-items: center; width: 0.615rem; padding-top: 0.385rem; color: var(--o3); }
-.ray-dot { flex: none; width: 0.615rem; height: 0.615rem; border-radius: 50%; background: currentColor; }
-.ray-line { flex: 1; width: 2px; margin-top: 2px; border-radius: 1px; background: currentColor; opacity: 0.5; }
-.ray-row:is(.gap, .suggestion) .ray-dot { background: none; box-shadow: inset 0 0 0 1px currentColor; }
-.ray-row:is(.gap, .suggestion) .ray-line { width: 0; border-left: 1px dashed currentColor; background: none; opacity: 1; }
-.ray-row.running .ray-dot { animation: ray-pulse var(--motion-pulse) var(--ease-in-out) infinite; }
-@keyframes ray-pulse { 50% { opacity: 0.35; } }
-.ray-body { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.154rem; padding-bottom: var(--space-2); }
-.ray-text { overflow-wrap: anywhere; }
-.ray-project { font-weight: 500; color: var(--text-strong); }
-.ray-row.suggestion .ray-text { color: var(--o2); }
-.ray-row.suggestion .ray-project { color: inherit; }
-.ray-quiet { font-style: italic; color: var(--o3); }
-.ray-by { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--fs-meta); color: var(--o3); }
-
-.activity-projects { display: flex; flex-direction: column; gap: var(--space-4); }
-.activity-project { display: flex; flex-direction: column; }
-.activity-project-head {
-  display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-2) var(--space-1); box-shadow: inset 0 -1px 0 var(--line);
-  font-size: var(--fs-meta);
+.activity-card {
+  --block-fill: oklch(from var(--rec) calc(var(--block-fill-l) + (l - 0.6) * var(--block-fill-spread)) min(c, var(--block-fill-c)) h);
+  --block-text: oklch(from var(--rec) var(--block-text-l) min(c, var(--block-text-c)) h);
+  --block-meta: color-mix(in srgb, var(--block-text) 75%, var(--block-fill));
+  position: relative; flex: none; display: flex; flex-direction: column; gap: 3px; box-sizing: border-box;
+  /* Taller for longer recordings, never shorter than its text. */
+  min-height: calc(3.692rem + min(var(--card-minutes), 300) * 0.3px);
+  padding: var(--space-2) var(--space-3); border-radius: var(--radius); overflow: hidden;
+  background: var(--block-fill); color: var(--block-text); line-height: 1.3; cursor: default; outline: none;
+  transition: box-shadow var(--motion-fast) var(--ease-out);
 }
-.activity-project-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--text-strong); }
-.activity-recording { display: flex; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-1); padding: var(--space-1) var(--space-2); }
-.activity-recording-text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.154rem; overflow-wrap: anywhere; }
-.activity-recording-detail { font-size: var(--fs-meta); color: var(--o3); font-variant-numeric: tabular-nums; }
-.activity-recording .activity-duration { padding-top: 0.154rem; }
-@media (prefers-reduced-motion: reduce) { .ray-row.running .ray-dot { animation: none; } }
+.activity-card:hover { box-shadow: 0 0 0 2px var(--block-meta); }
+.activity-card:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+.activity-card-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.activity-card-subtitle {
+  display: flex; align-items: center; gap: var(--space-1); min-width: 0; font-size: var(--fs-meta); font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.activity-card-foot { display: flex; align-items: center; gap: var(--space-2); margin-top: auto; color: var(--block-meta); font-size: var(--fs-meta); }
+.activity-card-meta { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-1); white-space: nowrap; overflow: hidden; }
+.activity-card-by { overflow: hidden; text-overflow: ellipsis; }
+.activity-card-duration { flex: none; font-size: var(--fs-title); font-weight: 600; color: var(--block-text); font-variant-numeric: tabular-nums; }
+
+/* A suggestion: the card it would become, on faded diagonal stripes until approved in TimeTracker. */
+.activity-card.suggested {
+  background: repeating-linear-gradient(
+    135deg, color-mix(in oklab, var(--block-fill) 70%, transparent) 0 12px, color-mix(in oklab, var(--block-fill) 50%, transparent) 12px 24px
+  ), var(--bg);
+}
+
+/* A running timer: a pulsing dot in the top corner. */
+.activity-card.running::after {
+  content: ""; position: absolute; top: 0.462rem; right: 0.462rem; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent); animation: activity-pulse var(--motion-pulse) var(--ease-in-out) infinite;
+}
+@keyframes activity-pulse { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .activity-card.running::after { animation: none; } }

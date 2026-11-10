@@ -40,6 +40,13 @@
 
   --scrim: rgba(0, 0, 0, 0.35);
 
+  /* a TimeTracker card (the Activity tab): fill and text lightness and chroma, as in TimeTracker */
+  --block-fill-l: 0.36;
+  --block-fill-spread: 0.08;
+  --block-fill-c: 0.06;
+  --block-text-l: 0.94;
+  --block-text-c: 0.035;
+
   /* white on the macOS accent */
   --on-system-accent: #ffffff;
 }

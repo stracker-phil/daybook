@@ -1,53 +1,37 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
-import { api, EMPTY_UI_STATE, type DayActivity, type DayActivityProject, type DayActivityRow, type HubView, type TimeTrackerDay } from "../../api";
-import { flushUiState, resetStore, useStore } from "../../state/store";
+import { api, type DayActivity, type DayActivityCard, type HubView, type TimeTrackerDay } from "../../api";
+import { resetStore, useStore } from "../../state/store";
 import { ActivityTab } from "./ActivityTab";
 
 const mocked = vi.mocked(api, true);
 
-const row = (patch: Partial<DayActivityRow> = {}): DayActivityRow => ({
-  kind: "work",
-  start: "09:00",
-  end: "10:25",
+const card = (patch: Partial<DayActivityCard> = {}): DayActivityCard => ({
+  id: "c1",
+  title: "Fix sync",
+  subtitle: "Apollo · Acme",
+  tag: null,
+  spans: "09:00–10:25",
+  spanCount: 1,
   duration: "1h 25m",
   durationMs: 5_100_000,
-  title: "Apollo · Fix sync",
-  project: "Apollo",
-  client: null,
-  note: "Fix sync",
-  tag: null,
   color: "blue",
   shade: 4,
+  running: false,
   suggestedBy: null,
-  copyText: "Fix sync",
-  recordingId: "r1",
   ...patch,
 });
-
-const apollo: DayActivityProject = {
-  projectId: "p1",
-  project: "Apollo",
-  client: "Acme",
-  color: "blue",
-  shade: 4,
-  total: "1h 25m",
-  totalMs: 5_100_000,
-  recordings: [{ recordingId: "r1", note: "Fix sync", tag: "Review", spans: "09:00–10:25", duration: "1h 25m", durationMs: 5_100_000, running: false }],
-};
 
 const activity = (patch: Partial<DayActivity> = {}): DayActivity => ({
   day: "2026-10-24",
   isToday: true,
-  rows: [row()],
-  projects: [apollo],
+  cards: [card()],
   total: "1h 25m",
   totalMs: 5_100_000,
-  endLabel: "10:25",
   empty: null,
   running: false,
   ...patch,
@@ -57,9 +41,9 @@ const day = (patch: Partial<DayActivity> = {}): TimeTrackerDay => ({ state: "ava
 
 let hub: HubView;
 
-async function renderTab(activityView: "timeline" | "byProject" = "timeline") {
+async function renderTab() {
   hub = { ...(await api.hubView()), day: "2026-10-24" };
-  resetStore({ uiState: { ...EMPTY_UI_STATE, activityView } });
+  resetStore();
   return render(<ActivityTab hub={hub} />);
 }
 
@@ -71,13 +55,106 @@ describe("ActivityTab", () => {
     mocked.timetrackerDay.mockImplementation(async (d: string) => day({ day: d }));
   });
 
-  afterEach(() => flushUiState());
+  afterEach(() => vi.useRealTimers());
 
-  it("reads TimeTracker's day for the shown day and lists its recordings", async () => {
+  it("reads TimeTracker's day for the shown day and lists its recorded total and cards", async () => {
     await renderTab();
-    expect(await screen.findByRole("list", { name: "Timeline" })).toBeInTheDocument();
+    expect(await screen.findByText("Recorded")).toBeInTheDocument();
     expect(mocked.timetrackerDay).toHaveBeenCalledWith("2026-10-24");
-    expect(screen.getByRole("button", { name: /Apollo · Fix sync/ })).toBeInTheDocument();
+    const recorded = screen.getByText("Recorded").parentElement as HTMLElement;
+    expect(within(recorded).getByText("1h 25m")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Fix sync, 1h 25m" })).toBeInTheDocument();
+  });
+
+  describe("cards", () => {
+    it("lists one card per entry in the given order", async () => {
+      mocked.timetrackerDay.mockResolvedValue(
+        day({
+          cards: [
+            card({ id: "a", title: "Review plan", duration: "30m" }),
+            card({ id: "b", title: "Fix sync", duration: "1h 25m" }),
+            card({ id: "c", title: "Write notes", duration: "10m" }),
+          ],
+        }),
+      );
+      await renderTab();
+      await screen.findByText("Recorded");
+      const names = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"));
+      expect(names).toEqual(["Review plan, 30m", "Fix sync, 1h 25m", "Write notes, 10m"]);
+    });
+
+    it("shows a card's title, subtitle, tag and duration", async () => {
+      mocked.timetrackerDay.mockResolvedValue(day({ cards: [card({ tag: "Review" })] }));
+      await renderTab();
+      const el = await screen.findByRole("button", { name: "Fix sync, 1h 25m" });
+      expect(within(el).getByText("Fix sync")).toBeInTheDocument();
+      expect(within(el).getByText("Apollo · Acme")).toBeInTheDocument();
+      expect(within(el).getByText("Review")).toBeInTheDocument();
+      expect(within(el).getByText("1h 25m")).toBeInTheDocument();
+    });
+
+    it("leaves out the subtitle and tag when there are none", async () => {
+      mocked.timetrackerDay.mockResolvedValue(day({ cards: [card({ subtitle: null, tag: null })] }));
+      await renderTab();
+      const el = await screen.findByRole("button", { name: "Fix sync, 1h 25m" });
+      expect(el).toHaveTextContent(/^Fix sync1h 25m$/);
+    });
+
+    it("says how many times a card was recorded when it has several spans", async () => {
+      mocked.timetrackerDay.mockResolvedValue(day({ cards: [card({ spanCount: 3 })] }));
+      await renderTab();
+      expect(await screen.findByText("3 times")).toBeInTheDocument();
+    });
+
+    it("says nothing about times for a single span", async () => {
+      await renderTab();
+      await screen.findByText("Recorded");
+      expect(screen.queryByText(/times/)).not.toBeInTheDocument();
+    });
+
+    it("lists the spans on hover", async () => {
+      await renderTab();
+      expect(await screen.findByRole("button", { name: "Fix sync, 1h 25m" })).toHaveAttribute("title", "09:00–10:25");
+    });
+
+    it("shows who suggested a suggestion but not for a recording", async () => {
+      mocked.timetrackerDay.mockResolvedValue(
+        day({
+          cards: [
+            card({ id: "s", title: "Plan sprint", duration: "45m", suggestedBy: "Suggested by Calendar" }),
+            card({ id: "r", title: "Fix sync" }),
+          ],
+        }),
+      );
+      await renderTab();
+      const suggestion = await screen.findByRole("button", { name: "Plan sprint, 45m" });
+      expect(within(suggestion).getByText("Suggested by Calendar")).toBeInTheDocument();
+      expect(screen.getAllByText(/Suggested by/)).toHaveLength(1);
+    });
+  });
+
+  describe("opening the day in TimeTracker", () => {
+    it("runs the shown day's command when a card is clicked", async () => {
+      await renderTab();
+      await userEvent.click(await screen.findByRole("button", { name: "Fix sync, 1h 25m" }));
+      expect(mocked.runCommand).toHaveBeenCalledWith(hub.timetracker.command);
+    });
+
+    it.each([["{Enter}"], [" "]])("runs the command when a focused card gets %j", async (key) => {
+      await renderTab();
+      const el = await screen.findByRole("button", { name: "Fix sync, 1h 25m" });
+      await userEvent.tab();
+      expect(el).toHaveFocus();
+      await userEvent.keyboard(key);
+      expect(mocked.runCommand).toHaveBeenCalledWith(hub.timetracker.command);
+    });
+
+    it("toasts when TimeTracker cannot be opened from a card", async () => {
+      mocked.runCommand.mockRejectedValueOnce({ kind: "io", message: "Not installed", code: null });
+      await renderTab();
+      await userEvent.click(await screen.findByRole("button", { name: "Fix sync, 1h 25m" }));
+      await vi.waitFor(() => expect(toastMessages()).toContain("Couldn't open TimeTracker: Not installed"));
+    });
   });
 
   describe("without TimeTracker", () => {
@@ -98,21 +175,15 @@ describe("ActivityTab", () => {
     });
   });
 
-  describe("the recorded total", () => {
-    it("shows the day's total when something is recorded", async () => {
-      await renderTab();
-      expect(await screen.findByText("Recorded")).toBeInTheDocument();
-      expect(screen.getAllByTitle("Copy 1h 25m").length).toBeGreaterThan(0);
-    });
-
-    it("is left out when nothing is recorded, and the empty text shows as given", async () => {
-      mocked.timetrackerDay.mockResolvedValue(day({ rows: [], projects: [], total: "0m", totalMs: 0, endLabel: null, empty: "Nothing recorded yet" }));
+  describe("an empty day", () => {
+    it("shows the empty text as given, with no cards", async () => {
+      mocked.timetrackerDay.mockResolvedValue(day({ cards: [], total: "0m", totalMs: 0, empty: "Nothing recorded yet" }));
       await renderTab();
       expect(await screen.findByText("Nothing recorded yet")).toBeInTheDocument();
-      expect(screen.queryByText("Recorded")).not.toBeInTheDocument();
+      expect(screen.queryByRole("button")).not.toBeInTheDocument();
     });
 
-    it("shows no empty text once there are rows", async () => {
+    it("shows no empty text once there are cards", async () => {
       await renderTab();
       await screen.findByText("Recorded");
       expect(screen.queryByText(/Nothing recorded/)).not.toBeInTheDocument();
@@ -126,85 +197,40 @@ describe("ActivityTab", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  describe("the view switch", () => {
-    it("shows the timeline by default and By Project after switching", async () => {
-      await renderTab();
-      await screen.findByRole("list", { name: "Timeline" });
-      await userEvent.click(screen.getByRole("button", { name: "By Project" }));
-      expect(screen.getByRole("button", { name: "By Project" })).toHaveAttribute("aria-pressed", "true");
-      expect(screen.getByRole("region", { name: "Apollo" })).toBeInTheDocument();
-      expect(screen.queryByRole("list", { name: "Timeline" })).not.toBeInTheDocument();
-      expect(screen.getByText("Review · 09:00–10:25")).toBeInTheDocument();
-    });
-
-    it("saves the chosen view with the window layout", async () => {
-      await renderTab();
-      await userEvent.click(await screen.findByRole("button", { name: "By Project" }));
-      flushUiState();
-      expect(mocked.setUiState).toHaveBeenCalledWith(expect.objectContaining({ activityView: "byProject" }));
-    });
-
-    it("opens in the saved view", async () => {
-      await renderTab("byProject");
-      expect(await screen.findByRole("region", { name: "Apollo" })).toBeInTheDocument();
-    });
-  });
-
-  describe("copying", () => {
-    it("copies a duration with a toast", async () => {
-      const user = userEvent.setup();
-      await renderTab();
-      await user.click((await screen.findAllByTitle("Copy 1h 25m"))[0]);
-      expect(await navigator.clipboard.readText()).toBe("1h 25m");
-      expect(toastMessages()).toContain("Copied 1h 25m");
-    });
-
-    it("copies the note of a row", async () => {
-      const user = userEvent.setup();
-      await renderTab();
-      await user.click(await screen.findByTitle("Copy the note"));
-      expect(await navigator.clipboard.readText()).toBe("Fix sync");
-      expect(toastMessages()).toContain("Copied the note");
-    });
-  });
-
   describe("reloading", () => {
     it("reads the day again when TimeTracker reports a change", async () => {
       await renderTab();
       await screen.findByText("Recorded");
-      mocked.timetrackerDay.mockResolvedValue(day({ rows: [row({ note: "New work", copyText: "New work" })] }));
+      mocked.timetrackerDay.mockResolvedValue(day({ cards: [card({ title: "New work" })] }));
       const onChange = mocked.onActivityChanged.mock.calls[0][0];
       act(() => onChange());
-      expect(await screen.findByText(/New work/)).toBeInTheDocument();
+      expect(await screen.findByText("New work")).toBeInTheDocument();
     });
 
     it("reads the day again when the window gets focus", async () => {
       await renderTab();
       await screen.findByText("Recorded");
-      mocked.timetrackerDay.mockResolvedValue(day({ rows: [row({ note: "After focus", copyText: "After focus" })] }));
+      mocked.timetrackerDay.mockResolvedValue(day({ cards: [card({ title: "After focus" })] }));
       fireEvent.focus(window);
-      expect(await screen.findByText(/After focus/)).toBeInTheDocument();
+      expect(await screen.findByText("After focus")).toBeInTheDocument();
     });
 
     it("reads the day again every minute", async () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
-      try {
-        await renderTab();
-        await screen.findByText("Recorded");
-        mocked.timetrackerDay.mockResolvedValue(day({ rows: [row({ note: "A minute later", copyText: "A minute later" })] }));
-        await act(() => vi.advanceTimersByTimeAsync(60_000));
-        expect(await screen.findByText(/A minute later/)).toBeInTheDocument();
-      } finally {
-        vi.useRealTimers();
-      }
+      await renderTab();
+      await screen.findByText("Recorded");
+      mocked.timetrackerDay.mockResolvedValue(day({ cards: [card({ title: "A minute later" })] }));
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(await screen.findByText("A minute later")).toBeInTheDocument();
+      vi.useRealTimers();
     });
 
     it("reads the new day when the shown day changes", async () => {
       const { rerender } = await renderTab();
       await screen.findByText("Recorded");
-      mocked.timetrackerDay.mockImplementation(async (d: string) => day({ day: d, rows: [row({ note: `Work on ${d}`, copyText: `Work on ${d}` })] }));
+      mocked.timetrackerDay.mockImplementation(async (d: string) => day({ day: d, cards: [card({ title: `Work on ${d}` })] }));
       rerender(<ActivityTab hub={{ ...hub, day: "2026-10-23" }} />);
-      expect(await screen.findByText(/Work on 2026-10-23/)).toBeInTheDocument();
+      expect(await screen.findByText("Work on 2026-10-23")).toBeInTheDocument();
       expect(mocked.timetrackerDay).toHaveBeenCalledWith("2026-10-23");
     });
   });

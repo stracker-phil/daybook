@@ -1,13 +1,7 @@
-import type { HubView, UiState } from "../../api";
-import { useStore } from "../../state/store";
-import { SegmentedControl } from "../SegmentedControl";
-import { ActivityByProject } from "./ActivityByProject";
-import { ActivityTimeline } from "./ActivityTimeline";
-import { Duration } from "./activityParts";
+import type { HubView } from "../../api";
+import { ActivityCard } from "./ActivityCard";
 import { showInTimeTracker } from "./TimeTrackerButton";
 import { useActivityDay } from "./useActivityDay";
-
-const VIEWS = ["timeline", "byProject"] as const satisfies readonly UiState["activityView"][];
 
 function NotRunning({ hub }: { hub: HubView }) {
   return (
@@ -20,27 +14,26 @@ function NotRunning({ hub }: { hub: HubView }) {
   );
 }
 
-/** The inspector's Activity tab: TimeTracker's recordings on the shown day, read-only, as a timeline or per project. */
+/** The inspector's Activity tab: TimeTracker's day as its timesheet shows it, read-only; a card opens the day there. */
 export function ActivityTab({ hub }: { hub: HubView }) {
-  const view = useStore((s) => s.uiState.activityView);
-  const setView = useStore((s) => s.setActivityView);
   const { data } = useActivityDay(hub.day);
   if (data?.state === "notRunning") return <NotRunning hub={hub} />;
   const day = data?.activity;
   // Kept data of another day must not show while the new day loads.
   if (!day || day.day !== hub.day) return null;
+  const open = () => showInTimeTracker(hub.timetracker);
   return (
     <div className="activity">
-      <SegmentedControl label="Activity view" options={VIEWS} value={view} onChange={setView} labels={{ timeline: "Timeline", byProject: "By Project" }} />
-      {day.totalMs > 0 && (
-        <div className="activity-total">
-          <span className="o3">Recorded</span>
-          <span className="spacer" />
-          <Duration text={day.total} strong />
-        </div>
-      )}
-      {day.empty && <p className="board-empty o3">{day.empty}</p>}
-      {view === "timeline" ? <ActivityTimeline rows={day.rows} end={day.endLabel} /> : <ActivityByProject projects={day.projects} />}
+      <div className="activity-head">
+        <span className="activity-label">Recorded</span>
+        <span className="activity-total">{day.total}</span>
+      </div>
+      {day.empty && <p className="activity-empty o3">{day.empty}</p>}
+      <div className="activity-cards">
+        {day.cards.map((card) => (
+          <ActivityCard key={card.id} card={card} onOpen={open} />
+        ))}
+      </div>
     </div>
   );
 }

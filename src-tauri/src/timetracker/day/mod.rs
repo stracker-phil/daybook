@@ -1,10 +1,9 @@
 //! The Activity tab (docs/timetracker.md#the-activity-tab): TimeTracker's day, read-only, read through
 //! its `recordings` and `suggestions` commands on request; nothing is kept on disk.
 
-mod projects;
+mod cards;
 pub mod records;
 mod reload;
-mod timeline;
 pub mod view;
 
 use chrono::{DateTime, FixedOffset, NaiveDate};
