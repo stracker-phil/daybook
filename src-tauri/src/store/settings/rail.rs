@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
 
+use super::Context;
 use super::read::*;
 
 /// Which screen edges show the rail; with both it opens on the edge the pointer came to.
@@ -156,6 +157,14 @@ fn whole(value: Option<&Value>, min: f64, max: f64, fallback: u32) -> u32 {
 }
 
 impl Rail {
+    /// The rail as `context` uses it: a context without the edge leaves only the shortcut and calls.
+    pub fn in_context(&self, context: Option<&Context>) -> Self {
+        Self {
+            enabled: self.enabled && context.is_none_or(|context| context.rail_at_edge),
+            ..self.clone()
+        }
+    }
+
     /// Older files are read as they were meant: `side` became `edges`, the "slim" shape is a compact
     /// pill without captions, "borderless" became floating.
     pub fn read(raw: Option<&Value>) -> Self {
@@ -241,6 +250,66 @@ mod tests {
         let rail = Rail::read(Some(&invalid));
         assert_eq!(rail.call_edge, RailCallEdge::Right);
         assert_eq!(rail.call_position, RailCallPosition::Center);
+    }
+
+    fn context_with_edge(at_edge: bool) -> Context {
+        let raw = json!({ "name": "Studio", "railAtEdge": at_edge });
+        Context::read_all(&[raw]).remove(0)
+    }
+
+    fn custom_rail(enabled: bool) -> Rail {
+        Rail {
+            enabled,
+            edges: RailEdges::Both,
+            show_during_meetings: false,
+            trigger_width: 12,
+            ..Rail::default()
+        }
+    }
+
+    #[test]
+    fn a_context_without_the_edge_turns_the_rail_off() {
+        let rail = custom_rail(true).in_context(Some(&context_with_edge(false)));
+        assert!(!rail.enabled);
+    }
+
+    #[test]
+    fn a_context_with_the_edge_keeps_the_global_setting() {
+        for enabled in [true, false] {
+            let rail = custom_rail(enabled).in_context(Some(&context_with_edge(true)));
+            assert_eq!(rail.enabled, enabled, "global {enabled}");
+        }
+    }
+
+    #[test]
+    fn no_context_keeps_the_global_setting() {
+        for enabled in [true, false] {
+            assert_eq!(
+                custom_rail(enabled).in_context(None).enabled,
+                enabled,
+                "{enabled}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_context_changes_only_whether_the_rail_is_enabled() {
+        for context in [
+            Some(context_with_edge(false)),
+            Some(context_with_edge(true)),
+            None,
+        ] {
+            let global = custom_rail(true);
+            let in_context = global.in_context(context.as_ref());
+            assert_eq!(
+                in_context,
+                Rail {
+                    enabled: in_context.enabled,
+                    ..global
+                },
+                "{context:?}"
+            );
+        }
     }
 
     #[test]

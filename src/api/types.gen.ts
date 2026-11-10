@@ -286,7 +286,11 @@ calendars: Array<string>,
 /**
  * Minutes between check-ins while Working during the work hours; 0: none.
  */
-checkInMinutes: number, music: ContextMusic, };
+checkInMinutes: number, music: ContextMusic, 
+/**
+ * Resting the pointer at the screen edge shows the rail, when Rail → Show at the screen edge is on too.
+ */
+railAtEdge: boolean, };
 
 /**
  * The payload of `context_changed`.

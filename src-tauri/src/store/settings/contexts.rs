@@ -90,6 +90,8 @@ pub struct Context {
     /// Minutes between check-ins while Working during the work hours; 0: none.
     pub check_in_minutes: u32,
     pub music: ContextMusic,
+    /// Resting the pointer at the screen edge shows the rail, when Rail → Show at the screen edge is on too.
+    pub rail_at_edge: bool,
 }
 
 impl Context {
@@ -117,6 +119,7 @@ impl Context {
             check_in_minutes: within(coerced_number(source.get("checkInMinutes")), 0.0, 240.0)
                 .map_or(15, |minutes| round(minutes) as u32),
             music: ContextMusic::read(source.get("music")),
+            rail_at_edge: on_unless_false(source.get("railAtEdge")),
             name,
         })
     }
@@ -235,4 +238,30 @@ fn linked_projects(raw: Option<&Value>) -> Vec<LinkedProject> {
             Some(LinkedProject { id, name })
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn the_rail_is_at_the_edge_unless_the_context_turns_it_off() {
+        for (raw, expected) in [
+            (json!({ "name": "Studio" }), true),
+            (json!({ "name": "Studio", "railAtEdge": true }), true),
+            (json!({ "name": "Studio", "railAtEdge": false }), false),
+        ] {
+            let contexts = Context::read_all(std::slice::from_ref(&raw));
+            assert_eq!(contexts[0].rail_at_edge, expected, "{raw}");
+        }
+    }
+
+    #[test]
+    fn the_rail_at_the_edge_is_sent_to_the_page_as_rail_at_edge() {
+        let contexts = Context::read_all(&[json!({ "name": "Studio", "railAtEdge": false })]);
+        let value = serde_json::to_value(&contexts[0]).unwrap();
+        assert_eq!(value["railAtEdge"], json!(false));
+    }
 }

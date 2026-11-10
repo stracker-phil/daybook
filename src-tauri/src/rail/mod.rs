@@ -166,15 +166,16 @@ fn apply(app: &AppHandle, actions: Vec<Action>) {
     }
 }
 
-/// Follows saved settings: the rail's own and whether a vault is open.
+/// Follows saved settings and the current context: the rail's own, whether a vault is open.
 pub fn settings_changed(app: &AppHandle, saved: &Settings) {
     let rail = rail(app);
     rail.has_vault
         .store(saved.vault.path.is_some(), Ordering::SeqCst);
+    let context = app.state::<AppState>().contexts.current(saved);
     let actions = rail
         .controller
         .lock_unpoisoned()
-        .apply_settings(saved.rail.clone());
+        .apply_settings(saved.rail.in_context(context));
     apply(app, actions);
 }
 

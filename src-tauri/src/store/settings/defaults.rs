@@ -34,6 +34,7 @@ pub fn contexts() -> Vec<Context> {
             calendars: vec![],
             check_in_minutes: 15,
             music: ContextMusic::default(),
+            rail_at_edge: true,
         },
         Context {
             id: "private".into(),
@@ -47,6 +48,7 @@ pub fn contexts() -> Vec<Context> {
             calendars: vec![],
             check_in_minutes: 15,
             music: ContextMusic::default(),
+            rail_at_edge: true,
         },
     ]
 }

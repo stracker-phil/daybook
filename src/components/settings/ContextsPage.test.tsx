@@ -225,6 +225,46 @@ describe("ContextsPage", () => {
     });
   });
 
+  describe("rail at the screen edge", () => {
+    const railEnabled = (enabled: boolean) => ({ rail: { ...settings().rail, enabled } });
+    const withWorkRailAtEdge = (railAtEdge: boolean) => settings().contexts.map((c) => (c.id === "work" ? { ...c, railAtEdge } : c));
+    const edgeSwitch = (ctx: typeof work) => ctx().getByRole("switch", { name: "Rail at the screen edge" });
+
+    it("is enabled and checked while the rail shows at the screen edge", () => {
+      renderPage(railEnabled(true));
+      expect(edgeSwitch(work)).toBeEnabled();
+      expect(edgeSwitch(work)).toBeChecked();
+    });
+
+    it("reflects a context that opted out", () => {
+      renderPage({ ...railEnabled(true), contexts: withWorkRailAtEdge(false) });
+      expect(edgeSwitch(work)).not.toBeChecked();
+      expect(edgeSwitch(priv)).toBeChecked();
+    });
+
+    it("saves false for that context only when turned off", async () => {
+      renderPage(railEnabled(true));
+      await userEvent.click(edgeSwitch(work));
+      expect(savedContext("work").railAtEdge).toBe(false);
+      expect(savedContext("private").railAtEdge).toBe(true);
+    });
+
+    it("saves true when turned back on", async () => {
+      renderPage({ ...railEnabled(true), contexts: withWorkRailAtEdge(false) });
+      await userEvent.click(edgeSwitch(work));
+      expect(savedContext("work").railAtEdge).toBe(true);
+    });
+
+    it("is disabled and unchecked in every card when the rail is off at the screen edge", () => {
+      renderPage(railEnabled(false));
+      for (const ctx of [work, priv]) {
+        expect(edgeSwitch(ctx)).toBeDisabled();
+        expect(edgeSwitch(ctx)).not.toBeChecked();
+        expect(ctx().getByText("Turned off for every context in Rail → Show at the screen edge.")).toBeInTheDocument();
+      }
+    });
+  });
+
   describe("list actions", () => {
     it("disables Move Up on the first card and Move Down on the last", () => {
       renderPage();
@@ -258,6 +298,12 @@ describe("ContextsPage", () => {
         expect.objectContaining<Partial<Context>>({ name: "New context", label: "", color: "purple", features: [], searchScope: "all", workHours: null, autoSwitch: false }),
       );
       expect(await screen.findByRole("heading", { name: "New context" })).toBeInTheDocument();
+    });
+
+    it("adds a context that shows the rail at the screen edge", async () => {
+      renderPage();
+      await userEvent.click(screen.getByRole("button", { name: "Add Context" }));
+      expect(saved()[2].railAtEdge).toBe(true);
     });
 
     it("falls back to blue when every colour is in use", async () => {

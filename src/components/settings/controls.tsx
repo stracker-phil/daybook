@@ -167,11 +167,11 @@ export function Checkbox({ label, checked, disabled, onChange, children }: { lab
   );
 }
 
-export function Switch({ label, description, checked, onChange, nested }: { label: string; description?: ReactNode; checked: boolean; onChange: (v: boolean) => void; nested?: boolean }) {
+export function Switch({ label, description, checked, onChange, nested, disabled }: { label: string; description?: ReactNode; checked: boolean; onChange: (v: boolean) => void; nested?: boolean; disabled?: boolean }) {
   const id = useId();
   return (
     <Row label={label} description={description} htmlFor={id} nested={nested}>
-      <SwitchInput id={id} checked={checked} onChange={onChange} />
+      <SwitchInput id={id} checked={checked} disabled={disabled} onChange={onChange} />
     </Row>
   );
 }

@@ -182,6 +182,7 @@ fn switch(app: &AppHandle, id: &str) -> AppResult<Option<(Option<Context>, Conte
         log::warn!("Couldn't announce the context change: {e}");
     }
     tray::refresh(app);
+    crate::rail::settings_changed(app, &settings);
     Ok(Some((previous, next.clone())))
 }
 

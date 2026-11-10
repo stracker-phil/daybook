@@ -54,8 +54,10 @@ function WorkHoursRows({ context, onChange }: { context: Context; onChange: (pat
   );
 }
 
-function ContextCard({ context, scopes, calendars, music, actions, onChange }: {
+function ContextCard({ context, scopes, calendars, music, railAtEdge, actions, onChange }: {
   context: Context;
+  /** Rail → Show at the screen edge; off, no context shows the rail at the edge. */
+  railAtEdge: boolean;
   scopes: string[];
   calendars: CalendarInfo | null;
   music: MusicEntry[];
@@ -101,6 +103,13 @@ function ContextCard({ context, scopes, calendars, music, actions, onChange }: {
       <WorkHoursRows context={context} onChange={onChange} />
       {calendars && <ContextCalendars info={calendars} chosen={context.calendars} onChange={(next) => onChange({ calendars: next })} />}
       <ContextMusicFields context={context} entries={music} onChange={onChange} />
+      <Switch
+        label="Rail at the screen edge"
+        description={railAtEdge ? "Resting the pointer at the screen edge shows the rail in this context." : "Turned off for every context in Rail → Show at the screen edge."}
+        checked={railAtEdge && context.railAtEdge}
+        disabled={!railAtEdge}
+        onChange={(on) => onChange({ railAtEdge: on })}
+      />
       <EntryFooter>{actions}</EntryFooter>
     </Group>
   );
@@ -119,6 +128,7 @@ function newContext(contexts: Context[]): Context {
     calendars: [],
     checkInMinutes: 15,
     music: { onCall: "lower", callVolume: 2, pauseWhenAway: true, resume: true, startWith: "" },
+    railAtEdge: true,
   };
 }
 
@@ -136,6 +146,7 @@ export function ContextsPage({ s, set }: SettingsPageProps) {
           scopes={scopes}
           calendars={calendars}
           music={s.music}
+          railAtEdge={s.rail.enabled}
           actions={edit.actions(i, "Remove Context")}
           onChange={(patch) => edit.change(i, patch)}
         />

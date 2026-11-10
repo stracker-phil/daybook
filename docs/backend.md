@@ -299,8 +299,9 @@ first; `Contexts` (in `AppState`) reads and sets it and gives the current contex
 
 - **Switching.** `mode:<id>` (a family, needs a vault) switches by hand and closes the switcher if it made the
   switch; `context:switch` opens the switcher overlay (`context` view). A switch saves `context.json`, logs,
-  emits `context_changed` (`ContextChanged { id }`) and refreshes the menu-bar item, whose title starts with
-  the current context's emoji. Leaving the status behind while Working offers Off instead of closing the
+  emits `context_changed` (`ContextChanged { id }`), refreshes the menu-bar item, whose title starts with
+  the current context's emoji, and hands the rail `Rail::in_context` (the edge only where the context's
+  `railAtEdge` is on). Leaving the status behind while Working offers Off instead of closing the
   switcher ([status.md](status.md#offer-off)).
 - **Work hours.** `contexts::apply_schedule` runs on the scheduler's tick ([routines.md](routines.md#the-scheduler)). `AutoSwitch::check` (`contexts/schedule.rs`, pure)
   switches to the first context with auto-switch whose work hours contain now, when they start; a switch by
@@ -409,7 +410,7 @@ routines and reminders) and one module per group:
 | `search` | `vault.rs`, `Search` | named `scopes` and `exclude`d folders |
 | `statusMessages`, `slack`, `endOfDay`, `focus`, `statusRules` | `slack.rs` | channel messages per status, the Slack status per status (`StatusMap<SlackStatus>`) and `manualWorkflows`, the end-of-day check, the focus list, absence heads-ups |
 | `meetings`, `joining` | `calls.rs` | call `detection` and its app `rules` (built in: Zoom, Teams, Meet), what joining starts and opens |
-| `projects`, `contexts` | `contexts.rs` | `Project` (Slack emoji, active, contexts, meeting keywords, `launcherProjects`), `Context` (features, colour, work hours, auto-switch, calendars, check-in minutes, `ContextMusic`) |
+| `projects`, `contexts` | `contexts.rs` | `Project` (Slack emoji, active, contexts, meeting keywords, `launcherProjects`), `Context` (features, colour, work hours, auto-switch, calendars, check-in minutes, `ContextMusic`, `railAtEdge`) |
 | `music` | `music.rs`, `MusicEntry` | what the Music tool plays |
 | `journal`, `routines`, `reminders` | `workflows.rs` | journal groups, routines (both with `Timing`), reminder rules |
 | `links`, `jira` | `links.rs` | quick links with their rules, the Jira base URL and prefix |

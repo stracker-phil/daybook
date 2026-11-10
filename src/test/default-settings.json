@@ -221,7 +221,8 @@
         "pauseWhenAway": true,
         "resume": true,
         "startWith": ""
-      }
+      },
+      "railAtEdge": true
     },
     {
       "id": "private",
@@ -240,7 +241,8 @@
         "pauseWhenAway": true,
         "resume": true,
         "startWith": ""
-      }
+      },
+      "railAtEdge": true
     }
   ],
   "links": [],
