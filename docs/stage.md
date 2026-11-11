@@ -37,7 +37,7 @@ Commands, state, hotkeys and window frames come from Rust ([ADR 0017](adr/0017-c
 anchors and their rects come from the pages. An anchor is any element with `data-stage="<id>"`; optional
 `data-stage-label`, `data-stage-role`, `data-stage-list` (on an ancestor) and the element's aria and data states
 complete it. The ids follow the prototype: `tool:<id>` (sidebar tools), `hub:*` (board parts, the inspector and
-its toggle), `panel:input`, `palette:search` and `palette:<command>`, `status:<status>`, `project:<id>`,
+its toggle), `panel:input`, `panel:projects` and `panel:timer` (the activity overlay's rows), `palette:search` and `palette:<command>`, `status:<status>`, `project:<id>`,
 `rail:<id>`, `settings-nav:<page>` and `settings:<page>`, `quick-notes:editor`.
 
 `describe.hotkeys` lists the configured global shortcuts even in the debug build, which registers none
@@ -54,10 +54,13 @@ its toggle), `panel:input`, `palette:search` and `palette:<command>`, `status:<s
 | `windows.rs` | `StagePage` and its window label, window info, anchors in screen points, sorting, Settings sections |
 | `catalog.rs`, `state.rs` | the commands (with `enabled` and `shortcut`), hotkeys and flat state for `describe` |
 | `hub.rs`, `inbox.rs` | `Hub`: one request to several pages, replies collected per request id under `Timeouts`; `StageHost` abstracts the windows so tests use a fake |
+| `test_host.rs` | that fake: windows to open and move, pages that answer at once, a command table and shortcuts |
 | `verbs.rs`, `acts.rs` | `describe`, `state`, `window` and `act` with the protocol's status codes and messages |
 | `host.rs`, `discovery.rs`, `commands.rs`, `mod.rs` | the Tauri host, the discovery file, the page's commands (`stage_anchors`, `stage_done`, `stage_reveal_file`), install and publish |
 
 The page side is `src/stage/`: `anchors.ts` (collect and measure anchors), `rect.ts`, `actions.ts` (reveal, click as
 a pointer sequence at the visible center, type, scroll, keys), `meta.ts` (`useStageMeta`: view, section, ui) and
-`hooks.ts` (`installStageHooks(page)`, called from each window's `main.tsx`: answers `stage:collect` and
-`stage:act`).
+`hooks.ts` (`installStageHooks(page)`, called from each page's `main.tsx`: answers `stage:collect` and
+`stage:act`). Settings → Automation → Presentations is `components/settings/PresentationsGroup.tsx`: the switch,
+its state, the discovery file with Show in Finder (`stage_reveal_file`), the register command with Copy and the
+last presenter request.

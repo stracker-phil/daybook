@@ -7,9 +7,9 @@ feature; the commands work in every context, so Off can still be set after switc
 
 | File | Holds |
 |---|---|
-| `mod.rs` | `set_status`, `StatusChanged`, `status_label`, the commands, the minute tick |
+| `mod.rs` | `set_status`, `set_working_by_activity`, `StatusChanged`, `status_label`, `status_trigger` (the action log's title), `status_set`, the commands, the minute tick |
 | `memory.rs` | `StatusMemory`, `Statuses` (`status-memory.json`), `is_status_change` |
-| `request.rs` | the overlays' args: `StatusRequest`, `EndOfDayCheck`, `OfferOff`; `toggled`, `offers_off` |
+| `request.rs` | the overlays' args: `status_request`, `StatusRequest`, `EndOfDayCheck`, `OfferOff`; `toggled`, `offers_off` |
 
 ## Memory
 
@@ -26,11 +26,14 @@ nothing happens (no event, no message, nothing sent).
 
 ## `status_changed`
 
-`set_status(app, status, message, end_of_day)` remembers the status, then emits `status_changed` with a
-`StatusChanged { previous, next, first, since, message, endOfDay }`: `previous` is `None` for the day's first
-status, `first` marks the day's first Working, `message` is the channel message as confirmed in the overlay
-(empty: none), `endOfDay` the end-of-day check's answer when going Off (`done`, `incomplete`). Then it refreshes
-the menu-bar item.
+`set_status(app, status, message, end_of_day, message_sent)` remembers the status, then emits `status_changed`
+with a `StatusChanged { previous, next, first, since, message, endOfDay, messageSent, byActivity }`: `previous`
+is `None` for the day's first status, `first` marks the day's first Working, `message` is the channel message as
+confirmed in the overlay (empty: none), `endOfDay` the end-of-day check's answer when going Off (`done`,
+`incomplete`), `messageSent` that the message already went out with the end-of-day reply. Picking an activity
+during a break or after the day sets Working through `set_working_by_activity`: no message, and `byActivity`
+tells TimeTracker's drive that the activity starts the timer itself. Then it logs the change in the action log
+and refreshes the menu-bar item.
 
 Listeners:
 
@@ -41,6 +44,7 @@ Listeners:
 | `music::install` (automation) | pauses or starts music on Break, Done for today and the first Working ([music.md](music.md#automation)) |
 | `timetracker::drive` | starts or stops TimeTracker's timer ([timetracker.md](timetracker.md#the-status-drives-the-timer)) |
 | `wizard::install` | opens what the first Working or Done for today opens ([routines.md](routines.md#the-wizard)) |
+| `activity::install` | Off forgets the activity picked without a timer, so the next Working starts fresh |
 
 ## The overlay
 
@@ -52,7 +56,8 @@ Working, else Working. The same request again closes it. The args are a `StatusR
 - `messages`: the suggested message per status from `statusMessages`; the day's first Working suggests
   `firstWorking` when it is set;
 - `endOfDay`: the check's reminder, question and link, while `endOfDay.enabled` and the Off workflow
-  (`slack.manualWorkflows.off`) are on.
+  (`slack.manualWorkflows.off`) are on;
+- `endOfDayList`: going Off asks for the end-of-day list first.
 
 The page (`src/windows/panel/StatusView.tsx`) keeps the keyboard in the message field: ↑↓ or ⌘1–3 pick, ↵ or
 a click sets. The suggested message follows the pick; typed text stays. Going Off first shows the end-of-day list
@@ -79,10 +84,13 @@ Off:
 
 - **Sidebar row** (`hub/tools.rs`): the status label ("Working and present", "Taking a break", "Done for
   today", "No status yet"), the time it was set, and a dot (`HubView.status`: green, orange, grey, a ring).
-- **Menu-bar title** (`menu::model::menu_bar_title`): the context's label, then `Working` or `Break · 12m`;
-  nothing for Off or before the first status, nor in a context without the feature. `status::start` refreshes
+- **Menu-bar title** (`menu/title.rs` `menu_bar_title`): the context's label, then for Working nothing while
+  TimeTracker runs a timer (its own item names it), `No timer` while it runs none and `Working` without
+  TimeTracker; `Break · 12m` on a break; nothing for Off or before the first status, nor in a context without the
+  feature. `status::start` refreshes
   the item every minute, so the break minutes move.
-- **Menu-bar menu**: "Status: Working" with Change Status… and the three statuses as radio items.
+- **Menu-bar menu**: "Status: Working" ("Done for Today", "Not set yet") with Change Status… and the three
+  statuses as radio items.
 - **Palette**: the statuses from the menu (`Status: Break`); not the toggle.
 
 ## Settings

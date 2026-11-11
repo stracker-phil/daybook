@@ -15,8 +15,10 @@ in.
 | File | Holds |
 |---|---|
 | `mod.rs` | the Daybook window: show (on the pointer's screen), hide, the Dock icon; closing a regular window |
-| `settings.rs` | the Settings window and its page ids (`PAGES`) |
+| `settings.rs` | the Settings window, its page ids (`PAGES`) and former pages (`SECTIONS`, `page_of`) |
 | `quick_notes.rs` | the quick-notes editor window: open on a topic, focus, hide with its frame kept |
+| `presentation.rs` | the quick-notes editor's presentation mode ([Presentation](#quick-notes-editor)) |
+| `navigation.rs` | `guard`: keeps every webview on the app's own pages (`is_app_page`); web links open in the browser ([ADR 0037](adr/0037-hardened-runtime-strict-csp-and-no-navigation.md)) |
 | `display.rs` | pure geometry: `Rect`, `Screen`, `frame_on_display`, `screen_at`, `top_center` |
 | `front_app.rs` | `FrontApp` and the pure close decision `hand_back` |
 | `native.rs` | AppKit: screens, the pointer, window frames, the frontmost app, activating and hiding apps |
@@ -195,15 +197,21 @@ the full-screen frame (`frame_to_remember`); switching topics keeps presenting. 
 `DaybookInertPanel`s (`rail/native.rs`, a class swap like the overlay's whose `canBecomeKeyWindow` answers NO):
 non-activating, on every Space including full screen (`canJoinAllSpaces`, `stationary`, `fullScreenAuxiliary`,
 `ignoresCycle`), floating, `setCanHide:NO` so hiding Daybook leaves them up, and accepting the first mouse.
+A context whose "Rail at the screen edge" is off (`Context::rail_at_edge`) turns the edge trigger off while it is
+current; `rail:toggle` and calls still show the rail.
 
 | File | Holds |
 |---|---|
 | `geometry.rs` | pure, y-down as on screen: `rail_frame` (edge, position, size), `bar_inner_edge`, `edge_at` (is the pointer in a trigger zone), `side_for`, `flip` (to Cocoa's y-up) |
+| `edge.rs` | pure: where the pointer counts as at the edge (the trigger zone, the shown rail's own edge) |
 | `visibility.rs` | pure: `next_rail_step(view, timers, now, delays)`: show after resting at the edge (`showDelay`), hide after leaving (`hideDelay`); held while hovered or a menu is open; `is_inside` |
 | `controller.rs` | pure state machine: `poll` (pointer, screen, call), `toggle` (pins a rail the edge showed, hides a pinned one), the call's own edge and position, handing a pinned rail to the pointer's screen; returns `Action`s |
+| `follow.rs` | pure: how an open rail follows (a call takes it to the call's place, a kept rail goes to the pointer's screen) and the pointer its page gets |
 | `tip.rs` | pure: the tooltip card's state, `column_for` (a column as tall as the work area beside the bar), the menu card holding while the pointer is near it, picks limited to offered commands |
 | `model.rs` | pure: `rail_model` turns `ToolState` and the rail settings into `RailModel` (buttons in tool order with captions, the status dot, the call button) |
-| `mod.rs`, `window.rs` | the adapter: the pointer poll (50 ms near the rail, in the trigger zone or on a menu; 150 ms elsewhere), applying actions to the windows, events to the pages |
+| `mod.rs`, `window.rs` | the adapter: the pointer poll (50 ms near the rail, in the trigger zone or on a menu; 150 ms elsewhere), applying actions to the windows, events to the pages; `settings_changed` applies the rail settings of the current context (`Rail::in_context`), also on a context switch |
+| `tip_window.rs` | the tooltip window's work: the card for a hovered button, its choices, picks |
+| `native.rs` | AppKit: the `DaybookInertPanel` class swap, Spaces, level, `setCanHide:NO` |
 | `commands.rs` | the Tauri commands and `rail:toggle` |
 
 The rail never becomes key, so WebKit sends it no hover: Rust relays the pointer (`rail_pointer`,
@@ -220,9 +228,9 @@ session's view, reports ready and painted, observes its height, and loads the ap
 `commands.ts` registers the `panel` scope with `panel.close` (Escape, also inside text fields) and routes the
 window's keys through the registry. `useTabTrap` (`src/lib/`) keeps Tab and ⇧Tab inside the page: leaving the
 web content would move focus out of the window, and the overlay would close. Views: `context` (`ContextView`, the switcher), `palette` (`PaletteView`,
-[commands.md](commands.md#palette)), `status` (`StatusView` with `EndOfDayListStep` and `EndOfDayStep`), `focus` (`FocusView` with `FocusEditor`, [slack.md](slack.md#the-days-message)), `journal` (`JournalView`, `JournalForm`
+[commands.md](commands.md#palette)), `status` (`StatusView` with `EndOfDayListStep` and `EndOfDayStep`), `focus` (`FocusView` with `FocusEditor`, [slack.md](slack.md#the-days-message)), `activity` (`ActivityView` with `ActivityParts`, sticky; [timetracker.md](timetracker.md#the-activity-overlay)), `journal` (`JournalView`, `JournalForm`
 with `JournalAnswers`, autosaved through `lib/useAutosave.ts`; [vault.md](vault.md#journal)), `wizard` (`WizardView`, a
-routine's checklist; [routines.md](routines.md#the-overlay)) `quicknotes` (`QuickNotesView`, the
+routine's checklist; [routines.md](routines.md#the-overlay)), `quicknotes` (`QuickNotesView`, the
 quick-notes topic picker; [vault.md](vault.md#quick-notes)), `music` (`MusicView`, [music.md](music.md#the-overlay)), `links` (`LinksView`), `projects` (`ProjectsView`), `jira` (`JiraView`), `search` (`search/SearchView`, 980 pt wide where the others are 580 (`view_width`); [search.md](search.md#the-overlay)) and `offer-off`
 (`OfferOffView`) ([status.md](status.md#the-overlay)), and the sample view (`sample`, `sample-sticky`: a text field, a list and a
 button; opened in debug builds by `sample:open` and `sample:sticky`).

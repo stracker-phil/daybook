@@ -69,7 +69,8 @@ when the op can never apply. `describe()` is one line for the action log.
 | `planStep { title, done }` | ticks or unticks a routine item in the plan section, adding it if needed ([routines.md](routines.md)) | `ops/plan.rs` |
 | `planList { titles }` | adds a starting routine's missing items unticked | `ops/plan.rs` |
 | `focus { body }` | replaces the focus section's body | `ops/focus.rs` |
-| `noteSection { title, level, newTitle, body, expected? }` | rewrites (or adds, at the end of the notes section) one `###` section below the notes heading, maybe renaming it; with `expected`, fails unless the section still holds that text (`section_holds`) | `ops/notes.rs` |
+| `noteSection { title, level, newTitle, body, expected? }` | rewrites (or adds, at the end of the notes section) one topic (a `###` or deeper section) below the notes heading, maybe renaming it; with `expected`, fails unless the section still holds that text (`section_holds`) | `ops/notes.rs` |
+| `todoDone { line, text }` | ticks the open todo on that 0-based line of any daily note; fails when the line holds another ([Open todos](#open-todos)) | `ops/todo.rs` |
 
 The modules also read what they write (`read_plan_tasks`, `read_focus`, `parse_journal_groups` and
 `group_answers`, `list_note_sections` and `read_note_section`) for the features that show it.
@@ -229,10 +230,11 @@ around it.
 |---|---|---|---|
 | `daily_note_open` | `day: string \| null` (`YYYY-MM-DD`, default today), `heading: string \| null` | – (opens the note in Obsidian through `obsidian://open`, at `heading` when given; today's missing note is created instead) | `invalid_input` (no vault, not a day), `not_found` (no note that day), `io` |
 | `todo_open` | `file` (vault-relative) | – (opens the todo's note in Obsidian) | `invalid_input` (no vault, outside the vault), `io` |
+| `todo_complete` | `file`, `line`, `text` | – (ticks the todo, [Open todos](#open-todos)) | `invalid_input` (no vault, not a daily note, the line changed: `TODO_CHANGED`), `io` |
 | `quick_notes_list` | `query` | `QuickNoteTopics`: the picker's rows, whether today has any topic, the notes heading | `invalid_input` (no vault), `io` |
 | `quick_notes_open` | `topic: NoteSectionRef`, `create: bool` | – (closes the picker, writes a new topic, opens the editor on it) | `invalid_input` (bad topic) |
 | `quick_note_get` | – | `QuickNote \| null`: the editor's topic and its text | `invalid_input`, `io` |
-| `quick_note_save` | `topic`, `newTitle` (empty keeps it), `body`, `base` | `QuickNoteSaved`: `saved { topic, body }` (its heading and text as stored) or `changed { note }` | `invalid_input` (bad topic or title, over 200 000 characters, no vault), `io` |
+| `quick_note_save` | `topic`, `newTitle` (empty keeps it), `body`, `base` | `QuickNoteSaved`: `saved { topic, body, nested }` (its heading and text as stored; `nested` when headings moved below the topic) or `changed { note }` | `invalid_input` (bad topic or title, over 200 000 characters, no vault), `io` |
 | `quick_notes_close` | – | – (hides the editor, keeping its frame) | – |
 | `quick_notes_presentation` | – | `QuickNotePresentation { presenting }` (the event `quick_note_presentation` carries the same on every change; [windows.md](windows.md#quick-notes-editor)) | – |
 | `vault_info` | – | `VaultInfo` (`DailyNotes::info`, for Settings → Connections → Vault): the `DailyNoteFormat` in use (`null` without a vault), today's note path and whether it exists, the Obsidian CLI's path | – |

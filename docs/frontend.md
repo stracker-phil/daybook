@@ -24,13 +24,17 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
       shows an error toast, `notice` an info toast; `activate` is Rust's and needs nothing from the page.
       `loadUiState()` loads the window layout.
    2. `loadHub()` loads the Daybook window's view model, again every minute and on `settings_changed`,
-      `context_changed`, `status_changed`, `note_changed`, `music_changed` and `window_opened`.
+      `context_changed`, `status_changed`, `note_changed`, `calendar_changed`, `call_changed`, `slack_changed`,
+      `timer_changed`, `music_changed` and `window_opened`.
    3. It subscribes to `launch` (drain again), `remote` (to `answerRemote`), `settings_changed`,
-      `keybindings_changed` (`applyKeybindings`) and `toggle_inspector` (`toggleInspector`).
+      `keybindings_changed` (`applyKeybindings`), `toggle_inspector` (`toggleInspector`) and `show_activity_tab`
+      (`showActivityTab`).
    4. It adds a capture-phase `keydown` to `handleKeydown`, `error` and `unhandledrejection` to an error
       toast ("Unexpected error: …"), and `beforeunload` to `flushUiState`.
-8. `applyAppearance(settings, systemDark)` runs whenever the settings or the OS appearance change.
-9. `trackWindowFocus()` (`lib/windowFocus.ts`) keeps `window-blurred` on `<html>` while the window isn't key;
+7. `applyAppearance(settings, systemDark)` runs whenever the settings or the OS appearance change;
+   `useContextColor()` (`lib/useContextColor.ts`) puts the current context's colour on the root, as Settings
+   and the overlay do ([ux.md](ux.md#contexts)).
+8. `trackWindowFocus()` (`lib/windowFocus.ts`) keeps `window-blurred` on `<html>` while the window isn't key;
    `shell.css` dims titles, toolbar buttons and the sidebar to 40% and turns accent fills grey then, as Glaze
    does.
 
@@ -81,7 +85,7 @@ focus on mount and on `window_opened`, so ↵ runs it: a command through `runCom
 `uiState.hidePastEvents`, `DayTimeline`, the rows). `Events` keeps the hovered key, so a row and its timeline block
 highlight each other ([calendar.md](calendar.md#the-day-model)). `RoutinesRow` and `JournalRow` (`hub/ChipRows.tsx`)
 follow: a chip per `hub.routines` routine or `hub.journal` group with its progress dots (a check once done),
-running `routine:<id>` or `journal:open:<group>` today. The hub reloads on `calendar_changed` and `call_changed` too.
+running `routine:<id>` or `journal:open:<group>` today.
 
 ## Store
 
@@ -105,7 +109,9 @@ The store re-exports `fail` with `flushUiState` and the `Dialog` and `Toast` typ
 Every `viewState` change is written through `api.setUiState` 500 ms after the last one; `flushUiState` writes a pending change at once.
 
 Components select narrowly (`useStore((s) => s.uiState.sidebarHidden)`), never the whole store.
-`lib/useApiResult` loads a value from `api` for a key: `useApiResult(key, fetcher, { onError?, keepData?,
+Reads outside the store stay on two hooks ([ADR 0042](adr/0042-reads-stay-on-useapiresult-and-pushes.md)):
+`lib/usePushed.ts` `usePushed(load, subscribe, initial)` reads a value Rust pushes once and then follows its
+event; `lib/useApiResult` loads a value from `api` for a key: `useApiResult(key, fetcher, { onError?, keepData?,
 delayMs? })` fetches whenever the key changes (`null` fetches nothing), drops a reply for a superseded key or
 after unmount, and returns `{ state, data, error, reload }`.
 
@@ -125,8 +131,13 @@ it. `src/api/index.ts` exports `api`, a flat object of thin `invoke` wrappers fo
   cancel), `logError`, `shortcutsPause(paused)`;
 - the palette: `paletteQuery(query)`, `paletteRun(command)`; the vault's and the overlay's calls
   ([vault.md](vault.md#commands), [windows.md](windows.md#commands-and-events));
-- the subscriptions `onLaunch`, `onWindowOpened`, `onOpenSettings`, `onRemote`, `onNoteChanged`, `onPanelSession` and `onSettingsChanged` (the saved settings, from any window; `App` hands them to `applySettings`), each resolving to its unlisten
-  function.
+- the subscriptions, one `on<Event>` per Rust event, each resolving to its unlisten function: `onLaunch`,
+  `onWindowOpened`, `onOpenSettings`, `onRemote`, `onToggleInspector`, `onShowActivityTab`, `onSettingsChanged`
+  (the saved settings, from any window; `App` hands them to `applySettings`), `onKeybindingsChanged`, the
+  `*_changed` events (`onContextChanged`, `onStatusChanged`, `onNoteChanged`, `onCalendarChanged`,
+  `onCallChanged`, `onSlackChanged`, `onTimerChanged`, `onMusicChanged`, `onActivityChanged`,
+  `onActionLogChanged`), and those of the other pages (`onPanelSession`, `onQuickNoteTarget`,
+  `onQuickNotePresentation`, the rail's `onRail*`, Stage's `onStageCollect` and `onStageAct`).
 
 `toAppError(e)` normalizes a rejection: a value with a known `kind` and a `message` is an `AppError`; anything
 else becomes `{ kind: "io", message }`. `ERROR_KINDS` lists every `ErrorKind` as a `Record`, so the compiler
@@ -198,7 +209,8 @@ install time. `runCommand(id)` runs a command whose `when` holds (tests use it).
   overlapping scopes.
 - **Scopes** (`commands/scopes.ts`) form a tree: `registerScope({ id, parent, label, isActive })` throws on an
   unknown parent; `activeScopes()` are those whose `isActive()` holds; `specificity` is the depth. The core
-  registers only `global` ("Everywhere", always active; `registerCoreScopes`). Of the commands bound to a key
+  registers `global` ("Every window", always active), `hub` and `quickNotes` (`registerCoreScopes`); the
+  overlay page adds `panel` ([windows.md](windows.md#page-side)). Of the commands bound to a key
   in the active scopes, the most specific scope wins.
 - **Keys.** `handleKeydown` runs in the capture phase and resolves the key through `resolveKeydown`. Inside
   text inputs only `Mod` and `Ctrl` combinations and Escape fire. A shortcut field that is recording
@@ -259,12 +271,21 @@ Shell components in `components/`:
   its `TOOL_INFO` icon, title and `ShortcutCap`, running its command; separators as hairlines), and the
   footer: what Slack shows (`SlackBadge` from `SlackStatus.tsx`, when `hub.slack` is set) and the Settings gear
   (runs `app:settings`; its tooltip names ⌘,).
-- `hub/Board.tsx`: the toolbar titled `hub.title`, over the board, and the inspector toggle (`.inspector-toggle`,
+- `hub/Board.tsx`: the toolbar titled `hub.title` with `TimeTrackerButton` (`hub/TimeTrackerButton.tsx`: runs
+  `hub.timetracker.command` through `runBusCommand`, which shows the shown day in TimeTracker; its label comes
+  from Rust), over the board, and the inspector toggle (`.inspector-toggle`,
   fixed in the window's lower right corner; its tooltip names the key). Its sections come with their steps, in
   the prototype's order: the Today card (the focus title with `hub.focusShortcut`), events and the timeline, a
   hairline, the routine and journal chips, a hairline, today's notes (the title with `hub.notesShortcut`).
-- `hub/Inspector.tsx`: the right column: the toolbar ("N open"; the Todos | Activity switch only when
-  `hub.activityTab`), then `hub/TodoList.tsx`: `hub.todos` as foldable groups (`uiState.collapsedTodoGroups`),
+- `hub/Inspector.tsx`: the right column: the toolbar ("N open", or "Activity" with a `TimeTrackerButton`; the
+  Todos | Activity switch only when `hub.activityTab`, else the todos show and the chosen tab is kept), then
+  `hub/ActivityTab.tsx` on the Activity tab ([ADR 0043](adr/0043-the-activity-tab-shows-timetrackers-timesheet.md)):
+  `useActivityDay(day)` reads `api.timetrackerDay` through `useApiResult` (again every minute, on focus and on
+  `activity_changed`); "TimeTracker isn't running" with Open TimeTracker, else the Recorded total, the empty
+  text and one `ActivityCard` per card (`hub/ActivityCard.tsx`: the timesheet card in the project's colour
+  through `accentColor` and `AccentDot` from `Accent.tsx`, graphite for an unlisted project, striped while
+  `suggestedBy`, a pulsing dot while `running`, taller by `durationMs`; the spans as its tooltip; a click or ↵
+  shows the day in TimeTracker); or `hub/TodoList.tsx`: `hub.todos` as foldable groups (`uiState.collapsedTodoGroups`),
   each todo a checkbox (`role="checkbox"`, runs `api.todoComplete`, then `loadHub`) and its text, which opens its
   note through `api.todoOpen`. `useOpenTodos` freezes the list at the first tick: a ticked todo keeps its row,
   checked and struck through, until the pointer leaves the list (`release`), so nothing moves under the cursor
@@ -278,7 +299,10 @@ Shell components in `components/`:
   shortcut as a key cap, through `shortcutKeys` in `lib/shortcuts.ts`), `InsetField` (the macOS field frame: icon,
   control, optional key cap; a click anywhere focuses the input).
 - `SegmentedControl`: mutually exclusive buttons (`aria-pressed`) with optional `labels`.
-- `Accent.tsx`: `AccentSwatches` (one swatch per `ACCENTS` hue, after a System swatch with `withSystem`).
+- `Accent.tsx`: `AccentSwatches` (one swatch per `ACCENTS` hue, after a System swatch with `withSystem`),
+  `accentColor(accent, shade)` and `AccentDot` (a TimeTracker project's colour at one of its shades).
+- `TooltipHost`: the window's one tooltip, mounted next to the page ([ux.md](ux.md#tooltips),
+  [ADR 0039](adr/0039-one-tooltip-host-per-window.md)).
 - `ErrorBoundary`: a render crash shows the message with Try again and Open log folder, and logs it with the
   component stack.
 
@@ -316,7 +340,7 @@ settings with the patch through `saveSettings` quietly, so every change applies 
 name a section (a former page, `sections` of `registerSettingsPage`): `resolveSettingsPage` returns the page that
 holds it, and `SectionTarget` tells the page's `Group anchor="<id>"` to scroll into view.
 `controls.tsx` holds the shared rows: `Group` (with an optional `description` and `anchor`), `Row` (`stacked`,
-`nested`), `Switch`, `Segmented`, `BufferedInput` (commits on blur or Enter; number spinner steps debounced),
+`nested`, `disabled`), `Switch` (optionally `disabled`), `Segmented`, `BufferedInput` (commits on blur or Enter; number spinner steps debounced),
 `TextField` (a row with a `BufferedInput`) and `NumberField`; `fields.tsx` the card-per-item fields (`ColorField`,
 `ToggleChips` (a few options picked as chips, the chosen ones filled; `contextChoices` titles the contexts), `DaysField` (weekday chips), `TimeRangeField`, `CommitInput` (trimmed, on blur or Enter), `ItemActions` (↑ ↓ when given `onMove`, and a trash icon when given `onRemove`, named Move Up, Move Down and the remove label), `moveItem`, `replaceItem`); `listEditor.tsx` `listEditor(list, save)` gives a list's `change`, `move`, `remove`, `add` and `actions(index, removeLabel?)`, each saving the whole list; `controls.tsx` also has `ControlRow` (controls without a label: a repeating item's lines, or a value right under its switch), `EntryFooter` (an item card's last row: Add on the left, its `ItemActions` at the end), `AddButton` (adds an item below a list of cards), `PathText` (a path with `~/`, selectable) and `SwitchInput` (a bare switch labelled by the caller);
 `SlackStatusField.tsx` `SlackStatusEditor`, a Slack status to set: a Slack-like bar (`aria-label` Edit Slack
@@ -330,19 +354,19 @@ text to the right (a `FormRow` control) and `Checkbox` a checkbox with its label
 | Group | Page (id; sections) | Holds |
 |---|---|---|
 | Setup | Connections (`connections`; `vault`, `calendar`, `slack`, `jira`, `timetracker`) | `ConnectionsPage`, a group each. `VaultGroups`: Vault (the folder through `api.chooseFolder`, its name, the daily notes' folder and format and today's note from `api.vaultInfo`) and Obsidian CLI (its state and a custom path). `CalendarGroup`: the calendar access with Allow Access… or Open Privacy Settings (`useCalendarInfo`: `api.calendarInfo`, read again on `calendar_changed`). `SlackGroup`: not connected, the user token field and Connect (`api.slackConnect`); connected, the identity, Test Connection (`api.slackTest`) and Remove Token (`api.slackDisconnect`); `api.slackInfo`, read again on `slack_changed` ([slack.md](slack.md)). `JiraGroup`: Browser fallback URL (used when Taskboard is missing or can't show the issue, with an example of where 6805 opens) and Default project; Rust validates both on save. `TimeTrackerGroup`: the command line tool (state, version, path; Open TimeTracker when it isn't running); the project card adds `TimeTrackerProjectsField` (linked TimeTracker projects with a colour dot and client, type-to-add through the shared `LinkAdder`, matching project or client names) |
-| Setup | Contexts (`contexts`), Projects (`projects`) | one card per item (`ContextsPage`, `ProjectsPage`); a context's calendars are checkboxes of this Mac's calendars (`ContextCalendars`), a chosen one missing here stays listed |
+| Setup | Contexts (`contexts`), Projects (`projects`) | one card per item (`ContextsPage`, `ProjectsPage`); a context's calendars are checkboxes of this Mac's calendars (`ContextCalendars`), a chosen one missing here stays listed; its last row, "Rail at the screen edge" (`railAtEdge`), is disabled and off while Rail → Show at the screen edge is off for every context |
+| Obsidian | Daily Note (`daily-note`) | `DailyNotePage`: the fallback folder and format; the sections in `dailyNote.order`, each with its heading level and text, moved up and down (the notes heading is one line, `dailyNote.notes`) |
+| Obsidian | Routines (`routines`) | `RoutinesPage`: a card per routine (Name, with two or more contexts the Contexts as `ToggleChips`, `TimingFields`; then one line per item: Item and its `ItemActions`, Link and the weekday chips below; an `EntryFooter` with Add Item and the routine's `ItemActions`); Add Routine. A new routine gets its id from its name in Rust on save ([routines.md](routines.md)) |
 | Obsidian | Journal (`journal`) | `JournalPage`: a card per group (Name, Callout type, Folded, `TimingFields`: the due switch and window, "Opens by itself"; then one line per question: Question, Answer kind and its `ItemActions`, the Hint below; an `EntryFooter` with Add Question and the group's `ItemActions`); Add Group. A renamed group keeps its reminder rule (`journal::follow_renamed_groups` on save) |
 | Obsidian | Search (`search`) | `SearchPage`: one row per scope (Scope name, Folders and scopes as a comma list, Move Up/Down, Remove Scope), Add Scope (the first free `scope<n>`), the problems from `api.searchScopes()`; Never search: Excluded folders as a comma list |
-| Obsidian | Routines (`routines`) | `RoutinesPage`: a card per routine (Name, with two or more contexts the Contexts as `ToggleChips`, `TimingFields`; then one line per item: Item and its `ItemActions`, Link and the weekday chips below; an `EntryFooter` with Add Item and the routine's `ItemActions`); Add Routine. A new routine gets its id from its name in Rust on save ([routines.md](routines.md)) |
-| Obsidian | Daily Note (`daily-note`) | `DailyNotePage`: the fallback folder and format; the sections in `dailyNote.order`, each with its heading level and text, moved up and down (the notes heading is one line, `dailyNote.notes`) |
 | Workflows | Workflows (`workflows`; `calls`) | `WorkflowsPage`, in this order: "When you pick a status" (the Slack channel, then a `LeadSwitch` block per status: its workflow switch in `slack.manualWorkflows`, its suggested channel message in `statusMessages`, the first Working's, Off's "Ask first" = `endOfDay.enabled`; the Slack channel and each status's Slack status, `SlackStatusField`) and "End-of-day check" (reminder, question, link, the messages for yes and not yet; the required ones ignore an empty value) ([status.md](status.md#settings)); "Daily focus" (`focus.enabled`, `focus.endOfDayTitle`); `CallWorkflows` (`useCallsInfo`: `api.callsInfo`, read again on `call_changed` and window focus): App triggers, the `calls` section (Watch apps = `meetings.detection`; Now with Check Now running `meetings:check`; Accessibility, Allowed or Allow Access…, warning while an enabled trigger without a built-in check can't read titles; Automation after a refusal), then a `LeadSwitch` block per trigger in the same card (its switch, "During a [name] call" or "While [name] is running", ↑ ↓ and trash; the built-in check's text or the macOS app with Choose… and the window title; its Slack status), Add <missing built-in> and Add Other App… (`api.callsPickApp`), then Joining a Call (`joining`: Start first with remove buttons and Add App…, the app per service with Use Default and Choose…) ([presence-and-calls.md](presence-and-calls.md)); `AbsenceWorkflows`: "Before an absence", a `LeadSwitch` block per rule ("Absence starts within [N] hours", trash; its Slack status) and Add Rule, then "Absences" (titles, busy blocks, time zone label) |
 | Workflows | Reminders (`reminders`) | `RemindersPage`: one card, a `LeadSwitch` block per rule in order (its switch and title, ↑ ↓ and trash for meeting and todo rules): the meeting's minutes before, the todos' span and time range (`TimeRangeField openEnd`), the due time of a routine or journal group; Move Up/Down, Remove for meeting and todo rules, Add Upcoming meeting / Open todos |
 | Workflows | Links (`links`) | `LinksPage`: one card "Quick access", a line per link (title; collapsed to a summary of its rules; details: URL, Context and Project `ToggleChips`, `LinkRuleFields`: weekdays, time window, meeting with its window and lead minutes; Pinned), Move Up/Down, Remove Link, Add Link |
 | Workflows | Music (`music`) | `MusicPage`: one card "Playlists and stations", one line per entry (Name, Kind, the source: a playlist from the library or by name, an artist found with the search, or an Apple Music link; Shuffle for a playlist; ↑ ↓ and trash), then Add Entry and Load My Playlists. The context card adds `ContextMusicFields` (during a call, pause on Break and Done for today, start with the workday, resume) |
 | System | General (`general`; `tools`) | `LaunchAtLoginSwitch`: checked from `api.autostartStatus()` through `useApiResult` (the LaunchAgent, not the stored setting), changed through `setLaunchAtLogin`; `ToolsGroup`, the `tools` section: every tool in order with its `TOOL_INFO` (`toolInfo.ts`: label, description, icon), Rail and Window switches (Window off for the Daybook tool), Move Up and Move Down |
 | System | Appearance (`appearance`; `rail`) | `AppearancePage`: Look: "Light mode scheme" and "Dark mode scheme", stacked rows of three tiles each (`SchemePicker`, a miniature window per scheme drawn with `schemeLook`, pressed for `lightScheme` or `darkScheme`), Accent (`AccentSwatches withSystem`); Text: Text size (`Segmented` over `TEXT_SIZES`); Day timeline: Starts at and Ends at (`timeline.firstHour`, `lastHour`); then `RailGroups`: Rail, the `rail` section ("Show or Hide the Rail" runs `rail:toggle`), Showing the Rail (show at the edge, edges, trigger zone and span, delays, during meetings with the call's edge and position), Rail look (appearance, shape, size, highlight, position, captions, fade when idle), Rail tooltips (delay, choices) |
-| System | Automation (`automation`) | `AutomationPage`: the `daybook` command (path, linked), the HTTP API (switch, state, port, the token with Copy and New Token, curl examples); `api.automationInfo()` polled every 3 s while open |
 | System | Shortcuts (`shortcuts`) | `ShortcutsPage`: Global shortcuts from `api.shortcutOverview()` (`GlobalShortcuts`: each marked Global, recorded in Settings notation by `shortcutFromKeyEvent`, saved into `settings.hotkeys`, a conflict with macOS, another global shortcut or a menu key shown as "Also used by …"; a note when this build registers none), the app menu's keys read-only (`MenuShortcuts`), then the page commands of every window with their scope (a search field, the conflicts; recorded in page notation, an X removes, a reset arrow drops an override; saved through `saveKeybindings`). Both use `ShortcutRecorder` (`data-recording`; shortcuts pause meanwhile; ⌫ clears, Escape cancels) |
+| System | Automation (`automation`) | `AutomationPage`: the `daybook` command (path, linked, a test command with Copy, examples), the HTTP API (switch, state, port, the token with Copy and New Token, curl examples), then `PresentationsGroup` (Allow presentations, its state, the discovery file with Show in Finder, the Stage register command with Copy, the last presenter request; [stage.md](stage.md)); `api.automationInfo()` through `useApiResult`, again when a switch or the port changes and every 3 s while open |
 | System | Status (`status`) | `StatusPage`: diagnostics from `api.diagnosticsGet()` (a card per group, each row's tone icon and optional command button; reloaded on show and focus), then the action log from `api.actionLogGet()` (`ActionLogSection`: day headers, an article per event with its lines, target and state icons, ×N, Clear Log; reloaded on `action_log_changed`) |
 
 ## Styling
@@ -353,7 +377,7 @@ mapping, the accents), `motion.css` (durations and easings, [ux.md](ux.md#motion
 `base.css` (reset, focus, scrollbars, text utilities), `controls.css` (the AppKit-sized controls of
 [ux.md](ux.md#controls)), `shell.css` (the grid, the toolbar, the empty view, the crash screen; the Daybook
 window's `--hairline`, `--wash` and `--wash-strong`), `sidebar.css`, `board.css` (the board's sections),
-`activity.css` (the Activity tab), `overlays.css` (dialogs, menus, toasts, shortcut overview) and
+`activity.css` (the Activity tab's timesheet cards), `overlays.css` (dialogs, toasts, the tooltip, shortcut overview) and
 `settings.css`. The overlay page has its own `src/windows/panel/panel.css` (the parts and views, in px) and
 `search/search.css`. Icons come from `lucide-react`. Token names and roles are in
 [ux.md](ux.md#appearance-and-tokens).

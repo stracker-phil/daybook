@@ -1,4 +1,4 @@
-//! The rail at the screen edge (docs/rail.md): the poll, the window work and the buttons' model.
+//! The rail at the screen edge (docs/windows.md → The rail): the poll, the window work and the buttons' model.
 
 pub mod commands;
 pub mod controller;

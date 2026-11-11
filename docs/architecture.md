@@ -3,16 +3,21 @@
 Daybook is the owner's menu-bar companion for their Obsidian vault: it guides the day
 (status, focus, routines, journal, meetings, reminders) and gives fast access to the vault (quick notes,
 search, open todos, links), while Obsidian stays a plain editor. It does not track time; TimeTracker does, and
-Daybook will drive it through the `timetracker` CLI. It is a Tauri 2 app: a Rust process owns every piece of
+Daybook drives it through the `timetracker` CLI ([timetracker.md](timetracker.md)). It is a Tauri 2 app: a Rust process owns every piece of
 logic, a React 19 webview renders state and forwards intent, and the app keeps running in the menu bar while
 its window is closed. The layer pages go into detail: [backend](backend.md), [frontend](frontend.md),
 [design language](ux.md).
 
-The app is a shell so far: a tray icon, the Daybook window (the dark sidebar with the day and the tools, the
-board under a greeting, the inspector column), the Settings window (Vault, Calendar, Slack, Contexts, Projects, Daily Note,
-Workflows, Reminders, Calls, General, Tools, Shortcuts, Appearance), the status (Working, Break, Off), the day's calendar events with a timeline and the reminder line, presence and call detection with joining, Slack (status, presence, channel messages, absence heads-ups), the overlays (palette,
-context switcher, status, offer-off), the shortcuts dialog,
-toasts, the native menu and the CLI.
+What it has: a tray icon, the Daybook window (the dark sidebar with the day and the tools, the board under a
+greeting, the inspector column with the open todos and the Activity tab, TimeTracker's day as timesheet cards),
+the Settings window (Connections, Contexts, Projects, Daily Note, Routines, Journal, Search, Workflows,
+Reminders, Links, Music, General, Appearance, Shortcuts, Automation, Status), the status (Working, Break, Off),
+the day's calendar events with a timeline and the reminder line, presence and call detection with joining,
+Slack (status, presence, channel messages, absence heads-ups), the overlays (palette, context switcher, status,
+offer-off, focus, journal, routines wizard, quick notes, search, links, Jira, projects, music, activity and
+check-ins, shortcut list), the quick-notes editor, the screen-edge rail, Apple Music, the action log, the
+shortcuts dialog, toasts and tooltips, the native menu, the CLI, `daybook://` links, the local HTTP API and the
+Stage presenter hook.
 
 ## Data
 
@@ -30,7 +35,11 @@ no database. The JSON files live in the config dir, `~/Library/Application Suppo
 | `slack-shown.json`, `day-message.json` | what Slack shows as Daybook set it; the day's first Working message ([slack.md](slack.md)) | `slack::SlackFiles` |
 | `music-held.json` | the music volume a call lowered, until it is back ([music.md](music.md#automation)) | `AppState::music_held` |
 | `routines.json` | the once-a-day wizard triggers that fired today ([routines.md](routines.md#the-wizard)) | `routines::Fired` |
-| `jira-tickets.json` | the Jira keys opened per day (`jira/tickets.rs`); also imported from the prototype | – |
+| `jira-tickets.json` | the Jira keys opened per day; also imported from the prototype | `jira::tickets::JiraTickets` |
+| `checkins.json` | "Pause Check-ins Today" ([timetracker.md](timetracker.md#check-ins)) | `activity::pause::CheckInPause` |
+| `activity.json` | the Daybook project and note picked last, for today ([timetracker.md](timetracker.md#the-activity-overlay)) | `activity::current::CurrentActivity` |
+| `quick_notes.json` | the quick-notes editor's frame ([vault.md](vault.md#quick-notes)) | `quick_notes::QuickNotes` |
+| `action-log.json` | what Daybook sent where and why, 14 days ([backend: action log](backend.md#action-log)) | `action_log::ActionLog` |
 
 Each store wraps a `JsonStore` (`store/json_store.rs`) over a `JsonFile` (`store/json_file.rs`): files are
 0600 in a 0700 folder and written atomically; a missing file loads as defaults, unknown keys are ignored and
@@ -53,7 +62,8 @@ These rules hold everywhere in the code. Keep them when you change things.
    (`src/test/boundary.test.ts`) enforces it.
 3. **Errors are data** ([ADR 0003](adr/0003-errors-as-kinds.md)). Every command returns
    `Result<T, AppError>`, serialized as `{ kind, message, field? }` (`ErrorJson` in `error.rs`) with the kinds
-   `io`, `invalid_input`, `not_found`, `network` and `cancelled`. The UI branches on `kind` only.
+   `io`, `invalid_input`, `not_found`, `network`, `cancelled` and `timetracker_not_running`,
+   `timetracker_refused`, `timetracker_missing`. The UI branches on `kind` only.
 4. **Types are generated** ([ADR 0004](adr/0004-generated-ipc-types.md)). Every type crossing IPC derives
    `ts_rs::TS` and exports to `src/api/types.gen.ts` (camelCase). `bun run types` regenerates it;
    `bun run lint` fails on drift. Never edit the generated file.
@@ -84,17 +94,21 @@ These rules hold everywhere in the code. Keep them when you change things.
 
 Changing the accent, the main write path today:
 
-1. Settings → Appearance (`src/components/settings/pages.tsx`) calls the `settings` slice's
-   `saveSettings` with the edited `Settings`.
+1. Settings → Appearance (`AppearancePage.tsx`, registered in `src/components/settings/pages.tsx`) calls
+   `set({ accent })`; `SettingsWindow` merges the patch and calls the `settings` slice's `saveSettings` with
+   the edited `Settings`.
 2. The slice calls `api.updateSettings(settings)`, which invokes the Tauri command `update_settings`
    (`src/api/index.ts` is the only place that calls `invoke`).
-3. `commands::update_settings` hands it to `SettingsStore::update`, which sanitizes it (`Settings::sanitized`:
-   an unknown accent becomes `system`), writes `settings.json` and returns the previous and the saved value.
-4. `commands::apply_settings` applies what changed outside the store (`settings_effects`: today only
-   `launchAtLogin`, through `autostart::apply`).
-5. The saved `Settings` comes back as the command's result; the slice stores it, and `App` calls
-   `applyAppearance` (`lib/theme.ts`), which sets `data-content`, `data-sidebar`, `data-accent` and the font
-   sizes on `<html>`.
+3. `commands::update_settings` keeps the stored `launchAtLogin`, checks `jira`, lets links and reminders follow
+   renamed projects and journal groups, and hands it to `SettingsStore::update`, which sanitizes it
+   (`Settings::sanitized`: an unknown accent becomes `system`), writes `settings.json` and returns the previous
+   and the saved value.
+4. `commands::settings_saved` applies what changed outside the store: `apply_settings` (`settings_effects`:
+   `launchAtLogin`, through `autostart::apply`), the daily-notes watcher, search, global shortcuts, the rail,
+   the HTTP API, TimeTracker, calls and the tray; then it emits `settings_changed`.
+5. The saved `Settings` comes back as the command's result; the slice stores it, and each window's root
+   (`App`, `SettingsApp`, the overlay and the quick-notes editor) calls `applyAppearance` (`lib/theme.ts`),
+   which sets `data-content`, `data-sidebar`, `data-accent` and the font sizes on `<html>`.
 
 ## A CLI request, end to end
 
@@ -170,16 +184,17 @@ Changing the accent, the main write path today:
 src-tauri/
   Cargo.toml                 crate `daybook`, lib `daybook_lib`, edition 2024
   tauri.conf.json            window, CSP, deep-link scheme, bundle; tauri.debug.conf.json renames the debug bundle
+  Info.plist entitlements.plist capabilities/   usage strings; hardened-runtime entitlements (ADR 0037); window permissions
   src/main.rs lib.rs         startup: config dir, CLI parse, socket handoff, AppState, then app::start
   src/app.rs handlers.rs     Tauri builder (plugins, setup, run loop); every registered command
   src/instance.rs            socket handoff to the running app, instance lock, subcommand replies
-  src/cli/                   CLI: command tree (mod.rs), human replies (reply.rs)
+  src/cli/                   CLI: flags and outcomes (mod.rs), the words the app parses (grammar.rs), help (help.rs), human replies (reply.rs)
   src/ipc.rs remote.rs pending.rs launch.rs   socket, dispatch and requests the page answers, launch queue
   src/events.rs              every event name the backend emits
   src/state.rs               AppState
   src/error.rs lock.rs       AppError (+ ErrorKind), poison-tolerant lock helpers
-  src/store/                 JsonFile, JsonStore, settings/, keybindings.rs, ui_state.rs
-  src/commands.rs            settings, keybindings, ui state, window, links, folders, logs
+  src/store/                 JsonFile, JsonStore, settings/ (repair rules tested in settings/rules/), keybindings.rs, ui_state.rs, import/ (the one-time prototype import)
+  src/commands.rs            settings and their effects, keybindings, ui state, launch events, links, folders, logs
   src/bus/                   the command bus and the app's commands (commands.md)
   src/contexts/ projects/    the current context and switching it; the projects gate
   src/status/                Working, Break, Off: memory, the change rule, status_changed (status.md)
@@ -189,7 +204,7 @@ src-tauri/
   src/focus/ journal/ routines/ todos/ quick_notes/ search/   the day's vault features (vault.md, routines.md, search.md)
   src/links/ jira/ launcher/ quick-access links, Jira issues, Project Launcher
   src/music/                 Apple Music control and automation (music.md)
-  src/timetracker/ activity/ the TimeTracker CLI client; the activity overlay and check-ins (timetracker.md)
+  src/timetracker/ activity/ the TimeTracker CLI client (client.rs, cli.rs), its watch, calls and status timer, the Activity tab's day as timesheet cards (day/); the activity overlay and check-ins (timetracker.md)
   src/automation/ http_api/  actions shared by the CLI, links and the HTTP API (automation.md)
   src/stage/                 the Stage presenter hook (stage.md)
   src/rail/                  the screen-edge rail and its tooltip (windows.md)
@@ -204,7 +219,7 @@ src-tauri/
   src/shortcuts/             global shortcuts, accelerator names, the Shortcuts page's overview
   src/tray.rs notify.rs      menu-bar item, notifications
   src/deep_link.rs           daybook:// links
-  src/window/                the Daybook window, Settings (settings.rs), the overlay panel (panel/), screens, focus hand-back (windows.md)
+  src/window/                the Daybook window, Settings (settings.rs), the overlay panel (panel/), the quick-notes editor and its presentation, screens, focus hand-back, the navigation guard (navigation.rs) (windows.md)
   src/menu/                  app menu (mod.rs), its keys (command_shortcuts.rs), the menu-bar menu model (model.rs)
   src/help.rs                Help menu targets outside the app (the README)
   src/autostart.rs           launch at login
@@ -218,8 +233,8 @@ src/
   api/index.ts types.gen.ts types.ts
   state/store.ts requests.ts slices/ (settings, ui, viewState, hub)
   commands/                  registry, scopes (`global`, `hub`), index (APP_COMMANDS: the windows' own keys), remote
-  components/                Sidebar, hub/ (Board, TodayCard, Events, DayTimeline, Inspector, TodoList), Toolbar, Modal, Dialogs, Toasts, settings/, …
-  windows/panel/             the overlay page: PanelApp, PaletteView, ContextView, StatusView, OfferOffView, SampleView, search/
+  components/                Sidebar, hub/ (Board, TodayCard, Events, DayTimeline, Inspector, TodoList, ActivityTab, ActivityCard), Toolbar, Modal, Dialogs, Toasts, TooltipHost, settings/, …
+  windows/panel/             the overlay page: PanelApp and a view per overlay (Palette, Context, Status, OfferOff, Focus, Journal, Wizard, QuickNotes, Links, Jira, Projects, Music, Activity, ShortcutList, Sample), parts/, search/
   windows/settings/          the Settings window's page: SettingsApp
   windows/quicknotes/        the quick-notes editor's page: QuickNotesApp, useQuickNote, MarkdownEditor, markdown
   windows/rail/ railtip/     the rail and its tooltip: RailApp, RailTipApp
@@ -227,7 +242,7 @@ src/
   registry/settingsPages.ts
   lib/ styles/ test/
 docs/                        this folder; adr/ holds the decision records
-scripts/dev/ scripts/*.sh    dev loop; install, stop, signing
+scripts/dev/ scripts/*.sh    dev loop, demo screens, e2e and smoke checks; release, install, stop, signing, clean build
 .claude/                     rules, agents, skills, settings
 ```
 

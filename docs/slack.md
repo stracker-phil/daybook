@@ -7,15 +7,16 @@ a manual one.
 
 | File | Holds |
 |---|---|
-| `net.rs` | `Http`: form posts to `net::HOSTS` only ([ADR 0020](adr/0020-network-only-to-listed-hosts.md)) |
+| `net.rs` | `Http`: form posts and GETs to `net::HOSTS` only ([ADR 0020](adr/0020-network-only-to-listed-hosts.md)) |
 | `secrets.rs` | `Secret`, `SecretStore`, `Keychain` |
 | `slack/api.rs` | `SlackApi`: `auth.test`, `users.profile.set`, `users.setPresence`, `chat.postMessage`; `apply` sets a status; `is_token` |
 | `slack/token.rs` | `Tokens`: the token in the Keychain (service = the identifier, account `slack-token`), read once |
 | `slack/decide.rs` | pure: `decide` (call, then heads-up, then status), `with_project`, `status_text`, `describe_status`, `fill_template` |
 | `slack/status.rs` | pure: `Live`, the state between changes; each change returns the `Step` to take |
+| `slack/send.rs` | `run` takes a `Step` and `push`es it in the background; `set_now` sends right away for automation; each send is an action-log line, `last_error` for Settings → Status |
 | `slack/sender.rs` | `Sender`: one retry after 30 s, the newest status wins |
 | `slack/shown.rs` | `ShownStatus` (`slack-shown.json`): what Slack shows, as Daybook last set it; `is_call_status` |
-| `slack/channel.rs` | pure: `status_message`, `end_of_day_message`, `LastMessage` |
+| `slack/channel.rs` | pure: `status_message`, `message_text` (wrapped by the end-of-day answer), `LastMessage` |
 | `slack/day_message.rs` | `DayMessage` (`day-message.json`): the day's first Working message |
 | `slack/day.rs` | the day's message: `update_day_message`, `post_day_reply`, `focus_target` |
 | `focus/mod.rs` | the focus list: `focus_info`, `focus_save`, `focus_send`, `send_end_of_day_list`, `focus:open` |
@@ -120,11 +121,11 @@ without emoji and text after their expiry. The sidebar's footer shows it (emoji,
 
 ## Settings
 
-- **Slack** (Setup): the user token (`xoxp-…`), checked with `auth.test` before it is stored; Test Connection;
+- **Slack** (Connections): the user token (`xoxp-…`), checked with `auth.test` before it is stored; Test Connection;
   Remove Token. The token never goes back to the page.
 - **Workflows**: the channel; a Slack status per status; "Before an absence" (absence titles, busy blocks,
   the time-zone label) and one card per rule.
-- **Calls**: a Slack status per app trigger.
+- **Calls** (Workflows → App triggers): a Slack status per app trigger.
 
 ## Commands
 

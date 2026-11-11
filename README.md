@@ -18,13 +18,13 @@ support. To build it or port it, point a coding agent at [AGENTS.md](AGENTS.md).
   notes, all in the Daybook window and in small overlays opened by global shortcuts.
 - **Activity:** what I'm working on, as a Daybook project and a note, with TimeTracker's timer picked in a second
   row. Every call during work becomes a suggestion in TimeTracker, with or without a project, and the window's
-  Activity tab shows TimeTracker's day.
+  Activity tab shows TimeTracker's day as its timesheet cards.
 - **The vault:** search with a note preview, open todos across daily notes, quick-access links, Jira issues and
   Project Launcher folders.
-- **Music, the rail and automation:** Apple Music playlists, a thin rail at the screen edge, the `daybook` CLI,
-  `daybook://` links and a local HTTP API.
+- **Music, the rail and automation:** Apple Music playlists, a thin rail at the screen edge (each context can turn
+  it off), the `daybook` CLI, `daybook://` links and a local HTTP API.
 
-![The Activity tab: TimeTracker's day, with suggestions from calls](docs/screens/day-activity.png)
+![The Activity tab: TimeTracker's day as timesheet cards, with suggestions from calls](docs/screens/day-activity.png)
 
 | | |
 |---|---|
@@ -39,7 +39,7 @@ bun install
 bun run release patch
 ```
 
-This moves the version, builds `Daybook.app` (committing and tagging the release locally), links it into `~/Applications` and the `daybook` command into `~/.local/bin`. A
+From a clean working tree, this moves the version, builds `Daybook.app` (committing and tagging the release locally), links it into `~/Applications` and the `daybook` command into `~/.local/bin`. A
 `~/.local/bin/daybook` the install didn't make (such as the prototype's script) is left alone;
 `scripts/install.sh --replace-cli` replaces it. Builds are signed with your Apple Development
 certificate (Xcode → Settings → Accounts; a free Apple ID is enough), so macOS keeps the Accessibility, Calendar
@@ -53,14 +53,17 @@ which knows all its commands; `--json` works everywhere, `--help` anywhere print
 | Command | Does |
 |---|---|
 | `daybook --hidden` | start without opening the window (launch at login uses it) |
+| `daybook --version` | print the version without starting Daybook |
 | `daybook show` / `daybook focus` | show the window without taking focus / bring it to the front; both start Daybook if needed |
 | `daybook hide` / `daybook quit` | hide the window / quit Daybook |
 | `daybook status` | the version and whether the window shows (`--json` for scripts) |
 | `daybook status <working\|break\|off> [note]` | set the status, with an optional note for Slack |
 | `daybook slack <status> [note]` | set only the Slack status as that status would |
+| `daybook slack custom <emoji> [text]` | set any Slack status |
 | `daybook state` | context, status, call, running event, music and waiting note changes as JSON |
 | `daybook help [group]`, `daybook commands` | the commands, by group |
 | `daybook <command words>` | any command by the words of its id: `daybook journal open`, `daybook music play Focus` |
+| `daybook command <id>` | any command by its id: `daybook command journal:open` |
 
 The other words need Daybook running ("Daybook isn't running", exit 2 otherwise).
 

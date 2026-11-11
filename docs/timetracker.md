@@ -6,9 +6,9 @@ it through its `timetracker` command line tool.
 
 ## The client
 
-`timetracker/client.rs`: the `TimeTracker` trait is the only seam (tests use a fake); `Cli` (`timetracker/cli.rs`) runs
-`timetracker … --json` (`settings.timetracker.path`, default `~/.local/bin/timetracker`; in debug builds the stand-in `scripts/dev/demo/timetracker`, [ADR 0033](adr/0033-the-debug-build-runs-on-demo-data.md)) with an 8 s timeout and
-maps the result (`reply_result`):
+`timetracker/client.rs`: the `TimeTracker` trait (with `Watch` for the stream) is the only seam (tests use a fake); `Cli`
+(`timetracker/cli.rs`) runs `timetracker … --json` (`settings.timetracker.path`, default `~/.local/bin/timetracker`; in debug builds the stand-in `scripts/dev/demo/timetracker`, [ADR 0033](adr/0033-the-debug-build-runs-on-demo-data.md)) with an 8 s timeout (`client::TIMEOUT`) and
+maps the result (`client::reply_result`):
 
 | Exit | Means | Error kind |
 |---|---|---|
@@ -20,21 +20,24 @@ maps the result (`reply_result`):
 | can't start the tool | not installed | `timetracker_missing` |
 
 Notes go as `--note=<text>`, so a note starting with `-` is never read as a flag. **Debug builds never send a
-command that changes TimeTracker's data** (`timer start`, `timer stop`, `record`, `changes_data`): they log it as a
-dry run, so a debug Daybook can't touch the owner's real timers. Reads and `show` run as usual.
+command that changes TimeTracker's data** (`timer start`, `timer stop`, `record`, `edit`, `delete`: anything
+`client::changes_data` doesn't list as a read): they log it as a dry run, so a debug Daybook can't touch the owner's
+real timers. Reads, `show` and `focus` run as usual. Every data-changing run is one line in the action log
+(`logged::log_write`; a dry run a skipped one).
 
 `timetracker/reply.rs` parses the replies (`timer status`, `projects --archived`, `status`, refusals, watch lines).
 
 ## Watching
 
-`timetracker/watch.rs`: one background thread keeps `timetracker watch --json` running. The reply first carries the
+`timetracker/follow.rs`: one background thread (`timetracker-watch`) keeps `timetracker watch --json` running;
+`timetracker/watch.rs` reads a connection through the `TimeTracker` trait and decides when to try again. The reply first carries the
 current timer and tracker, then one line per change: `timer` (the `TimerState`), `data` (`projects` reloads the
-cached project list and rereads the timer), `tracker`. When the stream ends Daybook reconnects with backoff (2, 4, 8,
-16, 30 s; a minute while the tool is missing); an older TimeTracker without `watch` is polled with `timer status`
+cached project list and rereads the timer), `tracker`. When the stream ends Daybook reconnects after a second when it had
+lines, else with backoff (2, 4, 8, 16, 30 s; a minute while the tool is missing); an older TimeTracker without `watch` is polled with `timer status`
 every 30 s instead. Changing the path reconnects at once.
 
 The state is `tt: available | notRunning | missing` and `timer: Option<TimerState>`, emitted as `timer_changed`
-(`TimerChanged { tt, timer }`); the tray, the rail and the Daybook window follow it.
+(`Tracking { tt, timer }`, `TimerChanged` in TypeScript); the tray, the rail and the Daybook window follow it.
 
 ## Linking projects
 
@@ -65,9 +68,10 @@ Settings → Connections → TimeTracker shows the tool's path, whether TimeTrac
 
 | Command | Returns |
 |---|---|
-| `timetracker_info` | `TimeTrackerInfo { path, state, version }` (runs `status --json`) |
+| `timetracker_info` | `TimeTrackerInfo { path, defaultPath, state, version }` (runs `status --json`) |
 | `timetracker_projects { fresh }` | `TimeTrackerProjects { state, projects: TtProject[] }` (archived included) |
-| `timetracker_timer` | `TimerChanged` |
+| `timetracker_timer` | `TimerChanged` (`Tracking`) |
+| `timetracker_day { day }` | `TimeTrackerDay` ([The Activity tab](#the-activity-tab)) |
 | `timetracker_focus` | –; starts or shows TimeTracker |
 
 ## The activity overlay

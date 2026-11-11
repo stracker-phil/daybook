@@ -72,6 +72,6 @@ The tray's Music submenu and the palette come from the tool choices ([commands.m
 
 ## The overlay
 
-`MusicView` (`music` view, ⌃⌘M by default): what plays and the volume on top, then the entries with ⌘1–9 (the
+`MusicView` (`music` view; its global shortcut in Settings → Shortcuts has no default): what plays and the volume on top, then the entries with ⌘1–9 (the
 current one marked). ↵ or ⌘n plays an entry and closes the overlay, ⌘P pauses or resumes, ⌘↑ and ⌘↓ change the
 volume by 10.

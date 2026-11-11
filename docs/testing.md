@@ -46,6 +46,12 @@ launch and commit at the end of every step.
   clients.
 - **Generated types:** each `#[ts(export)]` type gets an `export_bindings_*` test that writes
   `src/api/types.gen.ts` (`bun run types`).
+- **Settings and import:** the repair rules of `Settings::from_json` are tested in `store/settings/rules/`, one
+  file per group (`config_normalize_port.rs` and `rail_port.rs` port the prototype's normalizer tests); the
+  prototype import's tests are in `store/import/tests/` against a fixture of the prototype's settings
+  (`store/import/fixtures/`).
+- **Test doubles** that only tests need sit behind `#[cfg(test)]` in their module (`slack/fake_slack.rs`,
+  `stage/test_host.rs`); TimeTracker's only seam is the `TimeTracker` trait (`timetracker/client.rs`).
 - **Contracts:** `identifier_matches_the_tauri_config` (`lib.rs`) compares `IDENTIFIER` with
   `tauri.conf.json`; `accents_match_the_frontend_list` (`store/settings/mod.rs`) compares `ACCENTS` with
   `src/api/types.ts`.
@@ -63,7 +69,7 @@ The setup, mocking and fixtures are described in [frontend.md](frontend.md#tests
 - They use Testing Library queries by role or text and `userEvent`.
 - Guards: `src/test/boundary.test.ts` (Tauri imports only in `api.ts` files), `src/styles/colors.test.ts`
   (no color literal outside the palettes, matching palettes) and `src/styles/contrast.test.ts` (text contrast
-  per palette).
+  per palette). `scripts/dev/e2e.sh` checks stable controls in the running debug app (below).
 
 ## Driving the app
 
@@ -79,10 +85,10 @@ keep typing in the terminal. They are macOS-only (zsh, Swift, `screencapture`, a
 | `scripts/dev/screenshot.sh out.png [--overlay]` | captures the debug app's largest window, also while it is in the background or on another Space (then any of its windows counts), and fails naming it when there is none; with `--overlay` its open overlay (the visible window on the highest level). The release app and the prototype are never captured |
 | `scripts/dev/e2e.sh` | checks that nothing jumps in the running debug app's Daybook window ([ux.md](ux.md#stable-controls)): clicks the events' "hide past" toggle and the inspector tabs twice each and compares the sidebar, the toolbar, the first board section and the clicked control after every step; exits 1 naming any drift of 1px or more. The result comes back through `log_frontend_error` in `$TMPDIR/daybook-dev.log` |
 | `scripts/dev/smoke.sh [dir]` | opens each overlay of the running debug app through the debug binary's `command <id>` (palette, context, status, focus, journal, quick notes, search, links, Jira, projects, music, activity), captures it as `<dir>/<view>.png` (default a new temp dir), closes it (`panel_close` through `js.sh`) and lists the files; exits 1 naming what wasn't captured. It refuses to run without the debug app. It leaves out `wizard` and `offer-off`, whose commands write to the note or switch the context |
-| `scripts/dev/demo/screens.sh [dir]` | captures the README screenshots (default `docs/screens/`) from the debug app with a made-up day: `daybook dev seed --yes --vault <temp>` (the demo seed with a demo vault and a day under way), launch, capture; the TimeTracker stand-in and the demo events are what every debug build uses. Afterwards it seeds the debug app back onto the scratch vault |
+| `scripts/dev/demo/screens.sh [dir]` | captures the README screenshots (default `docs/screens/`) from the debug app with a made-up day: `daybook dev seed --yes --vault <temp>` (the demo seed with a demo vault and a day under way), launch, capture the window on its Todos and Activity tabs and the activity, status, journal, focus and palette overlays; the TimeTracker stand-in and the demo events are what every debug build uses. Afterwards it quits the debug app and seeds it back onto the scratch vault |
 | `<debug binary> dev seed --yes [--vault <dir>]` | replaces the debug app's data files with the demo seed (`demo/`, [ADR 0033](adr/0033-the-debug-build-runs-on-demo-data.md)): demo contexts, projects and links on `~/Obsidian/Sandbox`, or with `--vault` a demo vault written into `<dir>` and the state of a day under way. Refuses while the debug app runs. An empty debug data folder gets the same seed on launch |
 | `scripts/dev/screenshot-looks.sh <dir>` | captures the window in each scheme of the current macOS mode as `<scheme>-<mode>.png`, then restores the settings; switch the system appearance and run it again for the other mode ([ux.md](ux.md#scheme-audit)) |
-| `bun run release major\|minor\|patch\|X.Y.Z` | `scripts/release.sh`: needs a clean tree, moves the version forward in `package.json`, `tauri.conf.json`, `Cargo.toml` and `Cargo.lock`, builds the release `.app` and `.dmg` (`src-tauri/target/release/bundle/`), runs `scripts/install.sh` (signs it ([Signing](#signing)), links `~/Applications/Daybook.app` and `~/.local/bin/daybook`, restarts a running release app on it and leaves a debug app alone; a `~/.local/bin/daybook` that isn't its link stays unless `scripts/install.sh --replace-cli`), commits "Release X.Y.Z", tags `vX.Y.Z` and runs `scripts/clean-build.sh`. A failed build restores the version ([ADR 0035](adr/0035-every-release-build-gets-a-new-version.md)) |
+| `bun run release major\|minor\|patch\|X.Y.Z` | `scripts/release.sh`: needs a clean tree, moves the version forward in `package.json`, `tauri.conf.json`, `Cargo.toml` and `Cargo.lock`, builds the release `.app` and `.dmg` (`src-tauri/target/release/bundle/`), runs `scripts/install.sh` (signs it ([Signing](#signing)), links `~/Applications/Daybook.app` and `~/.local/bin/daybook`, restarts a running release app on it and leaves a debug app alone; a `~/.local/bin/daybook` that isn't its link stays unless `scripts/install.sh --replace-cli`), commits "Release X.Y.Z", tags `vX.Y.Z` (never pushed) and runs `scripts/clean-build.sh`. A version only moves forward and a released tag is refused; a failed build restores the version ([ADR 0035](adr/0035-every-release-build-gets-a-new-version.md)). Breaking changes are minor; `major` only with the owner's approval ([ADR 0044](adr/0044-a-major-version-needs-the-owners-approval.md)) |
 | `scripts/stop-app.sh <binary>` | quits the release or debug app the binary belongs to and waits until it is gone; `scripts/app-pids.sh` (`app_pids`) finds that build's process for it, `install.sh` and `smoke.sh` |
 | `scripts/clean-build.sh` | removes the app's own build artifacts (each test rebuild leaves a copy in `target/debug/deps`) and the incremental caches (`target/*/incremental`) and prints the size before and after; compiled dependencies stay, so the next build takes about a minute. The dev profile keeps only line tables and dependencies no debug info (`src-tauri/Cargo.toml`), so `target/` stays small |
 
@@ -91,7 +97,7 @@ The store is available as `window.daybook` in the debug bundle: `bun run build:a
 `window.daybook`.
 
 ```sh
-scripts/dev/js.sh 'daybook.getState().openDialog({ type: "settings", page: "shortcuts" })'
+scripts/dev/js.sh 'daybook.getState().setInspectorTab("activity")'
 scripts/dev/js.sh 'daybook.getState().toggleSidebar()'
 ```
 

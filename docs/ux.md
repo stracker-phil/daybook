@@ -136,13 +136,22 @@ inspector each scroll below their titlebar row, with macOS's overlay scrollbars.
   padded 0 8px 16px; it holds the open todos: groups (Today, This Week, Last Week, a month in the Mac's locale, a
   year) whose header ("Oktober (3)", 11px 500 `--o3`, a 12px chevron, padding 12px 8px 2px) folds them, kept in
   `ui_state.json` (`collapsedTodoGroups`). Each todo is a row (10px gap, padding 6px 8px, 8px radius, a 5% hover
-  fill): a 16px checkbox (6px radius, the control fill; never shown ticked) and its text over
-  "27. Okt. · Notes › Topic" in 11px `--o3`. The checkbox ticks the todo in its note
-  ([vault.md](vault.md#open-todos)): it disappears at once, and comes back with an error toast when the note
-  changed meanwhile; a click on the text opens its note in Obsidian. Where TimeTracker is offered, a Todos |
-  Activity switch in the toolbar (the pressed tab filled with the accent, `--on-accent` text, 13px 500) shows
-  TimeTracker's day instead (`ActivityTab`, [timetracker.md](timetracker.md#the-activity-tab)), kept in
-  `ui_state.json` (`inspectorTab`); with one tab there is no switch. ⌘⌃I and the `PanelRight` button
+  fill): a 16px checkbox (6px radius, the control fill) and its text over "27. Okt. · Notes › Topic" in 11px
+  `--o3`. The checkbox ticks the todo in its note ([vault.md](vault.md#open-todos)): the box fills with
+  `--context` and an `--on-context` check, the text is struck through in `--o3`, and the row stays until the
+  pointer leaves the list ([Stable controls](#stable-controls)); when the note changed meanwhile it comes back
+  unchecked with an error toast. A click on the text opens its note in Obsidian. Where TimeTracker is offered, a
+  Todos | Activity switch in the toolbar (the pressed tab filled with the accent, `--on-accent` text, 13px 500)
+  shows TimeTracker's day instead (`ActivityTab`, [timetracker.md](timetracker.md#the-activity-tab),
+  [ADR 0043](adr/0043-the-activity-tab-shows-timetrackers-timesheet.md)), kept in `ui_state.json`
+  (`inspectorTab`); with one tab there is no switch. The Activity tab is TimeTracker's timesheet column: "Recorded"
+  (11px 600 `--o2`) over the total (`--fs-heading`, 700), then one card per recording, 8px apart (`ActivityCard`,
+  `.activity-card`, `--radius`): filled in the project's colour (`--block-fill` and `--block-text`, derived from
+  the project's shade through the palette's `--block-*` values, 4.5:1 for every shade), the note in 600, the
+  project and client with a colour dot, the tag and the duration (`--fs-title`, 600) at the foot; taller for
+  longer recordings; a suggestion on faded diagonal stripes with who suggested it; a running timer a pulsing
+  accent dot in the corner. Hovering rings a card and lists its spans; a click or ↵ shows the day in TimeTracker,
+  as the toolbar's timer button (`TimeTrackerButton`, also in the board's toolbar) does. ⌘⌃I and the `PanelRight` button
   (`.inspector-toggle`, `aria-pressed`, fixed 8px from the window's lower right corner, transparent, `--o3`) show
   and hide it; the state is kept in `ui_state.json` (`inspectorHidden`).
 - **An inactive window** dims like the prototype's: while the window isn't key (`window-blurred` on `<html>`),
@@ -230,6 +239,9 @@ set them on their own element); `applyInitialLook` paints the defaults before th
 | `--scrim`, `--shade` | black 14% | black 35% | behind sheets and panels; black for `color-mix` darkening |
 | `--a-<name>`, `--a-green`, `--accent-text-max-l` | Apple's light system colours, `0.56` | Apple's dark system colours, `1` | the nine accent hues (`ACCENTS`) and green, also the context colours (blue `#007aff`/`#0a84ff`, red `#ff3b30`/`#ff453a`, …); the highest OKLCH lightness of `--accent-text`. They also apply inside a sidebar of the same tone |
 | `--style-green` | `#24853a` | `#59d499` | the success tint and the Working dot; in the hue block, so the dark sidebar takes the dark one |
+| `--tooltip-bg`, `--tooltip-text`, `--tooltip-border` | `#27272a`, `#fafafa`, none | `#3a3a3f`, `#f4f4f5`, `#4a4a52` | the app's tooltip bubble (`TooltipHost`), dark in both modes |
+| `--block-fill-l`, `-spread`, `-c`, `--block-text-l`, `-c` | `0.91`, `0.1`, `0.07`, `0.32`, `0.1` | `0.36`, `0.08`, `0.06`, `0.94`, `0.035` | OKLCH lightness and chroma of an Activity card's fill and text, as TimeTracker's timesheet |
+| `--on-hue`, `--on-light-hue` | white, `#161616` | white, `#161616` | the mark on a hue fill (`--on-context`): white, near-black only on yellow |
 | `--rail-bg`, `--rail-text`, `--rail-line` | `#fcfcfc`, black, black 10% | `#0f0f10`, white, white 10% | the rail's bar and its tooltip card, as the prototype's popover surface |
 | `--on-system-accent` | white | white | text on the System accent, as macOS draws it |
 
@@ -242,7 +254,7 @@ tone):
 | `--sidebar-bg` | `#212121` | `#ebebeb` | the surface where it is opaque |
 | `--sidebar-text`, `--sidebar-strong` | white, white | `#262626`, black | entries and their icons, the arrows and the gear; the selected entry and the weekday |
 | `--sidebar-muted` | `#b1b1b1` | `#636363` | the date, meta, a row that only tells |
-| `--slack-pill-bg`, `-line`, `-text`, `-empty`, `--slack-active` | `#1a1d21`, white 15%, `#d1d2d3`, white 50%, `#59d499` | the same | the Slack status pill, as Slack draws it |
+| `--slack-pill-bg`, `-line`, `-text`, `-strong`, `-empty`, `--slack-active` | `#1a1d21`, white 15%, `#d1d2d3`, white, white 50%, `#59d499` | the same | the Slack status pill, as Slack draws it |
 | `--sidebar-hover`, `--sidebar-selected` | white at 5 and 12% | black at 4 and 9% | hovered and selected entry (translucent, so they work on the material) |
 | `--sidebar-line` | white at 10% | black at 10% | its edge, separators |
 
@@ -257,15 +269,17 @@ Derived tokens in `src/styles/theme.css`, the same for every palette:
 | `--accent-text` | `--accent` with its lightness capped at `--accent-text-max-l` | the accent as text |
 | `--on-accent` | white on a hue under OKLCH lightness 0.69, near-black on a lighter one (yellow, orange, green, teal) | text on an accent fill; `--on-system-accent` for System |
 | `--context-text`, `--on-context` | `--context` capped like `--accent-text`; the mark on a context fill: white (`--on-hue`), near-black (`--on-light-hue`) only on yellow, as macOS draws checkboxes | the context's colour as text (the sidebar's context row); a ticked focus box |
+| `--heading-text` | `--a-gold` capped like `--accent-text` | headings in the quick notes editor |
 | `--focus-ring` | a 3px ring of the accent at 45% | focus on fields, buttons, segments |
 | `--ui-font-size`, `--data-font-size` | 13px, 12px | set from the Text size setting by `applyAppearance` (`lib/theme.ts`) |
 | `--fs-heading`, `--fs-title`, `--fs-body`, `--fs-meta`, `--fs-caption` | 17, 15, 13, 11 and 10px in rem | the type scale |
 | `--space-1` … `--space-6`, `--margin` | 4 to 24px in rem; 20px | spacing; content margins |
 | `--control-h`, `--toolbar-control-h` | 22px, 28px in rem | push buttons, fields, popup buttons, menu items; toolbar buttons |
+| `--keycap-h` | 16px in rem, plus 2px | key caps |
 | `--pad` | 3px | the padding above and below a row's line |
 | `--font-ui`, `--font-mono` | the system font (SF Pro), SF Mono | fixed |
 | `--radius-sm`, `--radius`, `--radius-lg` | 6, 10, 12px | controls; menus, popovers and inset groups; sheets and panels |
-| `--sidebar-width` | 220px | the sidebar column (px, as the prototype's) |
+| `--sidebar-width`, `--inspector-width` | 220px, 24.5rem | the sidebar column (px, as the prototype's); the inspector column |
 | `--toolbar-height`, `--traffic-lights` | 52px, 84px | the unified toolbar (centered on the window buttons); its left inset without the sidebar (px: they don't scale) |
 
 **Accent:** Settings → Appearance "Accent" picks the app accent: System first (a swatch of the accent hues around
@@ -521,8 +535,9 @@ secondary and tertiary at 60 and 40%).
 Each context has a colour (Settings → Contexts). `styles/context.css` turns `data-context="<colour>"` on any
 element into `--context` (the palette's hue for that colour, Apple's system colours as in the prototype:
 `--a-blue`, `--a-magenta` for pink, `--a-gold` for yellow, `--a-green` for green, …), `--context-tint` (16 % of
-it), `--context-text` (capped for text on light surfaces) and `--on-context` (text on its fill). Both windows put the current context's
-colour on the root (`useContextColor`), so pills, selection tints and progress dots use `var(--context)`; there
+it), `--context-text` (capped for text on light surfaces) and `--on-context` (the mark on its fill: white,
+near-black on yellow). The Daybook window, Settings and the overlay panel put the current context's colour on the
+root (`useContextColor`), so pills, selection tints and progress dots use `var(--context)`; there
 is no colour literal outside the palettes.
 
 **The switcher** (⌥⌘F1 with the prototype's keys, `context:switch`, the menu-bar menu's Context submenu): an
@@ -532,7 +547,8 @@ context's emoji.
 
 **Settings → Contexts and Projects** (group Setup) have one card per item, with Move Up, Move Down and
 Remove, and Add below the cards. A context: name, emoji, features, colour swatches, search scope, work hours
-(weekday toggles and times) and switching automatically when they start. A project: name, active, contexts
+(weekday toggles and times), switching automatically when they start, and "Rail at the screen edge" (off leaves
+the edge alone in that context; greyed out while Rail → Show at the screen edge is off). A project: name, active, contexts
 (an inline list with ✕ and a type-to-add field that keeps the focus), meeting words and Slack emoji.
 
 ## Palette
@@ -629,6 +645,8 @@ Rules of the page's keys (`handleKeydown`):
 | `shortcuts.show` | Keyboard shortcuts | ? | Daybook window |
 | `sidebar.toggle` | Toggle sidebar | ⌘⌃S | Daybook window |
 | `inspector.toggle` | Toggle inspector | ⌘⌃I | Daybook window |
+| `day.previous` / `day.next` / `day.today` | Previous day with a note / Next day with a note / Back to today (not while typing) | P / N / O | Daybook window |
+| `quickNotes.present` | Present quick note (while a note is loaded) | ⌘⌥P | Quick notes editor |
 | `window.close` | Close window (not while editing text; a dialog takes Escape first) | Esc | every window |
 | `zoom.in` / `zoom.out` / `zoom.reset` | Larger text / Smaller text / Default text size | ⌘= / ⌘- / – | every window |
 
@@ -639,7 +657,7 @@ Keys of controls, not commands (they act on the focused control and are not rebi
 | Dialogs | Tab and ⇧Tab cycle inside; Escape closes |
 | Overlays | Tab stays inside; Escape closes |
 | Palette | ↑↓ move, ↵ runs, Escape closes |
-| Context menu | ↑↓ items, ↵ runs, Escape closes |
+| Context menu (none in a page yet, [ADR 0040](adr/0040-one-menu-component-when-the-first-menu-comes.md)) | ↑↓ items, ↵ runs, Escape closes |
 | Settings → Shortcuts | a key field records the next key (global shortcuts and the menu's keys pause meanwhile); Escape stops, ⌫ unbinds |
 
 Global shortcuts are registered only by release builds; the debug build leaves them to the installed app

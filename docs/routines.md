@@ -78,11 +78,14 @@ stays open. There is no skip: an item is ticked or still open. The view reads ag
 
 ## The scheduler
 
-`scheduler.rs` ticks every 15 s, and once at once when the owner comes back to the Mac (`presence`):
+`scheduler.rs` ticks every 15 s, and once at once when the owner comes back to the Mac (`presence` calls
+`scheduler::tick_soon`):
 
 1. the context switch by work hours (`contexts::apply_schedule`, [backend.md](backend.md#contexts-and-projects));
 2. the changes waiting for today's note (`DailyNotes::note_appeared`: written once the note exists and
    Templater is done with it);
-3. the wizard: the waiting events, then the due times.
+3. the wizard: the waiting events, then the due times;
+4. the activity check-in (`activity::tick`, [timetracker.md](timetracker.md#check-ins));
+5. today's events again for the link rules (`links::refresh`).
 
-Calls keep their own 15 s check and the menu bar its minute refresh; check-ins come with the TimeTracker steps.
+Calls keep their own 15 s check (`calls/watch.rs`) and the menu bar its minute refresh.

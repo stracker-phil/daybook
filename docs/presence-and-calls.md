@@ -84,7 +84,7 @@ unknown.
 The active call's trigger is asked first. While it is missing for less than 45 s, nothing changes, even when
 another app is in a call (a stray Meet tab or Teams window doesn't take over); after that it ends or
 switches with `end` = when it was first missed, so one missed check never splits it. `meetings:check` (Check
-Now in Settings; later the rail) and coming back end a missing call at once (`Mode::Asked`). The first check
+Now in Settings, the rail's call button, the palette) and coming back end a missing call at once (`Mode::Asked`). The first check
 after a wake ends a missing call at once at the earlier of its first miss and the time the Mac fell asleep
 (`Mode::Woke`), so a call that ended during the sleep doesn't run on to the wake. Detection switched off ends
 a call at once.
@@ -126,8 +126,8 @@ runs `calls::join`, following Settings → Workflows → Joining a Call (`settin
 - **Accessibility** (other apps' window titles): `calls_request_access("accessibility")` shows macOS's prompt
   the first time and opens Privacy & Security → Accessibility after that. Settings → Workflows → App triggers
   shows the state with Allow Access…, and warns while an enabled trigger without a built-in check can't read
-  titles. An ad hoc
-  signed debug build loses the grant with every rebuild.
+  titles. A build
+  signed ad hoc (no certificate for `scripts/sign-app.sh`) loses the grant with every rebuild.
 - **Automation** (Chrome's and Arc's tabs, one grant each): macOS asks with each browser's first script, with the text of
   `NSAppleEventsUsageDescription` (`src-tauri/Info.plist`; without it, or without the Apple Events entitlement of
 the hardened runtime in `src-tauri/entitlements.plist`, the prompt never appears); after a

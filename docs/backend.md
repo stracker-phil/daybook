@@ -35,26 +35,37 @@ the binary `daybook`. There is no database: the data is small JSON files in the 
 4. **`AppState`.** `AppState::open(&config_dir)` opens every JSON store. The log level is the CLI
    `--log-level`, else Info (`LogLevel::default`), so logging never starts at `Trace`.
 5. **`app::start`** (`app.rs`) builds Tauri with `.manage(state)` first, then `remote::Bridge`, the overlay's
-   `Panel`, the command bus (`bus::Commands`, filled by `commands_bus`), `shortcuts::Pause` and `tray::Shown`:
+   `Panel`, the feature services (`calls::Calls`, `wizard::Wizard`, `presence::Presence`, `slack::Slack`,
+   `music::Music`, `timetracker::TimeTrackerService`, `activity::Activity`, `rail::RailState`), the command bus
+   (`bus::Commands`, filled by `commands_bus`), `shortcuts::Pause`, `tray::Shown`, `deep_link::PendingLinks` and
+   `http_api::HttpApi`:
    - plugins: `log_plugin()` (stdout plus a rotating file in the log dir, 3 × 5 MiB, local timestamps,
      `tao`/`wry` capped at Warn, `tauri_runtime_wry` at Info), `init_logging(level)` (sets the effective
-     level right after the log plugin's setup, whose dispatch level caps every later change), opener,
+     level right after the log plugin's setup, whose dispatch level caps every later change), opener, the
+     navigation guard (`window::navigation::guard`, [Content security policy](#content-security-policy)),
      dialog, deep-link, global shortcut, notification, autostart (`MacosLauncher::LaunchAgent` with `--hidden`);
    - `on_menu_event` → `menu::clicked` (every item's id is a command id, [commands.md](commands.md));
-   - `on_window_event`: `CloseRequested` on `main` prevents the close and hides the window.
+   - `on_window_event`: `CloseRequested` asks `window::close_requested`, which hides the window instead of
+     closing it.
 
    Then `setup` runs: it logs the version, sets the app menu (`menu::build`), queues the initial launch
    message (`LaunchQueue::push`), reports the prototype import (`report_import`: the log and a launch notice,
-   see [Prototype import](#prototype-import)), calls `commands::apply_settings(app, None, &settings)`, installs the vault
-   service, the tray (`tray::install`) and the global shortcuts (`shortcuts::apply`), builds the overlay, applies `DAYBOOK_WINDOW_FRAME` in debug builds (`apply_dev_frame`), binds and serves the
-   socket (`start_ipc`; a bind error is logged and the app runs without handoff), registers
-   `deep_link::listen`, and shows the window in front (`window::show_main`) unless started with
+   see [Prototype import](#prototype-import)), installs the action log, calls
+   `commands::apply_settings(app, None, &settings)`, installs the vault service, search, the tray
+   (`tray::install`) and the global shortcuts (`shortcuts::apply`), then each feature (calendar, presence, the
+   scheduler, the wizard, status, Slack, music, TimeTracker, activity; calls after every follower subscribed;
+   status rules, notifications), builds the overlay, installs the quick-notes presentation and the rail,
+   applies `DAYBOOK_WINDOW_FRAME` in debug builds (`apply_dev_frame`), binds and serves the socket
+   (`start_ipc`; a bind error is logged and the app runs without handoff), registers `deep_link::listen`,
+   installs Stage and the HTTP API, and shows the window in front (`window::show_main`) unless started with
    `--hidden`, which hides the Dock icon instead (`window::hide_main`). The window is declared
    `"visible": false`, so a hidden start never flashes it.
 
    The run loop prevents `RunEvent::ExitRequested { code: None }`, which macOS sends when the last window
    closes; an explicit `app.exit(0)` carries a code and passes. On `RunEvent::Reopen` (a Dock icon click, or
-   `open` on the running app) it calls `window::show_main`.
+   `open` on the running app) it calls `window::show_main`. On `RunEvent::Exit` it unpublishes Stage, stops
+   TimeTracker's `watch`, puts back the Slack status and music volume a call replaced (`restore_after_call`,
+   at most 3 s) and flushes the action log.
 
 ### Settings side effects
 
@@ -63,7 +74,9 @@ pure `settings_effects(previous, saved) -> SettingsEffects { launch_at_login }`:
 everything applies; otherwise only what changed (`changed`). `launch_at_login` goes to `autostart::apply`
 (below), which changes the LaunchAgent only when its state differs; at startup this reconciles a LaunchAgent
 that went missing while the setting says on. A failure is logged. Appearance and text size have no effect
-outside the store; the page applies them.
+outside the store; the page applies them. After a save, `settings_saved` (`commands.rs`) also re-watches the
+daily notes, restarts search, re-registers changed global shortcuts, hands the rail its settings, restarts a
+changed HTTP API, tells TimeTracker and calls, refreshes the tray and emits `settings_changed`.
 
 ### Launch at login
 
@@ -81,8 +94,8 @@ runs; a later launch or the tray shows it.
 The main window is declared in `tauri.conf.json`: label `main`, title Daybook, 1200 × 800 (minimum 900 ×
 560), invisible until setup shows it, overlay title bar with hidden title, traffic lights at 20/28,
 transparent background with the `sidebar` vibrancy effect (`followsWindowActiveState`). The overlay panel
-(`window/panel/`) is built at setup, the Settings window (`window/settings.rs`) on first use; all three share the
-capability `capabilities/default.json`. Window behaviour,
+(`window/panel/`) is built at setup, the Settings window (`window/settings.rs`) on first use; every window (`main`,
+`panel`, `settings`, `quicknotes`, `rail`, `railtip`) shares the capability `capabilities/default.json`. Window behaviour,
 the overlay and focus hand-back: [windows.md](windows.md).
 
 | Event | Result |
@@ -116,20 +129,38 @@ itself. Panics unwind ([ADR 0005](adr/0005-panic-unwind.md)), so code takes `std
 | `contexts` | `Contexts` | `context.json`, the current context, the work-hours check |
 | `statuses` | `Statuses` | `status-memory.json`, today's status ([status.md](status.md)) |
 | `slack` | `SlackFiles` | `slack-shown.json`, `day-message.json` ([slack.md](slack.md)) |
+| `music_held` | `JsonStore<Option<Lowered>>` | `music-held.json`, the volume a call lowered ([music.md](music.md#automation)) |
+| `fired` | `routines::Fired` | `routines.json` ([routines.md](routines.md#the-wizard)) |
+| `todos` | `todos::NotesIndex` | the open todos of the vault, in memory ([vault.md](vault.md#open-todos)) |
+| `quick_notes` | `QuickNotes` | the editor's topic and presentation, its frame in `quick_notes.json` |
+| `search` | `search::Search` | the in-memory vault index ([search.md](search.md)) |
+| `links` | `links::Links` | today's events for the link rules |
+| `jira` | `JiraTickets` | `jira-tickets.json` |
+| `launcher` | `Launcher` | the Project Launcher tool and its cached list |
+| `check_in_pause` | `CheckInPause` | `checkins.json` ([timetracker.md](timetracker.md#check-ins)) |
+| `current_activity` | `CurrentActivity` | `activity.json`, the project and note picked last |
+| `action_log` | `Arc<ActionLog>` | `action-log.json` ([Action log](#action-log)) |
 
 Managed beside it: `remote::Bridge` (requests waiting for the page), `window::panel::Panel` (the overlay),
-`bus::Commands` (the command bus), `calls::Calls`, `presence::Presence`, `slack::Slack` (the Slack client, token and live state), `shortcuts::Pause` and `tray::Shown` (what the menu-bar item shows).
+`bus::Commands` (the command bus), `calls::Calls`, `wizard::Wizard`, `presence::Presence`, `slack::Slack` (the
+Slack client, token and live state), `music::Music`, `timetracker::TimeTrackerService`, `activity::Activity`,
+`rail::RailState`, `shortcuts::Pause`, `tray::Shown` (what the menu-bar item shows), `deep_link::PendingLinks`
+and `http_api::HttpApi`.
 
 ## Tauri commands
 
 Registered in `handlers.rs` (`handlers()`, one `generate_handler!` list; the dev commands carry
 `#[cfg(debug_assertions)]`). Commands stay thin; logic lives in
-its module.
+its module. The table lists the app-wide ones; each feature page lists its own: journal, quick notes, todos and
+the vault ([vault.md](vault.md#commands)), routines ([routines.md](routines.md)), music
+([music.md](music.md#commands)), search ([search.md](search.md)), TimeTracker and activity
+([timetracker.md](timetracker.md)), Stage ([stage.md](stage.md)), the rail and the overlay
+([windows.md](windows.md#commands-and-events)).
 
 | Command | Args | Returns | Errors |
 |---|---|---|---|
 | `get_settings` | – | `Settings` | – |
-| `update_settings` | `settings: Settings`; `launchAtLogin` is kept as stored (only `autostart_set` changes it) | `Settings` (repaired by `from_json`); emits `settings_changed` | `io` |
+| `update_settings` | `settings: Settings`; `launchAtLogin` is kept as stored (only `autostart_set` changes it) | `Settings` (repaired by `from_json`); emits `settings_changed` | `io`; `invalid_input` for a bad Jira URL or prefix |
 | `get_keybindings` / `set_keybindings` | – / `bindings: Keybindings` | `Keybindings` (sanitized); `set_keybindings` emits `keybindings_changed` | `io` |
 | `get_ui_state` / `set_ui_state` | – / `ui: UiState` | `UiState` | `io` |
 | `autostart_set` (`autostart.rs`) | `enabled: bool` | `bool`: whether the LaunchAgent is installed now; also saves `settings.launchAtLogin` | `io` |
@@ -149,11 +180,15 @@ its module.
 | `palette_query`, `palette_run` (`palette/mod.rs`) | `query` / `command` | `PaletteResults` / – ([commands.md](commands.md#palette)) | `palette_run`: `not_found` |
 | `shortcuts_pause` (`shortcuts/mod.rs`) | `paused: bool` | – (global shortcuts and the app menu's keys step aside) | – |
 | `remote_reply` (`remote.rs`) | `id, result, error` | – | – |
+| `action_log_get`, `action_log_clear` (`action_log/mod.rs`) | – | `ActionLog` / – ([Action log](#action-log)) | – |
+| `diagnostics_get` (`diagnostics/mod.rs`) | – | the groups of Settings → Status ([Action log](#action-log)) | – |
+| `automation_info` (`automation/mod.rs`), `automation_new_token` (`http_api/mod.rs`) | – | `AutomationInfo` (the `daybook` command, the HTTP API's state, token, base URL and examples, Stage's file and register command) / the new API token, which the running server takes at once ([automation.md](automation.md)) | `io` |
 | `daily_note_open`, `vault_info` (`vault/commands.rs`) | see [vault.md](vault.md#commands) | | |
 | `status_set` (`status/mod.rs`) | `status, message, endOfDay: "done" \| "incomplete" \| null, endOfDayList: string \| null` | – (posts the end-of-day list going Off, sets today's status, closes the status overlay) | `io`, `network` |
 | `focus_info`, `focus_save`, `focus_send` (`focus/mod.rs`) | – / `body` / `body` | `FocusInfo` / – / – ([slack.md](slack.md#the-days-message)) | `invalid_input` (over 8000 characters; `focus_send` when not shared or already sent), `not_found` (Slack not connected), `network`, `io` |
 | `panel_close`, `panel_session`, `panel_ready`, `panel_painted`, `panel_set_height`, `panel_keep_open` (`window/panel/commands.rs`) | see [windows.md](windows.md#commands-and-events) | | |
 | `dev_edit_today_note` (`dev.rs`, debug builds only) | `op: NoteOp` | `WriteOutcome` | as `edit_today` |
+| `dev_wizard_fire` (`dev.rs`, debug builds only) | `reason, at` | – (gives the wizard a chance as if `reason` happened at `at`, [routines.md](routines.md#the-wizard)) | `invalid_input` |
 
 **Adding a command:** write it in its module (or `commands.rs` for app-wide ones), register it in
 `handlers.rs`, export its types with ts-rs (`#[ts(export, export_to = "src/api/types.gen.ts")]`, then
@@ -176,8 +211,16 @@ its module.
 | `SLACK_CHANGED_EVENT` | `slack_changed` | none; what Slack shows or the connection changed ([slack.md](slack.md)) |
 | `CALL_CHANGED_EVENT` | `call_changed` | none; a call started, changed or ended ([presence-and-calls.md](presence-and-calls.md#calls)) |
 | `STATUS_CHANGED_EVENT` | `status_changed` | `StatusChanged`: today's status changed; Rust features listen too ([status.md](status.md#status_changed)) |
+| `MUSIC_CHANGED_EVENT` | `music_changed` | `MusicState`: what Music plays or which entry plays changed ([music.md](music.md)) |
+| `TIMER_CHANGED_EVENT` | `timer_changed` | `TimerChanged`: TimeTracker's state or its timer changed ([timetracker.md](timetracker.md)) |
+| `ACTIVITY_CHANGED_EVENT` | `activity_changed` | none; TimeTracker's day changed, so the Activity tab reads `timetracker_day` again |
+| `ACTION_LOG_CHANGED_EVENT` | `action_log_changed` | none; Settings → Status reads `action_log_get` again |
 | `OPEN_SETTINGS_EVENT` | `open_settings` | to the Settings window: the id of the page to show (a window built for a page reads it from `?page=` instead) |
 | `TOGGLE_INSPECTOR_EVENT` | `toggle_inspector` | to the Daybook window: none; shows or hides the inspector (`view:toggleInspector`) |
+| `SHOW_ACTIVITY_TAB_EVENT` | `show_activity_tab` | to the Daybook window: none; shows the inspector on its Activity tab |
+| `QUICK_NOTE_TARGET_EVENT`, `QUICK_NOTE_PRESENTATION_EVENT` | `quick_note_target`, `quick_note_presentation` | to the quick-notes editor: none (another topic was chosen; save and reload) / `QuickNotePresentation` ([windows.md](windows.md#quick-notes-editor)) |
+| `RAIL_MODEL_EVENT`, `RAIL_SHOWN_EVENT`, `RAIL_POINTER_EVENT` | `rail_model`, `rail_shown`, `rail_pointer` | to the rail window: the `RailModel`, a `RailShown`, a `RailPoint` or `null` ([windows.md](windows.md#the-rail)) |
+| `RAIL_TIP_CONTENT_EVENT`, `RAIL_TIP_PLACED_EVENT`, `RAIL_TIP_HIDDEN_EVENT`, `RAIL_TIP_POINTER_EVENT` | `rail_tip_content`, `rail_tip_placed`, `rail_tip_hidden`, `rail_tip_pointer` | to the tooltip window: the `RailTipContent`, a sequence, a sequence, a `RailPoint` or `null` |
 | `KEYBINDINGS_CHANGED_EVENT` | `keybindings_changed` | the saved `Keybindings`, so the other window takes them |
 | `SETTINGS_CHANGED_EVENT` | `settings_changed` | the saved `Settings`, after every `update_settings` and `autostart_set` |
 
@@ -188,7 +231,7 @@ link that starts it), so it becomes a `LaunchEvent` in `AppState.launches` and t
 `take_launch_events` once it has loaded, and again on every `launch` event.
 
 - `LaunchEvent` (tagged by `type`): `error { message }`, `notice { message }` (something that went fine and
-  the user should know; `LaunchQueue::notice`, no caller yet) and `activate`.
+  the user should know; `LaunchQueue::notice`, used for the prototype import's report) and `activate`.
 - `LaunchQueue::push(message)`: `Error` becomes `error`; `Activate { hidden: false }` and `Show { .. }`
   become `activate`; anything else, a hidden activation included, produces no event (`false`).
 - `launch::queue(app, message)` pushes, emits `launch` when an event was queued, and shows the window
@@ -205,7 +248,8 @@ one; every subcommand is a second process that sends one request over the socket
 `cli/mod.rs` (clap derive) keeps only the flags: `--hidden` (start without the window), `--log-level
 <error|warn|info|debug|trace>`, `--json`, `-h/--help`, `--version`. Everything else is a list of words
 (`CliOutcome::Words { words, json }`) that the running app parses, because only it knows every command and its
-choices: the binary sends `IpcMessage::Cli { words, json }` (`instance::ask_words`, 30 s) and prints the
+choices (`cli/grammar.rs` parses them, `cli/help.rs` writes the help; both pure): the binary sends
+`IpcMessage::Cli { words, json }` (`instance::ask_words`, 30 s) and prints the
 `CliReply { code, stdout, stderr }` it gets back. A lone `show` or `focus` stays `Remote` and
 starts Daybook when none runs; any other word without a running app prints "Daybook isn't running" and exits 2,
 and `help` then prints the own words offline (`help_without_app`). The grammar, the help and the action words are
@@ -393,6 +437,13 @@ failed save leaves memory unchanged. `JsonStore::open_with` normalizes the loade
 | `status-memory.json` | `StatusMemory { date, status, since, workedToday }`, today's status (`status::Statuses`, [status.md](status.md)) |
 | `routines.json` | `{ date, fired }`, the once-a-day wizard triggers that fired today (`routines::Fired`, [routines.md](routines.md#the-wizard)) |
 | `jira-tickets.json` | `jira::tickets::JiraTickets`: the Jira keys opened per day, the last 15 days ([Links, Jira and Project Launcher](#links-jira-and-project-launcher)) |
+| `pending-entries.json` | note changes waiting for their daily note (`vault::pending::Pending`, [vault.md](vault.md#todays-note-and-waiting-changes)) |
+| `slack-shown.json`, `day-message.json` | what Slack shows as Daybook set it; the day's first Working message (`slack::SlackFiles`, [slack.md](slack.md)) |
+| `music-held.json` | the music volume a call lowered, until it is back (`AppState::music_held`, [music.md](music.md#automation)) |
+| `checkins.json` | `{ pausedOn }`, "Pause Check-ins Today" (`activity::pause::CheckInPause`) |
+| `activity.json` | `{ day, activity: { project, note } }`, the project and note picked last (`activity::current::CurrentActivity`) |
+| `quick_notes.json` | `{ frame }`, the quick-notes editor's frame (`quick_notes::QuickNotes`) |
+| `action-log.json` | the action log, 14 days ([Action log](#action-log)) |
 
 ### Settings
 
@@ -400,7 +451,8 @@ failed save leaves memory unchanged. `JsonStore::open_with` normalizes the loade
 ([ADR 0013](adr/0013-one-settings-model-imported-once.md)): `mod.rs` (`Settings`, `from_json`, `sanitized`),
 `store.rs` (`SettingsStore`, `SETTINGS_FILE`), `read.rs` (readers for untrusted JSON, the port of the
 prototype's `config/primitives.ts`), `defaults.rs` (the starting contexts, projects, journal groups,
-routines and reminders) and one module per group:
+routines and reminders), one module per group, and `rules/` (the repair rules' tests, one file per group,
+with the prototype's normalizer tests in `config_normalize_port.rs` and `rail_port.rs`):
 
 | Key | Module, type | What |
 |---|---|---|
@@ -416,6 +468,7 @@ routines and reminders) and one module per group:
 | `links`, `jira` | `links.rs` | quick links with their rules, the Jira base URL and prefix |
 | `rail` | `rail.rs`, `Rail` | the rail's edges, look, delays and tooltips |
 | `tools`, `hotkeys`, `api`, `timeline` | `shell.rs` | tool placement and order, global shortcuts (`ctrl+alt+cmd+a`; `""` is none), the HTTP API (off by default), the day timeline's hours |
+| `timetracker` | `timetracker.rs`, `TimeTrackerSettings` | the `timetracker` tool's `path`, whether projects were `linked` by name once, whether the status drives the timer (`statusTimer`) ([timetracker.md](timetracker.md)) |
 
 Everything is camelCase. `Settings` derives `Serialize` and `TS` only; its `Deserialize` hands any JSON to
 `Settings::from_json`, which ports the prototype's `config-normalize.ts`, `app-settings.ts` and
@@ -536,7 +589,9 @@ user data: log them at Debug at most.
 | `io` | `Io` | file and system errors (`From<std::io::Error>`, message `File error: …`) |
 | `invalid_input` | `InvalidInput`, `InvalidField { field, message }` | bad arguments (`From<serde_json::Error>` too); a form field |
 | `not_found` | `NotFound` | something that names nothing (no README in this build) |
+| `network` | `Network` | a remote service failed or couldn't be reached (Slack) |
 | `cancelled` | `Cancelled` | the user cancelled |
+| `timetracker_not_running`, `timetracker_refused`, `timetracker_missing` | `TimeTrackerNotRunning`, `TimeTrackerRefused`, `TimeTrackerMissing` | TimeTracker isn't running, refused the command, or its tool isn't there ([timetracker.md](timetracker.md#the-client)) |
 
 ts-rs generates `AppError`, `AppErrorField` and `ErrorKind` into `src/api/types.gen.ts`. Across the socket an
 error travels as `IpcError { kind, message }` (`From<AppError>`).
@@ -584,10 +639,14 @@ dev-dependency on itself turns on for integration tests ([ADR 0006](adr/0006-tes
 | `serde`, `serde_json` (`preserve_order`) | IPC, stores |
 | `clap` | CLI |
 | `thiserror` | `AppError` |
-| `chrono`, `uuid`, `url` | quarantine time stamps, request ids, links and `is_web_url` |
+| `chrono` (`unstable-locales`), `uuid`, `url` | dates (`locale.rs` formats them in the Mac's locale), quarantine time stamps, request ids, links and `is_web_url` |
 | `ts-rs` | TypeScript types for IPC |
 | `libc` | `getuid` for the IPC peer check |
-| `objc2`, `objc2-foundation`, `objc2-app-kit`, `objc2-core-foundation`, `objc2-core-graphics` | the overlay panel, screens, the pointer, the front app ([windows.md](windows.md#what-needed-objc2)) |
+| `objc2`, `block2`, `objc2-foundation`, `objc2-app-kit`, `objc2-core-foundation`, `objc2-core-graphics` | the overlay panel, screens, the pointer, the front app ([windows.md](windows.md#what-needed-objc2)) |
+| `objc2-event-kit` | the calendar ([calendar.md](calendar.md)) |
+| `objc2-application-services` | Accessibility: the permission and window titles for call detection (`calls/access.rs`, `calls/probe.rs`) |
+| `tao` (pinned `=0.37.1`) | the overlay's panel class repeats `TaoWindow`'s ivar ([windows.md](windows.md#what-needed-objc2)) |
+| `base64` | images in the search preview as `data:` URLs (`search/preview/`) |
 | `notify` | the daily-notes watcher ([vault.md](vault.md#watcher)) |
 | `regex` | note edits ([vault.md](vault.md#sections)) |
 | `tempfile` (dev, and optional behind `test-util`) | store, socket and README tests |

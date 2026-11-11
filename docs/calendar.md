@@ -20,7 +20,8 @@ Tauri merges into the bundle. Under the hardened runtime EventKit needs the
 `com.apple.security.personal-information.calendars` entitlement (`src-tauri/entitlements.plist`,
 [ADR 0037](adr/0037-hardened-runtime-strict-csp-and-no-navigation.md)). The grant belongs to the bundle id and the signing certificate (`scripts/sign-app.sh`); the debug
 build (`com.philippstracker.daybook.debug`) is asked separately, and only with `DAYBOOK_REAL_CALENDAR=1`: it
-shows made-up events otherwise ([ADR 0033](adr/0033-the-debug-build-runs-on-demo-data.md)).
+shows made-up events otherwise (`dev::demo_events`; `DAYBOOK_DEMO_EVENTS=<file.json>` swaps in others,
+[ADR 0033](adr/0033-the-debug-build-runs-on-demo-data.md)).
 
 `calendar_info` returns `CalendarInfo { access, calendars }`: the access (`not-determined`, `restricted`,
 `denied`, `full-access`, `write-only`) and, with full access, the titles of this Mac's event calendars, sorted
@@ -86,8 +87,9 @@ now:
 | `journal { group }` | while the group is due and has open questions; a free-text group until it is written |
 | `todos { span, from, to }` | between `from` and `to` (an empty `to`: the end of the day), when open todos from the span (today, this week from Monday, this month, any day) up to today exist |
 
-Every routine and journal group has exactly one rule (`with_item_reminders`). The routine, journal and todo
-inputs are empty until their steps (13 to 15) fill them; the meeting rule works now.
+Every routine and journal group has exactly one rule (`store/settings/workflows.rs` `with_item_reminders`).
+`hub_view` fills the inputs from the shown day's view: the routines' and journal groups' progress
+(`HubView.routines`, `HubView.journal`) and the dates of the open todos (`HubView.todos`).
 
 `reminder_line` turns it into `{ label, text, action }`: "Now · Sprint Review until 15:30" or "Next · Sprint
 Review starting at 15:00" with Join for a call (`{ kind: "join", url }`), "Routine · Evening · 2 open" with
