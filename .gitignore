@@ -7,6 +7,7 @@ dist-ssr/
 *.log
 src-tauri/gen/schemas/
 .project-launcher.json
+docs/plan/
 
 # Track project Claude tooling (overrides global ignore), but not local settings
 !.claude/

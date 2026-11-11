@@ -29,6 +29,8 @@ shipped it builds and runs on **macOS on Apple Silicon** only; everything else i
 ```sh
 git clone <this repository>
 cd daybook
+git config --local commit.gpgsign false   # commits stay local and unsigned,
+git config --local user.signingkey ""      # whatever the global git config signs with
 bun install
 bun run build:app        # debug bundle: src-tauri/target/debug/bundle/macos/Daybook (Debug).app
 bun run release patch    # release bundle: src-tauri/target/release/bundle/macos/Daybook.app and a .dmg
