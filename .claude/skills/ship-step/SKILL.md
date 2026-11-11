@@ -23,8 +23,9 @@ description: Finish a development step in Daybook - clean up and review the code
    real data slipped into code, docs, tests or the commit message (`.claude/rules/demo-data.md`).
 6. Stage the step's files by path (check `git status` for stray files), then commit following
    `.claude/rules/commits.md`. Never push.
-7. Choose the bump from `git log v<last>..HEAD` (`git describe --tags --abbrev=0` names the last) per ADR 0035:
-   major if existing use breaks, minor for new features or visible behavior, patch otherwise. Run
+7. Choose the bump from `git log v<last>..HEAD` (`git describe --tags --abbrev=0` names the last) per ADR 0035
+   and ADR 0044: minor for new features, visible behavior and changes that break existing use, patch
+   otherwise. Major only with the owner's explicit approval, asked first. Run
    `bun run release major|minor|patch` (in the background; it takes minutes): `scripts/install.sh` installs the
    release build as `~/Applications/Daybook.app` and `daybook` and restarts the running release app on it, so
    the user's app always matches the last commit; then the script commits "Release X.Y.Z" and tags `vX.Y.Z`
