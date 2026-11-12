@@ -28,7 +28,10 @@ export function createApiMock(): typeof realApi {
       logDir: "/Users/example/Library/Logs/com.example.daybook",
       keychainService: "com.example.daybook",
       keychainAccounts: ["slack-token", "api-token"],
-      hosts: ["slack.com", "itunes.apple.com"],
+      hosts: [
+        { host: "chat.example.com", sends: "Your status text and the channel names you pick." },
+        { host: "music.example.com", sends: "The artist names you search for." },
+      ],
     }),
     contextState: vi.fn().mockResolvedValue({ contexts: [], current: null }),
     paletteQuery: vi.fn().mockResolvedValue({ prefix: null, prefixes: [], groups: [] }),

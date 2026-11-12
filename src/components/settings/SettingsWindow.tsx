@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { api, type Settings } from "../../api";
 import { findRow, resolveSettingsPage, searchSettings, settingsGroups, useSettingsPagesVersion, type SettingsMatch, type SettingsPage } from "../../registry/settingsPages";
 import { useStageMeta } from "../../stage/meta";
@@ -14,14 +14,13 @@ const targetOf = (match: SettingsMatch) => match.row?.id ?? match.page.id;
 
 function NavButton({ page, row, current, onOpen }: SettingsMatch & { current: string; onOpen: (id: string) => void }) {
   const { id, label, icon: Icon } = page;
+  const stage = row ? {} : { "data-stage": `settings-nav:${id}`, "data-stage-label": `Settings: ${label}`, "data-stage-role": "item" };
   return (
     <button
       type="button"
       aria-label={row ? `${row.title}, ${label}` : undefined}
       aria-current={!row && current === id ? "page" : undefined}
-      data-stage={row ? undefined : `settings-nav:${id}`}
-      data-stage-label={row ? undefined : `Settings: ${label}`}
-      data-stage-role={row ? undefined : "item"}
+      {...stage}
       onClick={() => onOpen(row?.id ?? id)}
     >
       <Icon size="1.077rem" aria-hidden="true" />
@@ -41,7 +40,7 @@ function useFindKey(field: RefObject<HTMLInputElement | null>) {
       field.current?.select();
     };
     const unlisten = api.onSettingsFind(focus);
-    return () => void unlisten.then((fn) => fn()).catch(() => {});
+    return () => void unlisten.then((fn) => fn());
   }, [field]);
 }
 
@@ -52,6 +51,14 @@ function SettingsNav({ current, onOpen }: { current: string; onOpen: (id: string
   useFindKey(field);
   const searching = query.trim() !== "";
   const results = searching ? searchSettings(query) : [];
+  const onSearchKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" && results[0]) onOpen(targetOf(results[0]));
+    // A first Escape clears the search; with nothing to clear it closes Settings.
+    if (e.key === "Escape" && query) {
+      e.stopPropagation();
+      setQuery("");
+    }
+  };
   return (
     <nav className="settings-nav" aria-label="Settings pages" data-stage-list="settings">
       <div className="settings-titlebar" data-tauri-drag-region />
@@ -63,14 +70,7 @@ function SettingsNav({ current, onOpen }: { current: string; onOpen: (id: string
         placeholder="Search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && results[0]) onOpen(targetOf(results[0]));
-          // A first Escape clears the search; with nothing to clear it closes Settings.
-          if (e.key === "Escape" && query) {
-            e.stopPropagation();
-            setQuery("");
-          }
-        }}
+        onKeyDown={onSearchKey}
       />
       <div className="settings-nav-list scroller">
         {searching && results.length === 0 && <p className="settings-nav-empty">No Results</p>}
@@ -117,6 +117,7 @@ export function SettingsWindow({ request, onOpen }: { request: SettingsRequest; 
   if (!settings || !page) return null;
 
   const set = (patch: Partial<Settings>) => {
+    // The latest save, not this render's: two patches can land before the next render.
     const current = useStore.getState().settings;
     if (current) void save({ ...current, ...patch }, { quiet: true });
   };

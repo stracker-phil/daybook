@@ -32,7 +32,7 @@ export interface SettingsPage {
   order?: number;
   /** More words the search finds the page by. */
   keywords?: string[];
-  /** Every row and group the page shows under an anchor. A group's id may be a former page (Rust's `SECTIONS`). */
+  /** Every row and group the page shows under an anchor; each one can also be opened as `settings:<id>`. */
   rows?: SettingsRow[];
 }
 

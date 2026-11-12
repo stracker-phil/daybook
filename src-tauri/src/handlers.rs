@@ -4,8 +4,8 @@ use tauri::ipc::Invoke;
 
 use crate::{
     about, activity, automation, autostart, bus, calendar, calls, commands, contexts, diagnostics,
-    focus, http_api, hub, jira, journal, launcher, links, music, palette, quick_notes, rail, remote,
-    routines, search, shortcuts, slack, stage, status, timetracker, todos, vault, window,
+    focus, http_api, hub, jira, journal, launcher, links, music, palette, quick_notes, rail,
+    remote, routines, search, shortcuts, slack, stage, status, timetracker, todos, vault, window,
 };
 
 pub fn handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {

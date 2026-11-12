@@ -12,12 +12,6 @@ export const PRIVACY_ROWS: SettingsRow[] = [
   { id: "privacy.apps", title: "Other apps", keywords: ["timetracker", "taskboard", "launcher"] },
 ];
 
-/** What each host Daybook talks to receives (`docs/scopes.md`). */
-const HOST_USES: Record<string, string> = {
-  "slack.com": "Your Slack status, presence and the messages you confirm, with your token.",
-  "itunes.apple.com": "The artist names you search for music entries, without a token.",
-};
-
 /** Settings → Privacy & Data: what Daybook keeps on this Mac and what it sends elsewhere. */
 export function PrivacyPage({ s }: SettingsPageProps) {
   const about = useApiResult("about", api.aboutInfo);
@@ -35,8 +29,8 @@ export function PrivacyPage({ s }: SettingsPageProps) {
       </Group>
       <Group title="Sent elsewhere" anchor="privacy.sent">
         <Unindexed>
-          {hosts.map((host) => (
-            <Row key={host} label={host} description={HOST_USES[host]} />
+          {hosts.map(({ host, sends }) => (
+            <Row key={host} label={host} description={sends} />
           ))}
         </Unindexed>
         <Row label="Other apps" anchor="privacy.apps" description="TimeTracker, Taskboard and Project Launcher, through their command-line tools. Links open in your browser." />

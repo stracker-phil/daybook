@@ -10,9 +10,9 @@ configDir: string, logDir: string,
  */
 keychainService: string, keychainAccounts: Array<string>, 
 /**
- * Every host Daybook talks to (`net::HOSTS`).
+ * Every host Daybook talks to (`net::HOST_USES`).
  */
-hosts: Array<string>, };
+hosts: Array<HostUse>, };
 
 export type ActivityMode = "switch" | "checkin";
 
@@ -539,6 +539,12 @@ action: string, command: string, title: string, help: string,
 defaultShortcut: string, };
 
 export type HeadingLevel = "##" | "###" | "####";
+
+export type HostUse = { host: string, 
+/**
+ * What Daybook sends there.
+ */
+sends: string, };
 
 /**
  * Global shortcuts in lowercase `ctrl+alt+cmd+a` notation; empty: no shortcut.

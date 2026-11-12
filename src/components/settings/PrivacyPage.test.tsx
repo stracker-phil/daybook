@@ -29,8 +29,9 @@ describe("PrivacyPage", () => {
 
   it("lists every host Daybook talks to with what it receives", async () => {
     render(<PrivacyPage s={settings()} set={() => {}} />);
-    expect(await screen.findByText("slack.com")).toBeInTheDocument();
-    expect(screen.getByText("itunes.apple.com")).toBeInTheDocument();
-    expect(screen.getByText(/artist names you search/)).toBeInTheDocument();
+    expect(await screen.findByText("chat.example.com")).toBeInTheDocument();
+    expect(screen.getByText("Your status text and the channel names you pick.")).toBeInTheDocument();
+    expect(screen.getByText("music.example.com")).toBeInTheDocument();
+    expect(screen.getByText("The artist names you search for.")).toBeInTheDocument();
   });
 });

@@ -20,8 +20,17 @@ pub struct AboutInfo {
     /// The login Keychain's service the tokens are stored under, and their accounts.
     pub keychain_service: String,
     pub keychain_accounts: Vec<String>,
-    /// Every host Daybook talks to (`net::HOSTS`).
-    pub hosts: Vec<String>,
+    /// Every host Daybook talks to (`net::HOST_USES`).
+    pub hosts: Vec<HostUse>,
+}
+
+#[derive(Serialize, Clone, Debug, PartialEq, TS)]
+#[ts(export, export_to = "src/api/types.gen.ts")]
+#[serde(rename_all = "camelCase")]
+pub struct HostUse {
+    pub host: String,
+    /// What Daybook sends there.
+    pub sends: String,
 }
 
 pub fn about_info_at(config_dir: String, log_dir: String) -> AboutInfo {
@@ -35,9 +44,12 @@ pub fn about_info_at(config_dir: String, log_dir: String) -> AboutInfo {
             crate::slack::token::ACCOUNT.into(),
             crate::http_api::token::ACCOUNT.into(),
         ],
-        hosts: crate::net::HOSTS
+        hosts: crate::net::HOST_USES
             .iter()
-            .map(|host| (*host).into())
+            .map(|(host, sends)| HostUse {
+                host: (*host).into(),
+                sends: (*sends).into(),
+            })
             .collect(),
     }
 }
@@ -70,6 +82,10 @@ mod tests {
         assert_eq!(about.log_dir, "/logs");
         assert_eq!(about.keychain_service, crate::IDENTIFIER);
         assert_eq!(about.keychain_accounts, ["slack-token", "api-token"]);
-        assert_eq!(about.hosts, crate::net::HOSTS);
+        let hosts: Vec<&str> = about.hosts.iter().map(|h| h.host.as_str()).collect();
+        assert_eq!(hosts, crate::net::HOSTS);
+        for host in &about.hosts {
+            assert!(!host.sends.is_empty(), "{}", host.host);
+        }
     }
 }

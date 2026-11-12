@@ -9,6 +9,17 @@ use url::Url;
 
 /// Every host Daybook talks to.
 pub const HOSTS: &[&str] = &["slack.com", "itunes.apple.com"];
+/// What each host in `HOSTS` receives, for Settings → Privacy & Data (`docs/scopes.md`).
+pub const HOST_USES: &[(&str, &str)] = &[
+    (
+        "slack.com",
+        "Your Slack status, presence and the messages you confirm, with your token.",
+    ),
+    (
+        "itunes.apple.com",
+        "The artist names you search for music entries, without a token.",
+    ),
+];
 const TIMEOUT: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
@@ -159,5 +170,15 @@ mod tests {
     #[test]
     fn the_artist_search_host_is_listed() {
         assert!(HOSTS.contains(&"itunes.apple.com"));
+    }
+
+    #[test]
+    fn every_host_has_a_description_of_what_is_sent_in_the_same_order() {
+        let hosts: Vec<&str> = HOST_USES.iter().map(|(host, _)| *host).collect();
+
+        assert_eq!(hosts, HOSTS);
+        for (host, sends) in HOST_USES {
+            assert!(!sends.is_empty(), "{host}");
+        }
     }
 }

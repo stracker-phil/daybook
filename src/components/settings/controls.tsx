@@ -1,4 +1,4 @@
-/** Shared controls for settings pages: grouped cards and rows that apply their change right away. */
+/** Shared controls for settings pages: grouped cards and their rows. */
 import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { SegmentedControl, type SegmentedControlProps } from "../SegmentedControl";
 import { useScrollTarget } from "./scrollTarget";
@@ -22,7 +22,6 @@ export function Unindexed({ children }: { children: ReactNode }) {
 
 interface RowProps {
   label: string;
-  /** The row id the page registers (`SettingsPage` `rows`). */
   anchor?: string;
   icon?: ReactNode;
   description?: ReactNode;
@@ -36,27 +35,22 @@ interface RowProps {
   children?: ReactNode;
 }
 
-/** One card row: label and description on the left, the control on the right. */
+const rowClass = (...modifiers: (string | false | undefined)[]) => ["settings-row", ...modifiers].filter(Boolean).join(" ");
+
 export function Row({ label, anchor, icon, description, htmlFor, stacked, nested, disabled, children }: RowProps) {
   const ref = useScrollTarget<HTMLDivElement>(anchor);
-  const className = ["settings-row", stacked && "stacked", nested && "nested", disabled && "disabled"].filter(Boolean).join(" ");
+  const content = icon ? (
+    <>
+      {icon}
+      <span>{label}</span>
+    </>
+  ) : (
+    label
+  );
   return (
-    <div ref={ref} className={className} data-anchor={anchor}>
+    <div ref={ref} className={rowClass(stacked && "stacked", nested && "nested", disabled && "disabled")} data-anchor={anchor}>
       <div className="settings-row-text">
-        {htmlFor ? (
-          <label htmlFor={htmlFor}>{label}</label>
-        ) : (
-          <div className={icon ? "settings-row-label with-icon" : "settings-row-label"}>
-            {icon ? (
-              <>
-                {icon}
-                <span>{label}</span>
-              </>
-            ) : (
-              label
-            )}
-          </div>
-        )}
+        {htmlFor ? <label htmlFor={htmlFor}>{content}</label> : <div className={icon ? "settings-row-label with-icon" : "settings-row-label"}>{content}</div>}
         {description && <div className="settings-row-desc">{description}</div>}
       </div>
       <div className="settings-row-control">{children}</div>
@@ -71,11 +65,9 @@ export function PathText({ path }: { path: string }) {
 
 /** Controls without a label: one line of a repeating item, or a value right under the switch it depends on. */
 export function ControlRow({ nested, stacked, className, children }: { nested?: boolean; stacked?: boolean; className?: string; children: ReactNode }) {
-  const classes = ["settings-row", "control-row", nested && "nested", stacked && "stacked", className].filter(Boolean).join(" ");
-  return <div className={classes}>{children}</div>;
+  return <div className={rowClass("control-row", nested && "nested", stacked && "stacked", className)}>{children}</div>;
 }
 
-/** Adds an item below a list of cards. */
 export function AddButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <div>
