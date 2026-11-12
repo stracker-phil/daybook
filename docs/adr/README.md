@@ -4,8 +4,8 @@ Each record (`NNNN-<slug>.md`, Nygard format: Status, Context, Decision, Consequ
 most a page; the docs pages explain how. A Decision names the alternatives it rejected. An accepted decision is never edited: a new record supersedes it,
 and a dated amendment under Status only corrects facts that changed.
 
-Records inherited from TimeTracker or Taskboard say so under Status with that app's number; they state the decision as
-it stands in Daybook. The numbers in this table are Daybook's.
+Records taken from the family catalog (the `app-blueprint` skill) say so under Status, with the slug and the
+sibling record that implements it; they state the decision as it stands in Daybook. The numbers in this table are Daybook's.
 
 | No. | Title | Status |
 |---|---|---|
@@ -53,3 +53,4 @@ it stands in Daybook. The numbers in this table are Daybook's.
 | [0042](0042-reads-stay-on-useapiresult-and-pushes.md) | Reads stay on `useApiResult` and pushed events | Accepted (2026-11-10) |
 | [0043](0043-the-activity-tab-shows-timetrackers-timesheet.md) | The Activity tab shows TimeTracker's timesheet | Accepted (2026-11-11) |
 | [0044](0044-a-major-version-needs-the-owners-approval.md) | A major version needs the owner's approval | Accepted (2026-11-11), implemented |
+| [0045](0045-menus-are-updated-in-place.md) | Menus are updated in place | Accepted (2026-11-12), implemented |

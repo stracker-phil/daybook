@@ -183,6 +183,7 @@ fn direct(state: &ToolState, hotkeys: &Hotkeys) -> Vec<PaletteEntry> {
         entries.push(command("Check for a Call Now", "meetings:check", ""));
     }
     entries.push(command("Install Command Line Tool", "cli:install", ""));
+    entries.push(command("Show Data Folder", "app:data", ""));
     entries.push(command("Open Log Folder", "app:logs", ""));
     entries.push(command("Open the README", "app:readme", ""));
     let sections = SECTIONS.iter().map(|&(id, _, title)| (id, title));
@@ -517,6 +518,10 @@ mod tests {
             Some("Open Log Folder")
         );
         assert_eq!(
+            find(&entries, "app:data").map(|e| e.label.as_str()),
+            Some("Show Data Folder")
+        );
+        assert_eq!(
             find(&entries, "app:readme"),
             Some(&entry(
                 PaletteKind::Command,
@@ -631,6 +636,7 @@ mod tests {
             unknown: vec![
                 "cli:install",
                 "app:logs",
+                "app:data",
                 "app:readme",
                 "status:break",
                 "hub:open",
@@ -641,6 +647,7 @@ mod tests {
         for command in [
             "cli:install",
             "app:logs",
+            "app:data",
             "app:readme",
             "status:break",
             "hub:open",

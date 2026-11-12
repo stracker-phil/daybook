@@ -1,5 +1,5 @@
-//! The menu-bar item: its title and the menu from `menu::model`, rebuilt whenever what it shows changed.
-//! Item ids are command ids, so clicks go through `menu::clicked`.
+//! The menu-bar item: its title and the menu from `menu::model`, changed item by item and rebuilt only when
+//! its items or keys change (`menu::update`). Item ids are command ids, so clicks go through `menu::clicked`.
 
 use std::sync::Mutex;
 
@@ -14,6 +14,7 @@ use tauri::{AppHandle, Manager, Wry};
 
 use crate::lock::MutexExt;
 use crate::menu::model::{MenuEntry, MenuInput, build_menu, menu_bar_title, prune};
+use crate::menu::update::{self, Changes, ItemChange};
 use crate::shortcuts::{self, accelerator};
 use crate::state::AppState;
 use crate::tools::{self, ToolState};
@@ -24,14 +25,14 @@ const TRAY_ID: &str = "main";
 /// A template image, 36 px for the menu bar's 18 pt icon height; macOS tints it for the menu bar's appearance.
 const ICON: &[u8] = include_bytes!("../icons/tray/tray.png");
 
-/// What the item shows now, so `refresh` only rebuilds when something changed.
+/// What the item shows now and the menu it shows it in; touched only on the main thread.
 #[derive(Default)]
 pub struct Shown(Mutex<Option<Showing>>);
 
-#[derive(Clone, PartialEq)]
 struct Showing {
     title: String,
     entries: Vec<MenuEntry>,
+    menu: Menu<Wry>,
 }
 
 pub fn install(app: &AppHandle) -> tauri::Result<()> {
@@ -57,39 +58,111 @@ fn entries(app: &AppHandle, state: &ToolState) -> Vec<MenuEntry> {
     prune(menu, &commands.available(app))
 }
 
-/// Rebuilds the title and menu from the current state; the rail follows the same state.
+/// Brings the title and menu up to the current state; the rail and the app menu follow the same state.
 pub fn refresh(app: &AppHandle) {
     let state = tools::snapshot(app);
     rail::state_changed(app, &state);
-    let next = Showing {
-        title: menu_bar_title(&state, Local::now().naive_local()),
-        entries: entries(app, &state),
-    };
-    if !changed(app, &next) {
-        return;
-    }
-    if let Err(e) = apply(app, next) {
+    let title = menu_bar_title(&state, Local::now().naive_local());
+    let entries = entries(app, &state);
+    // Menu calls from another thread wait for the main thread, so `Shown` is only locked there.
+    on_main_thread(app, move |app| {
+        crate::menu::sync_enabled(app);
+        show(app, title, entries)
+    });
+}
+
+/// Puts back what the menu shows after macOS ticked a check item by itself on a click.
+pub fn undo_native_tick(app: &AppHandle) {
+    on_main_thread(app, |app| {
+        let shown = app.state::<Shown>();
+        let shown = shown.0.lock_unpoisoned();
+        match shown.as_ref() {
+            Some(showing) => apply(&showing.menu, &update::checks(&showing.entries)),
+            None => Ok(()),
+        }
+    });
+}
+
+fn on_main_thread(
+    app: &AppHandle,
+    change: impl FnOnce(&AppHandle) -> tauri::Result<()> + Send + 'static,
+) {
+    let handle = app.clone();
+    let queued = app.run_on_main_thread(move || {
+        if let Err(e) = change(&handle) {
+            log::warn!("Couldn't update the menu bar item: {e}");
+        }
+    });
+    if let Err(e) = queued {
         log::warn!("Couldn't update the menu bar item: {e}");
     }
 }
 
-/// Remembers `next`; false when the item already shows it.
-fn changed(app: &AppHandle, next: &Showing) -> bool {
-    let shown = app.state::<Shown>();
-    let mut shown = shown.0.lock_unpoisoned();
-    if shown.as_ref() == Some(next) {
-        return false;
-    }
-    *shown = Some(next.clone());
-    true
-}
-
-fn apply(app: &AppHandle, showing: Showing) -> tauri::Result<()> {
+fn show(app: &AppHandle, title: String, entries: Vec<MenuEntry>) -> tauri::Result<()> {
     let Some(tray) = app.tray_by_id(TRAY_ID) else {
         return Ok(());
     };
-    tray.set_menu(Some(menu_of(app, &showing.entries)?))?;
-    tray.set_title(Some(showing.title))
+    let shown = app.state::<Shown>();
+    let mut shown = shown.0.lock_unpoisoned();
+    if let Some(showing) = shown.as_mut()
+        && let Some(changes) = update::changes(&showing.entries, &entries)
+    {
+        apply(&showing.menu, &changes)?;
+        showing.entries = entries;
+        if showing.title != title {
+            tray.set_title(Some(title.as_str()))?;
+            showing.title = title;
+        }
+        return Ok(());
+    }
+    let menu = menu_of(app, &entries)?;
+    tray.set_menu(Some(menu.clone()))?;
+    tray.set_title(Some(title.as_str()))?;
+    *shown = Some(Showing {
+        title,
+        entries,
+        menu,
+    });
+    Ok(())
+}
+
+fn apply(menu: &Menu<Wry>, changes: &Changes) -> tauri::Result<()> {
+    for (path, change) in changes {
+        if let Some(item) = item_at(menu.items()?, path)? {
+            set(&item, change)?;
+        }
+    }
+    Ok(())
+}
+
+fn item_at(
+    items: Vec<MenuItemKind<Wry>>,
+    path: &[usize],
+) -> tauri::Result<Option<MenuItemKind<Wry>>> {
+    let Some((&index, rest)) = path.split_first() else {
+        return Ok(None);
+    };
+    let Some(item) = items.into_iter().nth(index) else {
+        return Ok(None);
+    };
+    if rest.is_empty() {
+        return Ok(Some(item));
+    }
+    match item {
+        MenuItemKind::Submenu(submenu) => item_at(submenu.items()?, rest),
+        _ => Ok(None),
+    }
+}
+
+fn set(item: &MenuItemKind<Wry>, change: &ItemChange) -> tauri::Result<()> {
+    match (item, change) {
+        (MenuItemKind::MenuItem(item), ItemChange::Text(text)) => item.set_text(text),
+        (MenuItemKind::MenuItem(item), ItemChange::Enabled(on)) => item.set_enabled(*on),
+        (MenuItemKind::Check(item), ItemChange::Text(text)) => item.set_text(text),
+        (MenuItemKind::Check(item), ItemChange::Checked(on)) => item.set_checked(*on),
+        (MenuItemKind::Submenu(submenu), ItemChange::Text(text)) => submenu.set_text(text),
+        _ => Ok(()),
+    }
 }
 
 fn menu_of(app: &AppHandle, entries: &[MenuEntry]) -> tauri::Result<Menu<Wry>> {

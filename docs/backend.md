@@ -407,8 +407,12 @@ cached for 60 s, only for Settings because it may start Project Launcher) and `o
 
 `tray.rs`: `tray::install(app)` builds the menu bar item `main` from `icons/tray/tray.png` (36 px, the menu bar's
 18 pt icon height) as a template image (macOS tints it for the menu bar), tooltip `APP_NAME`, menu on click.
-Its title and menu come from `menu::model` and are rebuilt by `tray::refresh` when they changed; item ids are
-command ids, so clicks run through `menu::clicked`. The menu's contents: [commands.md](commands.md#menu-bar-menu).
+Its title and menu come from `menu::model`. `tray::refresh` computes them and, on the main thread, changes
+only what differs: the title, and labels, enabled and checked states item by item (`menu::update::changes`);
+it rebuilds the menu (`set_menu`) only when its items or keys change, since every new menu makes macOS redraw
+it ([ADR 0045](adr/0045-menus-are-updated-in-place.md)). `tray::Shown` keeps the shown entries and menu. Item
+ids are command ids, so clicks run through `menu::clicked`, which also puts back a check item macOS ticked by
+itself (`tray::undo_native_tick`). The menu's contents: [commands.md](commands.md#menu-bar-menu).
 
 ## Persistence
 
@@ -530,7 +534,9 @@ again, since the prototype's `slack-token.bin` is encrypted for it alone); `Impo
 ## Native menu
 
 `menu/mod.rs` builds the app menu from bus commands with the keys of `menu/command_shortcuts.rs`; items whose
-command is unknown are left out. The menus, keys and clicks: [commands.md](commands.md#app-menu); the keys also
+command is unknown are left out. It is built once; `menu::sync_enabled` enables and disables its items in
+place on every `tray::refresh` ([ADR 0045](adr/0045-menus-are-updated-in-place.md)), and `menu::rebuild`
+replaces it only while a shortcut is recorded. The menus, keys and clicks: [commands.md](commands.md#app-menu); the keys also
 in [ux.md](ux.md#menu-bar).
 
 - **README.** Help → README runs `app:readme` (`help::open_readme`): the `README.md` bundled as a resource

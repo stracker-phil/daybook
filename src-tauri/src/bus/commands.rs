@@ -62,6 +62,11 @@ pub fn register(bus: &mut Bus) {
             .run_now(|app: &AppHandle| app.exit(0)),
     );
     bus.add(
+        Command::new("app:data", "Show Data Folder")
+            .help("Show Daybook's settings and state files in Finder")
+            .run(|app| async move { commands::show_data_folder(app) }),
+    );
+    bus.add(
         Command::new("app:logs", "Open Log Folder")
             .run(|app| async move { commands::open_log_folder(app) }),
     );

@@ -674,7 +674,7 @@ does not exist yet is left out, a disabled one is greyed out.
 | File | Command Palette… (`palette:open`; ⌘K), Search Vault… (⌘F), Journal… (⌘J), Daybook (`hub:open`; ⌘0); Close Window (`window:close`; ⌘W) |
 | Edit | Undo, Redo; Cut, Copy, Paste, Select All (native) |
 | Window | Minimize, Zoom, Bring All to Front (native) |
-| Help | Open Log Folder (`app:logs`), README (`app:readme`); Sample Overlay, Sample Overlay (Sticky) in debug builds |
+| Help | Show Data Folder (`app:data`), Open Log Folder (`app:logs`), README (`app:readme`); Sample Overlay, Sample Overlay (Sticky) in debug builds |
 
 ⌘Q only closes the window in front, as ⌘W does: Daybook keeps running in the menu bar, and Quit is in the
 menu-bar menu.

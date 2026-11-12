@@ -41,6 +41,7 @@ adds the hidden Stage spellings `app:showWindow`, `app:toggleWindow`, `view:pale
 | `settings:<page>` | Open a Settings page | family; choices: `window::settings::PAGES`, then `SECTIONS` (former pages, titled "Calendar (Connections)"), which open their page scrolled to that group; an unknown page is `not_found`; `settings:open:<page>` is the prototype's hidden spelling |
 | `view:toggleInspector` | Show or Hide the Inspector | shows the Daybook window and toggles its right column |
 | `app:quit` | Quit Daybook | quits |
+| `app:data` | Show Data Folder | opens the config dir in Finder (`commands::show_data_folder`) |
 | `app:logs` | Open Log Folder | |
 | `app:readme` | README | |
 | `window:close` | Close Window | hidden; an overlay closes as Esc closes it, the Daybook window hides |
@@ -118,14 +119,16 @@ and `enabled`, `Radio`, `Info`, `Submenu`, `Separator`); `menu/choices.rs` turns
   the `status` feature: while Working nothing when TimeTracker runs a timer (its own item names it), `No timer`
   when it runs none, `Working` when TimeTracker isn't running or installed; `Break · 12m` on a break; nothing for Off. Empty
   (icon only) without a vault.
-- `tray::refresh(app)` rebuilds the title and menu when they changed: after a settings save, a note event,
-  a status change, every minute (`status::start`) and a menu click (macOS ticks a radio item itself).
+- `tray::refresh(app)` brings the title and menu up to date item by item, rebuilding only when items or keys
+  changed ([ADR 0045](adr/0045-menus-are-updated-in-place.md)): after a settings save, a note event, a status
+  change, every minute (`status::start`) and a menu click (which first puts back a check item macOS ticked
+  itself). It also enables and disables the app menu's items (`menu::sync_enabled`).
 
 ## App menu
 
 `menu/mod.rs` `build`: Daybook (About, Settings… ⌘,, Services, Hide, Hide Others, Show All, Close Window
 ⌘Q), File (Command Palette… ⌘K, Search Vault… ⌘F, Journal… ⌘J, Daybook ⌘0, Close Window ⌘W), Edit, Window
-and Help (Open Log Folder, README; the sample overlays in debug builds). Items run bus commands and are left
+and Help (Show Data Folder, Open Log Folder, README; the sample overlays in debug builds). Items run bus commands and are left
 out while their command is unknown, greyed while it is disabled. Their keys come from `MENU_KEYS` in
 `menu/command_shortcuts.rs`, in Settings notation, through `shortcuts::accelerator`. ⌘Q only closes the
 window in front; quitting is in the menu-bar menu. While a shortcut is recorded (`shortcuts_pause`) the menu

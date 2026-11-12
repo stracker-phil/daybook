@@ -1,5 +1,5 @@
-//! The app menu (Daybook, File, Edit, Window, Help) and clicks on any menu item: every item's id is the
-//! command it runs. The menu-bar menu's model is in `model`.
+//! The app menu (Daybook, File, Edit, Window, Help), enabled in place by `sync_enabled`, and clicks on any
+//! menu item: every item's id is the command it runs. The menu-bar menu's model is in `model`.
 
 mod activity;
 mod choices;
@@ -8,10 +8,11 @@ mod entry;
 pub mod model;
 mod prune;
 mod title;
+pub mod update;
 
 pub use command_shortcuts::MENU_KEYS;
 
-use tauri::menu::{AboutMetadata, Menu, MenuItem, MenuItemBuilder, SubmenuBuilder};
+use tauri::menu::{AboutMetadata, Menu, MenuItem, MenuItemBuilder, MenuItemKind, SubmenuBuilder};
 use tauri::{AppHandle, Manager, Wry};
 
 use self::command_shortcuts::{
@@ -93,6 +94,7 @@ fn submenu(
 
 fn help_items() -> Vec<Item> {
     let mut items = vec![
+        plain("Show Data Folder", "app:data"),
         plain("Open Log Folder", "app:logs"),
         plain("README", "app:readme"),
     ];
@@ -186,12 +188,44 @@ pub fn rebuild(app: &AppHandle) {
     }
 }
 
+/// Enables and disables the app menu's items in place, as their commands' checks say now. Main thread only.
+pub fn sync_enabled(app: &AppHandle) {
+    let Some(menu) = app.menu() else {
+        return;
+    };
+    let registry = app.state::<bus::Commands>();
+    let commands = registry.available(app);
+    if let Err(e) = menu.items().and_then(|items| sync_items(&commands, items)) {
+        log::warn!("Couldn't update the menu: {e}");
+    }
+}
+
+fn sync_items(commands: &dyn CommandStatus, items: Vec<MenuItemKind<Wry>>) -> tauri::Result<()> {
+    for item in items {
+        match item {
+            MenuItemKind::Submenu(submenu) => sync_items(commands, submenu.items()?)?,
+            MenuItemKind::MenuItem(item) => {
+                let id = item.id().0.as_str();
+                if !commands.knows(id) {
+                    continue;
+                }
+                let enabled = commands.is_enabled(id);
+                if item.is_enabled()? != enabled {
+                    item.set_enabled(enabled)?;
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 /// A click on any menu item, the app menu's or the menu-bar menu's.
 pub fn clicked(app: &AppHandle, id: &str) {
     if !app.state::<bus::Commands>().knows(id) {
         return;
     }
     bus::spawn(app, id);
-    // macOS ticked a radio item itself; the menu shows the state once the command changed it.
+    tray::undo_native_tick(app);
     tray::refresh(app);
 }

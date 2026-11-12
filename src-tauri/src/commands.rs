@@ -134,10 +134,15 @@ pub async fn set_ui_state(state: State<'_, AppState>, ui: UiState) -> AppResult<
 
 #[tauri::command]
 pub fn open_log_folder(app: AppHandle) -> AppResult<()> {
-    let dir = app
-        .path()
-        .app_log_dir()
-        .map_err(|e| AppError::Io(e.to_string()))?;
+    open_folder(&app, app.path().app_log_dir())
+}
+
+pub fn show_data_folder(app: AppHandle) -> AppResult<()> {
+    open_folder(&app, app.path().app_config_dir())
+}
+
+fn open_folder(app: &AppHandle, dir: tauri::Result<std::path::PathBuf>) -> AppResult<()> {
+    let dir = dir.map_err(|e| AppError::Io(e.to_string()))?;
     app.opener()
         .open_path(dir.to_string_lossy(), None::<&str>)
         .map_err(|e| AppError::Io(e.to_string()))
