@@ -1,5 +1,7 @@
 import { create, type StoreApi } from "zustand";
+import { confirmSlice, type ConfirmSlice } from "./slices/confirm";
 import { hubSlice, type HubSlice } from "./slices/hub";
+import { menuSlice, type MenuSlice } from "./slices/menu";
 import { settingsSlice, type SettingsSlice } from "./slices/settings";
 import { uiSlice, type UiSlice } from "./slices/ui";
 import { viewStateSlice, type ViewStateSlice } from "./slices/viewState";
@@ -9,7 +11,7 @@ export { flushUiState } from "./slices/viewState";
 export type { Dialog, Toast } from "./slices/ui";
 
 /** Every slice's members; modules add theirs with `declare module "../state/store" { interface Store { … } }`. */
-export interface Store extends SettingsSlice, UiSlice, ViewStateSlice, HubSlice {}
+export interface Store extends SettingsSlice, UiSlice, ViewStateSlice, HubSlice, MenuSlice, ConfirmSlice {}
 
 type SetStore = StoreApi<Store>["setState"];
 type GetStore = StoreApi<Store>["getState"];
@@ -40,3 +42,5 @@ registerSlice(settingsSlice);
 registerSlice(uiSlice);
 registerSlice(viewStateSlice);
 registerSlice(hubSlice);
+registerSlice(menuSlice);
+registerSlice(confirmSlice);

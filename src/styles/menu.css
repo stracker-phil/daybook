@@ -1,0 +1,46 @@
+/* The app's one menu (`components/menu/`): context menus and pop-up buttons (docs/ux.md → Menus). */
+.menu-layer { display: contents; }
+.menu {
+  position: fixed; z-index: 60; display: flex; flex-direction: column; min-width: 200px; max-width: 400px;
+  padding: 6px; gap: 1px; outline: 0; border-radius: var(--radius); background: var(--pop); box-shadow: var(--shadow);
+  color: var(--text); animation: menu-rise var(--motion-slow) var(--ease-out); transform-origin: top left;
+}
+@keyframes menu-rise { from { opacity: 0; transform: translateY(-4px); } }
+.menu__group { display: flex; flex-direction: column; gap: 1px; }
+.menu__group + .menu__group, .menu__separator + .menu__group { margin-top: 2px; }
+.menu__caption { padding: 6px 8px 2px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--o3); }
+.menu__item {
+  display: flex; flex: none; align-items: center; gap: 9px; height: 30px; padding: 0 8px; border: 0;
+  border-radius: var(--radius-sm); background: transparent; color: var(--text); font: inherit; text-align: left;
+  white-space: nowrap; cursor: default;
+}
+.menu__item[data-active] { background: var(--fill-strong); outline: 0; }
+.menu__item:focus-visible { outline: 0; }
+.menu__item[aria-disabled="true"] { color: var(--o3); }
+.menu__item--danger { color: var(--style-red); }
+.menu__icon { display: flex; flex: none; align-items: center; justify-content: center; width: 18px; color: var(--o2); }
+.menu__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.menu__hint { margin-left: 12px; font-size: 12px; color: var(--o3); }
+.menu__mark { flex: none; color: var(--o2); }
+/* A menu that searches (a long list of choices): the field above its rows. */
+.menu__search {
+  display: flex; flex: none; align-items: center; gap: 6px; height: 30px; margin: 0 0 6px; padding: 0 9px;
+  border-radius: var(--radius-sm); background: var(--field); box-shadow: inset 0 0 0 1px var(--line); color: var(--o3);
+}
+.menu__search:focus-within { box-shadow: inset 0 0 0 1px var(--field-line); }
+.menu__search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; }
+.menu__empty { padding: 6px 8px; color: var(--o3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu__separator { flex: none; height: 1px; margin: 4px 8px; background: var(--line); }
+@media (prefers-reduced-motion: reduce) { .menu { animation: none; } }
+
+/* A pop-up button (`components/menu/PopUpButton`): the current choice and a chevron, in the look of a control;
+   its container sets the width, a long choice truncates. */
+.popup-button {
+  display: flex; align-items: center; gap: 6px; min-width: 0; height: var(--control-h); padding: 0 var(--space-2);
+  border: 0; border-radius: var(--radius-sm); background: var(--control); box-shadow: var(--control-shadow);
+  color: var(--text); font: inherit; text-align: left; cursor: default;
+}
+.popup-button:focus-visible { outline: 0; box-shadow: var(--control-shadow), var(--focus-ring); }
+.popup-button:disabled { color: var(--o3); }
+.popup-button__value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.popup-button__chevron { flex: none; color: var(--o2); }

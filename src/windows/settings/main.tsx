@@ -1,6 +1,8 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { ErrorBoundary } from "../../components/ErrorBoundary";
+import { ConfirmHost } from "../../components/ConfirmSheet";
+import { MenuHost } from "../../components/menu";
 import { TooltipHost } from "../../components/TooltipHost";
 import { installNativeMenuGuard } from "../../lib/nativeMenu";
 import { applyInitialLook } from "../../lib/theme";
@@ -22,6 +24,8 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <ErrorBoundary>
       <SettingsApp />
       <TooltipHost />
+      <MenuHost />
+      <ConfirmHost />
     </ErrorBoundary>
   </React.StrictMode>,
 );
