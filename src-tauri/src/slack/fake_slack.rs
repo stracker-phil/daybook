@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
+use url::Url;
 
 use super::api::SlackApi;
 use crate::net::Http;
@@ -61,7 +62,7 @@ impl FakeSlack {
         });
         let api = SlackApi::with_base(
             Http::new(&["127.0.0.1"]),
-            &format!("http://127.0.0.1:{port}/api/"),
+            Url::parse(&format!("http://127.0.0.1:{port}/api/")).unwrap(),
         );
         Self { api, requests }
     }

@@ -33,7 +33,7 @@ git config --local commit.gpgsign false   # commits stay local and unsigned,
 git config --local user.signingkey ""      # whatever the global git config signs with
 bun install
 bun run build:app        # debug bundle: src-tauri/target/debug/bundle/macos/Daybook (Debug).app
-bun run release patch    # release bundle: src-tauri/target/release/bundle/macos/Daybook.app and a .dmg
+bun run release patch    # release bundle: src-tauri/target/release/bundle/macos/Daybook.app
 ```
 
 The first Rust build takes several minutes. `bun run release major|minor|patch` needs a clean tree, moves the
@@ -51,7 +51,7 @@ it. Debug builds are never installed; call them by path.
 | `bun run test` | Vitest and Rust unit tests pass |
 | `bun run lint` | exits 0: types drift check, `tsc`, ESLint, `clippy -D warnings` |
 | `cargo fmt --manifest-path src-tauri/Cargo.toml --check` | no differences |
-| `bun run release patch` | `Daybook.app` and a `.dmg` in `src-tauri/target/release/bundle/`, a release commit and tag |
+| `bun run release patch` | `Daybook.app` in `src-tauri/target/release/bundle/`, a release commit and tag |
 
 Try the app: `scripts/dev/launch.sh` starts the debug build next to the terminal without taking focus. Its
 settings live in `~/Library/Application Support/com.philippstracker.daybook.debug/`, apart from the release

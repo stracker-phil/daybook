@@ -1,0 +1,9 @@
+# Every HTTP request goes through net.rs (ADR 0020); it is the one place allowed to use reqwest.
+disallowed-types = [
+    { path = "reqwest::Client", reason = "send requests through net::Http (ADR 0020)" },
+    { path = "reqwest::ClientBuilder", reason = "send requests through net::Http (ADR 0020)" },
+    { path = "reqwest::RequestBuilder", reason = "send requests through net::Http (ADR 0020)" },
+]
+disallowed-methods = [
+    { path = "reqwest::get", reason = "send requests through net::Http (ADR 0020)" },
+]

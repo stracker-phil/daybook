@@ -9,7 +9,7 @@ a manual one.
 |---|---|
 | `net.rs` | `Http`: form posts and GETs to `net::HOSTS` only ([ADR 0020](adr/0020-network-only-to-listed-hosts.md)) |
 | `secrets.rs` | `Secret`, `SecretStore`, `Keychain` |
-| `slack/api.rs` | `SlackApi`: `auth.test`, `users.profile.set`, `users.setPresence`, `chat.postMessage`; `apply` sets a status; `is_token` |
+| `slack/api.rs` | `SlackApi`: `auth.test`, `users.profile.set`, `users.setPresence`, `chat.postMessage`, `chat.update` (scopes: [scopes.md](scopes.md)); `apply` sets a status; `is_token` |
 | `slack/token.rs` | `Tokens`: the token in the Keychain (service = the identifier, account `slack-token`), read once |
 | `slack/decide.rs` | pure: `decide` (call, then heads-up, then status), `with_project`, `status_text`, `describe_status`, `fill_template` |
 | `slack/status.rs` | pure: `Live`, the state between changes; each change returns the `Step` to take |

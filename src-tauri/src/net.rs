@@ -1,6 +1,8 @@
 //! The only way out to the network (ADR 0020): form posts and plain GETs to a fixed list of hosts, over
 //! HTTPS, with a timeout. No telemetry, no update check; the page never talks to the network.
 
+#![allow(clippy::disallowed_types)]
+
 use std::time::Duration;
 
 use url::Url;

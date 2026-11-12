@@ -66,6 +66,8 @@ debug = "line-tables-only"
 debug = false
 
 [profile.release]
+# Panics unwind (ADR 0005): a bug fails one command, not the app.
+panic = "unwind"
 codegen-units = 1
 lto = true
 opt-level = 3

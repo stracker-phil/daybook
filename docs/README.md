@@ -14,6 +14,7 @@ use it, see the [project README](../README.md).
 | [presence-and-calls.md](presence-and-calls.md) | Away (asleep, locked) and its checks, call detectors, the grace rule, permissions, joining a call |
 | [slack.md](slack.md) | Slack: the token, what Slack shows (call, heads-up, status), the sender, channel messages, absence heads-ups, the sidebar line |
 | [search.md](search.md) | Vault search: the index and its watcher, queries and ranking, scopes, the note preview, the search overlay, numbers |
+| [scopes.md](scopes.md) | Every remote endpoint and the token scope it needs |
 | [music.md](music.md) | Apple Music: entries, the scripts, the player state, the automation per context, the artist search, the overlay |
 | [automation.md](automation.md) | The `daybook` CLI words, `daybook://` links and the local HTTP API: the shared actions, the grammar, the guards |
 | [stage.md](stage.md) | The Stage presenter hook: transport on the HTTP API, discovery, windows and anchors, the bridge to the pages |

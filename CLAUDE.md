@@ -52,7 +52,7 @@ Test, lint and format-check commands run through the `ci` agent, never in the ma
 - `bun run test`: Vitest and Rust unit tests
 - `bun run lint`: IPC types drift check (`src/api/types.gen.ts`), tsc, ESLint and clippy on production code (warnings are errors)
 - `bun run release major|minor|patch|X.Y.Z` (`scripts/release.sh`, ADR 0035): needs a clean tree, moves the
-  version, builds the release `.app` and `.dmg`, installs it, commits "Release X.Y.Z" and tags `vX.Y.Z` (never
+  version, builds the release `.app`, installs it, commits "Release X.Y.Z" and tags `vX.Y.Z` (never
   pushed), then `scripts/clean-build.sh` (removes the app's own artifacts and the incremental caches; the dev
   profile keeps only line tables, so `target/` stays small)
 - `scripts/install.sh` (run by `bun run release`): signs the release build (`scripts/sign-app.sh`), links it

@@ -21,7 +21,7 @@ impl Secret {
 
 impl fmt::Debug for Secret {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("Secret(…)")
+        f.write_str("***")
     }
 }
 
@@ -81,6 +81,28 @@ mod tests {
         let shown = format!("{:?}", Secret::new("xoxp-secret"));
 
         assert!(!shown.contains("xoxp-secret"), "{shown}");
+    }
+
+    #[test]
+    fn a_formatted_secret_is_exactly_three_stars() {
+        assert_eq!(format!("{:?}", Secret::new("xoxp-secret")), "***");
+    }
+
+    #[test]
+    fn a_struct_holding_a_secret_never_shows_the_value() {
+        #[derive(Debug)]
+        #[allow(dead_code)]
+        struct Holder {
+            token: Secret,
+        }
+        let holder = Holder {
+            token: Secret::new("xoxp-secret"),
+        };
+
+        for shown in [format!("{holder:?}"), format!("{holder:#?}")] {
+            assert!(!shown.contains("xoxp-secret"), "{shown}");
+            assert!(shown.contains("***"), "{shown}");
+        }
     }
 
     #[test]

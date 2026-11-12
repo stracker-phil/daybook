@@ -55,7 +55,8 @@ second app with their own name, identifier, data, socket and URL scheme, so they
 
 Everything else leaves the Mac only through other apps: links open in the browser (`tauri-plugin-opener`), Jira
 issues in Taskboard or, as the fallback, in the browser, joining hands a meeting to the call app (`calls/join.rs`). A new host goes into
-`HOSTS` with an ADR.
+`HOSTS` with an ADR. `src-tauri/clippy.toml` keeps `reqwest` inside `net.rs`; every endpoint and the token scope
+it needs is listed in [scopes.md](scopes.md).
 
 ## External tools
 
@@ -127,7 +128,7 @@ Owner-specific: delete the module and its calls in `lib.rs` and `app.rs` (`repor
 | **System accent**: WebKit's `AccentColor` follows the macOS accent color; the sidebar turns transparent for the window's vibrancy where its tone matches the mode | `theme.css` (`[data-accent="system"]`), `sidebar.css` | `AccentColor` is the platform's accent or a default blue; drop the transparent sidebar rules | Same |
 | **Menu**: app menu with Services, Hide, Show All | `menu/mod.rs` | Move Settings and Quit into a File menu | Same |
 | **Fonts**: the system font (`-apple-system`, SF Pro) and `ui-monospace` (SF Mono), with `system-ui` and `Menlo` fallbacks | `theme.css` (`--font-ui`, `--font-mono`) | Falls back to the platform's UI font; bundle a font if it must match | Same |
-| **Bundle targets**: `app` and `dmg`, signed ad hoc (`bundle.macOS.signingIdentity: "-"`), `icon.icns` | `tauri.conf.json` `bundle`; `package.json` `release`, `build:app` | `deb`, `appimage` | `nsis`, `msi` (`icon.ico` is already generated) |
+| **Bundle targets**: `app` only, signed ad hoc (`bundle.macOS.signingIdentity: "-"`), `icon.icns` | `tauri.conf.json` `bundle`; `package.json` `release`, `build:app` | `deb`, `appimage` | `nsis`, `msi` (`icon.ico` is already generated) |
 | **Release, install and dev scripts** (zsh, `ln` into `~/Applications` and `~/.local/bin`, `codesign` with the hardened runtime, `security`, `pgrep`, Swift, CoreGraphics, `screencapture`) | `scripts/release.sh`, `scripts/install.sh`, `scripts/stop-app.sh`, `scripts/app-pids.sh`, `scripts/sign-app.sh`, `scripts/create-signing-cert.sh`, `scripts/clean-build.sh`, `scripts/dev/` | Link into `~/.local/bin` and a `.desktop` file; rewrite the dev scripts or use `bun tauri dev` | PowerShell |
 | **Obsidian CLI**: looked up in a login `/bin/zsh`, then in `/usr/local/bin`, `/opt/homebrew/bin` and `Obsidian.app`; child processes get the Homebrew folders on the `PATH` | `vault/obsidian.rs` `CANDIDATES`, `process.rs` (`EXTRA_PATH`, `run_in_login_shell`) | The user's shell and `/usr/bin/obsidian`; drop the Homebrew paths | `where obsidian` and `%LOCALAPPDATA%\Obsidian`; no login shell |
 | **File watcher**: `notify`'s FSEvents backend; reported paths are canonical (`/private/var` for `/var`) | `vault/watch.rs`, `vault/commands.rs` `same_file` | inotify; works as is | ReadDirectoryChangesW; works as is |

@@ -78,16 +78,19 @@ pub struct SlackApi {
 
 impl Default for SlackApi {
     fn default() -> Self {
-        Self::with_base(Http::new(HOSTS), BASE)
+        Self::with_base(
+            Http::new(HOSTS),
+            Url::parse(BASE).expect("BASE is a valid URL"),
+        )
     }
 }
 
 impl SlackApi {
     /// `base` ends with `/`; the method's name is appended.
-    pub fn with_base(http: Http, base: &str) -> Self {
+    pub fn with_base(http: Http, base: Url) -> Self {
         Self {
             http,
-            base: Url::parse(base).expect("a valid base URL"),
+            base,
             presence_scope_warned: AtomicBool::new(false),
         }
     }
@@ -352,7 +355,10 @@ mod tests {
 
     #[tokio::test]
     async fn a_host_that_is_not_allowed_is_a_net_error() {
-        let api = SlackApi::with_base(Http::new(&["slack.com"]), "http://127.0.0.1:1/api/");
+        let api = SlackApi::with_base(
+            Http::new(&["slack.com"]),
+            Url::parse("http://127.0.0.1:1/api/").unwrap(),
+        );
 
         let err = api.auth_test(&token()).await.unwrap_err();
 
