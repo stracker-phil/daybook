@@ -3,7 +3,7 @@ import { X } from "lucide-react";
 import { api, type AppRef, type CallsInfo, type Joining, type MeetingRule, type Missing, type OpenWith } from "../../api";
 import { fail } from "../../state/requests";
 import type { SettingsPageProps } from "../../registry/settingsPages";
-import { Checkbox, ControlRow, EntryFooter, FormRow, FormText, Group, LeadSwitch, Row, Switch } from "./controls";
+import { Checkbox, ControlRow, EntryFooter, FormRow, FormText, Group, LeadSwitch, Row, Switch, Unindexed } from "./controls";
 import { CommitInput } from "./fields";
 import { listEditor } from "./listEditor";
 import { SlackStatusEditor } from "./SlackStatusField";
@@ -49,7 +49,7 @@ function CallState({ info, reload }: { info: CallsInfo; reload: () => void }) {
   const check = () => void api.runCommand("meetings:check").catch((e) => fail(e, "Couldn't check for a call")).finally(reload);
   const call = info.active;
   return (
-    <Row label="Now" description={info.error ?? undefined}>
+    <Row anchor="call-workflows.now" label="Now" description={info.error ?? undefined}>
       <span className="muted">{call ? `In a ${call.app} call since ${call.since}: ${call.title}` : "No call"}</span>
       <button type="button" className="btn" onClick={check}>
         Check Now
@@ -64,11 +64,11 @@ const TITLES_BLOCKED = "Other apps’ window titles need it, so apps with a wind
 function Permissions({ info, needsTitles, reload }: { info: CallsInfo; needsTitles: boolean; reload: () => void }) {
   return (
     <>
-      <Row label="Accessibility" description={needsTitles && !info.accessibility ? TITLES_BLOCKED : READS_TITLES}>
+      <Row anchor="call-workflows.accessibility" label="Accessibility" description={needsTitles && !info.accessibility ? TITLES_BLOCKED : READS_TITLES}>
         {info.accessibility ? <span className="settings-state found">Allowed</span> : <AllowAccessibility reload={reload} />}
       </Row>
       {info.missing.includes("automation") && (
-        <Row label="Automation" description="Daybook isn’t allowed to read Chrome’s tabs (Privacy → Automation), so Meet calls can’t be recognized.">
+        <Row anchor="call-workflows.automation" label="Automation" description="Daybook isn’t allowed to read Chrome’s tabs (Privacy → Automation), so Meet calls can’t be recognized.">
           <button type="button" className="btn" onClick={() => void requestAccess("automation", reload)}>
             Open Privacy Settings
           </button>
@@ -148,7 +148,7 @@ function AppTriggers({ s, set, info, reload }: SettingsPageProps & { info: Calls
       {...APP_TRIGGERS}
       description="Zoom, Teams and Google Meet calls are recognized directly; other apps count while they run, or while a window title contains the text. Checked every 15 seconds while you’re at the Mac; a call ends 45 seconds after it was last seen."
     >
-      <Switch label="Watch apps" description="Off: no app trigger runs." checked={s.meetings.detection} onChange={(detection) => set({ meetings: { ...s.meetings, detection } })} />
+      <Switch anchor="call-workflows.watch-apps" label="Watch apps" description="Off: no app trigger runs." checked={s.meetings.detection} onChange={(detection) => set({ meetings: { ...s.meetings, detection } })} />
       {info.detecting && <CallState info={info} reload={reload} />}
       <Permissions info={info} needsTitles={needsTitles} reload={reload} />
       <ControlRow stacked>
@@ -207,10 +207,11 @@ function JoiningCall({ s, set }: SettingsPageProps) {
   const change = (patch: Partial<Joining>) => set({ joining: { ...joining, ...patch } });
   const setApp = (service: keyof OpenWith, app: AppRef | null) => change({ openWith: { ...joining.openWith, [service]: app } });
   return (
-    <Group title="Joining a Call" description="What Join does in the Daybook window and on an event’s row.">
-      <Row label="Start first" description="Started in the background before the call opens, e.g. a virtual camera like Camo. An app that wasn’t running gets a moment to start." stacked>
+    <Group anchor="call-workflows.joining-a-call" title="Joining a Call" description="What Join does in the Daybook window and on an event’s row.">
+      <Row anchor="call-workflows.start-first" label="Start first" description="Started in the background before the call opens, e.g. a virtual camera like Camo. An app that wasn’t running gets a moment to start." stacked>
         <StartFirst apps={joining.startFirst} onChange={(startFirst) => change({ startFirst })} />
       </Row>
+      <Unindexed>
       {SERVICES.map(({ service, label }) => {
         const app = joining.openWith[service];
         return (
@@ -227,6 +228,7 @@ function JoiningCall({ s, set }: SettingsPageProps) {
           </Row>
         );
       })}
+      </Unindexed>
     </Group>
   );
 }

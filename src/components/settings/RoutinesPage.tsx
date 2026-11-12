@@ -26,9 +26,9 @@ function RoutineCard({ routine, contexts, actions, onChange }: { routine: Routin
   const edit = listEditor(steps, (next) => onChange({ steps: next }));
   return (
     <Group title={routine.name} description="Items are due every day unless you pick weekdays, e.g. only Fr for a weekly task.">
-      <TextField label="Name" required value={routine.name} onCommit={(name) => onChange({ name: name.trim() })} />
+      <TextField anchor="routines.name" label="Name" required value={routine.name} onCommit={(name) => onChange({ name: name.trim() })} />
       {contexts.length > 1 && (
-        <Row label="Contexts" description="None selected: every context with Routines turned on.">
+        <Row anchor="routines.contexts" label="Contexts" description="None selected: every context with Routines turned on.">
           <ToggleChips label="Contexts" choices={contexts} chosen={routine.contexts} onChange={(ids) => onChange({ contexts: ids })} />
         </Row>
       )}

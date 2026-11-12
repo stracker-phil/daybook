@@ -29,21 +29,21 @@ function PresentationsState({ info, on }: { info: AutomationInfo; on: boolean })
 export function PresentationsGroup({ s, set, info }: SettingsPageProps & { info: AutomationInfo }) {
   const reveal = () => void api.stageRevealFile().catch((e: unknown) => fail(e, "Couldn’t show the file"));
   return (
-    <Group
+    <Group anchor="presentations.presentations"
       title="Presentations"
       description="Lets a presenter app such as Stage highlight parts of Daybook and click through it for a demo. Only apps on this Mac can connect; they use the HTTP API’s port and token above."
     >
-      <Switch
+      <Switch anchor="presentations.allow-presentations"
         label="Allow presentations"
         description="A presenter finds Daybook through a file that exists while this is on and the HTTP API runs."
         checked={s.api.presentations}
         onChange={(presentations) => set({ api: { ...s.api, presentations } })}
       />
-      <Row label="Status">
+      <Row anchor="presentations.status" label="Status">
         <PresentationsState info={info} on={s.api.presentations} />
       </Row>
       {info.stageFile && (
-        <Row label="Discovery file" stacked>
+        <Row anchor="presentations.discovery-file" label="Discovery file" stacked>
           <pre className="code-block selectable">{info.stageFile}</pre>
           <div className="button-row">
             <button type="button" className="btn" onClick={reveal}>
@@ -53,13 +53,13 @@ export function PresentationsGroup({ s, set, info }: SettingsPageProps & { info:
         </Row>
       )}
       {s.api.presentations && s.api.enabled && (
-        <Row label="Register with Stage" description={<span className="mono selectable">{info.registerCommand}</span>}>
+        <Row anchor="presentations.register-with-stage" label="Register with Stage" description={<span className="mono selectable">{info.registerCommand}</span>}>
           <button type="button" className="btn" onClick={() => void copyText(info.registerCommand, "the command")}>
             Copy
           </button>
         </Row>
       )}
-      <Row label="Last presenter request">
+      <Row anchor="presentations.last-presenter-request" label="Last presenter request">
         <span className="o2">{info.lastPresenterRequest === null ? "None since Daybook started" : ago(info.lastPresenterRequest)}</span>
       </Row>
     </Group>

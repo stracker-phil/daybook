@@ -63,13 +63,14 @@ Nothing jumps from one state to another (`styles/motion.css`). Tokens: `--motion
 small fades), `--motion-base` 150ms (fades, toggles, overlays, toast exit), `--motion-slow` 200ms (the rail and
 its tooltip sliding in), `--motion-idle` 500ms (the rail settling), `--motion-pulse` and `--motion-pulse-long`
 (the running activity, the current timeline block); easings `--ease-out`, `--ease-in`, `--ease-in-out` and
-`--ease-spring` (the rail), `--motion-highlight` 1200ms (a found or changed row's accent wash, `.flash`). No
+`--ease-spring` (the rail), `--motion-highlight` 1200ms (a found row's accent wash, `.flash`). No
 literal durations elsewhere; `lib/motion.ts` `motionMs` reads a token for a timer that waits for a transition.
 Under `prefers-reduced-motion` movement is instant, fades are short and the pulses and washes stop.
 
-`lib/motion.ts` `useFlash` washes a row once. Popovers rise in and fade out, inert while leaving; a disclosure
-animates its height, its rows fade and what's below glides; a view switch is instant. The family's other
-helpers (`usePresence`, `useGlide`, `useListGlide`, `useHeightGlide`, the `.motion-off` class; Taskboard
+A Settings row found by the search washes in the accent once (`.flash`, restarted on every pick;
+`components/settings/scrollTarget.ts`). Popovers rise in and fade out, inert while leaving; a disclosure
+animates its height, its rows fade and what's below glides; a view switch is instant. The family's helpers
+(`usePresence`, `useGlide`, `useListGlide`, `useHeightGlide`, `useFlash`, the `.motion-off` class; Taskboard
 `src/lib/motion.ts`) come over with their first caller.
 
 ## Tooltips
@@ -107,8 +108,8 @@ no outlined cards.
 | `--fill-quiet` | inset groups (System Settings style): the Settings cards |
 
 Separators are `--line` hairlines (`--sidebar-line` beside the sidebar). Bars inside content stay on `--bg`.
-Grouped content is an **inset group** (`.settings-card`): `--fill-quiet`, `--radius` (10px), no border, rows
-divided by `--line` hairlines inside the group's 12px padding, no hover fill on plain rows; its heading (13px
+Grouped content is an **inset group** (`.settings-card`): `--fill-quiet`, a 12px radius, no border, 16px side
+padding, rows divided by very light hairlines, no hover fill on plain rows; its heading (13px
 semibold `--text`) sits above it, outside the fill. In the Default scheme the dark sidebar is opaque; in the
 Light scheme in light mode and the Dark scheme in dark mode the sidebar is transparent, so the window's
 `sidebar` material (vibrancy) shows through, and it greys out while the window is inactive.
@@ -586,14 +587,29 @@ Results are the overlay's rows with Glaze's command items' 8px radius; the activ
 
 - A window of its own (880 × 720, at least 760 × 560), on the pointer's screen; Esc, ⌘W and the close button
   hide it, and it reopens on the page it showed. It has the System Settings layout: the page list on `--chrome`
-  (`.settings-nav`, 190px wide, Glaze's sidebar: a drag strip for the window buttons and a search field that
-  narrows the list by page, nav group or section title stay put, only the list below scrolls; 26px rows under
-  small `--o3` group headings, so the 16 pages fit 720px without scrolling; the current page a grey
-  `--fill-strong` fill) and the page on `--bg` (`.settings-pane`): the title in `--fs-title` semibold in the
+  (`.settings-nav`, 190px wide, Glaze's sidebar: a drag strip for the window buttons and a search field stay
+  put, only the list below scrolls; 26px rows under small `--o3` group headings, so the 18 pages fit 720px
+  without scrolling; the current page filled with the accent, its text and icon `--on-accent`, grey
+  `--fill-strong` while the window is in the background) and the page on `--bg` (`.settings-pane`): the title in `--fs-title` semibold in the
   strip beside the window buttons (it drags the window), the intro in regular `--text` (what it touches in
   **bold**), then groups 24px apart. Every change applies at once; there is no Save.
 - A page has either an intro or group descriptions that say the same, never both; a row's description adds
-  what its label doesn't say, or is left out.
+  what its label doesn't say, or is left out. No headline repeats the one above it: a group heading is not the
+  page title, a row label is not its group's heading.
+- **Search finds every row** ([ADR 0046](adr/0046-the-settings-window-searches-every-row.md)). Typing replaces
+  the page list with one list of matching pages and rows, ranked like the palette (`lib/rank.ts`: the label
+  starts with the query, then a word of it, then every word, then the letters in order); keywords are synonyms,
+  descriptions aren't searched. A row hit is two lines: the page as listed, the row's title below. ↵ opens the
+  first hit; a click or ↵ opens the page scrolled to the row and washes it in the accent once (`.flash`), again
+  on every pick; a row only a switch or a choice shows reveals the row it waits under (`under`) while it isn't
+  on screen. The first Esc clears the search. ⌘F, the app menu's Search key, focuses the field while Settings
+  is in front (`settings_find`). Each page registers its rows (`SettingsPage.rows`; core pages in
+  `components/settings/searchRows.ts`), every labelled `Row` and `Group` has the same `anchor`, and
+  `searchIndex.test.tsx` fails on an anchor without an entry, an entry without its row or a title that isn't
+  the label. Rows that repeat per item with their own names, or come from Rust as they are (diagnostics, the
+  hosts), sit in `Unindexed`: the search finds their page.
+- Settings save the whole model, which Rust repairs instead of rejecting (ADR 0013), so a field never shows a
+  field error; a failed save is a toast.
 - The controls follow Glaze's: a group (`Group`, `.settings-group`) is a 13px semibold `--text` heading, indented
   to the card's content, over its inset group (`.settings-card`, 12px radius, 16px side padding); each row
   (`Row`, `.settings-row`, 14px above and below, at least 48px, very light hairlines between rows) has the
@@ -607,10 +623,13 @@ Results are the overlay's rows with Glaze's command items' 8px radius; the activ
   reads Found in `--style-green` or Missing in `--style-yellow` (`.settings-state`).
 - Pages register in `registry/settingsPages.ts`, in four groups: **Setup** (Connections, Contexts, Projects),
   **Obsidian** (Daily Note, Routines, Journal, Search), **Workflows** (Workflows, Reminders, Links, Music) and
-  **System** (General, Appearance, Shortcuts, Automation, Status). Connections holds Vault, Obsidian CLI,
+  **System** (General, Appearance, Shortcuts, Automation, Status, Privacy & Data, About). Connections holds Vault, Obsidian CLI,
   Calendar, Slack, Jira and TimeTracker as groups; Workflows holds the call triggers and Joining a Call; General
   holds Launch at login and Tools; Appearance holds the Rail. A former page's id (`vault`, `calendar`, `slack`,
-  `jira`, `timetracker`, `calls`, `tools`, `rail`) opens its page scrolled to that group.
+  `jira`, `timetracker`, `calls`, `tools`, `rail`) opens its page scrolled to that group. **Privacy & Data**
+  says what Daybook keeps on this Mac (settings and state, the vault, the tokens in the Keychain) and what it
+  sends where (every host of `net::HOSTS`, the sibling apps); **About** shows the version and opens the data
+  and log folders (`app:data`, `app:logs`); both read `about_info`.
 - Fields and popups are 32px tall with a 10px radius (fields with a quiet border, popups filled); push buttons
   and segmented controls are 28px; checkboxes are
   quiet 16px tiles that fill with the accent and a tick. A few options picked together (contexts, projects,

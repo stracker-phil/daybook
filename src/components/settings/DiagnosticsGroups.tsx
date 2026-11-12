@@ -1,7 +1,7 @@
 import { CircleAlert, CircleCheck, CircleX, Info, type LucideIcon } from "lucide-react";
 import { api, type DiagnosticGroup, type DiagnosticRow } from "../../api";
 import { fail } from "../../state/requests";
-import { Group, Row } from "./controls";
+import { Group, Row, Unindexed } from "./controls";
 
 const TONES: Record<DiagnosticRow["tone"], { icon: LucideIcon; label: string }> = {
   ok: { icon: CircleCheck, label: "OK" },
@@ -38,7 +38,9 @@ function DiagnosticValue({ row, onRan }: { row: DiagnosticRow; onRan: () => void
 
 /** A card per group: label left, the value with its tone right, and an optional command button. */
 export function DiagnosticsGroups({ groups, onRan }: { groups: DiagnosticGroup[]; onRan: () => void }) {
-  return groups.map((group) => (
+  return (
+    <Unindexed>
+      {groups.map((group) => (
     <Group key={group.title} title={group.title}>
       {group.rows.map((row) => (
         <Row key={row.label} label={row.label}>
@@ -46,5 +48,7 @@ export function DiagnosticsGroups({ groups, onRan }: { groups: DiagnosticGroup[]
         </Row>
       ))}
     </Group>
-  ));
+      ))}
+    </Unindexed>
+  );
 }

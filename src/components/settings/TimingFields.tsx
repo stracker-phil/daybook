@@ -25,7 +25,7 @@ export function TimingFields({ timing, contextEvent, onChange }: { timing: Timin
 
   return (
     <>
-      <Switch
+      <Switch anchor="timing-fields.due"
         label="Due"
         description="While due and not done, the Daybook window reminds you (Settings → Reminders sets the order)."
         checked={!!due}
@@ -36,7 +36,7 @@ export function TimingFields({ timing, contextEvent, onChange }: { timing: Timin
           <TimeRangeField label="Due" from={due.from} to={due.to} openEnd onChange={(range) => onChange({ ...timing, due: range })} />
         </ControlRow>
       )}
-      <Row label="Opens by itself" description="Only while something is still open, and never while you're away." stacked>
+      <Row anchor="timing-fields.opens-by-itself" label="Opens by itself" description="Only while something is still open, and never while you're away." stacked>
         <div className="check-column">
           <Checkbox label="When it's due (once a day)" checked={timing.openWhenDue} disabled={!due} onChange={(openWhenDue) => onChange({ ...timing, openWhenDue })} />
           {events.map((event) => (

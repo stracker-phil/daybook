@@ -3,13 +3,14 @@
 use tauri::ipc::Invoke;
 
 use crate::{
-    activity, automation, autostart, bus, calendar, calls, commands, contexts, diagnostics, focus,
-    http_api, hub, jira, journal, launcher, links, music, palette, quick_notes, rail, remote,
+    about, activity, automation, autostart, bus, calendar, calls, commands, contexts, diagnostics,
+    focus, http_api, hub, jira, journal, launcher, links, music, palette, quick_notes, rail, remote,
     routines, search, shortcuts, slack, stage, status, timetracker, todos, vault, window,
 };
 
 pub fn handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
+        about::about_info,
         commands::get_settings,
         commands::update_settings,
         commands::get_keybindings,

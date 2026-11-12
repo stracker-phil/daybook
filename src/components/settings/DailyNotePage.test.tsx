@@ -13,7 +13,7 @@ const mocked = vi.mocked(api, true);
 
 function renderPage(patch: Partial<DailyNote> = {}) {
   resetStore({ settings: settings({ dailyNote: { ...settings().dailyNote, ...patch } }) });
-  render(<SettingsWindow page="daily-note" onPage={() => {}} />);
+  render(<SettingsWindow request={{ id: "daily-note" }} onOpen={() => {}} />);
 }
 
 const saved = () => mocked.updateSettings.mock.lastCall![0].dailyNote;

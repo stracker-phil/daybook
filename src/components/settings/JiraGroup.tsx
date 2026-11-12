@@ -17,7 +17,7 @@ export function JiraGroup({ s, set }: SettingsPageProps) {
   const fallbackHint = example ? `Issue 6805 then opens ${example}` : "The part of an issue link before the key.";
   return (
     <Group title="Jira" anchor="jira" description="Open Jira Issue opens an issue by number, key or link in Taskboard.">
-      <TextField
+      <TextField anchor="jira.browser-fallback-url"
         label="Browser fallback URL"
         description={`Used when Taskboard is missing or can't show the issue. ${fallbackHint}`}
         placeholder="https://example.atlassian.net/browse/"
@@ -25,7 +25,7 @@ export function JiraGroup({ s, set }: SettingsPageProps) {
         value={jira.baseUrl}
         onCommit={(baseUrl) => set({ jira: { ...jira, baseUrl: baseUrl.trim() } })}
       />
-      <TextField
+      <TextField anchor="jira.default-project"
         label="Default project"
         description="Used when you type only a number."
         placeholder={DEFAULT_PREFIX}

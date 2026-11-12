@@ -35,9 +35,9 @@ const HOURS = Array.from({ length: 25 }, (_, hour) => hour);
 const HOUR_FORMAT = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 const hourLabel = (hour: number) => HOUR_FORMAT.format(new Date(2000, 0, 1, hour));
 
-function HourSelect({ label, value, hours, onChange }: { label: string; value: number; hours: number[]; onChange: (hour: number) => void }) {
+function HourSelect({ label, anchor, value, hours, onChange }: { label: string; anchor: string; value: number; hours: number[]; onChange: (hour: number) => void }) {
   return (
-    <Row label={label}>
+    <Row label={label} anchor={anchor}>
       <select className="input" aria-label={label} value={value} onChange={(e) => onChange(Number(e.target.value))}>
         {hours.map((hour) => (
           <option key={hour} value={hour}>
@@ -54,19 +54,19 @@ export function AppearancePage(props: SettingsPageProps) {
   const timeline = s.timeline;
   return (
     <>
-      <Group title="Look">
-        <Row label="Light mode scheme" stacked>
+      <Group anchor="appearance.look" title="Look">
+        <Row anchor="appearance.light-mode-scheme" label="Light mode scheme" stacked>
           <SchemePicker label="Light mode scheme" value={s.lightScheme} onChange={(lightScheme) => set({ lightScheme })} />
         </Row>
-        <Row label="Dark mode scheme" stacked>
+        <Row anchor="appearance.dark-mode-scheme" label="Dark mode scheme" stacked>
           <SchemePicker label="Dark mode scheme" value={s.darkScheme} onChange={(darkScheme) => set({ darkScheme })} />
         </Row>
-        <Row label="Accent" description="Buttons, links, selection and focus. System follows macOS.">
+        <Row anchor="appearance.accent" label="Accent" description="Buttons, links, selection and focus. System follows macOS.">
           <AccentSwatches withSystem value={s.accent} onChange={(accent) => set({ accent })} />
         </Row>
       </Group>
-      <Group title="Text">
-        <Segmented
+      <Group anchor="appearance.text" title="Text">
+        <Segmented anchor="appearance.text-size"
           label="Text size"
           description="All text in the window. ⌘= and ⌘- step through the sizes."
           options={TEXT_SIZES.map((t) => t.size)}
@@ -74,9 +74,9 @@ export function AppearancePage(props: SettingsPageProps) {
           onChange={(textSize) => set({ textSize })}
         />
       </Group>
-      <Group title="Day timeline" description="The ruler above the day's events in the Daybook window. Each context sets its own work hours in Settings → Contexts.">
-        <HourSelect label="Starts at" value={timeline.firstHour} hours={HOURS.filter((hour) => hour < timeline.lastHour)} onChange={(firstHour) => set({ timeline: { ...timeline, firstHour } })} />
-        <HourSelect label="Ends at" value={timeline.lastHour} hours={HOURS.filter((hour) => hour > timeline.firstHour)} onChange={(lastHour) => set({ timeline: { ...timeline, lastHour } })} />
+      <Group anchor="appearance.day-timeline" title="Day timeline" description="The ruler above the day's events in the Daybook window. Each context sets its own work hours in Settings → Contexts.">
+        <HourSelect anchor="appearance.starts-at" label="Starts at" value={timeline.firstHour} hours={HOURS.filter((hour) => hour < timeline.lastHour)} onChange={(firstHour) => set({ timeline: { ...timeline, firstHour } })} />
+        <HourSelect anchor="appearance.ends-at" label="Ends at" value={timeline.lastHour} hours={HOURS.filter((hour) => hour > timeline.firstHour)} onChange={(lastHour) => set({ timeline: { ...timeline, lastHour } })} />
       </Group>
       <RailGroups {...props} />
     </>

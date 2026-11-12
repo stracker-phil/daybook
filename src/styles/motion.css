@@ -8,7 +8,7 @@
   /* One breath of a pulsing marker: the running activity, the current timeline block. */
   --motion-pulse: 2s;
   --motion-pulse-long: 2.5s;
-  /* A found or changed row's accent wash fading out (`.flash`, `useFlash`). */
+  /* A found row's accent wash fading out (`.flash`). */
   --motion-highlight: 1200ms;
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
@@ -26,7 +26,7 @@
   }
 }
 
-/* A row washed in the accent once: a Settings search hit, a row whose content moved. */
+/* A row washed in the accent once: a Settings search hit. */
 .flash { animation: flash var(--motion-highlight) var(--ease-out); }
 @keyframes flash { from { box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--accent) 18%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .flash { animation: none; } }

@@ -11,7 +11,7 @@ export function ContextCalendars({ info, chosen, onChange }: { info: CalendarInf
       ? "Allow calendar access in Settings → Connections to choose calendars."
       : "Their events show in the Daybook window's timeline and remind you of meetings.";
   return (
-    <Row label="Calendars" description={description} stacked>
+    <Row anchor="context-calendars.calendars" label="Calendars" description={description} stacked>
       {rows.length > 0 && (
         <div className="check-row">
           {rows.map(({ title, missing }) => (

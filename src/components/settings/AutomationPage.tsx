@@ -46,8 +46,8 @@ function ServerState({ info }: { info: AutomationInfo["api"] }) {
 
 function CommandLine({ cli }: { cli: AutomationInfo["cli"] }) {
   return (
-    <Group title="Command line" description="Everything the menu, the palette and the shortcuts do, from Keyboard Maestro, Shortcuts or a terminal. Answers and errors show in the terminal.">
-      <Row
+    <Group anchor="automation.command-line" title="Command line" description="Everything the menu, the palette and the shortcuts do, from Keyboard Maestro, Shortcuts or a terminal. Answers and errors show in the terminal.">
+      <Row anchor="automation.daybook"
         label="daybook"
         description={
           <>
@@ -58,12 +58,12 @@ function CommandLine({ cli }: { cli: AutomationInfo["cli"] }) {
       >
         <span className={`settings-state ${cli.linked ? "found" : "missing"}`}>{cli.linked ? "Linked" : "Not linked"}</span>
       </Row>
-      <Row label="Test command" description={<span className="mono selectable">{TEST_COMMAND}</span>}>
+      <Row anchor="automation.test-command" label="Test command" description={<span className="mono selectable">{TEST_COMMAND}</span>}>
         <button type="button" className="btn" onClick={() => void copyText(TEST_COMMAND, "the command")}>
           Copy
         </button>
       </Row>
-      <Row label="Examples" stacked>
+      <Row anchor="automation.examples" label="Examples" stacked>
         <Code lines={CLI_EXAMPLES} />
       </Row>
     </Group>
@@ -81,7 +81,7 @@ function Token({ token, onChanged }: { token: string; onChanged: () => void }) {
       .finally(() => setBusy(false));
   };
   return (
-    <Row label="Token" description="Send it as “Authorization: Bearer …”. A new token stops old scripts. Stored in the Keychain.">
+    <Row anchor="automation.token" label="Token" description="Send it as “Authorization: Bearer …”. A new token stops old scripts. Stored in the Keychain.">
       <input className="input mono" type="password" readOnly aria-label="API token" value={token} />
       <button type="button" className="btn" disabled={!token} onClick={() => void copyText(token, "the token")}>
         Copy
@@ -100,17 +100,17 @@ export function AutomationPage({ s, set }: SettingsPageProps) {
   return (
     <>
       <CommandLine cli={info.cli} />
-      <Group title="HTTP API" description="For scripts that need an answer, e.g. “Execute Shell Script” with curl. Only this Mac can reach it, and every request needs the token.">
-        <Switch
+      <Group anchor="automation.http-api" title="HTTP API" description="For scripts that need an answer, e.g. “Execute Shell Script” with curl. Only this Mac can reach it, and every request needs the token.">
+        <Switch anchor="automation.enable-the-http-api"
           label="Enable the HTTP API"
           description={`Actions: state, status, slack, command, show, at ${info.baseUrl}/<action>.`}
           checked={s.api.enabled}
           onChange={(enabled) => set({ api: { ...s.api, enabled } })}
         />
-        <Row label="Status">
+        <Row anchor="automation.status" label="Status">
           <ServerState info={info.api} />
         </Row>
-        <NumberField
+        <NumberField anchor="automation.port"
           label="Port"
           description="1024–65535. Change it if another app uses this one."
           min={1024}
@@ -119,7 +119,7 @@ export function AutomationPage({ s, set }: SettingsPageProps) {
           onCommit={(port) => set({ api: { ...s.api, port } })}
         />
         <Token token={info.token} onChanged={reload} />
-        <Row label="Examples" stacked>
+        <Row anchor="automation.http-examples" label="Examples" stacked>
           <Code lines={info.examples} />
           <div className="button-row">
             <button type="button" className="btn" disabled={!info.token} onClick={() => void copyText(info.examples.map((line) => line.replaceAll(TOKEN_PLACEHOLDER, info.token)).join("\n"), "the examples")}>

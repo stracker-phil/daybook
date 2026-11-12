@@ -6,7 +6,7 @@ use std::sync::Mutex;
 use crate::lock::MutexExt;
 use crate::secrets::{Keychain, Secret, SecretStore};
 
-const ACCOUNT: &str = "api-token";
+pub const ACCOUNT: &str = "api-token";
 const TOKEN_BYTES: usize = 32;
 
 pub struct ApiToken {

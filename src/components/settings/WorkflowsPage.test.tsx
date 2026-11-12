@@ -13,7 +13,7 @@ const mocked = vi.mocked(api, true);
 
 function renderPage(patch: Partial<Settings> = {}) {
   resetStore({ settings: settings(patch) });
-  render(<SettingsWindow page="workflows" onPage={() => {}} />);
+  render(<SettingsWindow request={{ id: "workflows" }} onOpen={() => {}} />);
 }
 
 const lastSaved = () => mocked.updateSettings.mock.lastCall![0];
@@ -243,14 +243,14 @@ describe("WorkflowsPage", () => {
   describe("daily focus", () => {
     it("shows the saved focus settings", () => {
       renderPage({ focus: { enabled: false, endOfDayTitle: "Wrap-up" } });
-      expect(screen.getByRole("switch", { name: "Daily focus" })).not.toBeChecked();
+      expect(screen.getByRole("switch", { name: "Show the focus list" })).not.toBeChecked();
       expect(field("End-of-day title")).toHaveValue("Wrap-up");
     });
 
     it("saves the switch as focus.enabled only", async () => {
       renderPage();
-      expect(screen.getByRole("switch", { name: "Daily focus" })).toBeChecked();
-      await userEvent.click(screen.getByRole("switch", { name: "Daily focus" }));
+      expect(screen.getByRole("switch", { name: "Show the focus list" })).toBeChecked();
+      await userEvent.click(screen.getByRole("switch", { name: "Show the focus list" }));
       expect(lastSaved().focus).toEqual({ ...settings().focus, enabled: false });
     });
 

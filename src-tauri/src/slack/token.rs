@@ -5,7 +5,7 @@ use std::sync::Mutex;
 use crate::lock::MutexExt;
 use crate::secrets::{Keychain, Secret, SecretStore};
 
-const ACCOUNT: &str = "slack-token";
+pub const ACCOUNT: &str = "slack-token";
 
 pub struct Tokens {
     store: Box<dyn SecretStore>,

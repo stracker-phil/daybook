@@ -13,7 +13,7 @@ export function LaunchAtLoginSwitch() {
     if (now !== null) setChanged(now);
   };
   return (
-    <Switch
+    <Switch anchor="launch-at-login-switch.launch-at-login"
       label="Launch at login"
       description="Starts Daybook in the menu bar when you log in, without opening the window."
       checked={changed ?? installed ?? false}

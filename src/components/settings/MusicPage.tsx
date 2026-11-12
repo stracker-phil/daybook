@@ -137,7 +137,7 @@ export function MusicPage({ s, set }: SettingsPageProps) {
   };
 
   return (
-    <Group
+    <Group anchor="music.playlists-and-stations"
       title="Playlists and stations"
       description="Offered in the rail, the menu-bar menu and the Music overlay. A playlist is one from your library; artist radio is the station Apple Music builds around an artist (“… & Similar Artists”); a link is anything else from Apple Music (in Music: Share → Copy Link). What happens during calls and breaks is set per context, at Contexts."
     >

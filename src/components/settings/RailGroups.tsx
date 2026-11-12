@@ -47,8 +47,9 @@ const TOOLTIP_DELAYS: Presets = [
 ];
 
 /** A number from a few presets; a value set elsewhere shows as its own entry. */
-function Preset({ label, description, value, presets, unit, disabled, onChange }: {
+function Preset({ label, anchor, description, value, presets, unit, disabled, onChange }: {
   label: string;
+  anchor: string;
   description?: string;
   value: number;
   presets: Presets;
@@ -58,7 +59,7 @@ function Preset({ label, description, value, presets, unit, disabled, onChange }
 }) {
   const options = presets.some(([preset]) => preset === value) ? presets : [...presets, [value, `${value} ${unit}`] as const];
   return (
-    <Row label={label} description={description} disabled={disabled}>
+    <Row label={label} anchor={anchor} description={description} disabled={disabled}>
       <select className="input preset" aria-label={label} value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))}>
         {options.map(([option, text]) => (
           <option key={option} value={option}>
@@ -85,20 +86,20 @@ export function RailGroups({ s, set }: SettingsPageProps) {
         anchor="rail"
         description="A bar of tools at the screen edge: status, tools, journal progress, links and music. It works over full-screen apps and never takes focus."
       >
-        <Row label="Try it" description="Shows the rail on this screen so you can see changes as you make them; again hides it.">
+        <Row anchor="rail.try-it" label="Try it" description="Shows the rail on this screen so you can see changes as you make them; again hides it.">
           <button type="button" className="btn" onClick={toggleRail}>
             Show or Hide the Rail
           </button>
         </Row>
       </Group>
-      <Group title="Showing the Rail">
-        <Switch
+      <Group anchor="rail.showing-the-rail" title="Showing the Rail">
+        <Switch anchor="rail.show-at-the-screen-edge"
           label="Show at the screen edge"
           description="Rest the pointer at the edge to slide it in. The rail shortcut works either way."
           checked={rail.enabled}
           onChange={(enabled) => change({ enabled })}
         />
-        <Segmented
+        <Segmented anchor="rail.edges"
           label="Edges"
           description="With both, it opens on the edge you came to; the shortcut opens it on the side of the screen the pointer is on."
           options={optionsOf(EDGE_LABELS)}
@@ -106,7 +107,7 @@ export function RailGroups({ s, set }: SettingsPageProps) {
           value={rail.edges}
           onChange={(edges) => change({ edges })}
         />
-        <Preset
+        <Preset anchor="rail.trigger-zone"
           label="Trigger zone"
           description="How close to the edge the pointer has to be. Wider is easier where another screen continues past the edge."
           value={rail.triggerWidth}
@@ -115,7 +116,7 @@ export function RailGroups({ s, set }: SettingsPageProps) {
           disabled={edgeOff}
           onChange={(triggerWidth) => change({ triggerWidth })}
         />
-        <Segmented
+        <Segmented anchor="rail.trigger-along"
           label="Trigger along"
           description="Beside the rail keeps the rest of the edge free, e.g. for scroll bars and hot corners."
           options={optionsOf(SPAN_LABELS)}
@@ -124,7 +125,7 @@ export function RailGroups({ s, set }: SettingsPageProps) {
           disabled={edgeOff || rail.position === "pointer"}
           onChange={(triggerSpan) => change({ triggerSpan })}
         />
-        <Preset
+        <Preset anchor="rail.show-after"
           label="Show after"
           value={rail.showDelay}
           presets={SHOW_DELAYS}
@@ -132,20 +133,20 @@ export function RailGroups({ s, set }: SettingsPageProps) {
           disabled={edgeOff}
           onChange={(showDelay) => change({ showDelay })}
         />
-        <Preset
+        <Preset anchor="rail.hide-after"
           label="Hide after"
           value={rail.hideDelay}
           presets={HIDE_DELAYS}
           unit="ms"
           onChange={(hideDelay) => change({ hideDelay })}
         />
-        <Switch
+        <Switch anchor="rail.keep-it-visible-during-meetings"
           label="Keep it visible during meetings"
           description="While a call is detected (Workflows → App triggers), the rail stays on screen."
           checked={rail.showDuringMeetings}
           onChange={(showDuringMeetings) => change({ showDuringMeetings })}
         />
-        <Segmented
+        <Segmented anchor="rail.edge-during-a-call"
           label="Edge during a call"
           description="A rail kept for a call sits on this edge, whatever Edges says."
           options={CALL_EDGES}
@@ -153,7 +154,7 @@ export function RailGroups({ s, set }: SettingsPageProps) {
           disabled={noCall}
           onChange={(callEdge) => change({ callEdge })}
         />
-        <Segmented
+        <Segmented anchor="rail.position-during-a-call"
           label="Position during a call"
           description="Where on that edge, instead of Position below."
           options={optionsOf(CALL_POSITION_LABELS)}
@@ -163,9 +164,9 @@ export function RailGroups({ s, set }: SettingsPageProps) {
           onChange={(callPosition) => change({ callPosition })}
         />
       </Group>
-      <Group title="Rail look" description="The rail and its tooltips follow these.">
-        <Segmented label="Appearance" options={THEMES} value={rail.theme} onChange={(theme) => change({ theme })} />
-        <Segmented
+      <Group anchor="rail.rail-look" title="Rail look" description="The rail and its tooltips follow these.">
+        <Segmented anchor="rail.appearance" label="Appearance" options={THEMES} value={rail.theme} onChange={(theme) => change({ theme })} />
+        <Segmented anchor="rail.shape"
           label="Shape"
           description="Pill floats beside the edge, Docked sits flush against it, Floating icons drops the bar: each tool is its own round button."
           options={optionsOf(SHAPE_LABELS)}
@@ -173,8 +174,8 @@ export function RailGroups({ s, set }: SettingsPageProps) {
           value={rail.shape}
           onChange={(shape) => change({ shape })}
         />
-        <Segmented label="Size" options={SIZES} value={rail.size} onChange={(size) => change({ size })} />
-        <Segmented
+        <Segmented anchor="rail.size" label="Size" options={SIZES} value={rail.size} onChange={(size) => change({ size })} />
+        <Segmented anchor="rail.hover-highlight"
           label="Hover highlight"
           description="The button under the pointer, in your accent colour or grey."
           options={optionsOf(HIGHLIGHT_LABELS)}
@@ -182,7 +183,7 @@ export function RailGroups({ s, set }: SettingsPageProps) {
           value={rail.highlight}
           onChange={(highlight) => change({ highlight })}
         />
-        <Segmented
+        <Segmented anchor="rail.position"
           label="Position"
           description="Where on the edge it appears. At the pointer centres it where you entered the edge."
           options={optionsOf(POSITION_LABELS)}
@@ -190,21 +191,21 @@ export function RailGroups({ s, set }: SettingsPageProps) {
           value={rail.position}
           onChange={(position) => change({ position })}
         />
-        <Switch
+        <Switch anchor="rail.captions"
           label="Captions"
           description="Short lines under the icons: break minutes, journal progress, link count."
           checked={rail.captions}
           onChange={(captions) => change({ captions })}
         />
-        <Switch
+        <Switch anchor="rail.fade-when-idle"
           label="Fade when idle"
           description="A rail that stays (shortcut, meeting) fades back while the pointer is elsewhere and comes back when you point at it."
           checked={rail.fadeWhenIdle}
           onChange={(fadeWhenIdle) => change({ fadeWhenIdle })}
         />
       </Group>
-      <Group title="Rail tooltips">
-        <Preset
+      <Group anchor="rail.rail-tooltips" title="Rail tooltips">
+        <Preset anchor="rail.first-tooltip-after"
           label="First tooltip after"
           description="Moving along the rail then shows the next ones at once."
           value={rail.tooltipDelay}
@@ -212,7 +213,7 @@ export function RailGroups({ s, set }: SettingsPageProps) {
           unit="ms"
           onChange={(tooltipDelay) => change({ tooltipDelay })}
         />
-        <Switch
+        <Switch anchor="rail.show-choices-in-tooltips"
           label="Show choices in tooltips"
           description="Contexts, playlists and links right in the tooltip, to pick without opening anything."
           checked={rail.hoverMenus}

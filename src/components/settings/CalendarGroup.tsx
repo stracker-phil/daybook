@@ -39,7 +39,7 @@ export function CalendarGroup() {
   return (
     <Group title="Calendar" anchor="calendar" description="Read for the day's events and meeting reminders, never changed. Each context picks its calendars in Settings → Contexts.">
       {info && (
-        <Row label="Access" description={HINTS[info.access] ?? DENIED_HINT}>
+        <Row anchor="calendar.access" label="Access" description={HINTS[info.access] ?? DENIED_HINT}>
           <AccessControl info={info} onRequest={() => void request()} />
         </Row>
       )}

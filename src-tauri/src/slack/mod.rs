@@ -15,7 +15,7 @@ mod send;
 pub mod sender;
 pub mod shown;
 pub mod status;
-mod token;
+pub mod token;
 
 use std::path::Path;
 use std::sync::Mutex;

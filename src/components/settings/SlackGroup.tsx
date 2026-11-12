@@ -35,7 +35,7 @@ function Connected({ info }: { info: SlackInfo }) {
   const description = identity ? `${identity.user} in ${identity.team}` : "The token is stored in the Keychain.";
   return (
     <>
-      <Row label="Connection" description={description}>
+      <Row anchor="slack.connection" label="Connection" description={description}>
         <span className="settings-state found">Connected</span>
       </Row>
       <ControlRow>
@@ -64,7 +64,7 @@ function Connect() {
     }, "Couldn't connect Slack");
   };
   return (
-    <Row label="User token" description={TOKEN_HINT}>
+    <Row anchor="slack.user-token" label="User token" description={TOKEN_HINT}>
       <input
         className="input"
         type="password"

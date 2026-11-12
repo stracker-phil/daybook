@@ -64,7 +64,7 @@ function LinkEntry({ link, contexts, projects, open, actions, onToggle, onChange
       </div>
       {open && (
         <>
-          <Row label="URL">
+          <Row anchor="links.url" label="URL">
             <CommitInput
               label="URL"
               className="link-input"
@@ -75,12 +75,12 @@ function LinkEntry({ link, contexts, projects, open, actions, onToggle, onChange
             />
           </Row>
           {contexts.length > 1 && (
-            <Row label="Context" description="Only while one of these is current.">
+            <Row anchor="links.context" label="Context" description="Only while one of these is current.">
               <ToggleChips label="Context" choices={contexts} chosen={link.contexts ?? []} onChange={(ids) => onChange({ contexts: orNull(ids) })} />
             </Row>
           )}
           {projects.length > 0 && (
-            <Row label="Project" description="Only while you work for one of these." stacked>
+            <Row anchor="links.project" label="Project" description="Only while you work for one of these." stacked>
               <ToggleChips
                 label="Project"
                 choices={projects.map((name) => ({ id: name, title: name }))}
@@ -89,12 +89,12 @@ function LinkEntry({ link, contexts, projects, open, actions, onToggle, onChange
               />
             </Row>
           )}
-          <Row label="Days">
+          <Row anchor="links.days" label="Days">
             <DaysField label="Days" days={link.days ?? []} onChange={(days) => onChange({ days: orNull(days) })} />
           </Row>
           <LinkTimeFields time={link.time} onChange={(time) => onChange({ time })} />
           <LinkMeetingFields link={link} onChange={onChange} />
-          <Switch
+          <Switch anchor="links.show-when-no-rule-is-set"
             label="Show when no rule is set"
             description="Without a context, project, day, time or meeting, the link shows under Now; off, under More."
             checked={link.pinned}
@@ -131,7 +131,7 @@ export function LinksPage({ s, set }: SettingsPageProps) {
   };
 
   return (
-    <Group
+    <Group anchor="links.quick-access"
       title="Quick access"
       description="A link shows while everything you set for it applies: the context, the project of your current activity, the days and times, and a meeting in today’s calendar."
     >

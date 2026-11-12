@@ -1,6 +1,6 @@
 import type { DailyNote, DailySection, HeadingLevel, SectionPlacement } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
-import { Group, Row, TextField } from "./controls";
+import { Group, Row, TextField, Unindexed } from "./controls";
 import { CommitInput, ItemActions, moveItem } from "./fields";
 
 const SECTION_NAMES: Record<DailySection, string> = {
@@ -70,11 +70,12 @@ export function DailyNotePage({ s, set }: SettingsPageProps) {
   const save = (next: DailyNote) => set({ dailyNote: next });
   return (
     <>
-      <Group title="Fallback" description="Used when Obsidian's daily-notes settings name none.">
-        <TextField label="Folder" description="Relative to the vault; empty: the vault's root." value={dailyNote.fallbackFolder} onCommit={(fallbackFolder) => save({ ...dailyNote, fallbackFolder: fallbackFolder.trim() })} />
-        <TextField label="Format" description="The note's name, e.g. YYYY-MM-DD." required value={dailyNote.fallbackFormat} onCommit={(format) => save({ ...dailyNote, fallbackFormat: format.trim() })} />
+      <Group anchor="daily-note.fallback" title="Fallback" description="Used when Obsidian's daily-notes settings name none.">
+        <TextField anchor="daily-note.folder" label="Folder" description="Relative to the vault; empty: the vault's root." value={dailyNote.fallbackFolder} onCommit={(fallbackFolder) => save({ ...dailyNote, fallbackFolder: fallbackFolder.trim() })} />
+        <TextField anchor="daily-note.format" label="Format" description="The note's name, e.g. YYYY-MM-DD." required value={dailyNote.fallbackFormat} onCommit={(format) => save({ ...dailyNote, fallbackFormat: format.trim() })} />
       </Group>
-      <Group title="Sections" description="Each section is found by its heading level and text (ignoring case) and created in this order when Daybook first writes to it.">
+      <Group anchor="daily-note.sections" title="Sections" description="Each section is found by its heading level and text (ignoring case) and created in this order when Daybook first writes to it.">
+        <Unindexed>
         {dailyNote.order.map((section, index) => (
           <SectionRow
             key={section}
@@ -86,6 +87,7 @@ export function DailyNotePage({ s, set }: SettingsPageProps) {
             onMove={(from, to) => save({ ...dailyNote, order: moveItem(dailyNote.order, from, to) })}
           />
         ))}
+        </Unindexed>
       </Group>
     </>
   );

@@ -31,9 +31,9 @@ export function LinkTimeFields({ time, onChange }: { time: MinuteRange | null; o
   };
   return (
     <>
-      <Switch label="Time" description="Only between these times of day." checked={!!time} onChange={(on) => onChange(on ? last.current : null)} />
+      <Switch anchor="link-rule-fields.time" label="Time" description="Only between these times of day." checked={!!time} onChange={(on) => onChange(on ? last.current : null)} />
       {time && (
-        <Row label="Between" nested>
+        <Row anchor="link-rule-fields.between" label="Between" nested>
           <TimeRangeField label="Shows" from={clockTime(time.from)} to={clockTime(time.to)} onChange={change} />
         </Row>
       )}
@@ -45,7 +45,7 @@ export function LinkTimeFields({ time, onChange }: { time: MinuteRange | null; o
 export function LinkMeetingFields({ link, onChange }: { link: QuickLink; onChange: (patch: Partial<QuickLink>) => void }) {
   return (
     <>
-      <Row label="Meeting">
+      <Row anchor="link-rule-fields.meeting" label="Meeting">
         <CommitInput
           label="Meeting"
           className="link-input"
@@ -55,7 +55,7 @@ export function LinkMeetingFields({ link, onChange }: { link: QuickLink; onChang
         />
       </Row>
       {link.event && (
-        <Row label="Shows" nested>
+        <Row anchor="link-rule-fields.shows" label="Shows" nested>
           <select className="input" aria-label="Shows" value={link.eventWindow} onChange={(e) => onChange({ eventWindow: e.target.value as EventWindow })}>
             {WINDOWS.map((window) => (
               <option key={window.value} value={window.value}>
@@ -66,7 +66,7 @@ export function LinkMeetingFields({ link, onChange }: { link: QuickLink; onChang
         </Row>
       )}
       {link.event && link.eventWindow === "before" && (
-        <NumberField label="Minutes before" value={link.leadMinutes} min={1} max={240} suffix="min" nested onCommit={(leadMinutes) => onChange({ leadMinutes })} />
+        <NumberField anchor="link-rule-fields.minutes-before" label="Minutes before" value={link.leadMinutes} min={1} max={240} suffix="min" nested onCommit={(leadMinutes) => onChange({ leadMinutes })} />
       )}
     </>
   );

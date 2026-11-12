@@ -18,10 +18,17 @@
 }
 .settings-nav button svg { color: var(--o2); flex: none; }
 .settings-nav button:active:not([aria-current="page"]) { background: var(--fill); }
-.settings-nav button[aria-current="page"] { background: var(--fill-strong); color: var(--text-strong); }
+.settings-nav button[aria-current="page"] { background: var(--accent); color: var(--on-accent); }
+.settings-nav button[aria-current="page"] :is(svg, .settings-nav-setting) { color: inherit; }
+:root.window-blurred .settings-nav button[aria-current="page"] { background: var(--fill-strong); color: var(--text-strong); }
+.settings-nav-text { display: flex; flex-direction: column; min-width: 0; }
+.settings-nav-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A search hit on a row: the page as listed, the row's title on a second line; the button grows to fit. */
+.settings-nav button:has(.settings-nav-setting) { height: auto; min-height: 2.154rem; padding-block: var(--space-1); }
+.settings-nav button:has(.settings-nav-setting) svg { align-self: flex-start; margin-top: 3px; }
+.settings-nav-setting { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-meta); color: var(--o2); }
 .settings-nav-search { flex: none; width: 100%; height: 2.154rem; padding: 0 var(--space-2); border-radius: 0.615rem; background: var(--fill); box-shadow: none; }
 .settings-nav-search:focus { background: var(--field); box-shadow: inset 0 0 0 1px var(--field-line); }
-.settings-nav-section { margin-left: auto; font-size: var(--fs-meta); color: var(--o2); }
 .settings-nav-empty { margin: 0; padding: 0 var(--space-2); color: var(--o3); }
 /* The title bar stays put; only the page below it scrolls. */
 .settings-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg); }
@@ -240,3 +247,6 @@
   color: var(--text);
 }
 :root.window-blurred .settings-nav { opacity: 0.6; }
+/* Rows the search doesn't index (`Unindexed`) keep the card's hairlines with the rows around them. */
+.settings-unindexed { display: contents; }
+.settings-unindexed + .settings-row, .settings-row + .settings-unindexed > .settings-row:first-child { border-top: 1px solid var(--hairline); }

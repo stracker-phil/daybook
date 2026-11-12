@@ -36,9 +36,9 @@ function GroupCard({ group, actions, onChange }: { group: JournalGroup; actions:
   const edit = listEditor(questions, (next) => onChange({ questions: next }));
   return (
     <Group title={group.title} description={questions.length === 0 ? "No questions: a free-text entry." : undefined}>
-      <TextField label="Name" description="The callout's title in the note." required value={group.title} onCommit={(title) => onChange({ title: title.trim() })} />
-      <TextField label="Callout type" description="NOTE, HEART, TIP, QUOTE … as in > [!NOTE]." required value={group.callout} onCommit={(callout) => onChange({ callout: callout.trim().toUpperCase() })} />
-      <Switch label="Folded" description="Written as a collapsed callout (> [!HEART]-)." checked={group.folded} onChange={(folded) => onChange({ folded })} />
+      <TextField anchor="journal.name" label="Name" description="The callout's title in the note." required value={group.title} onCommit={(title) => onChange({ title: title.trim() })} />
+      <TextField anchor="journal.callout-type" label="Callout type" description="NOTE, HEART, TIP, QUOTE … as in > [!NOTE]." required value={group.callout} onCommit={(callout) => onChange({ callout: callout.trim().toUpperCase() })} />
+      <Switch anchor="journal.folded" label="Folded" description="Written as a collapsed callout (> [!HEART]-)." checked={group.folded} onChange={(folded) => onChange({ folded })} />
       <TimingFields timing={group.timing} contextEvent="When switching contexts" onChange={(timing) => onChange({ timing })} />
       {questions.map((question, i) => (
         <QuestionRow key={i} question={question} actions={edit.actions(i, "Remove Question")} onChange={(patch) => edit.change(i, patch)} />

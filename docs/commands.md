@@ -61,7 +61,7 @@ adds the hidden Stage spellings `app:showWindow`, `app:toggleWindow`, `view:pale
 | `notes:topic:<level>:<title>` | Write a topic of today's notes | family; needs a vault; choices: today's topics; opens the editor on it |
 | `notes:present` | Present Quick Note | while the editor is open; brings it forward and toggles presentation (⌘⌥P in the editor; `COMMAND_SHORTCUTS` `alt+cmd+p` for Stage) |
 | `notes:endPresentation` | End Quick Note Presentation | hidden; Esc while presenting; nothing when not presenting |
-| `search:open` | Search Vault… | needs a vault; the `search` overlay with the context's default scope ([search.md](search.md)) |
+| `search:open` | Search Vault… | needs a vault; the `search` overlay with the context's default scope ([search.md](search.md)); with Settings in front it focuses Settings' own search instead (`settings_find`) |
 | `search:scope:<scope>` | Search Vault… in one scope | family; needs a vault; choices: the resolved scopes (`Search Vault: <scope>`) |
 | `links:open` | Links… | the `links` overlay |
 | `link:<target>` | Open a link from Settings → Links | family; choices: Now then More links; opens only a configured target |

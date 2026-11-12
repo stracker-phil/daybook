@@ -13,7 +13,7 @@ const mocked = vi.mocked(api, true);
 
 function renderPage(patch: Partial<Settings> = {}) {
   resetStore({ settings: settings(patch) });
-  render(<SettingsWindow page="journal" onPage={() => {}} />);
+  render(<SettingsWindow request={{ id: "journal" }} onOpen={() => {}} />);
 }
 
 const card = (title: string) => within(screen.getByRole("heading", { name: title }).closest("section")!);

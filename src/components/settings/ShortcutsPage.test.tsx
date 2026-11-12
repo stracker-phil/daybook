@@ -36,7 +36,7 @@ async function renderPage(overview: Partial<ShortcutOverview> = {}, hotkeys: Rec
   installCommands();
   render(
     <>
-      <SettingsWindow page="shortcuts" onPage={() => {}} />
+      <SettingsWindow request={{ id: "shortcuts" }} onOpen={() => {}} />
       <ConfirmHost />
     </>,
   );

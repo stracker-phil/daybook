@@ -166,6 +166,9 @@ pub fn register(bus: &mut CommandBus<AppHandle>) {
             .help("Find notes and preview them")
             .needs_vault()
             .run(|app| async move {
+                if crate::window::settings::find_in_page(&app) {
+                    return Ok(());
+                }
                 let scope = default_scope(&app);
                 open(&app, scope).await;
                 Ok(())

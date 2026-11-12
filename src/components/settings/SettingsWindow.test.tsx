@@ -15,8 +15,8 @@ import { SettingsWindow } from "./SettingsWindow";
 const mocked = vi.mocked(api, true);
 
 function Shell({ initial }: { initial: string | undefined }) {
-  const [page, setPage] = useState(initial);
-  return <SettingsWindow page={page} onPage={setPage} />;
+  const [request, setRequest] = useState({ id: initial });
+  return <SettingsWindow request={request} onOpen={(id) => setRequest({ id })} />;
 }
 
 function renderWindow(page?: string, patch: Parameters<typeof settings>[0] = {}) {
@@ -32,7 +32,7 @@ const navLabels = () => within(nav()).getAllByRole("button").map((b) => b.textCo
 
 const scrollIntoView = vi.fn();
 Element.prototype.scrollIntoView = scrollIntoView;
-const scrolledTo = () => (scrollIntoView.mock.contexts.at(-1) as Element | undefined)?.getAttribute("data-section");
+const scrolledTo = () => (scrollIntoView.mock.contexts.at(-1) as Element | undefined)?.getAttribute("data-anchor");
 
 describe("SettingsWindow", () => {
   beforeEach(() => {
@@ -42,7 +42,7 @@ describe("SettingsWindow", () => {
 
   it("renders nothing until the settings arrived", () => {
     resetStore({ settings: null });
-    render(<SettingsWindow page="connections" onPage={() => {}} />);
+    render(<SettingsWindow request={{ id: "connections" }} onOpen={() => {}} />);
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   });
 
@@ -91,7 +91,7 @@ describe("SettingsWindow", () => {
 
     it("scrolls to the section the navigation was asked for again", () => {
       const { rerender } = renderWindow("vault");
-      rerender(<SettingsWindow page="jira" onPage={() => {}} />);
+      rerender(<SettingsWindow request={{ id: "jira" }} onOpen={() => {}} />);
       expect(scrolledTo()).toBe("jira");
     });
   });
@@ -104,7 +104,7 @@ describe("SettingsWindow", () => {
       expect(within(nav()).getByRole("button", { name: "Connections" })).not.toHaveAttribute("aria-current");
     });
 
-    it("lists the 16 pages in order, plus a page a module registered", () => {
+    it("lists the 18 pages in order, plus a page a module registered", () => {
       renderWindow();
       expect(navLabels()).toEqual([
         "Connections",
@@ -124,40 +124,45 @@ describe("SettingsWindow", () => {
         "Shortcuts",
         "Automation",
         "Status",
+        "Privacy & Data",
+        "About",
       ]);
     });
 
     it("groups them under Setup, Obsidian, Workflows and System, in that order", () => {
       renderWindow();
       const text = nav().textContent.replace(/\s+/g, "");
-      expect(text).toBe("SetupConnectionsContextsProjectsObsidianDailyNoteRoutinesJournalSearchWorkflowsWorkflowsRemindersLinksMusicDemoflowSystemGeneralAppearanceShortcutsAutomationStatus");
+      expect(text).toBe("SetupConnectionsContextsProjectsObsidianDailyNoteRoutinesJournalSearchWorkflowsWorkflowsRemindersLinksMusicDemoflowSystemGeneralAppearanceShortcutsAutomationStatusPrivacy&DataAbout");
     });
 
     describe("search", () => {
-      it("finds a section's page and shows the section as a hint", async () => {
+      it("lists a matching row under its page", async () => {
         renderWindow();
         await userEvent.type(searchField(), "jira");
-        expect(navLabels()).toEqual(["Connections Jira"]);
+        const hit = within(nav()).getByRole("button", { name: "Jira, Connections" });
+        expect(hit).toHaveTextContent("Connections");
+        expect(hit).toHaveTextContent("Jira");
       });
 
-      it("opens the page at the section when its hit is clicked", async () => {
+      it("opens the page scrolled to the row when its hit is clicked, and washes the row", async () => {
         renderWindow("general");
         await userEvent.type(searchField(), "jira");
-        await userEvent.click(within(nav()).getByRole("button", { name: "Connections Jira" }));
+        await userEvent.click(within(nav()).getByRole("button", { name: "Jira, Connections" }));
         expect(heading("Connections")).toBeInTheDocument();
         expect(scrolledTo()).toBe("jira");
+        expect(document.querySelector('[data-anchor="jira"]')).toHaveClass("flash");
       });
 
-      it("lists the pages of a nav group by its name", async () => {
-        renderWindow();
-        await userEvent.type(searchField(), "system");
-        expect(navLabels()).toEqual(["General", "Appearance", "Shortcuts", "Automation", "Status"]);
-      });
-
-      it("finds a page by its label, ignoring case", async () => {
+      it("ranks labels that start with the query first, ignoring case", async () => {
         renderWindow();
         await userEvent.type(searchField(), "REMIND");
-        expect(navLabels()).toEqual(["Reminders"]);
+        expect(navLabels().slice(0, 2)).toEqual(["WorkflowsReminder", "Reminders"]);
+      });
+
+      it("finds the pages of a nav group by its name", async () => {
+        renderWindow();
+        await userEvent.type(searchField(), "system");
+        expect(navLabels()).toEqual(expect.arrayContaining(["General", "Appearance", "Shortcuts", "Automation", "Status", "Privacy & Data", "About"]));
       });
 
       it("says No Results when nothing matches", async () => {
@@ -174,16 +179,24 @@ describe("SettingsWindow", () => {
         expect(scrolledTo()).toBe("jira");
       });
 
-      it("opens the first page of a group on Enter", async () => {
-        renderWindow();
-        await userEvent.type(searchField(), "system{Enter}");
-        expect(heading("General")).toBeInTheDocument();
-      });
-
       it("opens nothing on Enter without a hit", async () => {
         renderWindow("general");
         await userEvent.type(searchField(), "zzzzz{Enter}");
         expect(heading("General")).toBeInTheDocument();
+      });
+
+      it("clears the search on the first Escape", async () => {
+        renderWindow();
+        await userEvent.type(searchField(), "jira{Escape}");
+        expect(searchField()).toHaveValue("");
+        expect(navLabels()).toContain("Connections");
+      });
+
+      it("focuses the search field when Search (⌘F) reaches the window", async () => {
+        renderWindow();
+        await vi.waitFor(() => expect(mocked.onSettingsFind).toHaveBeenCalled());
+        mocked.onSettingsFind.mock.calls.at(-1)![0]();
+        expect(searchField()).toHaveFocus();
       });
     });
   });

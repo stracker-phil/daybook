@@ -15,7 +15,7 @@ const project = (patch: Partial<Project>): Project => ({ name: "Project", slackE
 
 function renderPage(patch: Partial<Settings> = {}) {
   resetStore({ settings: settings(patch) });
-  render(<SettingsWindow page="projects" onPage={() => {}} />);
+  render(<SettingsWindow request={{ id: "projects" }} onOpen={() => {}} />);
 }
 
 const card = (title: string) => within(screen.getByRole("heading", { name: title }).closest("section")!);

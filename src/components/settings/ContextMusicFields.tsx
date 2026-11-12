@@ -16,14 +16,14 @@ export function ContextMusicFields({ context, entries, onChange }: { context: Co
   const withStatus = context.features.includes("status");
   if (entries.length === 0) {
     return (
-      <Row label="Music" description="Add a playlist at Music to set what happens to it during calls and breaks.">
+      <Row anchor="context-music-fields.music" label="Music" description="Add a playlist at Music to set what happens to it during calls and breaks.">
         <span className="o3">Not set up</span>
       </Row>
     );
   }
   return (
     <>
-      <Row label="Music during a call" description="Calls are noticed within 15 seconds. The volume is Music’s own, not the Mac’s, and returns to what it was after the call.">
+      <Row anchor="context-music-fields.music-during-a-call" label="Music during a call" description="Calls are noticed within 15 seconds. The volume is Music’s own, not the Mac’s, and returns to what it was after the call.">
         <div className="settings-input">
           {music.onCall === "lower" && (
             <>
@@ -49,10 +49,10 @@ export function ContextMusicFields({ context, entries, onChange }: { context: Co
           </select>
         </div>
       </Row>
-      {withStatus && <Switch label="Pause music on Break and Done for today" checked={music.pauseWhenAway} onChange={(pauseWhenAway) => patch({ pauseWhenAway })} />}
-      <Switch label="Resume music when back" description="Only music Daybook paused, once the call or the break is over." checked={music.resume} onChange={(resume) => patch({ resume })} />
+      {withStatus && <Switch anchor="context-music-fields.pause-music-on-break-and-done-for-today" label="Pause music on Break and Done for today" checked={music.pauseWhenAway} onChange={(pauseWhenAway) => patch({ pauseWhenAway })} />}
+      <Switch anchor="context-music-fields.resume-music-when-back" label="Resume music when back" description="Only music Daybook paused, once the call or the break is over." checked={music.resume} onChange={(resume) => patch({ resume })} />
       {withStatus && (
-        <Row label="Start music with the workday" description="Played with the day’s first Working, unless music already plays.">
+        <Row anchor="context-music-fields.start-music-with-the-workday" label="Start music with the workday" description="Played with the day’s first Working, unless music already plays.">
           <select className="input" aria-label="Start music with the workday" value={music.startWith} onChange={(e) => patch({ startWith: e.target.value })}>
             <option value="">Nothing</option>
             {entries

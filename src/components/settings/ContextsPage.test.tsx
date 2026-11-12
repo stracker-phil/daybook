@@ -14,7 +14,7 @@ const mocked = vi.mocked(api, true);
 function renderPage(patch: Partial<Settings> = {}) {
   const s = settings(patch);
   resetStore({ settings: s });
-  render(<SettingsWindow page="contexts" onPage={() => {}} />);
+  render(<SettingsWindow request={{ id: "contexts" }} onOpen={() => {}} />);
   return s;
 }
 

@@ -32,11 +32,11 @@ function StatusWorkflows({ s, set }: SettingsPageProps) {
   const workflows = slack.manualWorkflows;
   const messages = s.statusMessages;
   return (
-    <Group
+    <Group anchor="workflows.when-you-pick-a-status"
       title="When you pick a status"
       description="Sets your Slack status ({note} in its text is the channel message) and suggests the channel message in the status overlay; only what you confirm is posted."
     >
-      <TextField label="Channel" description="Status changes post their message here. Empty: no messages." placeholder="#team-status" value={slack.channel} onCommit={(channel) => set({ slack: { ...slack, channel: channel.trim() } })} />
+      <TextField anchor="workflows.channel" label="Channel" description="Status changes post their message here. Empty: no messages." placeholder="#team-status" value={slack.channel} onCommit={(channel) => set({ slack: { ...slack, channel: channel.trim() } })} />
       <ControlRow stacked>
         {STATUSES.map(({ status, label }) => (
           <LeadSwitch key={status} label={label} checked={workflows[status]} onChange={(on) => set({ slack: { ...slack, manualWorkflows: { ...workflows, [status]: on } } })}>
@@ -65,13 +65,13 @@ function StatusWorkflows({ s, set }: SettingsPageProps) {
           </LeadSwitch>
         ))}
       </ControlRow>
-      <Switch
+      <Switch anchor="workflows.start-and-stop-the-timer"
         label="Start and stop the timer"
         description="Working continues TimeTracker's last timer (or asks what you work on for another context's project). Break and Done for today stop it."
         checked={s.timetracker.statusTimer}
         onChange={(statusTimer) => set({ timetracker: { ...s.timetracker, statusTimer } })}
       />
-      <Row
+      <Row anchor="workflows.finished-calls"
         label="Finished calls"
         description="While Working, a call of 3 minutes or more whose title or calendar event names a project (its name or a meeting word, Settings → Projects) waits in TimeTracker as a suggestion to approve."
       />
@@ -82,10 +82,11 @@ function StatusWorkflows({ s, set }: SettingsPageProps) {
 function EndOfDayCheck({ s, set }: SettingsPageProps) {
   const check = s.endOfDay;
   return (
-    <Group title="End-of-day check" description="Asked when you pick Done for today, before anything is sent. Esc cancels. {message} is your channel message.">
+    <Group anchor="workflows.end-of-day-check" title="End-of-day check" description="Asked when you pick Done for today, before anything is sent. Esc cancels. {message} is your channel message.">
       {CHECK_FIELDS.map((field) => (
         <TextField
           key={field.key}
+          anchor={`workflows.check-${field.key}`}
           label={field.label}
           description={field.description}
           placeholder={field.placeholder}
@@ -101,17 +102,17 @@ function EndOfDayCheck({ s, set }: SettingsPageProps) {
 function DailyFocus({ s, set }: SettingsPageProps) {
   const focus = s.focus;
   return (
-    <Group
+    <Group anchor="workflows.daily-focus"
       title="Daily focus"
       description="Your focus list lives in today's note (Daily Note → Focus). Tasks are bullets with an inline-code checkbox, e.g. - `[x]` :nexo: Task, so they don't count as open todos; each project's emoji is set in Projects."
     >
-      <Switch
-        label="Daily focus"
+      <Switch anchor="workflows.show-the-focus-list"
+        label="Show the focus list"
         description="The list on the board. In Slack, ⌘S in the focus overlay adds it to the day's first Working message, and Done for today first asks for the end-of-day list and posts it as a reply to that message, also sent to the channel."
         checked={focus.enabled}
         onChange={(enabled) => set({ focus: { ...focus, enabled } })}
       />
-      <TextField nested label="End-of-day title" description="The first line of the reply; empty: just the list." value={focus.endOfDayTitle} onCommit={(endOfDayTitle) => set({ focus: { ...focus, endOfDayTitle: endOfDayTitle.trim() } })} />
+      <TextField anchor="workflows.end-of-day-title" nested label="End-of-day title" description="The first line of the reply; empty: just the list." value={focus.endOfDayTitle} onCommit={(endOfDayTitle) => set({ focus: { ...focus, endOfDayTitle: endOfDayTitle.trim() } })} />
     </Group>
   );
 }

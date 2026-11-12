@@ -31,14 +31,14 @@ export function VaultGroups({ s, set }: SettingsPageProps) {
   return (
     <>
       <Group title="Vault" anchor="vault">
-        <Row label="Vault folder" description={vault.path ? <PathText path={vault.path} /> : "Choose the folder of your Obsidian vault."}>
+        <Row anchor="vault.vault-folder" label="Vault folder" description={vault.path ? <PathText path={vault.path} /> : "Choose the folder of your Obsidian vault."}>
           <button type="button" className={vault.path ? "btn" : "btn btn-primary"} onClick={() => void choose()}>
             {vault.path ? "Change…" : "Choose…"}
           </button>
         </Row>
         {vault.path && (
           <>
-            <TextField
+            <TextField anchor="vault.vault-name"
               label="Vault name"
               description="As Obsidian shows it; used for obsidian:// links and the Obsidian CLI."
               required
@@ -46,7 +46,7 @@ export function VaultGroups({ s, set }: SettingsPageProps) {
               onCommit={(name) => set({ vault: { ...vault, name: name.trim() } })}
             />
             {dailyNotes && (
-              <Row
+              <Row anchor="vault.daily-notes"
                 label="Daily notes"
                 description={dailyNotes.fromObsidian ? "From Obsidian's Daily notes settings." : "Fallback (Settings → Daily Note), because .obsidian/daily-notes.json wasn't found."}
               >
@@ -54,18 +54,18 @@ export function VaultGroups({ s, set }: SettingsPageProps) {
               </Row>
             )}
             {info && (
-              <Row label="Today's note" description={info.todayNote ? <PathText path={info.todayNote} /> : undefined}>
+              <Row anchor="vault.today-s-note" label="Today's note" description={info.todayNote ? <PathText path={info.todayNote} /> : undefined}>
                 <State found={info.todayNoteExists} yes="Found" no="Not created yet" />
               </Row>
             )}
           </>
         )}
       </Group>
-      <Group title="Obsidian CLI" description="Creates today's note when it's missing, so your template runs. Turn it on in Obsidian → Settings → General → Command line interface.">
-        <Row label="Status" description={cliDescription}>
+      <Group anchor="vault.obsidian-cli" title="Obsidian CLI" description="Creates today's note when it's missing, so your template runs. Turn it on in Obsidian → Settings → General → Command line interface.">
+        <Row anchor="vault.status" label="Status" description={cliDescription}>
           {info && <State found={!!info.obsidianCli} yes="Found" no="Missing" />}
         </Row>
-        <TextField
+        <TextField anchor="vault.custom-path"
           label="Custom path"
           description="Leave empty to find it automatically."
           placeholder="/usr/local/bin/obsidian"

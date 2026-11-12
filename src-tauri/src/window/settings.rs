@@ -5,13 +5,13 @@ use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindo
 
 use super::native;
 use crate::error::{AppError, AppResult};
-use crate::events::OPEN_SETTINGS_EVENT;
+use crate::events::{OPEN_SETTINGS_EVENT, SETTINGS_FIND_EVENT};
 
 pub const LABEL: &str = "settings";
 
 /// Every Settings page, in the page list's order: the ids `settings:<page>` opens and the palette lists.
 /// The page registers its body under the same id (`src/components/settings/pages.tsx`).
-pub const PAGES: [(&str, &str); 16] = [
+pub const PAGES: [(&str, &str); 18] = [
     ("connections", "Connections"),
     ("contexts", "Contexts"),
     ("projects", "Projects"),
@@ -28,6 +28,8 @@ pub const PAGES: [(&str, &str); 16] = [
     ("shortcuts", "Shortcuts"),
     ("automation", "Automation"),
     ("status", "Status"),
+    ("privacy", "Privacy & Data"),
+    ("about", "About"),
 ];
 
 /// Former pages that are now a group of another page: `(id, page, title)`. `settings:<id>` opens the page
@@ -130,6 +132,17 @@ pub fn open_page(app: &AppHandle, page: &str) -> AppResult<()> {
     Ok(())
 }
 
+/// Search (⌘F) in front of Settings searches Settings: true when the Settings window took it.
+pub fn find_in_page(app: &AppHandle) -> bool {
+    if !super::focused(app, LABEL) {
+        return false;
+    }
+    if let Err(e) = app.emit_to(LABEL, SETTINGS_FIND_EVENT, ()) {
+        log::warn!("Couldn't focus the Settings search: {e}");
+    }
+    true
+}
+
 pub fn visible(app: &AppHandle) -> bool {
     super::is_visible(app, LABEL)
 }
@@ -182,6 +195,8 @@ mod tests {
                 "shortcuts",
                 "automation",
                 "status",
+                "privacy",
+                "about",
             ]
         );
     }

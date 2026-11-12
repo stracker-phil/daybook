@@ -1,6 +1,6 @@
 import type { ToolPlacement } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
-import { Group, Row, SwitchInput } from "./controls";
+import { Group, Row, SwitchInput, Unindexed } from "./controls";
 import { ItemActions, moveItem, replaceItem } from "./fields";
 import { TOOL_INFO } from "./toolInfo";
 
@@ -19,6 +19,7 @@ export function ToolsGroup({ s, set }: SettingsPageProps) {
   const save = (next: ToolPlacement[]) => set({ tools: next });
   return (
     <Group title="Tools" anchor="tools" description="Order and place of the tools in the rail and the Daybook window; the menu-bar menu uses the same order.">
+      <Unindexed>
       {tools.map((tool, i) => {
         const info = TOOL_INFO[tool.id];
         const Icon = info.icon;
@@ -30,6 +31,7 @@ export function ToolsGroup({ s, set }: SettingsPageProps) {
           </Row>
         );
       })}
+      </Unindexed>
     </Group>
   );
 }

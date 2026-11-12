@@ -19,27 +19,27 @@ function ProjectCard({ project, projects, contexts, launcher, timetracker, actio
 }) {
   return (
     <Group title={project.active ? project.name : `${project.name} (inactive)`}>
-      <TextField label="Name" value={project.name} onCommit={(name) => name.trim() && onChange({ name: name.trim() })} />
-      <Switch label="Active" description="Off: no longer offered for new entries." checked={project.active} onChange={(active) => onChange({ active })} />
+      <TextField anchor="projects.name" label="Name" value={project.name} onCommit={(name) => name.trim() && onChange({ name: name.trim() })} />
+      <Switch anchor="projects.active" label="Active" description="Off: no longer offered for new entries." checked={project.active} onChange={(active) => onChange({ active })} />
       {contexts.length > 1 && (
-        <Row label="Contexts" description="Offered only while one of these is current. None selected: every context.">
+        <Row anchor="projects.contexts" label="Contexts" description="Offered only while one of these is current. None selected: every context.">
           <ToggleChips label="Contexts" choices={contexts} chosen={project.contexts} onChange={(ids) => onChange({ contexts: ids })} />
         </Row>
       )}
-      <TextField
+      <TextField anchor="projects.meeting-words"
         label="Meeting words"
         description="A call goes to the first project whose name or one of these words is in its title."
         placeholder="e.g. QRS, Initech"
         value={joinList(project.keywords)}
         onCommit={(text) => onChange({ keywords: parseList(text) })}
       />
-      <Row label="Launcher projects" description="Opened from the Projects tool (Daybook window, menu bar, ⌘K) in Project Launcher." stacked>
+      <Row anchor="projects.launcher-projects" label="Launcher projects" description="Opened from the Projects tool (Daybook window, menu bar, ⌘K) in Project Launcher." stacked>
         <LauncherProjectsField project={project} projects={projects} launcher={launcher} onChange={(launcherProjects) => onChange({ launcherProjects })} />
       </Row>
-      <Row label="TimeTracker projects" description="A TimeTracker timer on one of these shows this project." stacked>
+      <Row anchor="projects.timetracker-projects" label="TimeTracker projects" description="A TimeTracker timer on one of these shows this project." stacked>
         <TimeTrackerProjectsField project={project} projects={projects} timetracker={timetracker} onChange={(timetrackerProjects) => onChange({ timetrackerProjects })} />
       </Row>
-      <TextField label="Slack emoji" description="Starts the project's lines in the focus list, e.g. :oscorp:." placeholder=":emoji:" value={project.slackEmoji} onCommit={(slackEmoji) => onChange({ slackEmoji: slackEmoji.trim() })} />
+      <TextField anchor="projects.slack-emoji" label="Slack emoji" description="Starts the project's lines in the focus list, e.g. :oscorp:." placeholder=":emoji:" value={project.slackEmoji} onCommit={(slackEmoji) => onChange({ slackEmoji: slackEmoji.trim() })} />
       <EntryFooter>{actions}</EntryFooter>
     </Group>
   );

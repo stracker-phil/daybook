@@ -28,7 +28,7 @@ function WorkHoursRows({ context, onChange }: { context: Context; onChange: (pat
   if (hours) last.current = hours;
   return (
     <>
-      <Switch
+      <Switch anchor="contexts.work-hours"
         label="Work hours"
         description="Tinted in the Daybook window's timeline, e.g. your workday or until bedtime."
         checked={!!hours}
@@ -36,13 +36,13 @@ function WorkHoursRows({ context, onChange }: { context: Context; onChange: (pat
       />
       {hours && (
         <>
-          <Row label="Days and hours" nested>
+          <Row anchor="contexts.days-and-hours" label="Days and hours" nested>
             <div className="work-hours">
               <DaysField label="Work days" days={hours.days} onChange={(days) => onChange({ workHours: { ...hours, days } })} />
               <TimeRangeField label="Work hours" from={hours.from} to={hours.to} onChange={(range) => onChange({ workHours: { ...hours, ...range } })} />
             </div>
           </Row>
-          <Switch
+          <Switch anchor="contexts.switch-automatically-during-work-hours"
             label="Switch automatically during work hours"
             description="Becomes current when the work hours start; a switch by hand holds until they start again."
             checked={context.autoSwitch}
@@ -67,9 +67,9 @@ function ContextCard({ context, scopes, calendars, music, railAtEdge, actions, o
   const toggle = (feature: Feature, on: boolean) => onChange({ features: on ? [...context.features, feature] : context.features.filter((f) => f !== feature) });
   return (
     <Group title={titleOf(context)}>
-      <TextField label="Name" value={context.name} onCommit={(name) => name.trim() && onChange({ name: name.trim() })} />
-      <TextField label="Emoji" description="Before the context's name everywhere, and in the menu bar." value={context.label} onCommit={(label) => onChange({ label })} />
-      <Row label="Features" stacked>
+      <TextField anchor="contexts.name" label="Name" value={context.name} onCommit={(name) => name.trim() && onChange({ name: name.trim() })} />
+      <TextField anchor="contexts.emoji" label="Emoji" description="Before the context's name everywhere, and in the menu bar." value={context.label} onCommit={(label) => onChange({ label })} />
+      <Row anchor="contexts.features" label="Features" stacked>
         <div className="check-row">
           {FEATURES.map((feature) => (
             <Checkbox key={feature.id} label={feature.label} checked={context.features.includes(feature.id)} onChange={(on) => toggle(feature.id, on)} />
@@ -77,7 +77,7 @@ function ContextCard({ context, scopes, calendars, music, railAtEdge, actions, o
         </div>
       </Row>
       {context.features.includes("status") && (
-        <NumberField
+        <NumberField anchor="contexts.check-ins"
           label="Check-ins"
           description="While Working, asks what you're working on this long after the timer last changed; 0: never."
           suffix="min"
@@ -88,10 +88,10 @@ function ContextCard({ context, scopes, calendars, music, railAtEdge, actions, o
           nested
         />
       )}
-      <Row label="Color" description="Marks this context in overlays, the Daybook window and its timeline.">
+      <Row anchor="contexts.color" label="Color" description="Marks this context in overlays, the Daybook window and its timeline.">
         <ColorField label={`${context.name} color`} value={context.color} onChange={(color) => onChange({ color })} />
       </Row>
-      <Row label="Search scope" description="What search covers by default in this context.">
+      <Row anchor="contexts.search-scope" label="Search scope" description="What search covers by default in this context.">
         <select className="input" aria-label="Search scope" value={context.searchScope} onChange={(e) => onChange({ searchScope: e.target.value })}>
           {scopes.map((scope) => (
             <option key={scope} value={scope}>
@@ -103,7 +103,7 @@ function ContextCard({ context, scopes, calendars, music, railAtEdge, actions, o
       <WorkHoursRows context={context} onChange={onChange} />
       {calendars && <ContextCalendars info={calendars} chosen={context.calendars} onChange={(next) => onChange({ calendars: next })} />}
       <ContextMusicFields context={context} entries={music} onChange={onChange} />
-      <Switch
+      <Switch anchor="contexts.rail-at-the-screen-edge"
         label="Rail at the screen edge"
         description={railAtEdge ? "Resting the pointer at the screen edge shows the rail in this context." : "Turned off for every context in Rail → Show at the screen edge."}
         checked={railAtEdge && context.railAtEdge}

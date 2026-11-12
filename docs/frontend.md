@@ -157,17 +157,20 @@ own (`src/<module>/`) with an `api.ts`, its slice (`registerSlice`), its scopes 
 function called from `installModules(window)`. Removing a module is deleting its folder and its line; the core
 never imports a module. Daybook has no module yet.
 
-`registry/settingsPages.ts` holds the Settings pages by id. `registerSettingsPage({ id, group, label, icon,
-intro?, Body, order?, sections? })` adds or replaces one; `Body` gets `SettingsPageProps` (`s`, the settings, and
-`set(patch)`), and a page that keeps its own state ignores them. `sections` (`{ id, title }`) are former pages
-that are now a group of this one, each a `Group anchor` on the page. `settingsPages()` returns them in nav order:
-by group (`GROUP_ORDER`: Setup, Obsidian, Workflows, System; other groups follow by name), then `order`,
-then label. A page's id is also in Rust's `window::settings::PAGES` and a section's in `SECTIONS`, which
-`settings:<page>` and the palette read.
-`settingsGroups(query?)` groups them for the nav, only those whose label, nav group or a section title contains
-`query`; `resolveSettingsPage(id)` returns the named page, the page holding the named section, or the first one;
-and `useSettingsPagesVersion()` re-renders a caller when a page registers, so a module may register after the
-window opened.
+`registry/settingsPages.ts` holds the Settings pages by id and the search over their rows
+([ADR 0046](adr/0046-the-settings-window-searches-every-row.md)). `registerSettingsPage({ id, group, label, icon,
+intro?, Body, order?, keywords?, rows? })` adds or replaces one; `Body` gets `SettingsPageProps` (`s`, the
+settings, and `set(patch)`), and a page that keeps its own state ignores them. `rows` (`SettingsRow`: `id` = the
+row's or group's `anchor`, `title` = its label or heading, `keywords`, `under` = the row to reveal while this one
+isn't shown) lists everything the page shows under an anchor; the core pages' rows are in
+`components/settings/searchRows.ts`, kept in step by `searchIndex.test.tsx`. `settingsPages()` returns the pages
+in nav order: by group (`GROUP_ORDER`: Setup, Obsidian, Workflows, System; other groups follow by name), then
+`order`, then label. A page's id is also in Rust's `window::settings::PAGES`, which `settings:<page>` and the
+palette read; a former page (Rust's `SECTIONS`) is now a group whose anchor is that id. `settingsGroups()` groups
+the pages for the nav; `searchSettings(query)` ranks pages and rows with `lib/rank.ts` (page: label, then group
+and keywords; row: title, then keywords); `resolveSettingsPage(id)` returns the named page, the page holding the
+named row, or the first one; and `useSettingsPagesVersion()` re-renders a caller when a page registers, so a
+module may register after the window opened.
 
 ## Commands
 
@@ -331,14 +334,17 @@ in `src/windows/panel/panel.css`. Views use these instead of their own markup.
 
 ## Settings
 
-`components/settings/SettingsWindow.tsx` fills the Settings window: a nav of `settingsGroups(query)` under a drag
-strip for the window buttons, with a search field on top (`SettingsNav`: it keeps the pages whose label, nav group
-or section title contains the text; a page found by a section shows the section's title and opens at it; Enter
-opens the first), and the shown page's title (a drag region), `intro` and `Body`. `set(patch)` saves the current
-settings with the patch through `saveSettings` quietly, so every change applies at once. The window's `page` may
-name a section (a former page, `sections` of `registerSettingsPage`): `resolveSettingsPage` returns the page that
-holds it, and `SectionTarget` tells the page's `Group anchor="<id>"` to scroll into view.
-`controls.tsx` holds the shared rows: `Group` (with an optional `description` and `anchor`), `Row` (`stacked`,
+`components/settings/SettingsWindow.tsx` fills the Settings window: a nav of `settingsGroups()` under a drag
+strip for the window buttons, with a search field on top (`SettingsNav`: typing replaces the list with
+`searchSettings(query)`, a row hit two lines, page and row; Enter opens the first hit; the first Escape clears;
+`api.onSettingsFind`, ⌘F while Settings is in front, focuses the field), and the shown page's title (a drag
+region), `intro` and `Body`. `set(patch)` saves the current settings with the patch through `saveSettings`
+quietly, so every change applies at once. The window shows a `SettingsRequest` (`{ id }`, a new object per
+request, from `?page=`, `open_settings` or a click): the id may name a row or group, `resolveSettingsPage` returns
+the page holding it, and `ScrollTarget` (`scrollTarget.ts`, `useScrollTarget`) scrolls the element with that
+`anchor` into view and washes it once (`.flash`), or its `under` row while it isn't shown.
+`controls.tsx` holds the shared rows: `Unindexed` (rows the search finds by their page only), `Group` (with an
+optional `description` and `anchor`), `Row` (`anchor`, `stacked`,
 `nested`, `disabled`), `Switch` (optionally `disabled`), `Segmented`, `BufferedInput` (commits on blur or Enter; number spinner steps debounced),
 `TextField` (a row with a `BufferedInput`) and `NumberField`; `fields.tsx` the card-per-item fields (`ColorField`,
 `ToggleChips` (a few options picked as chips, the chosen ones filled; `contextChoices` titles the contexts), `DaysField` (weekday chips), `TimeRangeField`, `CommitInput` (trimmed, on blur or Enter), `ItemActions` (↑ ↓ when given `onMove`, and a trash icon when given `onRemove`, named Move Up, Move Down and the remove label), `moveItem`, `replaceItem`); `listEditor.tsx` `listEditor(list, save)` gives a list's `change`, `move`, `remove`, `add` and `actions(index, removeLabel?)`, each saving the whole list; `controls.tsx` also has `ControlRow` (controls without a label: a repeating item's lines, or a value right under its switch), `EntryFooter` (an item card's last row: Add on the left, its `ItemActions` at the end), `AddButton` (adds an item below a list of cards), `PathText` (a path with `~/`, selectable) and `SwitchInput` (a bare switch labelled by the caller);
@@ -367,6 +373,8 @@ text to the right (a `FormRow` control) and `Checkbox` a checkbox with its label
 | System | Shortcuts (`shortcuts`) | `ShortcutsPage`: Global shortcuts from `api.shortcutOverview()` (`GlobalShortcuts`: each marked Global, recorded in Settings notation by `shortcutFromKeyEvent`, saved into `settings.hotkeys`, a conflict with macOS, another global shortcut or a menu key shown as "Also used by …"; a note when this build registers none), the app menu's keys read-only (`MenuShortcuts`), then the page commands of every window with their scope (a search field, the conflicts; recorded in page notation, an X removes, a reset arrow drops an override; saved through `saveKeybindings`). Both use `ShortcutRecorder` (`data-recording`; shortcuts pause meanwhile; ⌫ clears, Escape cancels) |
 | System | Automation (`automation`) | `AutomationPage`: the `daybook` command (path, linked, a test command with Copy, examples), the HTTP API (switch, state, port, the token with Copy and New Token, curl examples), then `PresentationsGroup` (Allow presentations, its state, the discovery file with Show in Finder, the Stage register command with Copy, the last presenter request; [stage.md](stage.md)); `api.automationInfo()` through `useApiResult`, again when a switch or the port changes and every 3 s while open |
 | System | Status (`status`) | `StatusPage`: diagnostics from `api.diagnosticsGet()` (a card per group, each row's tone icon and optional command button; reloaded on show and focus), then the Action log group: a row naming `Actions.log` with Open Log Folder (`app:logs`) |
+| System | Privacy & Data (`privacy`) | `PrivacyPage`: from `api.aboutInfo()` (`about_info`): On this Mac (the config dir, the vault path, the Keychain service and accounts of the tokens), then Sent elsewhere (each host of `net::HOSTS` with what it receives, `Unindexed`; the sibling apps through their CLIs) |
+| System | About (`about`) | `AboutPage`: name and version, the data folder with Show in Finder (`app:data`) and the log folder with Open Log Folder (`app:logs`), from `api.aboutInfo()` |
 
 ## Styling
 

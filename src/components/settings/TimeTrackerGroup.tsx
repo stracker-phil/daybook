@@ -14,7 +14,7 @@ export function TimeTrackerGroup({ s, set }: SettingsPageProps) {
   const { data: info } = useTimetrackerInfo(timetracker.path);
   return (
     <Group title="TimeTracker" anchor="timetracker" description="Daybook shows what TimeTracker is timing; it never records time itself.">
-      <Row label="State" description={info ? <PathText path={info.path} /> : undefined}>
+      <Row anchor="time-tracker.state" label="State" description={info ? <PathText path={info.path} /> : undefined}>
         {info && (
           <span className="button-row">
             <StateLabel info={info} />
@@ -26,7 +26,7 @@ export function TimeTrackerGroup({ s, set }: SettingsPageProps) {
           </span>
         )}
       </Row>
-      <TextField
+      <TextField anchor="time-tracker.path"
         label="Path"
         description={info ? `The timetracker command. Empty: ${info.defaultPath}.` : "The timetracker command."}
         placeholder={info?.defaultPath}

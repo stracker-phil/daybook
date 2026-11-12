@@ -22,7 +22,7 @@ export function SearchPage({ s, set }: SettingsPageProps) {
 
   return (
     <>
-      <Group title="Scopes" description="Type @name in search to narrow it. Folders end with / (e.g. 2-Work/); other entries include another scope; / is the whole vault.">
+      <Group anchor="search.scopes" title="Scopes" description="Type @name in search to narrow it. Folders end with / (e.g. 2-Work/); other entries include another scope; / is the whole vault.">
         {scopes.map((scope, i) => (
           <ControlRow key={i} className="search-scope-row">
             <CommitInput label="Scope name" className="search-scope-name" required value={scope.name} onCommit={(name) => edit.change(i, { name })} />
@@ -43,8 +43,8 @@ export function SearchPage({ s, set }: SettingsPageProps) {
         </EntryFooter>
       </Group>
       {problems.length > 0 && <p className="settings-alert" role="alert">{problems.join(" ")}</p>}
-      <Group title="Never search">
-        <Row label="Folders" description="Comma-separated, e.g. _/, .trash/">
+      <Group anchor="search.never-search" title="Never search">
+        <Row anchor="search.folders" label="Folders" description="Comma-separated, e.g. _/, .trash/">
           <CommitInput label="Excluded folders" className="search-exclude" value={joinList(exclude)} onCommit={(text) => setSearch({ exclude: parseList(text) })} />
         </Row>
       </Group>

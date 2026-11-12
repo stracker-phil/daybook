@@ -1,19 +1,13 @@
 /** Shared controls for settings pages: grouped cards and rows that apply their change right away. */
-import { createContext, useContext, useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { SegmentedControl, type SegmentedControlProps } from "../SegmentedControl";
+import { useScrollTarget } from "./scrollTarget";
 
-/** The section `settings:<id>` asked for; its group scrolls into view. */
-export const SectionTarget = createContext<string | undefined>(undefined);
-
-/** `anchor`: the section id (`registerSettingsPage` `sections`) that scrolls to this group. */
+/** `anchor`: the id the page registers for this group (`SettingsPage` `rows`). */
 export function Group({ title, description, anchor, children }: { title?: string; description?: ReactNode; anchor?: string; children: ReactNode }) {
-  const target = useContext(SectionTarget);
-  const ref = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (anchor && anchor === target) ref.current?.scrollIntoView?.({ block: "start" });
-  }, [anchor, target]);
+  const ref = useScrollTarget<HTMLElement>(anchor);
   return (
-    <section ref={ref} className="settings-group" data-section={anchor}>
+    <section ref={ref} className="settings-group" data-anchor={anchor}>
       {title && <h3>{title}</h3>}
       {description && <p className="settings-group-desc">{description}</p>}
       <div className="settings-card">{children}</div>
@@ -21,8 +15,15 @@ export function Group({ title, description, anchor, children }: { title?: string
   );
 }
 
+/** Rows that repeat per item or come from Rust as they are: the search finds their page, not each row. */
+export function Unindexed({ children }: { children: ReactNode }) {
+  return <div className="settings-unindexed">{children}</div>;
+}
+
 interface RowProps {
   label: string;
+  /** The row id the page registers (`SettingsPage` `rows`). */
+  anchor?: string;
   icon?: ReactNode;
   description?: ReactNode;
   htmlFor?: string;
@@ -36,10 +37,11 @@ interface RowProps {
 }
 
 /** One card row: label and description on the left, the control on the right. */
-export function Row({ label, icon, description, htmlFor, stacked, nested, disabled, children }: RowProps) {
+export function Row({ label, anchor, icon, description, htmlFor, stacked, nested, disabled, children }: RowProps) {
+  const ref = useScrollTarget<HTMLDivElement>(anchor);
   const className = ["settings-row", stacked && "stacked", nested && "nested", disabled && "disabled"].filter(Boolean).join(" ");
   return (
-    <div className={className}>
+    <div ref={ref} className={className} data-anchor={anchor}>
       <div className="settings-row-text">
         {htmlFor ? (
           <label htmlFor={htmlFor}>{label}</label>
@@ -167,18 +169,18 @@ export function Checkbox({ label, checked, disabled, onChange, children }: { lab
   );
 }
 
-export function Switch({ label, description, checked, onChange, nested, disabled }: { label: string; description?: ReactNode; checked: boolean; onChange: (v: boolean) => void; nested?: boolean; disabled?: boolean }) {
+export function Switch({ label, anchor, description, checked, onChange, nested, disabled }: { label: string; anchor?: string; description?: ReactNode; checked: boolean; onChange: (v: boolean) => void; nested?: boolean; disabled?: boolean }) {
   const id = useId();
   return (
-    <Row label={label} description={description} htmlFor={id} nested={nested}>
+    <Row label={label} anchor={anchor} description={description} htmlFor={id} nested={nested}>
       <SwitchInput id={id} checked={checked} disabled={disabled} onChange={onChange} />
     </Row>
   );
 }
 
-export function Segmented<T extends string>({ label, description, nested, ...buttons }: SegmentedControlProps<T> & { description?: ReactNode; nested?: boolean }) {
+export function Segmented<T extends string>({ label, anchor, description, nested, ...buttons }: SegmentedControlProps<T> & { anchor?: string; description?: ReactNode; nested?: boolean }) {
   return (
-    <Row label={label} description={description} nested={nested} disabled={buttons.disabled}>
+    <Row label={label} anchor={anchor} description={description} nested={nested} disabled={buttons.disabled}>
       <SegmentedControl label={label} {...buttons} />
     </Row>
   );
@@ -237,8 +239,9 @@ export function BufferedInput({ value, onCommit, type = "text", min, max, requir
   );
 }
 
-export function TextField({ label, description, value, onCommit, type = "text", min, max, suffix, placeholder, nested, required, wide }: {
+export function TextField({ label, anchor, description, value, onCommit, type = "text", min, max, suffix, placeholder, nested, required, wide }: {
   label: string;
+  anchor?: string;
   description?: ReactNode;
   value: string;
   onCommit: (v: string) => void;
@@ -254,7 +257,7 @@ export function TextField({ label, description, value, onCommit, type = "text", 
 }) {
   const id = useId();
   return (
-    <Row label={label} description={description} htmlFor={id} nested={nested}>
+    <Row label={label} anchor={anchor} description={description} htmlFor={id} nested={nested}>
       <div className="settings-input">
         <BufferedInput
           id={id}
@@ -276,6 +279,7 @@ export function TextField({ label, description, value, onCommit, type = "text", 
 /** BufferedInput only commits a number within `min` and `max`. */
 export function NumberField({ value, onCommit, ...rest }: {
   label: string;
+  anchor?: string;
   description?: ReactNode;
   value: number;
   onCommit: (v: number) => void;

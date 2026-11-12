@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import type {
+  AboutInfo,
   ActivityMode,
   ActivityPick,
   ActivitySuggestion,
@@ -90,6 +91,8 @@ export const api = {
   runCommand: (id: string) => invoke<void>("run_command", { id }),
   /** Settings → Status: the state of the vault, Slack, TimeTracker, permissions and automation. */
   diagnosticsGet: () => invoke<Diagnostics>("diagnostics_get"),
+  /** Settings → About and Privacy & Data: the version and where Daybook keeps its data. */
+  aboutInfo: () => invoke<AboutInfo>("about_info"),
   /** The contexts as the switcher shows them, and the current one. */
   contextState: () => invoke<ContextState>("context_state"),
   /** Sets today's status and closes the status overlay; `endOfDay` is the end-of-day check's answer and `endOfDayList` the end-of-day list when going Off. */
@@ -261,6 +264,8 @@ export const api = {
   onWindowOpened: (handler: () => void): Promise<UnlistenFn> => listen("window_opened", handler),
   /** To the Settings window: show this page. */
   onOpenSettings: (handler: (page: string) => void) => onPayload("open_settings", handler),
+  /** To the Settings window while it is in front: ⌘F (Search) focuses its search field. */
+  onSettingsFind: (handler: () => void): Promise<UnlistenFn> => listen("settings_find", handler),
   /** To the Daybook window: show or hide the inspector column. */
   onToggleInspector: (handler: () => void): Promise<UnlistenFn> => listen("toggle_inspector", handler),
   /** Another context became current. */

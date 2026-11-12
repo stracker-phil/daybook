@@ -50,7 +50,7 @@ export function AbsenceWorkflows({ s, set }: SettingsPageProps) {
   const edit = listEditor(rules, (next) => change({ rules: next }));
   return (
     <>
-      <Group
+      <Group anchor="absence-workflows.before-an-absence"
         title="Before an absence"
         description={`Slack shows the rule's status until the absence starts; then your status comes back. If several apply, the one with the fewest hours wins, so a short heads-up replaces a longer one as the absence gets closer. A call comes first. Checked every minute. Text placeholders: ${PLACEHOLDERS} Presence “No change” follows your status.`}
       >
@@ -65,10 +65,10 @@ export function AbsenceWorkflows({ s, set }: SettingsPageProps) {
           </button>
         </EntryFooter>
       </Group>
-      <Group title="Absences" description="Events in the current context's calendars (Settings → Contexts).">
-        <TextField label="Titles" description="Comma-separated, e.g. Out of office (from the HR calendar)." value={joinList(config.absenceTitles)} onCommit={(text) => change({ absenceTitles: parseList(text) })} />
-        <NumberField label="Busy blocks from" description="Longer busy events count as absences too." suffix="hours" min={1} max={MAX_BUSY_HOURS} value={config.minBusyHours} onCommit={(minBusyHours) => change({ minBusyHours })} />
-        <TextField label="Time zone label" description="After times in {tz}; empty uses the Mac's, e.g. CEST." placeholder="Automatic" value={config.tzLabel} onCommit={(tzLabel) => change({ tzLabel: tzLabel.trim() })} />
+      <Group anchor="absence-workflows.absences" title="Absences" description="Events in the current context's calendars (Settings → Contexts).">
+        <TextField anchor="absence-workflows.titles" label="Titles" description="Comma-separated, e.g. Out of office (from the HR calendar)." value={joinList(config.absenceTitles)} onCommit={(text) => change({ absenceTitles: parseList(text) })} />
+        <NumberField anchor="absence-workflows.busy-blocks-from" label="Busy blocks from" description="Longer busy events count as absences too." suffix="hours" min={1} max={MAX_BUSY_HOURS} value={config.minBusyHours} onCommit={(minBusyHours) => change({ minBusyHours })} />
+        <TextField anchor="absence-workflows.time-zone-label" label="Time zone label" description="After times in {tz}; empty uses the Mac's, e.g. CEST." placeholder="Automatic" value={config.tzLabel} onCommit={(tzLabel) => change({ tzLabel: tzLabel.trim() })} />
       </Group>
     </>
   );
