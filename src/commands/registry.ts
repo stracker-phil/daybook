@@ -179,7 +179,8 @@ export function isRecordingTarget(target: EventTarget | null): boolean {
   return target instanceof Element && !!target.closest("[data-recording]");
 }
 
-function scopesOverlap(a: Scope, b: Scope): boolean {
+/** Both scopes can be active at once, so one key can't serve both. */
+export function scopesOverlap(a: Scope, b: Scope): boolean {
   return a === b || isAncestor(a, b) || isAncestor(b, a);
 }
 
@@ -197,23 +198,3 @@ export function resolveKeydown(e: KeyLike & { target?: EventTarget | null }, act
   return matches[0] ?? null;
 }
 
-interface Conflict {
-  binding: string;
-  a: Command;
-  b: Command;
-}
-
-export function conflicts(custom: Overrides = overrides): Conflict[] {
-  const list = allCommands();
-  const out: Conflict[] = [];
-  for (let i = 0; i < list.length; i++) {
-    const ba = bindingFor(list[i].id, custom);
-    if (!ba) continue;
-    for (let j = i + 1; j < list.length; j++) {
-      if (bindingFor(list[j].id, custom) === ba && scopesOverlap(list[i].scope, list[j].scope)) {
-        out.push({ binding: ba, a: list[i], b: list[j] });
-      }
-    }
-  }
-  return out;
-}

@@ -20,8 +20,8 @@ describe("ShortcutsDialog", () => {
   it("shows the heading, the groups of the active scopes and a Close button", () => {
     render(<ShortcutsDialog scopes={["global", "hub"]} />);
     expect(screen.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Every window" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Daybook window" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "In every window" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "In the Daybook window" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
   });
 
@@ -34,11 +34,11 @@ describe("ShortcutsDialog", () => {
   });
 
   it.each([
-    ["Every window", "Larger text", "⌘="],
-    ["Every window", "Smaller text", "⌘-"],
-    ["Daybook window", "Keyboard shortcuts", "⇧?"],
-    ["Daybook window", "Toggle sidebar", "⌘⌃S"],
-    ["Daybook window", "Toggle inspector", "⌘⌃I"],
+    ["In every window", "Larger text", "⌘="],
+    ["In every window", "Smaller text", "⌘-"],
+    ["In the Daybook window", "Keyboard shortcuts", "⇧?"],
+    ["In the Daybook window", "Toggle sidebar", "⌘⌃S"],
+    ["In the Daybook window", "Toggle inspector", "⌘⌃I"],
   ])("lists %s: %s with %s", (groupName, title, keys) => {
     render(<ShortcutsDialog scopes={["global", "hub"]} />);
     const group = screen.getByRole("region", { name: groupName });
@@ -47,7 +47,7 @@ describe("ShortcutsDialog", () => {
 
   it("omits commands without a key binding", () => {
     render(<ShortcutsDialog scopes={["global", "hub"]} />);
-    const group = screen.getByRole("region", { name: "Every window" });
+    const group = screen.getByRole("region", { name: "In every window" });
     expect(within(group).queryByText("Default text size")).not.toBeInTheDocument();
   });
 
@@ -55,7 +55,7 @@ describe("ShortcutsDialog", () => {
     resetStore({ keybindings: { "sidebar.toggle": "Mod+Shift+J" } });
     installCommands("main");
     render(<ShortcutsDialog scopes={["global", "hub"]} />);
-    const group = screen.getByRole("region", { name: "Daybook window" });
+    const group = screen.getByRole("region", { name: "In the Daybook window" });
     expect(within(row(group, "Toggle sidebar")).getByText("⌘⇧J")).toBeInTheDocument();
   });
 

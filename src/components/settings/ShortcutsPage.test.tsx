@@ -8,6 +8,7 @@ import { api, type ShortcutOverview } from "../../api";
 import { installCommands } from "../../commands";
 import { resetStore } from "../../state/store";
 import { settings } from "../../test/settings";
+import { ConfirmHost } from "../ConfirmSheet";
 import { SettingsWindow } from "./SettingsWindow";
 
 const mocked = vi.mocked(api, true);
@@ -15,9 +16,9 @@ const mocked = vi.mocked(api, true);
 const OVERVIEW: ShortcutOverview = {
   registered: true,
   global: [
-    { action: "journal", command: "journal:open", title: "Open journal", help: "Answer today's journal." },
-    { action: "search", command: "search:open", title: "Search vault", help: "Find notes." },
-    { action: "hub", command: "hub:open", title: "Open Daybook", help: "Show the window." },
+    { action: "journal", command: "journal:open", title: "Open journal", help: "Answer today's journal.", defaultShortcut: "" },
+    { action: "search", command: "search:open", title: "Search vault", help: "Find notes.", defaultShortcut: "ctrl+alt+cmd+f" },
+    { action: "hub", command: "hub:open", title: "Open Daybook", help: "Show the window.", defaultShortcut: "" },
   ],
   menu: [
     { command: "palette:open", title: "Command palette", shortcut: "cmd+k" },
@@ -33,21 +34,26 @@ async function renderPage(overview: Partial<ShortcutOverview> = {}, hotkeys: Rec
     keybindings,
   });
   installCommands();
-  render(<SettingsWindow page="shortcuts" onPage={() => {}} />);
-  await screen.findByText("Global shortcuts");
+  render(
+    <>
+      <SettingsWindow page="shortcuts" onPage={() => {}} />
+      <ConfirmHost />
+    </>,
+  );
+  await screen.findByRole("heading", { name: "In every app" });
 }
 
 const field = (title: string) => screen.getByRole("button", { name: new RegExp(`shortcut for ${title}$`) });
 const savedHotkeys = () => mocked.updateSettings.mock.lastCall![0].hotkeys;
 const rowOf = (title: string) => within(screen.getByText(title).closest<HTMLElement>(".settings-row")!);
+const groupOf = (title: string) => within(screen.getByRole("heading", { name: title }).closest<HTMLElement>("section")!);
 
 describe("ShortcutsPage", () => {
   beforeEach(() => vi.clearAllMocks());
 
   describe("global shortcuts", () => {
-    it("lists each one with its Global marker, help and shortcut", async () => {
+    it("lists each one with its help and shortcut", async () => {
       await renderPage();
-      expect(screen.getAllByText("Global")).toHaveLength(3);
       expect(screen.getByText("Find notes.")).toBeInTheDocument();
       expect(field("Open journal")).toHaveTextContent("⌃⌥⌘N");
       expect(field("Search vault")).toHaveTextContent("⌃⌥⌘F");
@@ -104,13 +110,69 @@ describe("ShortcutsPage", () => {
       expect(savedHotkeys().hub).toBe("f5");
     });
 
-    describe("conflicts", () => {
-      it("names another global shortcut that uses the same keys, on both rows", async () => {
-        await renderPage({}, { search: "ctrl+alt+cmd+n" });
-        expect(rowOf("Search vault").getByText("Also used by Open journal.")).toBeInTheDocument();
-        expect(rowOf("Open journal").getByText("Also used by Search vault.")).toBeInTheDocument();
+    describe("reset", () => {
+      it("shows Reset only while the shortcut differs from its default", async () => {
+        await renderPage();
+        expect(screen.getByRole("button", { name: "Reset Open journal" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Reset Search vault" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Reset Open Daybook" })).not.toBeInTheDocument();
       });
 
+      it("restores a non-empty default", async () => {
+        await renderPage({}, { search: "ctrl+alt+cmd+g" });
+        await userEvent.click(screen.getByRole("button", { name: "Reset Search vault" }));
+        expect(savedHotkeys().search).toBe("ctrl+alt+cmd+f");
+        await vi.waitFor(() => expect(screen.queryByRole("button", { name: "Reset Search vault" })).not.toBeInTheDocument());
+      });
+
+      it("restores an empty default by clearing the shortcut", async () => {
+        await renderPage();
+        await userEvent.click(screen.getByRole("button", { name: "Reset Open journal" }));
+        expect(savedHotkeys().journal).toBe("");
+        await vi.waitFor(() => expect(field("Open journal")).toHaveTextContent("unbound"));
+      });
+
+      it("keeps the recorder's place while Reset is hidden", async () => {
+        await renderPage();
+        expect(field("Search vault").parentElement!.querySelector('[aria-hidden="true"]')).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Reset Search vault" })).not.toBeInTheDocument();
+      });
+    });
+
+    describe("a shortcut another global action holds", () => {
+      const recordJournalKeysOnDaybook = async () => {
+        await userEvent.click(field("Open Daybook"));
+        await userEvent.keyboard("{Control>}{Alt>}{Meta>}n{/Meta}{/Alt}{/Control}");
+      };
+
+      it("asks before taking it and saves nothing yet", async () => {
+        await renderPage();
+        await recordJournalKeysOnDaybook();
+        const sheet = await screen.findByRole("alertdialog", { name: "⌃⌥⌘N is used by “Open journal”" });
+        expect(within(sheet).getByRole("button", { name: "Reassign" })).toBeInTheDocument();
+        expect(mocked.updateSettings).not.toHaveBeenCalled();
+      });
+
+      it("moves it to the new action and clears the old one in one save when reassigned", async () => {
+        await renderPage();
+        await recordJournalKeysOnDaybook();
+        await userEvent.click(await screen.findByRole("button", { name: "Reassign" }));
+        await vi.waitFor(() => expect(mocked.updateSettings).toHaveBeenCalled());
+        expect(savedHotkeys()).toEqual(expect.objectContaining({ hub: "ctrl+alt+cmd+n", journal: "", search: "ctrl+alt+cmd+f" }));
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      });
+
+      it("saves nothing when cancelled", async () => {
+        await renderPage();
+        await recordJournalKeysOnDaybook();
+        await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+        expect(mocked.updateSettings).not.toHaveBeenCalled();
+        expect(field("Open journal")).toHaveTextContent("⌃⌥⌘N");
+        expect(field("Open Daybook")).toHaveTextContent("unbound");
+      });
+    });
+
+    describe("conflicts", () => {
       it("names a macOS shortcut", async () => {
         await renderPage({}, { hub: "cmd+space" });
         expect(rowOf("Open Daybook").getByText("Also used by Spotlight.")).toBeInTheDocument();
@@ -141,10 +203,10 @@ describe("ShortcutsPage", () => {
     });
   });
 
-  describe("In Daybook", () => {
+  describe("In every Daybook window", () => {
     it("lists the app menu's keys as key caps, without a way to record them", async () => {
       await renderPage();
-      const group = within(screen.getByRole("heading", { name: "In Daybook" }).closest<HTMLElement>("section")!);
+      const group = groupOf("In every Daybook window");
       expect(group.getByText("Command palette")).toBeInTheDocument();
       expect(group.getByText("⌘K")).toBeInTheDocument();
       expect(group.getByText("⌘W")).toBeInTheDocument();
@@ -153,13 +215,81 @@ describe("ShortcutsPage", () => {
 
     it("is left out when the menu has no keys", async () => {
       await renderPage({ menu: [] });
-      expect(screen.queryByRole("heading", { name: "In Daybook" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: "In every Daybook window" })).not.toBeInTheDocument();
     });
   });
 
   describe("shortcuts in the windows", () => {
     const search = (query: string) => userEvent.type(screen.getByRole("textbox", { name: "Search shortcuts" }), query);
     const commandField = () => screen.getByRole("button", { name: "Record shortcut for Toggle sidebar" });
+
+    it("groups the keys by the scope they work in, the widest first", async () => {
+      await renderPage();
+      const titles = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+      const windowTitles = titles.filter((t) => t?.startsWith("In the ") || t === "In every window");
+      expect(windowTitles).toEqual(["In every window", "In the Daybook window", "In the quick notes editor"]);
+      expect(screen.queryByRole("heading", { name: "In the windows" })).not.toBeInTheDocument();
+      expect(groupOf("In every window").getByText("Larger text")).toBeInTheDocument();
+      expect(groupOf("In the Daybook window").getByText("Toggle sidebar")).toBeInTheDocument();
+      expect(groupOf("In the quick notes editor").getByText("Present quick note")).toBeInTheDocument();
+    });
+
+    describe("Reset", () => {
+      it("shows while the key differs from its default", async () => {
+        await renderPage({}, {}, { "sidebar.toggle": "Mod+Shift+J" });
+        await search("Toggle sidebar");
+        expect(screen.getByRole("button", { name: "Reset Toggle sidebar" })).toBeInTheDocument();
+      });
+
+      it("is hidden at the default key but keeps its slot, so the recorder does not move", async () => {
+        await renderPage();
+        await search("Toggle sidebar");
+        expect(screen.queryByRole("button", { name: "Reset Toggle sidebar" })).not.toBeInTheDocument();
+        expect(commandField().parentElement!.querySelector('[aria-hidden="true"]')).toBeInTheDocument();
+      });
+
+      it("disappears after the default key is recorded again, which drops the override", async () => {
+        await renderPage({}, {}, { "sidebar.toggle": "Mod+Shift+J" });
+        await search("Toggle sidebar");
+        await userEvent.click(commandField());
+        await userEvent.keyboard("{Meta>}{Control>}s{/Control}{/Meta}");
+        expect(mocked.setKeybindings).toHaveBeenLastCalledWith({});
+        await vi.waitFor(() => expect(screen.queryByRole("button", { name: "Reset Toggle sidebar" })).not.toBeInTheDocument());
+      });
+    });
+
+    describe("a key another command in an overlapping scope holds", () => {
+      const recordZoomInKeyOnSidebar = async () => {
+        await search("Toggle sidebar");
+        await userEvent.click(commandField());
+        await userEvent.keyboard("{Meta>}={/Meta}");
+      };
+
+      it("asks before taking it and saves nothing yet", async () => {
+        await renderPage();
+        await recordZoomInKeyOnSidebar();
+        const sheet = await screen.findByRole("alertdialog", { name: "⌘= is used by “Larger text”" });
+        expect(within(sheet).getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+        expect(within(sheet).getByRole("button", { name: "Reassign" })).toBeInTheDocument();
+        expect(mocked.setKeybindings).not.toHaveBeenCalled();
+      });
+
+      it("saves the new key and clears the other command in one call when reassigned", async () => {
+        await renderPage();
+        await recordZoomInKeyOnSidebar();
+        await userEvent.click(await screen.findByRole("button", { name: "Reassign" }));
+        await vi.waitFor(() => expect(mocked.setKeybindings).toHaveBeenCalledTimes(1));
+        expect(mocked.setKeybindings).toHaveBeenLastCalledWith({ "sidebar.toggle": "Mod+=", "zoom.in": null });
+      });
+
+      it("saves nothing when cancelled", async () => {
+        await renderPage();
+        await recordZoomInKeyOnSidebar();
+        await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+        expect(mocked.setKeybindings).not.toHaveBeenCalled();
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      });
+    });
 
     it("records a page command's binding in page notation", async () => {
       await renderPage();

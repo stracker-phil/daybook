@@ -11,7 +11,10 @@ interface Props {
   variant?: "sheet" | "panel" | "popover" | "bare";
   className?: string;
   labelledBy?: string;
+  describedBy?: string;
   label?: string;
+  /** `alertdialog` for a question that interrupts. */
+  role?: "dialog" | "alertdialog";
   /** Places the sheet itself, e.g. under the button that opened it. */
   style?: CSSProperties;
   children: ReactNode;
@@ -24,7 +27,7 @@ function focusables(root: HTMLElement): HTMLElement[] {
 }
 
 /** Keeps Tab inside the sheet and returns focus to the element that opened it. */
-export function Modal({ onClose, variant = "sheet", className = "", labelledBy, label, style, children }: Props) {
+export function Modal({ onClose, variant = "sheet", className = "", labelledBy, describedBy, label, role = "dialog", style, children }: Props) {
   const sheetRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -79,9 +82,10 @@ export function Modal({ onClose, variant = "sheet", className = "", labelledBy, 
       <div
         ref={sheetRef}
         className={["dialog", variant === "bare" ? "" : variant, className].filter(Boolean).join(" ")}
-        role="dialog"
+        role={role}
         aria-modal="true"
         aria-labelledby={labelledBy}
+        aria-describedby={describedBy}
         aria-label={label}
         style={style}
         tabIndex={-1}

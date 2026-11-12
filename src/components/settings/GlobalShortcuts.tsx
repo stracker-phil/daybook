@@ -1,58 +1,54 @@
-import type { MenuShortcut, Settings, ShortcutOverview } from "../../api";
+import { RotateCcw } from "lucide-react";
+import type { GlobalShortcut, MenuShortcut, Settings, ShortcutOverview } from "../../api";
 import { findShortcutConflict, shortcutFromKeyEvent, shortcutKeys, SYSTEM_SHORTCUTS } from "../../lib/shortcuts";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { KeyCap } from "../Field";
 import { Group, Row } from "./controls";
 import { ShortcutRecorder } from "./ShortcutRecorder";
+import { confirmReassign, SlotButton } from "./shortcutControls";
+import { globalKeyChange } from "./shortcutRows";
 
 const glyphs = (shortcut: string) => shortcutKeys(shortcut)?.join("") ?? shortcut;
 
 /** The shortcut stored under `action`; `""` is none. */
 const stored = (hotkeys: Settings["hotkeys"], action: string) => (hotkeys as Record<string, string>)[action] ?? "";
 
-/** What else `action`'s shortcut would clash with: macOS, the app menu and the other global shortcuts. */
-function conflictFor(action: string, overview: ShortcutOverview, hotkeys: Settings["hotkeys"]) {
-  const taken = [
-    ...SYSTEM_SHORTCUTS,
-    ...overview.menu.map((key) => ({ shortcut: key.shortcut, label: key.title })),
-    ...overview.global.filter((other) => other.action !== action && stored(hotkeys, other.action)).map((other) => ({ shortcut: stored(hotkeys, other.action), label: other.title })),
-  ];
-  return findShortcutConflict(stored(hotkeys, action) || undefined, taken);
+/** What `shortcut` would clash with that Daybook can't take it from: macOS and the app menu. */
+function fixedConflict(shortcut: string, overview: ShortcutOverview) {
+  const taken = [...SYSTEM_SHORTCUTS, ...overview.menu.map((key) => ({ shortcut: key.shortcut, label: key.title }))];
+  return findShortcutConflict(shortcut || undefined, taken);
 }
 
 /** System-wide shortcuts, stored in `Settings.hotkeys` in Settings notation. */
 export function GlobalShortcuts({ overview, s, set }: SettingsPageProps & { overview: ShortcutOverview }) {
-  const save = (action: string, shortcut: string) => set({ hotkeys: { ...s.hotkeys, [action]: shortcut } });
+  const record = async ({ action, title }: GlobalShortcut, shortcut: string) => {
+    const change = globalKeyChange(action, shortcut, overview.global, s.hotkeys);
+    if (!change) return;
+    if (change.holder && !(await confirmReassign(glyphs(shortcut), title, change.holder))) return;
+    set({ hotkeys: change.next });
+  };
   return (
     <Group
-      title="Global shortcuts"
+      title="In every app"
       description={
         <>
-          Work in every app. Click a shortcut and press the new keys; ⌫ clears it, Esc cancels.
+          Global shortcuts. Click a shortcut and press the new keys; ⌫ clears it, Esc cancels.
           {!overview.registered && <> The debug build registers none; they take effect in the installed app.</>}
         </>
       }
     >
-      {overview.global.map(({ action, title, help }) => {
+      {overview.global.map((shortcut) => {
+        const { action, title, help, defaultShortcut } = shortcut;
         const value = stored(s.hotkeys, action);
-        const conflict = conflictFor(action, overview, s.hotkeys);
+        const conflict = fixedConflict(value, overview);
         return (
-          <Row
-            key={action}
-            label={title}
-            description={
-              <>
-                <span className="shortcut-global">Global</span> {conflict ? <span className="shortcut-clash">Also used by {conflict.label}.</span> : help}
-              </>
-            }
-          >
-            <ShortcutRecorder
-              name={title}
-              value={value || null}
-              parse={shortcutFromKeyEvent}
-              label={glyphs}
-              onChange={(shortcut) => save(action, shortcut ?? "")}
-            />
+          <Row key={action} label={title} description={conflict ? <span className="shortcut-clash">Also used by {conflict.label}.</span> : help}>
+            <div className="shortcut-control">
+              <SlotButton shown={value !== defaultShortcut} label={`Reset ${title}`} title="Reset to default" onClick={() => void record(shortcut, defaultShortcut)}>
+                <RotateCcw size="0.846rem" />
+              </SlotButton>
+              <ShortcutRecorder name={title} value={value || null} parse={shortcutFromKeyEvent} label={glyphs} onChange={(keys) => void record(shortcut, keys ?? "")} />
+            </div>
           </Row>
         );
       })}
@@ -63,7 +59,7 @@ export function GlobalShortcuts({ overview, s, set }: SettingsPageProps & { over
 /** The app menu's keys are fixed. */
 export function MenuShortcuts({ menu }: { menu: MenuShortcut[] }) {
   return (
-    <Group title="In Daybook" description="The app menu's keys while a Daybook window is in front.">
+    <Group title="In every Daybook window" description="The app menu's keys; they can't be changed.">
       {menu.map((key) => (
         <Row key={`${key.command}:${key.shortcut}`} label={key.title}>
           <KeyCap keys={glyphs(key.shortcut)} />

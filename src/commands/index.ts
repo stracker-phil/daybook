@@ -25,10 +25,10 @@ let currentWindow: WindowName = "main";
 
 /** Registers the core scopes; safe to call again (tests and re-installs do). */
 export function registerCoreScopes() {
-  registerScope({ id: "global", parent: null, label: "Every window", isActive: () => true });
+  registerScope({ id: "global", parent: null, label: "In every window", isActive: () => true });
   // Settings lists the Daybook window's keys without running them.
-  registerScope({ id: "hub", parent: "global", label: "Daybook window", isActive: () => currentWindow === "main" });
-  registerScope({ id: "quickNotes", parent: "global", label: "Quick notes editor", isActive: () => currentWindow === "quicknotes" });
+  registerScope({ id: "hub", parent: "global", label: "In the Daybook window", isActive: () => currentWindow === "main" });
+  registerScope({ id: "quickNotes", parent: "global", label: "In the quick notes editor", isActive: () => currentWindow === "quicknotes" });
 }
 
 function saveTextSize(textSize: TextSize) {

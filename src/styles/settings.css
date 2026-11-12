@@ -109,7 +109,6 @@
 .settings-input .input.number { width: 6.5rem; text-align: right; }
 .settings-search { flex: none; }
 /* Marks a shortcut that works in every app. */
-.shortcut-global { display: inline-block; padding: 0 var(--space-1); border-radius: var(--radius-sm); background: var(--fill); color: var(--o2); font-size: var(--fs-meta); font-weight: 500; }
 .shortcut-clash { color: var(--style-yellow); }
 .shortcut-control { display: flex; align-items: center; gap: var(--space-1); }
 
@@ -136,7 +135,6 @@
 .shortcut-field { display: inline-flex; align-items: center; justify-content: center; width: 7rem; height: var(--control-h); border: none; border-radius: var(--radius-sm); background: var(--field); box-shadow: inset 0 0 0 1px var(--field-line); font-family: var(--font-ui); }
 .shortcut-field.recording { box-shadow: inset 0 0 0 1px var(--field-line), var(--focus-ring); color: var(--o3); }
 .shortcut-field.unbound { color: var(--o3); font-style: italic; }
-.shortcut-conflicts { padding: var(--space-2) var(--space-2); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--style-yellow) 14%, transparent); color: var(--style-yellow); font-size: var(--fs-meta); }
 
 /* Card-per-item pages (Contexts, Projects) */
 .check-row { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }

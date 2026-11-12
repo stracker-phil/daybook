@@ -23,6 +23,8 @@
 .icon-btn:active:not(:disabled) { background: var(--fill-strong); }
 .icon-btn:disabled { opacity: 0.35; }
 .icon-btn.tiny { width: 1.385rem; height: 1.385rem; }
+/* An optional button that doesn't apply keeps its slot, so its neighbours never move. */
+.icon-btn.slot-hidden { visibility: hidden; }
 
 .input {
   height: var(--control-h); padding: 0 var(--space-2); width: 100%;

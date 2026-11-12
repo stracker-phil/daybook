@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bindingFor, bindingFromEvent, bindingLabel, clearCommands, conflicts, registerCommands, registerScope, resolveKeydown, setOverrides, type Command, type KeyLike } from "./index";
+import { bindingFor, bindingFromEvent, bindingLabel, clearCommands, registerCommands, registerScope, resolveKeydown, setOverrides, type Command, type KeyLike } from "./index";
 
 const key = (key: string, mods: Partial<{ meta: boolean; ctrl: boolean; alt: boolean; shift: boolean }> = {}, target: EventTarget | null = null) => ({
   key,
@@ -108,21 +108,5 @@ describe("resolveKeydown", () => {
     expect(bindingFor("b")).toBe("Mod+Shift+X");
     expect(resolveKeydown(key("k", { meta: true }), ["global"])).toBeNull();
     expect(resolveKeydown(key("x", { meta: true, shift: true }), ["global"])?.id).toBe("b");
-  });
-});
-
-describe("conflicts", () => {
-  afterEach(clearCommands);
-
-  it("reports shared bindings only in overlapping scopes", () => {
-    registerScope({ id: "alpha", parent: "global", label: "Alpha", isActive: () => true });
-    registerScope({ id: "beta", parent: "global", label: "Beta", isActive: () => true });
-    registerCommands([cmd("first", "alpha", "Mod+F"), cmd("second", "beta", "Mod+F"), cmd("inner", "alpha", "Mod+E"), cmd("outer", "global", "Mod+E")]);
-    expect(conflicts().map((c) => [c.a.id, c.b.id])).toEqual([["inner", "outer"]]);
-    expect(conflicts({ first: "Mod+E" }).map((c) => [c.a.id, c.b.id])).toEqual([
-      ["first", "inner"],
-      ["first", "outer"],
-      ["inner", "outer"],
-    ]);
   });
 });

@@ -627,9 +627,13 @@ Results are the overlay's rows with Glaze's command items' 8px radius; the activ
   fields, then ↑ ↓ and trash.
 - A Slack status to set reads as Slack draws it: a dark bar (the sidebar pill's `--slack-*` tokens) with the
   emoji, the text in white, a divider and the presence. Clicking it opens Emoji, Status text and Presence on
-  one line with Keep the status as a checkbox below. Shortcuts lists the global shortcuts first, each marked Global (`.shortcut-global`), then the
-  app menu's keys (fixed), then the windows' own keys; a key field records the next key, Escape stops, ⌫
-  unbinds; conflicts show in `--style-yellow`. A concept with several items gets a page with one card per item;
+  one line with Keep the status as a checkbox below. Shortcuts groups its rows by where the key works: "In every app" (the
+  global shortcuts), "In every Daybook window" (the app menu's fixed keys), then each window's own ("In every
+  window", "In the Daybook window", "In the quick notes editor"); a key field records the next key, Escape
+  stops, ⌫ unbinds. One binding per command: a key another command holds asks first ("⌘K is used by …",
+  Reassign) and then moves it, leaving the other without a key, in one save; a key macOS or the app menu holds
+  shows "Also used by …" in `--style-yellow`. Reset shows only while a key differs from its default (its slot
+  stays when hidden); recording the default resets it ([ADR 0047](adr/0047-one-binding-per-command.md)). A concept with several items gets a page with one card per item;
   a fixed list (sections, tools) moves its rows up and down.
 - A scheme tile (`.scheme-option`, `.scheme-tile`) is a miniature window in the scheme's look; the chosen one is
   ringed in the accent. There is no Logging page: Help → Open Log Folder opens the logs and `--log-level` sets

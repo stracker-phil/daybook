@@ -2,7 +2,7 @@ interface ScopeDef {
   id: string;
   /** Null only for the root scope; any other parent must already be registered. */
   parent: string | null;
-  /** Shown in Settings → Shortcuts. */
+  /** Where its keys work, "In the Daybook window": the group heading in Settings → Shortcuts and the overview. */
   label: string;
   isActive(): boolean;
 }

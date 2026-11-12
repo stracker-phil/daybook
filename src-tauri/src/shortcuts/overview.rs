@@ -8,6 +8,7 @@ use ts_rs::TS;
 use super::{HOTKEY_ACTIONS, REGISTERED};
 use crate::bus::{self, CommandBus, Host};
 use crate::menu::command_shortcuts::MENU_KEYS;
+use crate::store::settings::Hotkeys;
 
 #[derive(Serialize, Clone, Debug, PartialEq, TS)]
 #[ts(export, export_to = "src/api/types.gen.ts")]
@@ -18,6 +19,8 @@ pub struct GlobalShortcut {
     pub command: String,
     pub title: String,
     pub help: String,
+    /// The shortcut a new install has, in Settings notation; `""` for none. Reset goes back to it.
+    pub default_shortcut: String,
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq, TS)]
@@ -42,6 +45,7 @@ pub struct ShortcutOverview {
 
 /// The shortcuts of the commands `bus` knows.
 pub fn overview<H: Host>(bus: &CommandBus<H>, registered: bool) -> ShortcutOverview {
+    let defaults = Hotkeys::default();
     ShortcutOverview {
         registered,
         global: HOTKEY_ACTIONS
@@ -53,6 +57,7 @@ pub fn overview<H: Host>(bus: &CommandBus<H>, registered: bool) -> ShortcutOverv
                     command: hotkey.command.to_string(),
                     title: info.title.to_string(),
                     help: info.help.to_string(),
+                    default_shortcut: (hotkey.shortcut)(&defaults).clone(),
                 })
             })
             .collect(),
@@ -120,15 +125,36 @@ mod tests {
                     command: "palette:open".into(),
                     title: "Command palette".into(),
                     help: "Opens the palette.".into(),
+                    default_shortcut: "".into(),
                 },
                 GlobalShortcut {
                     action: "search".into(),
                     command: "search:open".into(),
                     title: "Search vault".into(),
                     help: "Searches the vault.".into(),
+                    default_shortcut: "ctrl+alt+cmd+f".into(),
                 },
             ]
         );
+    }
+
+    #[test]
+    fn global_shortcuts_report_their_default_or_an_empty_one() {
+        let bus = bus_with(&[
+            ("rail:toggle", "Toggle rail", ""),
+            ("hub:toggle", "Hub", ""),
+        ]);
+
+        let global = overview(&bus, true).global;
+
+        let default_of = |action: &str| {
+            global
+                .iter()
+                .find(|shortcut| shortcut.action == action)
+                .map(|shortcut| shortcut.default_shortcut.clone())
+        };
+        assert_eq!(default_of("toggleRail"), Some("ctrl+alt+cmd+r".to_string()));
+        assert_eq!(default_of("hub"), Some(String::new()));
     }
 
     #[test]
