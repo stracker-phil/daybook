@@ -174,4 +174,8 @@ export const SETTINGS_ROWS: Record<string, SettingsRow[]> = {
     { id: "presentations.register-with-stage", title: "Register with Stage", under: "presentations.presentations" },
     { id: "presentations.last-presenter-request", title: "Last presenter request" },
   ],
+  "status": [
+    { id: "status.action-log", title: "Action log" },
+    { id: "status.actions-log", title: "Actions.log", keywords: ["sent", "history", "log"] },
+  ],
 };

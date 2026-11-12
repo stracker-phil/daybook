@@ -12,8 +12,8 @@ export function StatusPage() {
     <>
       {diagnostics.error && !diagnostics.data && <p className="settings-alert" role="alert">{diagnostics.error.message}</p>}
       {diagnostics.data && <DiagnosticsGroups groups={diagnostics.data.groups} onRan={diagnostics.reload} />}
-      <Group title="Action log">
-        <Row label="Actions.log" description="What Daybook sent to Obsidian, Slack and TimeTracker, and what triggered it.">
+      <Group title="Action log" anchor="status.action-log">
+        <Row label="Actions.log" anchor="status.actions-log" description="What Daybook sent to Obsidian, Slack and TimeTracker, and what triggered it.">
           <button type="button" className="btn" onClick={openLogFolder}>
             Open Log Folder
           </button>
