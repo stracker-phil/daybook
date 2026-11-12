@@ -53,6 +53,7 @@ export function createApiMock(): typeof realApi {
       routines: [],
       notes: [],
       focusShortcut: null,
+      settingsShortcut: "cmd+,",
       notesShortcut: null,
       todos: [],
       events: { timeline: { hours: [], workHours: null, fullDay: [], blocks: [], now: null }, rows: [] },

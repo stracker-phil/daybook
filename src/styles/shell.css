@@ -22,7 +22,7 @@
 .workspace > .sidebar { grid-area: sidebar; }
 .workspace > .main { grid-area: work; }
 .workspace > .inspector { grid-area: inspector; }
-.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; background: var(--bg); }
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; isolation: isolate; background: var(--bg); }
 /* A view under its toolbar. */
 .view-page { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 

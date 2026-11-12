@@ -144,6 +144,11 @@ describe("WizardView", () => {
       expect(screen.getByRole("button", { name: "Open Work-Log" })).toBeInTheDocument();
     });
 
+    it("shows ⌘O in the link button's title", async () => {
+      await renderWizard(linked);
+      expect(screen.getByRole("button", { name: "Open Work-Log" })).toHaveAttribute("title", "Open Work-Log (⌘O)");
+    });
+
     it("opens the selected item's link on ⌘O", async () => {
       await renderWizard(linked);
       press("o", { metaKey: true });

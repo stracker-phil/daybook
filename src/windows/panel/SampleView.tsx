@@ -25,7 +25,7 @@ export function SampleView({ sticky }: { sticky: boolean }) {
           }}
         />
       </div>
-      <ul className="palette-list" role="listbox" aria-label="Items">
+      <ul className="palette-list scroller" role="listbox" aria-label="Items">
         {ITEMS.map((item, i) => (
           <li key={item} role="option" aria-selected={i === active} className={i === active ? "active" : undefined} onMouseEnter={() => setActive(i)}>
             {item}

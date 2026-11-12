@@ -60,7 +60,7 @@ export function JournalView({ group: asked }: { group: string | null }) {
           <PanelSegmented label="Group" segments={groups.map((g) => ({ id: g.title, label: g.title }))} value={active.title} onPick={setSelected} />
         )}
       </PanelPrompt>
-      <div className="journal-body">
+      <div className="journal-body scroller">
         {active ? <JournalForm key={active.title} group={active} onError={setError} /> : <p className="o3">No journal questions yet. Add them in Settings → Journal.</p>}
       </div>
       <PanelFooter hints={hints} error={error} status={info.noteExists ? null : "Saved once today's note exists"} />

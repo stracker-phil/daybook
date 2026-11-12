@@ -102,7 +102,7 @@ function ChoiceList({ label, choices, maxHeight }: { label: string; choices: Cho
   // The check column only where a choice can be checked (contexts, playlists).
   const checks = choices.some((choice) => choice.kind === "item" && choice.checked !== null);
   return (
-    <div role="menu" aria-label={label} className="railtip-choices" style={{ maxHeight }}>
+    <div role="menu" aria-label={label} className="railtip-choices scroller" style={{ maxHeight }}>
       {choices.map((choice, i) => (
         <ChoiceRow key={i} choice={choice} checks={checks} hovered={hovered} />
       ))}

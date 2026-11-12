@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Settings } from "lucide-react";
 import { api, type HubTool, type HubView, type Status, type ToolRow } from "../api";
+import { useBindingLabel } from "../commands";
+import { shortcutLabel, withKey } from "../lib/shortcuts";
 import { fail, runBusCommand } from "../state/requests";
 import { useStore } from "../state/store";
 import { ShortcutCap } from "./Field";
@@ -12,6 +14,9 @@ const run = (command: string) => runBusCommand(command, "Could not run the comma
 /** The weekday and date of the day shown; a click opens its note in Obsidian. ‹ › step to the days with a note. */
 function DayHeader({ hub }: { hub: HubView }) {
   const showDay = useStore((s) => s.showDay);
+  const previousTitle = withKey("Previous Day with a Note", useBindingLabel("day.previous"));
+  const nextTitle = withKey("Next Day with a Note", useBindingLabel("day.next"));
+  const todayTitle = withKey("Back to Today", useBindingLabel("day.today"));
   function openNote() {
     if (hub.isToday) run("daily:open");
     else api.dailyNoteOpen(hub.day).catch((e) => fail(e, "Could not open the note"));
@@ -28,15 +33,15 @@ function DayHeader({ hub }: { hub: HubView }) {
         <span className="day-date">{hub.date}</span>
       </button>
       <div className="day-arrows">
-        <button type="button" aria-label="Previous Day with a Note" title="Previous Day with a Note (P)" disabled={!hub.previousDay} onClick={() => showDay(hub.previousDay)}>
+        <button type="button" aria-label="Previous Day with a Note" title={previousTitle} disabled={!hub.previousDay} onClick={() => showDay(hub.previousDay)}>
           <ChevronLeft size={16} aria-hidden="true" />
         </button>
-        <button type="button" aria-label="Next Day with a Note" title="Next Day with a Note (N)" disabled={!hub.nextDay} onClick={() => showDay(hub.nextDay)}>
+        <button type="button" aria-label="Next Day with a Note" title={nextTitle} disabled={!hub.nextDay} onClick={() => showDay(hub.nextDay)}>
           <ChevronRight size={16} aria-hidden="true" />
         </button>
       </div>
       {!hub.isToday && (
-        <button type="button" className="back-to-today" title="Back to Today (O)" onClick={() => showDay(null)}>
+        <button type="button" className="back-to-today" title={todayTitle} onClick={() => showDay(null)}>
           Back to Today
         </button>
       )}
@@ -77,10 +82,11 @@ function SidebarRow({ tool, hub }: { tool: HubTool; hub: HubView }) {
 /** Always dark in the Default scheme. */
 export function Sidebar() {
   const hub = useStore((s) => s.hub);
+  const settingsTitle = withKey("Settings", shortcutLabel(hub?.settingsShortcut));
   return (
     <aside className="sidebar" aria-label="Sidebar">
       <div className="sidebar-titlebar" data-tauri-drag-region />
-      <div className="sidebar-body">
+      <div className="sidebar-body scroller">
         {hub && <DayHeader hub={hub} />}
         <nav className="sidebar-nav" aria-label="Tools" data-stage-list="tools">
           {hub?.tools.map((tool, i) => <SidebarRow key={tool.kind === "separator" ? `separator-${i}` : tool.id} tool={tool} hub={hub} />)}
@@ -88,7 +94,7 @@ export function Sidebar() {
       </div>
       <footer className="sidebar-footer">
         {hub?.slack && <SlackBadge shown={hub.slack} />}
-        <button type="button" className="icon-btn" aria-label="Settings" title="Settings (⌘,)" data-stage="hub:settings" onClick={() => run("app:settings")}>
+        <button type="button" className="icon-btn" aria-label="Settings" title={settingsTitle} data-stage="hub:settings" onClick={() => run("app:settings")}>
           <Settings size={16} aria-hidden="true" />
         </button>
       </footer>

@@ -142,3 +142,13 @@ export function shortcutKeys(shortcut?: string | null): string[] | undefined {
   keys.push(KEY_LABELS[parsed.key] ?? parsed.key.toUpperCase());
   return keys;
 }
+
+/** A tooltip ending with its key, `Hide Inspector (⌃⌘I)`; just the label without one. */
+export function withKey(label: string, keys: string | undefined): string {
+  return keys ? `${label} (${keys})` : label;
+}
+
+/** `cmd+,` → `⌘,`; "" without a shortcut. */
+export function shortcutLabel(shortcut?: string | null): string {
+  return shortcutKeys(shortcut)?.join("") ?? "";
+}

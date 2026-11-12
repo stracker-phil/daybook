@@ -27,7 +27,7 @@
 .settings-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg); }
 /* The title sits in the strip beside the window buttons, as tall as the nav's drag strip. */
 .settings-pane > header { flex: none; display: flex; align-items: center; gap: var(--space-3); height: calc(var(--toolbar-height) - var(--space-4)); padding: var(--space-1) var(--space-3) 0 var(--margin); }
-.settings-body { flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable; padding: var(--space-2) var(--margin) var(--space-6); display: flex; flex-direction: column; gap: var(--space-6); }
+.settings-body { flex: 1; min-height: 0; overflow: auto; padding: var(--space-2) var(--margin) var(--space-6); display: flex; flex-direction: column; gap: var(--space-6); }
 /* The title as Glaze's ScrollArea shows it: in the title-bar strip, level with the window buttons. */
 .settings-pane h2 { margin: 0; font-size: var(--fs-title); font-weight: 600; color: var(--text-strong); }
 .settings-intro { margin: 0; color: var(--text); line-height: 1.45; text-wrap: pretty; }

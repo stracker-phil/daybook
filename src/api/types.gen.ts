@@ -628,6 +628,10 @@ notes: Array<NoteSectionRef>,
  */
 focusShortcut: string | null, notesShortcut: string | null, 
 /**
+ * The app menu's key for Settings…, in Settings notation, for the gear's tooltip.
+ */
+settingsShortcut: string, 
+/**
  * Every open todo in the daily notes, the same on every day.
  */
 todos: Array<TodoGroup>, 

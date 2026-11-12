@@ -32,7 +32,8 @@ function SchemePicker({ label, value, onChange }: { label: string; value: Scheme
 }
 
 const HOURS = Array.from({ length: 25 }, (_, hour) => hour);
-const hourLabel = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
+const HOUR_FORMAT = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+const hourLabel = (hour: number) => HOUR_FORMAT.format(new Date(2000, 0, 1, hour));
 
 function HourSelect({ label, value, hours, onChange }: { label: string; value: number; hours: number[]; onChange: (hour: number) => void }) {
   return (

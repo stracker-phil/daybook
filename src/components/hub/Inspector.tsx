@@ -27,7 +27,7 @@ export function Inspector() {
         {tab === "activity" && hub && <TimeTrackerButton link={hub.timetracker} stage="hub:activity-timetracker" />}
         {offered && <SegmentedControl label="Inspector tab" options={TABS} value={tab} onChange={choose} />}
       </Toolbar>
-      <div className="inspector-body">{tab === "activity" && hub ? <ActivityTab hub={hub} /> : <TodoList groups={groups} done={done} count={count} onTick={(todo) => void tick(todo)} onRelease={release} />}</div>
+      <div className="inspector-body scroller">{tab === "activity" && hub ? <ActivityTab hub={hub} /> : <TodoList groups={groups} done={done} count={count} onTick={(todo) => void tick(todo)} onRelease={release} />}</div>
     </aside>
   );
 }

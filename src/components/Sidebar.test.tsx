@@ -1,10 +1,11 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api, type HubTool, type HubView, type ToolRow } from "../api";
+import { installCommands } from "../commands";
 import { resetStore, useStore } from "../state/store";
 import { settings } from "../test/settings";
 import { Sidebar } from "./Sidebar";
@@ -40,6 +41,7 @@ const hubView = (patch: Partial<HubView> = {}): HubView => ({
   routines: [],
   notes: [],
   focusShortcut: null,
+  settingsShortcut: "cmd+,",
   notesShortcut: null,
   todos: [],
   events: { timeline: { hours: [], workHours: null, fullDay: [], blocks: [], now: null }, rows: [] },
@@ -57,7 +59,10 @@ const tools = () => within(screen.getByRole("navigation", { name: "Tools" }));
 const row = (title: string) => tools().getByRole("button", { name: new RegExp(`^${title}`) });
 
 describe("Sidebar", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    installCommands("main");
+  });
 
   describe("day header", () => {
     it("shows the weekday and the date of the day", () => {
@@ -93,6 +98,27 @@ describe("Sidebar", () => {
 
   describe("day browsing", () => {
     const browsing = { day: "2026-10-20", isToday: false, weekday: "Tuesday", date: "20 October 2026", previousDay: "2026-10-18", nextDay: "2026-10-22" };
+
+    it("shows the default keys of the page commands in the titles", () => {
+      renderSidebar(browsing);
+      expect(screen.getByRole("button", { name: "Previous Day with a Note" })).toHaveAttribute("title", "Previous Day with a Note (P)");
+      expect(screen.getByRole("button", { name: "Next Day with a Note" })).toHaveAttribute("title", "Next Day with a Note (N)");
+      expect(screen.getByRole("button", { name: "Back to Today" })).toHaveAttribute("title", "Back to Today (O)");
+    });
+
+    it("shows a rebound key in the titles", () => {
+      renderSidebar(browsing);
+      act(() => useStore.setState({ keybindings: { "day.previous": "Mod+Shift+J", "day.next": "Mod+Shift+K", "day.today": "Mod+Shift+L" } }));
+      expect(screen.getByRole("button", { name: "Previous Day with a Note" })).toHaveAttribute("title", "Previous Day with a Note (⌘⇧J)");
+      expect(screen.getByRole("button", { name: "Next Day with a Note" })).toHaveAttribute("title", "Next Day with a Note (⌘⇧K)");
+      expect(screen.getByRole("button", { name: "Back to Today" })).toHaveAttribute("title", "Back to Today (⌘⇧L)");
+    });
+
+    it("shows a plain title for an unbound command", () => {
+      renderSidebar(browsing);
+      act(() => useStore.setState({ keybindings: { "day.today": null } }));
+      expect(screen.getByRole("button", { name: "Back to Today" })).toHaveAttribute("title", "Back to Today");
+    });
 
     it("loads the previous day with a note", async () => {
       renderSidebar(browsing);
@@ -245,6 +271,16 @@ describe("Sidebar", () => {
       renderSidebar();
       await userEvent.click(screen.getByRole("button", { name: "Settings" }));
       expect(mocked.runCommand).toHaveBeenCalledWith("app:settings");
+    });
+
+    it("shows the Settings key in its title", () => {
+      renderSidebar({ settingsShortcut: "cmd+," });
+      expect(screen.getByRole("button", { name: "Settings" })).toHaveAttribute("title", "Settings (⌘,)");
+    });
+
+    it("has a plain title without a Settings key", () => {
+      renderSidebar({ settingsShortcut: "" });
+      expect(screen.getByRole("button", { name: "Settings" })).toHaveAttribute("title", "Settings");
     });
 
     it("opens no dialog by itself", async () => {

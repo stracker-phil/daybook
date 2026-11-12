@@ -50,6 +50,7 @@ function renderEvents(dayEvents: DayEvents, patch: Partial<HubView> = {}) {
     routines: [],
     notes: [],
     focusShortcut: null,
+    settingsShortcut: "cmd+,",
     notesShortcut: null,
     todos: [],
     events: dayEvents,

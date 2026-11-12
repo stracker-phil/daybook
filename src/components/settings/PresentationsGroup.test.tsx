@@ -150,7 +150,7 @@ describe("PresentationsGroup", () => {
 
     it("tells how long ago the last request was", () => {
       renderGroup({}, { lastPresenterRequest: NOW - 5 * 60_000 });
-      expect(within(rowOf("Last presenter request")).getByText("5 minutes ago")).toBeInTheDocument();
+      expect(within(rowOf("Last presenter request")).getByText(new Intl.RelativeTimeFormat(undefined, { numeric: "auto" }).format(-5, "minute"))).toBeInTheDocument();
     });
   });
 });
@@ -160,23 +160,25 @@ describe("ago", () => {
   const MINUTE = 60_000;
   const HOUR = 60 * MINUTE;
 
+  const relative = (value: number, unit: Intl.RelativeTimeFormatUnit) => new Intl.RelativeTimeFormat(undefined, { numeric: "auto" }).format(value, unit);
+
   it.each([
     [0, "just now"],
     [MINUTE - 1, "just now"],
-    [MINUTE, "a minute ago"],
-    [2 * MINUTE - 1, "a minute ago"],
-    [2 * MINUTE, "2 minutes ago"],
-    [HOUR - MINUTE, "59 minutes ago"],
-    [HOUR, "an hour ago"],
-    [2 * HOUR - 1, "an hour ago"],
-    [2 * HOUR, "2 hours ago"],
-    [24 * HOUR - 1, "23 hours ago"],
+    [MINUTE, relative(-1, "minute")],
+    [2 * MINUTE - 1, relative(-1, "minute")],
+    [2 * MINUTE, relative(-2, "minute")],
+    [HOUR - MINUTE, relative(-59, "minute")],
+    [HOUR, relative(-1, "hour")],
+    [2 * HOUR - 1, relative(-1, "hour")],
+    [2 * HOUR, relative(-2, "hour")],
+    [24 * HOUR - 1, relative(-23, "hour")],
   ])("words %i ms as %s", (elapsed, words) => {
     expect(ago(NOW - elapsed, NOW)).toBe(words);
   });
 
   it("gives a date and time after a day", () => {
     const time = NOW - 24 * HOUR;
-    expect(ago(time, NOW)).toBe(new Date(time).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }));
+    expect(ago(time, NOW)).toBe(new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(time));
   });
 });

@@ -249,6 +249,7 @@ describe("SettingsWindow", () => {
     });
 
     describe("Day timeline", () => {
+      const hourLabel = (hour: number) => new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(2000, 0, 1, hour));
       const optionTexts = (name: string) => within(screen.getByRole("combobox", { name })).getAllByRole("option").map((o) => o.textContent);
 
       it("shows the saved first and last hour", () => {
@@ -260,22 +261,22 @@ describe("SettingsWindow", () => {
       it("offers only hours before the end to start at and only hours after the start to end at", () => {
         renderAppearance({ timeline: { firstHour: 20, lastHour: 23 } });
         const starts = optionTexts("Starts at");
-        expect(starts[0]).toBe("00:00");
-        expect(starts.at(-1)).toBe("22:00");
+        expect(starts[0]).toBe(hourLabel(0));
+        expect(starts.at(-1)).toBe(hourLabel(22));
         const ends = optionTexts("Ends at");
-        expect(ends[0]).toBe("21:00");
-        expect(ends.at(-1)).toBe("24:00");
+        expect(ends[0]).toBe(hourLabel(21));
+        expect(ends.at(-1)).toBe(hourLabel(24));
       });
 
       it("saves the chosen start and keeps the end", async () => {
         renderAppearance({ timeline: { firstHour: 0, lastHour: 24 } });
-        await userEvent.selectOptions(screen.getByRole("combobox", { name: "Starts at" }), "08:00");
+        await userEvent.selectOptions(screen.getByRole("combobox", { name: "Starts at" }), "8");
         expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ timeline: { firstHour: 8, lastHour: 24 } }));
       });
 
       it("saves the chosen end and keeps the start", async () => {
         renderAppearance({ timeline: { firstHour: 6, lastHour: 24 } });
-        await userEvent.selectOptions(screen.getByRole("combobox", { name: "Ends at" }), "20:00");
+        await userEvent.selectOptions(screen.getByRole("combobox", { name: "Ends at" }), "20");
         expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ timeline: { firstHour: 6, lastHour: 20 } }));
       });
     });

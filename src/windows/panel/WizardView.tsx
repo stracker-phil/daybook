@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ExternalLink } from "lucide-react";
 import { api, toAppError, type RoutineStepView, type RoutineView } from "../../api";
+import { shortcutLabel, withKey } from "../../lib/shortcuts";
 import { CLOSE_HINT, PanelFooter, PanelList, PanelOption, PanelPrompt } from "./parts";
 
 /** Shows "All done" this long before the overlay closes by itself. */
@@ -51,6 +52,9 @@ function useRoutine(id: string) {
   return { view, error, toggle, openLink };
 }
 
+/** The letter that opens the selected item's link with ⌘. */
+const OPEN_LINK_KEY = "o";
+
 /** ↑↓ cycle through every item, ticked ones too; space or ↵ ticks; ⌘O opens the link. */
 function useWizardKeys(steps: RoutineStepView[], current: RoutineStepView | undefined, actions: {
   select: (index: number) => void;
@@ -73,7 +77,7 @@ function useWizardKeys(steps: RoutineStepView[], current: RoutineStepView | unde
       } else if ((e.key === " " || e.key === "Enter") && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
         actions.toggle(steps[position]);
-      } else if (e.metaKey && e.key.toLowerCase() === "o") {
+      } else if (e.metaKey && e.key.toLowerCase() === OPEN_LINK_KEY) {
         e.preventDefault();
         actions.openLink(steps[position]);
       }
@@ -102,7 +106,7 @@ function StepRow({ step, selected, onToggle, onSelect, onOpenLink }: {
           type="button"
           className="icon-btn"
           aria-label={`Open ${label}`}
-          title={`Open ${label} (⌘O)`}
+          title={withKey(`Open ${label}`, shortcutLabel(`cmd+${OPEN_LINK_KEY}`))}
           onClick={(e) => {
             e.stopPropagation();
             onOpenLink();

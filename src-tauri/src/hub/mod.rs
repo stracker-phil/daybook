@@ -73,6 +73,8 @@ pub struct HubView {
     /// The global shortcuts beside the Focus and Today's notes titles, in Settings notation.
     pub focus_shortcut: Option<String>,
     pub notes_shortcut: Option<String>,
+    /// The app menu's key for Settings…, in Settings notation, for the gear's tooltip.
+    pub settings_shortcut: String,
     /// Every open todo in the daily notes, the same on every day.
     pub todos: Vec<TodoGroup>,
     /// Shows the day in TimeTracker.
@@ -123,6 +125,7 @@ pub fn hub_view_at(
         routines: Vec::new(),
         notes: Vec::new(),
         focus_shortcut: None,
+        settings_shortcut: crate::menu::command_shortcuts::SETTINGS.shortcut.into(),
         notes_shortcut: None,
         todos: Vec::new(),
         timetracker: show_link(day, is_today, locale),

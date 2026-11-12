@@ -50,8 +50,12 @@ Inherited from Taskboard, for every control, list and overlay:
   a routine step stays in place, ticked (`WizardView`).
 - **Controls keep their size.** A toggle shows its state in color, never by adding an icon or text that changes
   its width. Buttons that only sometimes apply keep their slot, so their neighbors don't move.
-- **Nothing jumps.** What appears fades in, what leaves fades out (toasts: `Toasts` `useLeave`); see
-  [Motion](#motion).
+- **Nothing jumps.** What appears fades in, what leaves fades out (toasts: `Toasts` `useLeave`), what moves
+  glides and a changing height animates; see [Motion](#motion).
+- **Folding into "…" follows the window width only**, never a click.
+
+Before finishing a UI change, click every new or changed control twice in the debug app and run
+`scripts/dev/e2e.sh` (`.claude/rules/stable-controls.md`).
 
 ## Motion
 
@@ -59,9 +63,14 @@ Nothing jumps from one state to another (`styles/motion.css`). Tokens: `--motion
 small fades), `--motion-base` 150ms (fades, toggles, overlays, toast exit), `--motion-slow` 200ms (the rail and
 its tooltip sliding in), `--motion-idle` 500ms (the rail settling), `--motion-pulse` and `--motion-pulse-long`
 (the running activity, the current timeline block); easings `--ease-out`, `--ease-in`, `--ease-in-out` and
-`--ease-spring` (the rail). No literal durations elsewhere; `lib/motion.ts` `motionMs` reads a token for a
-timer that waits for a transition. Under `prefers-reduced-motion` movement is instant, fades are short and the
-pulses stop.
+`--ease-spring` (the rail), `--motion-highlight` 1200ms (a found or changed row's accent wash, `.flash`). No
+literal durations elsewhere; `lib/motion.ts` `motionMs` reads a token for a timer that waits for a transition.
+Under `prefers-reduced-motion` movement is instant, fades are short and the pulses and washes stop.
+
+`lib/motion.ts` `useFlash` washes a row once. Popovers rise in and fade out, inert while leaving; a disclosure
+animates its height, its rows fade and what's below glides; a view switch is instant. The family's other
+helpers (`usePresence`, `useGlide`, `useListGlide`, `useHeightGlide`, the `.motion-off` class; Taskboard
+`src/lib/motion.ts`) come over with their first caller.
 
 ## Tooltips
 
@@ -70,16 +79,19 @@ editor ([ADR 0039](adr/0039-one-tooltip-host-per-window.md)), replaces the nativ
 over as `data-tooltip` (an icon-only control keeps it as its `aria-label`) and shows a `--tooltip-bg` bubble
 below the control (above when there's no room) after 450 ms, at once while moving between controls within
 600 ms, and on keyboard focus. A press, a key, the wheel or leaving hides it. Text cut off with an ellipsis
-shows its whole text the same way, before any `title` around it. A control with a key names it in its title,
-"Settings (⌘,)". The rail keeps its own tooltip card ([The rail](#the-rail)).
+shows its whole text the same way, before any `title` around it. The bubble is at most 420px wide and keeps
+line breaks. A control with a key ends its title with the current binding (`withKey` with `useBindingLabel`,
+or the menu's key from Rust), "Settings (⌘,)"; no title spells a key itself. The rail keeps its own tooltip
+card ([The rail](#the-rail)).
 
 ## Scrollbars
 
 None are styled: every scroller keeps macOS's overlay scrollbars, shown only while scrolling. Any
 `::-webkit-scrollbar` rule would make WebKit draw a permanent one. Every user-scrollable box is its own
-stacking context (`isolation: isolate`, listed in `base.css`), so a nested scroller's bar never stays behind
-while an outer box scrolls; overlays render outside them. A scroller sits below its titlebar row, so its bar
-never reaches the window buttons.
+stacking context: it has the `.scroller` class (`overflow: auto; isolation: isolate`, `base.css`), so a nested
+scroller's bar never stays behind while an outer box scrolls; overlays render outside them. A scroller sits
+below its titlebar row, so its bar never reaches the window buttons. No `scrollbar-gutter`: overlay bars take
+no space, so a gutter only adds an empty strip (an exception needs an ADR).
 
 ## Surfaces
 
@@ -308,7 +320,8 @@ mono is for paths, bundle ids, URLs and commands only.
 ## Words
 
 One word for each thing, in every label, menu item, palette title, toast and in this page. The UI says
-**Project** (the prototype's code says client). Undo is "Undo" (and "Redo") everywhere. Code identifiers keep
+**Project** (the prototype's code says client). Undo is "Undo" (and "Redo") everywhere; reverting a write to another app or service says "Change back to …"
+([ADR 0053](adr/0053-undo-stays-in-the-editors.md)). Code identifiers keep
 their names; accessible names follow the visible labels.
 
 ## Spacing and radius

@@ -10,7 +10,7 @@ type PanelListProps = ComponentProps<"ul"> & {
 
 /** A listbox under the field or prompt, with the rule above it. */
 export function PanelList({ selection = "grey", className, ...list }: PanelListProps) {
-  return <ul role="listbox" {...list} className={classes("palette-list", selection === "tint" && "tint", className)} />;
+  return <ul role="listbox" {...list} className={classes("palette-list scroller", selection === "tint" && "tint", className)} />;
 }
 
 type PanelOptionProps = ComponentProps<"li"> & {

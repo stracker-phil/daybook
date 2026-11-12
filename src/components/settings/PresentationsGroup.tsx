@@ -6,16 +6,16 @@ import { Group, Row, Switch } from "./controls";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
+const RELATIVE = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+const DATE_TIME = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 /** How long ago `time` (epoch ms) was, in words; a date after a day. */
 export function ago(time: number, now = Date.now()): string {
   const elapsed = now - time;
   if (elapsed < MINUTE) return "just now";
-  if (elapsed < 2 * MINUTE) return "a minute ago";
-  if (elapsed < HOUR) return `${Math.floor(elapsed / MINUTE)} minutes ago`;
-  if (elapsed < 2 * HOUR) return "an hour ago";
-  if (elapsed < 24 * HOUR) return `${Math.floor(elapsed / HOUR)} hours ago`;
-  return new Date(time).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+  if (elapsed < HOUR) return RELATIVE.format(-Math.floor(elapsed / MINUTE), "minute");
+  if (elapsed < 24 * HOUR) return RELATIVE.format(-Math.floor(elapsed / HOUR), "hour");
+  return DATE_TIME.format(time);
 }
 
 function PresentationsState({ info, on }: { info: AutomationInfo; on: boolean }) {

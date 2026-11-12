@@ -77,7 +77,7 @@ export function NotePreview({ path, onNavigate, onError }: NotePreviewProps) {
   );
 
   return (
-    <section ref={section} className="note-preview selectable" aria-label="Preview">
+    <section ref={section} className="note-preview selectable scroller" aria-label="Preview">
       {note && (
         <Markdown remarkPlugins={[remarkGfm]} urlTransform={urlTransform} components={components}>
           {note.markdown}

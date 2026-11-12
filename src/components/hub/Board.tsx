@@ -1,5 +1,6 @@
 import { PanelRight } from "lucide-react";
 import { useBindingLabel } from "../../commands";
+import { withKey } from "../../lib/shortcuts";
 import { useStageMeta } from "../../stage/meta";
 import { useStore } from "../../state/store";
 import { Toolbar } from "../Toolbar";
@@ -23,7 +24,7 @@ export function Board() {
       <Toolbar title={title}>
         {hub && <TimeTrackerButton link={hub.timetracker} stage="hub:timetracker" />}
       </Toolbar>
-      <div className="board">
+      <div className="board scroller">
         {hub && (
           <div className="board-content">
             <TodayCard reminder={hub.reminder} focus={hub.focus} isToday={hub.isToday} focusShortcut={hub.focusShortcut} />
@@ -45,7 +46,7 @@ export function Board() {
         data-stage-label="Show or hide the inspector"
         data-stage-role="toggle"
         aria-label={label}
-        aria-pressed={!hidden} title={keys ? `${label} (${keys})` : label} onClick={toggle}>
+        aria-pressed={!hidden} title={withKey(label, keys)} onClick={toggle}>
         <PanelRight size={16} aria-hidden="true" />
       </button>
     </div>

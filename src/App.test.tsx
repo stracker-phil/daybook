@@ -28,6 +28,7 @@ const hub = (patch: Partial<HubView> = {}): HubView => ({
   routines: [],
   notes: [],
   focusShortcut: null,
+  settingsShortcut: "cmd+,",
   notesShortcut: null,
   todos: [],
   events: { timeline: { hours: [], workHours: null, fullDay: [], blocks: [], now: null }, rows: [] },
