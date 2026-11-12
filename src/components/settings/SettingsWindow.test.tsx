@@ -11,6 +11,7 @@ import { registerSettingsPage } from "../../registry/settingsPages";
 import { resetStore } from "../../state/store";
 import { settings } from "../../test/settings";
 import { SettingsWindow } from "./SettingsWindow";
+import { choose, popUpOptions, popUpValue } from "../../test/popUp";
 
 const mocked = vi.mocked(api, true);
 
@@ -263,33 +264,32 @@ describe("SettingsWindow", () => {
 
     describe("Day timeline", () => {
       const hourLabel = (hour: number) => new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(2000, 0, 1, hour));
-      const optionTexts = (name: string) => within(screen.getByRole("combobox", { name })).getAllByRole("option").map((o) => o.textContent);
 
       it("shows the saved first and last hour", () => {
         renderAppearance({ timeline: { firstHour: 7, lastHour: 22 } });
-        expect(screen.getByRole("combobox", { name: "Starts at" })).toHaveValue("7");
-        expect(screen.getByRole("combobox", { name: "Ends at" })).toHaveValue("22");
+        expect(popUpValue("Starts at")).toBe(hourLabel(7));
+        expect(popUpValue("Ends at")).toBe(hourLabel(22));
       });
 
-      it("offers only hours before the end to start at and only hours after the start to end at", () => {
+      it("offers only hours before the end to start at and only hours after the start to end at", async () => {
         renderAppearance({ timeline: { firstHour: 20, lastHour: 23 } });
-        const starts = optionTexts("Starts at");
+        const starts = await popUpOptions("Starts at");
         expect(starts[0]).toBe(hourLabel(0));
         expect(starts.at(-1)).toBe(hourLabel(22));
-        const ends = optionTexts("Ends at");
+        const ends = await popUpOptions("Ends at");
         expect(ends[0]).toBe(hourLabel(21));
         expect(ends.at(-1)).toBe(hourLabel(24));
       });
 
       it("saves the chosen start and keeps the end", async () => {
         renderAppearance({ timeline: { firstHour: 0, lastHour: 24 } });
-        await userEvent.selectOptions(screen.getByRole("combobox", { name: "Starts at" }), "8");
+        await choose("Starts at", hourLabel(8));
         expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ timeline: { firstHour: 8, lastHour: 24 } }));
       });
 
       it("saves the chosen end and keeps the start", async () => {
         renderAppearance({ timeline: { firstHour: 6, lastHour: 24 } });
-        await userEvent.selectOptions(screen.getByRole("combobox", { name: "Ends at" }), "20");
+        await choose("Ends at", hourLabel(20));
         expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ timeline: { firstHour: 6, lastHour: 20 } }));
       });
     });

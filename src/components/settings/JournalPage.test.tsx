@@ -8,6 +8,7 @@ import { api, type Settings } from "../../api";
 import { resetStore } from "../../state/store";
 import { settings } from "../../test/settings";
 import { SettingsWindow } from "./SettingsWindow";
+import { chooseOn } from "../../test/popUp";
 
 const mocked = vi.mocked(api, true);
 
@@ -134,14 +135,14 @@ describe("JournalPage", () => {
         "My current goal",
         "The \"One Thing\"",
       ]);
-      expect(morgen().getAllByRole("combobox", { name: "Answer" }).map((s) => (s as HTMLSelectElement).value)).toEqual(["list", "text", "task"]);
+      expect(morgen().getAllByRole("button", { name: "Answer" }).map((b) => b.textContent)).toEqual(["List (1, 2, 3 …)", "Text", "Task (optional)"]);
       expect(morgen().getAllByRole("textbox", { name: "Hint" })[1]).toHaveValue("Where do I want to be in a year?");
     });
 
     it("gives each question line its answer select and Move Up, Move Down and Remove Question icons", () => {
       renderPage();
       expect(morgen().getAllByRole("textbox", { name: "Question" })).toHaveLength(3);
-      expect(morgen().getAllByRole("combobox", { name: "Answer" })).toHaveLength(3);
+      expect(morgen().getAllByRole("button", { name: "Answer" })).toHaveLength(3);
       expect(morgen().getAllByRole("button", { name: "Remove Question" })).toHaveLength(3);
       expect(morgen().getAllByRole("button", { name: "Move Up" })).toHaveLength(4);
     });
@@ -173,13 +174,13 @@ describe("JournalPage", () => {
       ["Task (optional)", "task"],
     ])("saves the answer %s as kind %s", async (option, kind) => {
       renderPage();
-      await userEvent.selectOptions(morgen().getAllByRole("combobox", { name: "Answer" })[1], option);
+      await chooseOn(morgen().getAllByRole("button", { name: "Answer" })[1], option);
       expect(savedGroup("Dawn").questions[1].kind).toBe(kind);
     });
 
     it("saves the answer Text as kind text", async () => {
       renderPage();
-      await userEvent.selectOptions(morgen().getAllByRole("combobox", { name: "Answer" })[0], "Text");
+      await chooseOn(morgen().getAllByRole("button", { name: "Answer" })[0], "Text");
       expect(savedGroup("Dawn").questions[0].kind).toBe("text");
     });
 

@@ -48,7 +48,7 @@ sibling record that implements it; they state the decision as it stands in Daybo
 | [0037](0037-hardened-runtime-strict-csp-and-no-navigation.md) | Hardened runtime, strict CSP and no navigation | Accepted (2026-11-10), implemented |
 | [0038](0038-appearance-keeps-schemes-and-the-accent.md) | Appearance keeps its schemes and the accent | Accepted (2026-11-10) |
 | [0039](0039-one-tooltip-host-per-window.md) | One tooltip host per window | Accepted (2026-11-10), implemented |
-| [0040](0040-one-menu-component-when-the-first-menu-comes.md) | One in-page menu component, when the first menu comes | Accepted (2026-11-10) |
+| [0040](0040-one-menu-component-when-the-first-menu-comes.md) | One in-page menu component, when the first menu comes | Accepted (2026-11-10); superseded by [0048](0048-menus-are-drawn-in-the-page.md) |
 | [0041](0041-the-palette-lists-the-menus.md) | The palette lists the menus | Accepted (2026-11-10), implemented |
 | [0042](0042-reads-stay-on-useapiresult-and-pushes.md) | Reads stay on `useApiResult` and pushed events | Accepted (2026-11-10) |
 | [0043](0043-the-activity-tab-shows-timetrackers-timesheet.md) | The Activity tab shows TimeTracker's timesheet | Accepted (2026-11-11) |
@@ -56,6 +56,7 @@ sibling record that implements it; they state the decision as it stands in Daybo
 | [0045](0045-menus-are-updated-in-place.md) | Menus are updated in place | Accepted (2026-11-12), implemented |
 | [0046](0046-the-settings-window-searches-every-row.md) | The Settings window searches every row | Accepted (2026-11-12), implemented |
 | [0047](0047-one-binding-per-command.md) | One binding per command; Reassign instead of a warning | Accepted (2026-11-12), implemented |
+| [0048](0048-menus-are-drawn-in-the-page.md) | Menus are drawn in the page | Accepted (2026-11-12), implemented |
 | [0049](0049-the-action-log-is-a-log-file.md) | The action log is a log file | Accepted (2026-11-12), implemented |
 | [0050](0050-dates-and-times-are-formatted-by-macos.md) | Dates and times are formatted by macOS | Accepted (2026-11-12), implemented |
 | [0051](0051-daybook-is-a-menu-bar-app.md) | Daybook is a menu-bar app | Accepted (2026-11-12), implemented |

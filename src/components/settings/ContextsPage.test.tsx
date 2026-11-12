@@ -8,6 +8,7 @@ import { api, type CalendarInfo, type Context, type Settings } from "../../api";
 import { resetStore } from "../../state/store";
 import { settings } from "../../test/settings";
 import { SettingsWindow } from "./SettingsWindow";
+import { chooseOn, optionsOf } from "../../test/popUp";
 
 const mocked = vi.mocked(api, true);
 
@@ -44,11 +45,10 @@ describe("ContextsPage", () => {
       expect(priv().getByRole("radio", { name: "green" })).toBeChecked();
     });
 
-    it("offers all and the search scopes once, with the context's scope selected", () => {
+    it("offers all and the search scopes once, with the context's scope selected", async () => {
       renderPage();
-      const select = work().getByRole("combobox", { name: "Search scope" });
-      expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["all", "journal", "work", "private"]);
-      expect(select).toHaveValue("work");
+      expect(await optionsOf(work().getByRole("button", { name: "Search scope" }))).toEqual(["all", "journal", "work", "private"]);
+      expect(work().getByRole("button", { name: "Search scope" })).toHaveTextContent("work");
     });
 
     it("offers the work hours switch with days, times and auto-switch only when work hours are on", () => {
@@ -108,7 +108,7 @@ describe("ContextsPage", () => {
 
     it("saves the chosen search scope", async () => {
       renderPage();
-      await userEvent.selectOptions(work().getByRole("combobox", { name: "Search scope" }), "journal");
+      await chooseOn(work().getByRole("button", { name: "Search scope" }), "journal");
       expect(savedContext("work").searchScope).toBe("journal");
     });
 

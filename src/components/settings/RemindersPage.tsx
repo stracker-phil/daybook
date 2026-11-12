@@ -3,6 +3,7 @@ import type { SettingsPageProps } from "../../registry/settingsPages";
 import { BufferedInput, ControlRow, EntryFooter, FormRow, Group, LeadSwitch } from "./controls";
 import { TimeRangeField } from "./fields";
 import { listEditor } from "./listEditor";
+import { PopUpButton } from "../menu/PopUpButton";
 
 type AddableRule = Extract<ReminderRule, { kind: "meeting" | "todos" }>;
 
@@ -59,13 +60,7 @@ function RuleFields({ rule, s, onChange }: { rule: ReminderRule; s: Settings; on
       return (
         <>
           <FormRow label="Todos">
-            <select className="input" aria-label="Todos from" value={rule.span} onChange={(e) => onChange({ ...rule, span: e.target.value as TodoSpan })}>
-              {SPANS.map(({ span, label }) => (
-                <option key={span} value={span}>
-                  {label}
-                </option>
-              ))}
-            </select>
+            <PopUpButton label="Todos from" value={rule.span} options={SPANS.map(({ span, label }) => ({ value: span, label }))} onChange={(span) => onChange({ ...rule, span })} />
           </FormRow>
           <FormRow label="Between" hint="An empty end runs to the end of the day.">
             <TimeRangeField label="Reminder" from={rule.from} to={rule.to} openEnd onChange={(range) => onChange({ ...rule, ...range })} />

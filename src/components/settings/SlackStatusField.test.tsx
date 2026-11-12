@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { SlackStatus } from "../../api";
 import { SlackStatusEditor } from "./SlackStatusField";
+import { choose, popUp, popUpValue } from "../../test/popUp";
 
 const status = (patch: Partial<SlackStatus> = {}): SlackStatus => ({ keepStatus: false, emoji: ":white_check_mark:", text: "9:00 - 18:00", presence: "auto", ...patch });
 
@@ -71,7 +72,7 @@ describe("SlackStatusEditor", () => {
       expect(screen.getByRole("checkbox", { name: "Keep the status" })).not.toBeChecked();
       expect(screen.getByLabelText("Emoji")).toHaveValue(":white_check_mark:");
       expect(screen.getByLabelText("Status text")).toHaveValue("9:00 - 18:00");
-      expect(screen.getByRole("combobox", { name: "Presence" })).toHaveValue("auto");
+      expect(popUpValue("Presence")).toBe("Active");
     });
 
     it("saves the full status with the edited text on Enter", async () => {
@@ -128,7 +129,7 @@ describe("SlackStatusEditor", () => {
     ] as const)("saves presence %s as %s", async (label, expected) => {
       const onChange = renderEditor(status({ presence: expected === "auto" ? "away" : "auto" }));
       await edit();
-      await userEvent.selectOptions(screen.getByRole("combobox", { name: "Presence" }), label);
+      await choose("Presence", label);
       expect(onChange).toHaveBeenLastCalledWith(status({ presence: expected }));
     });
 
@@ -144,7 +145,7 @@ describe("SlackStatusEditor", () => {
       await edit();
       expect(screen.getByLabelText("Emoji")).toBeDisabled();
       expect(screen.getByLabelText("Status text")).toBeDisabled();
-      expect(screen.getByRole("combobox", { name: "Presence" })).toBeEnabled();
+      expect(popUp("Presence")).toBeEnabled();
     });
   });
 });

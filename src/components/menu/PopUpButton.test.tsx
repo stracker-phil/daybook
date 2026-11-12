@@ -157,4 +157,24 @@ describe("PopUpButton", () => {
       expect(onChange).toHaveBeenCalledWith("later");
     });
   });
+
+  describe("without a <label>", () => {
+    it("is named by its label, and so is its menu", async () => {
+      render(
+        <>
+          <PopUpButton label="Answer" value="open" options={OPTIONS} onChange={vi.fn()} />
+          <MenuHost />
+        </>,
+      );
+      await userEvent.click(screen.getByRole("button", { name: "Answer" }));
+
+      expect(screen.getByRole("menu", { name: "Answer" })).toBeInTheDocument();
+    });
+
+    it("shows its placeholder while the value is none of the choices", () => {
+      render(<PopUpButton label="Playlist" placeholder="Choose a playlist" value={"" as Choice} options={OPTIONS} onChange={vi.fn()} />);
+
+      expect(screen.getByRole("button", { name: "Playlist" })).toHaveTextContent("Choose a playlist");
+    });
+  });
 });

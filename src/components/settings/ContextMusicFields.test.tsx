@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import type { Context, ContextMusic, MusicEntry } from "../../api";
+import { choose, popUp, popUpOptions, popUpValue, queryPopUp } from "../../test/popUp";
 import { settings } from "../../test/settings";
 import { ContextMusicFields } from "./ContextMusicFields";
 
@@ -52,15 +53,14 @@ describe("ContextMusicFields", () => {
     renderFields(work, {}, []);
     expect(screen.getByText("Music")).toBeInTheDocument();
     expect(screen.getByText("Not set up")).toBeInTheDocument();
-    expect(screen.queryByRole("combobox", { name: "Music during a call" })).not.toBeInTheDocument();
+    expect(queryPopUp("Music during a call")).not.toBeInTheDocument();
   });
 
   describe("during a call", () => {
-    it("offers Keep playing, Pause and Lower the volume", () => {
+    it("offers Keep playing, Pause and Lower the volume", async () => {
       renderFields(work);
-      const select = screen.getByRole("combobox", { name: "Music during a call" });
-      expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["Keep playing", "Pause", "Lower the volume"]);
-      expect(select).toHaveValue("lower");
+      expect(await popUpOptions("Music during a call")).toEqual(["Keep playing", "Pause", "Lower the volume"]);
+      expect(popUpValue("Music during a call")).toBe("Lower the volume");
     });
 
     it.each([
@@ -68,7 +68,7 @@ describe("ContextMusicFields", () => {
       ["Pause", "pause"],
     ])("saves %s and hides the volume", async (label, value) => {
       renderFields(work);
-      await userEvent.selectOptions(screen.getByRole("combobox", { name: "Music during a call" }), label);
+      await choose("Music during a call", label);
       expect(savedMusic()).toMatchObject({ onCall: value, resume: true });
       expect(screen.queryByRole("textbox", { name: "Volume during a call in percent" })).not.toBeInTheDocument();
     });
@@ -106,18 +106,16 @@ describe("ContextMusicFields", () => {
       expect(savedMusic().pauseWhenAway).toBe(false);
     });
 
-    it("lists Nothing and the entries with an id for starting with the workday", () => {
+    it("lists Nothing and the entries with an id for starting with the workday", async () => {
       renderFields(work, {}, [entry(), entry({ id: "", name: "Unsaved" }), entry({ id: "m2", name: "", source: "Muse" })]);
-      const select = screen.getByRole("combobox", { name: "Start music with the workday" });
-      expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["Nothing", "Focus", "Muse"]);
+      expect(await popUpOptions("Start music with the workday")).toEqual(["Nothing", "Focus", "Muse"]);
     });
 
     it("saves the entry to start with the workday and Nothing again", async () => {
       renderFields(work);
-      const select = screen.getByRole("combobox", { name: "Start music with the workday" });
-      await userEvent.selectOptions(select, "Focus");
+      await choose("Start music with the workday", "Focus");
       expect(savedMusic().startWith).toBe("m1");
-      await userEvent.selectOptions(select, "Nothing");
+      await choose("Start music with the workday", "Nothing");
       expect(savedMusic().startWith).toBe("");
     });
   });
@@ -126,8 +124,8 @@ describe("ContextMusicFields", () => {
     it("hides the Break and workday settings but keeps the call and resume ones", () => {
       renderFields(priv);
       expect(screen.queryByRole("switch", { name: "Pause music on Break and Done for today" })).not.toBeInTheDocument();
-      expect(screen.queryByRole("combobox", { name: "Start music with the workday" })).not.toBeInTheDocument();
-      expect(screen.getByRole("combobox", { name: "Music during a call" })).toBeInTheDocument();
+      expect(queryPopUp("Start music with the workday")).not.toBeInTheDocument();
+      expect(popUp("Music during a call")).toBeInTheDocument();
       expect(screen.getByRole("switch", { name: "Resume music when back" })).toBeInTheDocument();
     });
   });

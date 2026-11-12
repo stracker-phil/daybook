@@ -4,6 +4,7 @@ import type { SettingsPageProps } from "../../registry/settingsPages";
 import { AccentSwatches } from "../Accent";
 import { Group, Row, Segmented } from "./controls";
 import { RailGroups } from "./RailGroups";
+import { PopUpButton } from "../menu/PopUpButton";
 
 const SCHEME_LABELS: Record<Scheme, string> = { default: "Default", light: "Light", dark: "Dark" };
 
@@ -38,13 +39,7 @@ const hourLabel = (hour: number) => HOUR_FORMAT.format(new Date(2000, 0, 1, hour
 function HourSelect({ label, anchor, value, hours, onChange }: { label: string; anchor: string; value: number; hours: number[]; onChange: (hour: number) => void }) {
   return (
     <Row label={label} anchor={anchor}>
-      <select className="input" aria-label={label} value={value} onChange={(e) => onChange(Number(e.target.value))}>
-        {hours.map((hour) => (
-          <option key={hour} value={hour}>
-            {hourLabel(hour)}
-          </option>
-        ))}
-      </select>
+      <PopUpButton label={label} value={String(value)} options={hours.map((hour) => ({ value: String(hour), label: hourLabel(hour) }))} onChange={(hour) => onChange(Number(hour))} />
     </Row>
   );
 }

@@ -4,6 +4,7 @@ import type { SettingsPageProps } from "../../registry/settingsPages";
 import { Checkbox, ControlRow, EntryFooter, Group } from "./controls";
 import { CommitInput } from "./fields";
 import { listEditor } from "./listEditor";
+import { PopUpButton } from "../menu/PopUpButton";
 
 const NEW_ENTRY: MusicEntry = { id: "", name: "New entry", kind: "playlist", source: "", shuffle: true, artistId: "", storefront: "" };
 
@@ -37,21 +38,15 @@ function ArtistField({ entry, onChange }: { entry: MusicEntry; onChange: (patch:
     <div className="music-source">
       <CommitInput label="Artist" className="grow" placeholder="Artist name, then ↵" value={entry.source} onCommit={search} />
       {showPicker && (
-        <select
-          className="input"
-          aria-label="Which artist"
+        <PopUpButton
+          label="Which artist"
           value={entry.artistId}
-          onChange={(e) => {
-            const match = matches.find((m) => m.id === e.target.value);
+          options={matches.map((match) => ({ value: match.id, label: match.genre ? `${match.name} · ${match.genre}` : match.name }))}
+          onChange={(id) => {
+            const match = matches.find((m) => m.id === id);
             if (match && found) take(match, found.storefront);
           }}
-        >
-          {matches.map((match) => (
-            <option key={match.id} value={match.id}>
-              {match.genre ? `${match.name} · ${match.genre}` : match.name}
-            </option>
-          ))}
-        </select>
+        />
       )}
       {note && <span className="music-note o3">{note}</span>}
     </div>
@@ -65,18 +60,15 @@ function PlaylistField({ entry, playlists, onChange }: { entry: MusicEntry; play
   }
   const names = entry.source && !playlists.includes(entry.source) ? [entry.source, ...playlists] : playlists;
   return (
-    <select className="input music-source-input" aria-label="Playlist" value={entry.source} onChange={(e) => onChange({ source: e.target.value })}>
-      {!entry.source && (
-        <option value="" disabled>
-          Choose a playlist
-        </option>
-      )}
-      {names.map((name) => (
-        <option key={name} value={name}>
-          {name}
-        </option>
-      ))}
-    </select>
+    <PopUpButton
+      className="music-source-input"
+      label="Playlist"
+      placeholder="Choose a playlist"
+      value={entry.source}
+      options={names.map((name) => ({ value: name, label: name }))}
+      search={names.length > 12 ? "Search playlists" : undefined}
+      onChange={(source) => onChange({ source })}
+    />
   );
 }
 
@@ -92,18 +84,13 @@ function EntryRow({ entry, playlists, actions, onChange }: { entry: MusicEntry; 
     <ControlRow>
       <div className="item-line music-line">
         <CommitInput label="Name" className="music-name" placeholder="Name" required value={entry.name} onCommit={(name) => onChange({ name })} />
-        <select
-          className="input music-kind"
-          aria-label="Kind"
+        <PopUpButton
+          className="music-kind"
+          label="Kind"
           value={entry.kind}
-          onChange={(e) => onChange({ kind: e.target.value as MusicKind, source: "", artistId: "", storefront: "" })}
-        >
-          {KINDS.map((kind) => (
-            <option key={kind.value} value={kind.value}>
-              {kind.label}
-            </option>
-          ))}
-        </select>
+          options={KINDS}
+          onChange={(kind) => onChange({ kind, source: "", artistId: "", storefront: "" })}
+        />
         <SourceField entry={entry} playlists={playlists} onChange={onChange} />
         {entry.kind === "playlist" && (
           <Checkbox label="Shuffle" checked={entry.shuffle} onChange={(shuffle) => onChange({ shuffle })} />

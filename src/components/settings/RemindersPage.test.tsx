@@ -8,6 +8,7 @@ import { api, type ReminderRule, type Settings } from "../../api";
 import { resetStore } from "../../state/store";
 import { settings } from "../../test/settings";
 import { SettingsWindow } from "./SettingsWindow";
+import { chooseOn, optionsOf } from "../../test/popUp";
 
 const mocked = vi.mocked(api, true);
 
@@ -62,7 +63,7 @@ describe("RemindersPage", () => {
 
     it("hides the fields of a disabled rule", () => {
       renderPage();
-      expect(group("Open todos").queryByRole("combobox", { name: "Todos from" })).not.toBeInTheDocument();
+      expect(group("Open todos").queryByRole("button", { name: "Todos from" })).not.toBeInTheDocument();
       expect(group("Open todos").queryByLabelText("Reminder from")).not.toBeInTheDocument();
     });
 
@@ -94,9 +95,9 @@ describe("RemindersPage", () => {
 
     it("offers the todo spans and saves the chosen one", async () => {
       renderPage(withTodosOn());
-      const select = group("Open todos").getByRole("combobox", { name: "Todos from" });
-      expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["from today", "from this week", "from this month", "from any day"]);
-      await userEvent.selectOptions(select, "week");
+      const button = group("Open todos").getByRole("button", { name: "Todos from" });
+      expect(await optionsOf(button)).toEqual(["from today", "from this week", "from this month", "from any day"]);
+      await chooseOn(button, "from this week");
       expect(saved().at(-1)).toEqual(expect.objectContaining({ kind: "todos", span: "week" }));
     });
 

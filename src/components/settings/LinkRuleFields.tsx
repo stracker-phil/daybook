@@ -2,6 +2,7 @@ import { useRef } from "react";
 import type { EventWindow, MinuteRange, QuickLink } from "../../api";
 import { NumberField, Row, Switch } from "./controls";
 import { CommitInput, TimeRangeField } from "./fields";
+import { PopUpButton } from "../menu/PopUpButton";
 
 const NEW_TIME: MinuteRange = { from: 9 * 60, to: 17 * 60 };
 
@@ -56,13 +57,7 @@ export function LinkMeetingFields({ link, onChange }: { link: QuickLink; onChang
       </Row>
       {link.event && (
         <Row anchor="link-rule-fields.shows" label="Shows" nested>
-          <select className="input" aria-label="Shows" value={link.eventWindow} onChange={(e) => onChange({ eventWindow: e.target.value as EventWindow })}>
-            {WINDOWS.map((window) => (
-              <option key={window.value} value={window.value}>
-                {window.label}
-              </option>
-            ))}
-          </select>
+          <PopUpButton label="Shows" value={link.eventWindow} options={WINDOWS} onChange={(eventWindow) => onChange({ eventWindow })} />
         </Row>
       )}
       {link.event && link.eventWindow === "before" && (

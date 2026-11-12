@@ -5,6 +5,7 @@ import { AddButton, ControlRow, EntryFooter, Group, Switch, TextField } from "./
 import { CommitInput } from "./fields";
 import { listEditor } from "./listEditor";
 import { TimingFields } from "./TimingFields";
+import { PopUpButton } from "../menu/PopUpButton";
 
 const KINDS: { value: AnswerKind; label: string }[] = [
   { value: "list", label: "List (1, 2, 3 …)" },
@@ -17,13 +18,7 @@ function QuestionRow({ question, actions, onChange }: { question: JournalQuestio
     <ControlRow stacked>
       <div className="item-line">
         <CommitInput label="Question" className="grow" placeholder="Question" required value={question.question} onCommit={(text) => onChange({ question: text })} />
-        <select className="input" aria-label="Answer" value={question.kind} onChange={(e) => onChange({ kind: e.target.value as AnswerKind })}>
-          {KINDS.map((kind) => (
-            <option key={kind.value} value={kind.value}>
-              {kind.label}
-            </option>
-          ))}
-        </select>
+        <PopUpButton label="Answer" value={question.kind} options={KINDS} onChange={(kind) => onChange({ kind })} />
         {actions}
       </div>
       <CommitInput label="Hint" placeholder="Hint (optional), shown in italics" value={question.hint} onCommit={(hint) => onChange({ hint })} />

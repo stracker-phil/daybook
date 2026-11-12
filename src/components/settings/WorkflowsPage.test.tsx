@@ -8,6 +8,7 @@ import { api, type EndOfDay, type Settings } from "../../api";
 import { resetStore } from "../../state/store";
 import { settings } from "../../test/settings";
 import { SettingsWindow } from "./SettingsWindow";
+import { chooseOn } from "../../test/popUp";
 
 const mocked = vi.mocked(api, true);
 
@@ -120,7 +121,7 @@ describe("WorkflowsPage", () => {
     it("saves a changed presence of the Break status", async () => {
       renderPage();
       await userEvent.click(blockOf("Taking a break").getByRole("button", { name: "Edit Slack status" }));
-      await userEvent.selectOptions(blockOf("Taking a break").getByRole("combobox", { name: "Presence" }), "keep");
+      await chooseOn(blockOf("Taking a break").getByRole("button", { name: "Presence" }), "No change");
       expect(lastSaved().slack.statuses.break.presence).toBe("keep");
     });
   });

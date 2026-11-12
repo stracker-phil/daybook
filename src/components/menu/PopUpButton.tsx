@@ -17,10 +17,14 @@ interface Props<T extends string> {
   className?: string;
   /** A search field's placeholder, for a long list of choices. */
   search?: string;
+  /** Names the button and its menu when no `<label htmlFor>` does. */
+  label?: string;
+  /** Shown while `value` is none of the options. */
+  placeholder?: string;
 }
 
 /** A macOS pop-up button on the app's menu; its width comes from its container, so a choice never resizes it. */
-export function PopUpButton<T extends string>({ value, options, onChange, id, disabled, className, search }: Props<T>) {
+export function PopUpButton<T extends string>({ value, options, onChange, id, disabled, className, search, label, placeholder }: Props<T>) {
   const [button, setButton] = useState<HTMLButtonElement | null>(null);
   const open = useStore((s) => button !== null && s.menu?.at === button);
   const current = options.find((o) => o.value === value);
@@ -34,7 +38,7 @@ export function PopUpButton<T extends string>({ value, options, onChange, id, di
         if (o.value !== value) onChange(o.value);
       },
     }));
-    useStore.getState().openMenu(entries, button, button.labels?.[0]?.textContent ?? undefined, { search });
+    useStore.getState().openMenu(entries, button, label ?? button.labels?.[0]?.textContent ?? undefined, { search });
   };
 
   return (
@@ -43,6 +47,7 @@ export function PopUpButton<T extends string>({ value, options, onChange, id, di
       type="button"
       id={id}
       className={className ? `popup-button ${className}` : "popup-button"}
+      aria-label={label}
       aria-haspopup="menu"
       aria-expanded={open}
       disabled={disabled}
@@ -53,7 +58,7 @@ export function PopUpButton<T extends string>({ value, options, onChange, id, di
         if (!open) show();
       }}
     >
-      <span className="popup-button__value">{current?.label ?? ""}</span>
+      <span className={current ? "popup-button__value" : "popup-button__value o3"}>{current?.label ?? placeholder ?? ""}</span>
       <ChevronsUpDown className="popup-button__chevron" size={12} strokeWidth={2.2} aria-hidden="true" />
     </button>
   );

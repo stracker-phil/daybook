@@ -9,6 +9,7 @@ import { api, type Rail, type Settings } from "../../api";
 import { resetStore, useStore } from "../../state/store";
 import { settings } from "../../test/settings";
 import { RailGroups } from "./RailGroups";
+import { choose, popUp, popUpOptions, popUpValue } from "../../test/popUp";
 
 const mocked = vi.mocked(api, true);
 const save = vi.fn<(patch: Partial<Settings>) => void>();
@@ -35,7 +36,6 @@ function renderGroups(patch: Partial<Rail> = {}) {
 
 const savedRail = () => save.mock.lastCall![0].rail!;
 const group = (name: string) => within(screen.getByRole("group", { name }));
-const optionTexts = (name: string) => within(screen.getByRole("combobox", { name })).getAllByRole("option").map((o) => o.textContent);
 
 describe("RailGroups", () => {
   beforeEach(() => {
@@ -86,7 +86,7 @@ describe("RailGroups", () => {
       ["First tooltip after", "Long", { tooltipDelay: 600 }],
     ] as [string, string, Partial<Rail>][])("saves %s as a number when %s is picked", async (label, option, patch) => {
       const rail = renderGroups();
-      await userEvent.selectOptions(screen.getByRole("combobox", { name: label }), option);
+      await choose(label, option);
       expect(savedRail()).toEqual({ ...rail, ...patch });
     });
 
@@ -103,38 +103,38 @@ describe("RailGroups", () => {
       ["Show after", { showDelay: 250 }, "250 ms"],
       ["Hide after", { hideDelay: 1000 }, "1000 ms"],
       ["First tooltip after", { tooltipDelay: 450 }, "450 ms"],
-    ] as [string, Partial<Rail>, string][])("shows the %s value as its own selected option", (label, patch, text) => {
+    ] as [string, Partial<Rail>, string][])("shows the %s value as its own selected option", async (label, patch, text) => {
       renderGroups(patch);
-      expect(optionTexts(label)).toContain(text);
-      expect(screen.getByRole("combobox", { name: label })).toHaveDisplayValue(text);
+      expect(await popUpOptions(label)).toContain(text);
+      expect(popUpValue(label)).toBe(text);
     });
 
-    it("lists no extra option for a value that is a preset", () => {
+    it("lists no extra option for a value that is a preset", async () => {
       renderGroups({ triggerWidth: 6 });
-      expect(optionTexts("Trigger zone")).toEqual(["Very edge (1 pt)", "Narrow (2 pt)", "Medium (6 pt)", "Wide (12 pt)", "Extra wide (24 pt)"]);
+      expect(await popUpOptions("Trigger zone")).toEqual(["Very edge (1 pt)", "Narrow (2 pt)", "Medium (6 pt)", "Wide (12 pt)", "Extra wide (24 pt)"]);
     });
   });
 
   describe("controls that depend on others", () => {
     it("enables the edge triggers while Show at the screen edge is on", () => {
       renderGroups();
-      expect(screen.getByRole("combobox", { name: "Trigger zone" })).toBeEnabled();
-      expect(screen.getByRole("combobox", { name: "Show after" })).toBeEnabled();
+      expect(popUp("Trigger zone")).toBeEnabled();
+      expect(popUp("Show after")).toBeEnabled();
       for (const button of group("Trigger along").getAllByRole("button")) expect(button).toBeEnabled();
     });
 
     it("disables Trigger zone, Show after and Trigger along while Show at the screen edge is off", async () => {
       renderGroups();
       await userEvent.click(screen.getByRole("switch", { name: "Show at the screen edge" }));
-      expect(screen.getByRole("combobox", { name: "Trigger zone" })).toBeDisabled();
-      expect(screen.getByRole("combobox", { name: "Show after" })).toBeDisabled();
+      expect(popUp("Trigger zone")).toBeDisabled();
+      expect(popUp("Show after")).toBeDisabled();
       for (const button of group("Trigger along").getAllByRole("button")) expect(button).toBeDisabled();
     });
 
     it("keeps Hide after and the tooltip delay enabled while Show at the screen edge is off", () => {
       renderGroups({ enabled: false });
-      expect(screen.getByRole("combobox", { name: "Hide after" })).toBeEnabled();
-      expect(screen.getByRole("combobox", { name: "First tooltip after" })).toBeEnabled();
+      expect(popUp("Hide after")).toBeEnabled();
+      expect(popUp("First tooltip after")).toBeEnabled();
     });
 
     it("disables Trigger along when Position is At the pointer, and enables it again for another position", async () => {

@@ -3,6 +3,7 @@ import type { Presence, SlackStatus } from "../../api";
 import { asShortcode } from "../../lib/slackEmoji";
 import { PRESENCE_LABELS, PresenceDot, SlackLine } from "../SlackStatus";
 import { BufferedInput, Checkbox } from "./controls";
+import { PopUpButton } from "../menu/PopUpButton";
 
 const PRESENCES: Presence[] = ["auto", "away", "keep"];
 
@@ -40,13 +41,12 @@ export function SlackStatusEditor({ value, onChange }: { value: SlackStatus; onC
           <div className="slack-status-line">
             <BufferedInput className="input slack-status-emoji" aria-label="Emoji" placeholder=":emoji:" disabled={kept} value={value.emoji} onCommit={(emoji) => change({ emoji: asShortcode(emoji) })} />
             <BufferedInput className="input slack-status-text-input" aria-label="Status text" placeholder="What's your status?" disabled={kept} value={value.text} onCommit={(text) => change({ text })} />
-            <select className="input" aria-label="Presence" value={value.presence} onChange={(e) => change({ presence: e.target.value as Presence })}>
-              {PRESENCES.map((presence) => (
-                <option key={presence} value={presence}>
-                  {PRESENCE_LABELS[presence]}
-                </option>
-              ))}
-            </select>
+            <PopUpButton
+              label="Presence"
+              value={value.presence}
+              options={PRESENCES.map((presence) => ({ value: presence, label: PRESENCE_LABELS[presence] }))}
+              onChange={(presence) => change({ presence })}
+            />
           </div>
           <Checkbox label="Keep the status" checked={kept} onChange={(keepStatus) => change({ keepStatus })} />
         </>

@@ -2,6 +2,7 @@ import type { Rail, RailCallEdge, RailCallPosition, RailEdges, RailHighlight, Ra
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { runBusCommand } from "../../state/requests";
 import { Group, Row, Segmented, Switch } from "./controls";
+import { PopUpButton } from "../menu/PopUpButton";
 
 const EDGE_LABELS: Record<RailEdges, string> = { right: "Right", left: "Left", both: "Both" };
 const SPAN_LABELS: Record<RailSpan, string> = { full: "Whole edge", rail: "Beside the rail" };
@@ -60,13 +61,14 @@ function Preset({ label, anchor, description, value, presets, unit, disabled, on
   const options = presets.some(([preset]) => preset === value) ? presets : [...presets, [value, `${value} ${unit}`] as const];
   return (
     <Row label={label} anchor={anchor} description={description} disabled={disabled}>
-      <select className="input preset" aria-label={label} value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))}>
-        {options.map(([option, text]) => (
-          <option key={option} value={option}>
-            {text}
-          </option>
-        ))}
-      </select>
+      <PopUpButton
+        className="preset"
+        label={label}
+        value={String(value)}
+        disabled={disabled}
+        options={options.map(([option, text]) => ({ value: String(option), label: text }))}
+        onChange={(option) => onChange(Number(option))}
+      />
     </Row>
   );
 }

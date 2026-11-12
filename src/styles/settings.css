@@ -76,7 +76,7 @@
 .settings-row-desc { max-width: 27rem; font-size: var(--fs-meta); color: var(--o2); line-height: 1.35; text-wrap: balance; }
 .settings-alert { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--style-red) 12%, transparent); color: var(--style-red); line-height: 1.4; }
 .settings-row-control { flex: none; display: flex; align-items: center; gap: var(--space-2); }
-.settings-row-control select.input { width: 9rem; }
+.settings-row-control .popup-button { width: 9rem; }
 /* Glaze's fields: 32px, rounded, a quiet border on the card; popups are filled small controls; checkboxes are quiet
    tiles that fill with the accent and a tick. */
 .settings-pane .input { height: 2.462rem; padding: 0 var(--space-3); border-radius: 0.769rem; background: transparent; box-shadow: inset 0 0 0 1px var(--field-line); }
@@ -85,9 +85,9 @@
 .settings-pane .btn { height: 2.154rem; padding: 0 var(--space-3); border-radius: 0.615rem; }
 .settings-pane .item-actions .icon-btn { width: 2.154rem; height: 2.154rem; border-radius: 0.615rem; }
 .choice-list > .btn { align-self: flex-start; }
-.settings-pane select.input { height: 2.462rem; padding: 0 var(--space-1) 0 var(--space-3); border-radius: 0.769rem; background: var(--fill); box-shadow: none; }
-.item-line select.input { flex: none; width: 11rem; }
-.settings-pane select.input:focus { box-shadow: var(--focus-ring); }
+.settings-pane .popup-button { height: 2.462rem; padding: 0 var(--space-2) 0 var(--space-3); border-radius: 0.769rem; background: var(--fill); box-shadow: none; }
+.item-line .popup-button { flex: none; width: 11rem; }
+.settings-pane .popup-button:focus-visible { box-shadow: var(--focus-ring); }
 .settings-pane input[type="checkbox"]:not(.switch) {
   appearance: none; flex: none; width: 1.231rem; height: 1.231rem; margin: 0; border-radius: 0.385rem;
   background: var(--control); box-shadow: var(--control-shadow);
@@ -105,7 +105,7 @@
 .segmented.chips { flex-wrap: wrap; }
 .segmented.chips button { height: 1.846rem; padding: 0 var(--space-2); }
 .segmented.chips button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); box-shadow: none; }
-.settings-row-control select.input.preset { width: 13.538rem; }
+.settings-row-control .popup-button.preset { width: 13.538rem; }
 /* A row with no effect under the current settings. */
 .settings-row.disabled :is(.settings-row-text, .settings-row-control) { opacity: 0.45; }
 .settings-input { display: flex; align-items: center; gap: var(--space-2); }
@@ -171,7 +171,7 @@
 .slack-status-line { display: flex; align-items: center; gap: var(--space-2); }
 .input.slack-status-emoji { flex: none; width: 7rem; }
 .input.slack-status-text-input { flex: 1; min-width: 0; }
-.slack-status-line select.input { flex: none; width: 7rem; }
+.slack-status-line .popup-button { flex: none; width: 7rem; }
 /* A block led by a switch with its name in semibold; below it, indented past the switch, two columns: small grey
    labels and the controls left-aligned at one width. Blocks sit 40px apart. */
 .lead-block { display: flex; flex-direction: column; gap: var(--space-3); }
@@ -225,11 +225,11 @@
 
 /* Music: name, kind and the actions on one line; the source below. */
 .input.music-name { flex: none; width: 12rem; }
-.settings-pane select.input.music-kind { flex: none; width: 10rem; }
-.input.music-source-input { flex: 1; min-width: 0; }
+.settings-pane .popup-button.music-kind { flex: none; width: 10rem; }
+.input.music-source-input, .popup-button.music-source-input { flex: 1; min-width: 0; }
 .music-line .music-source { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-2); }
 .music-source .grow { flex: 1; min-width: 0; }
-.music-source select { flex: none; width: 10rem; }
+.music-source .popup-button { flex: none; width: 10rem; }
 .music-line .item-actions { margin-left: auto; }
 .music-note { flex: none; font-size: var(--fs-meta); }
 .music-error { flex: 1; min-width: 0; }

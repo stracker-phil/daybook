@@ -6,6 +6,7 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 
 import { api, type DailyNote } from "../../api";
 import { resetStore } from "../../state/store";
+import { choose, popUp, popUpValue } from "../../test/popUp";
 import { settings } from "../../test/settings";
 import { SettingsWindow } from "./SettingsWindow";
 
@@ -17,7 +18,8 @@ function renderPage(patch: Partial<DailyNote> = {}) {
 }
 
 const saved = () => mocked.updateSettings.mock.lastCall![0].dailyNote;
-const level = (section: string) => screen.getByRole("combobox", { name: `${section} heading level` });
+const level = (section: string) => popUp(`${section} heading level`);
+const levelNames = () => screen.getAllByRole("button", { name: /heading level$/ }).map((b) => b.getAttribute("aria-label"));
 const text = (section: string) => screen.getByRole("textbox", { name: `${section} heading text` });
 const rowOf = (section: string) => within(level(section).closest<HTMLElement>(".settings-row")!);
 
@@ -60,32 +62,32 @@ describe("DailyNotePage", () => {
   describe("sections", () => {
     it("lists the sections in the saved order with their level and text", () => {
       renderPage({ order: ["notes", "journal", "plan", "focus"] });
-      expect(screen.getAllByRole("combobox").map((c) => c.getAttribute("aria-label"))).toEqual([
+      expect(levelNames()).toEqual([
         "Notes heading level",
         "Journal heading level",
         "Routine steps heading level",
         "Focus heading level",
       ]);
-      expect(level("Journal")).toHaveValue("##");
+      expect(popUpValue("Journal heading level")).toBe("Level 2 (##)");
       expect(text("Journal")).toHaveValue("Journal");
       expect(text("Routine steps")).toHaveValue("Plan for Today");
     });
 
     it("reads the notes heading line as level and text", () => {
       renderPage({ notes: "### Scratch" });
-      expect(level("Notes")).toHaveValue("###");
+      expect(popUpValue("Notes heading level")).toBe("Level 3 (###)");
       expect(text("Notes")).toHaveValue("Scratch");
     });
 
     it("shows a notes heading without a level as ## Notes", () => {
       renderPage({ notes: "" });
-      expect(level("Notes")).toHaveValue("##");
+      expect(popUpValue("Notes heading level")).toBe("Level 2 (##)");
       expect(text("Notes")).toHaveValue("Notes");
     });
 
     it("saves a changed level for a section and keeps its text", async () => {
       renderPage();
-      await userEvent.selectOptions(level("Focus"), "###");
+      await choose("Focus heading level", "Level 3 (###)");
       expect(saved().focus).toEqual({ level: "###", text: "Focus" });
     });
 
@@ -105,7 +107,7 @@ describe("DailyNotePage", () => {
 
     it("stores the notes heading as one line", async () => {
       renderPage();
-      await userEvent.selectOptions(level("Notes"), "####");
+      await choose("Notes heading level", "Level 4 (####)");
       expect(saved().notes).toBe("#### Notes");
 
       await userEvent.clear(text("Notes"));
@@ -132,7 +134,7 @@ describe("DailyNotePage", () => {
       await userEvent.click(rowOf("Notes").getByRole("button", { name: "Move Up" }));
       expect(saved().order).toEqual(["journal", "focus", "notes", "plan"]);
       await vi.waitFor(() =>
-        expect(screen.getAllByRole("combobox").map((c) => c.getAttribute("aria-label"))).toEqual([
+        expect(levelNames()).toEqual([
           "Journal heading level",
           "Focus heading level",
           "Notes heading level",

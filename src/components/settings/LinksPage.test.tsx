@@ -8,6 +8,7 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 import type { QuickLink, Settings } from "../../api";
 import { settings } from "../../test/settings";
 import { LinksPage } from "./LinksPage";
+import { choose, popUpOptions, popUpValue, queryPopUp } from "../../test/popUp";
 
 const save = vi.fn<(patch: Partial<Settings>) => void>();
 
@@ -266,7 +267,7 @@ describe("LinksPage", () => {
     it("offers neither window nor lead time without a meeting", async () => {
       renderPage([link()]);
       await show();
-      expect(screen.queryByRole("combobox", { name: "Shows" })).not.toBeInTheDocument();
+      expect(queryPopUp("Shows")).not.toBeInTheDocument();
     });
 
     it("saves the meeting text and shows the window select with its labels", async () => {
@@ -274,9 +275,8 @@ describe("LinksPage", () => {
       await show();
       await userEvent.type(screen.getByRole("textbox", { name: "Meeting" }), "Weekly{Enter}");
       expect(savedLink().event).toBe("Weekly");
-      const select = screen.getByRole("combobox", { name: "Shows" });
-      expect(select).toHaveValue("until_end");
-      expect(Array.from(select.querySelectorAll("option")).map((o) => o.textContent)).toEqual(["Until the meeting ends", "During the meeting", "Before and during it"]);
+      expect(popUpValue("Shows")).toBe("Until the meeting ends");
+      expect(await popUpOptions("Shows")).toEqual(["Until the meeting ends", "During the meeting", "Before and during it"]);
     });
 
     it("saves an emptied meeting as null and hides the window", async () => {
@@ -285,7 +285,7 @@ describe("LinksPage", () => {
       await userEvent.clear(screen.getByRole("textbox", { name: "Meeting" }));
       await userEvent.tab();
       expect(savedLink().event).toBeNull();
-      expect(screen.queryByRole("combobox", { name: "Shows" })).not.toBeInTheDocument();
+      expect(queryPopUp("Shows")).not.toBeInTheDocument();
     });
 
     it.each([
@@ -294,7 +294,7 @@ describe("LinksPage", () => {
     ])("saves %s as the window", async (label, value) => {
       renderPage([link({ event: "Weekly" })]);
       await show();
-      await userEvent.selectOptions(screen.getByRole("combobox", { name: "Shows" }), label);
+      await choose("Shows", label);
       expect(savedLink().eventWindow).toBe(value);
     });
 

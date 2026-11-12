@@ -2,6 +2,7 @@ import type { Context, ContextMusic, MusicEntry, OnCall } from "../../api";
 import { entryLabel } from "../../lib/music";
 import { Row, Switch } from "./controls";
 import { CommitInput } from "./fields";
+import { PopUpButton } from "../menu/PopUpButton";
 
 const ON_CALL: { value: OnCall; label: string }[] = [
   { value: "nothing", label: "Keep playing" },
@@ -40,29 +41,19 @@ export function ContextMusicFields({ context, entries, onChange }: { context: Co
               <span className="muted">%</span>
             </>
           )}
-          <select className="input" aria-label="Music during a call" value={music.onCall} onChange={(e) => patch({ onCall: e.target.value as OnCall })}>
-            {ON_CALL.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+          <PopUpButton label="Music during a call" value={music.onCall} options={ON_CALL} onChange={(onCall) => patch({ onCall })} />
         </div>
       </Row>
       {withStatus && <Switch anchor="context-music-fields.pause-music-on-break-and-done-for-today" label="Pause music on Break and Done for today" checked={music.pauseWhenAway} onChange={(pauseWhenAway) => patch({ pauseWhenAway })} />}
       <Switch anchor="context-music-fields.resume-music-when-back" label="Resume music when back" description="Only music Daybook paused, once the call or the break is over." checked={music.resume} onChange={(resume) => patch({ resume })} />
       {withStatus && (
         <Row anchor="context-music-fields.start-music-with-the-workday" label="Start music with the workday" description="Played with the day’s first Working, unless music already plays.">
-          <select className="input" aria-label="Start music with the workday" value={music.startWith} onChange={(e) => patch({ startWith: e.target.value })}>
-            <option value="">Nothing</option>
-            {entries
-              .filter((entry) => entry.id)
-              .map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {entryLabel(entry)}
-                </option>
-              ))}
-          </select>
+          <PopUpButton
+            label="Start music with the workday"
+            value={music.startWith}
+            options={[{ value: "", label: "Nothing" }, ...entries.filter((entry) => entry.id).map((entry) => ({ value: entry.id, label: entryLabel(entry) }))]}
+            onChange={(startWith) => patch({ startWith })}
+          />
         </Row>
       )}
     </>

@@ -104,6 +104,8 @@ The store re-exports `fail` with `flushUiState` and the `Dialog` and `Toast` typ
 | `settings` | `settings` (`null` until loaded), `keybindings`, `loadSettings` (settings and keybindings in parallel; keybindings fall back to `{}`), `applySettings(settings)` (settings Rust saved elsewhere, from `settings_changed`), `saveSettings(settings, { quiet? })` (stores what `api.updateSettings` returns, toasts "Settings saved" unless `quiet`), `saveKeybindings(bindings)` (stores Rust's answer and calls `setOverrides`), `applyKeybindings(bindings)` (the same for bindings saved in the other window), `setLaunchAtLogin(enabled)` (`api.autostartSet`, then patches `settings.launchAtLogin` so a later save keeps it; resolves whether it is on now, `null` on a toasted failure) |
 | `ui` | `toasts`, `toast(kind, message, action?)`, `dismissToast(id)`, `dialog` (a `Dialog` or `null`), `openDialog`, `closeDialog` |
 | `viewState` | `uiState` (`UiState` from Rust: `sidebarHidden`, `inspectorHidden`, `hidePastEvents`, `collapsedTodoGroups`, `inspectorTab`; `EMPTY_UI_STATE` until it loads), `loadUiState`, `toggleSidebar`, `toggleInspector`, `toggleHidePastEvents`, `toggleTodoGroup(label)`, `setInspectorTab(tab)`, `showActivityTab` |
+| `menu` | `menu` (the open menu: entries, where it opens, its label, the opener to refocus, an optional search placeholder, or `null`), `openMenu(entries, at, label?, options?)` (opening it again on the same element closes it), `closeMenu` |
+| `confirm` | `confirmation` (a question or `null`), `confirm({ title, text, action, danger? })` (resolves `true` on the action, `false` on Cancel or Escape; a newer question answers the older one `false`) |
 | `hub` | `hub` (the `HubView`, `null` until loaded), `shownDay` (`null`: today, so the window follows midnight), `loadHub` (`api.hubView(shownDay)`; a stale answer for a day no longer shown is dropped, and an answer that is today resets `shownDay`), `showDay(day)` |
 
 Every `viewState` change is written through `api.setUiState` 500 ms after the last one; `flushUiState` writes a pending change at once.
@@ -262,6 +264,19 @@ over `--motion-base` (`useLeave`, `lib/motion.ts` `motionMs`) before it is remov
 "Something went wrong", its first line as the headline (cut at 160 characters) and the rest behind Details.
 `lib/clipboard.ts`'s `copyText(text, what)` copies and confirms with "Copied <what>", or toasts that the
 clipboard is not available.
+
+## Menus and questions
+
+`components/menu/` is the app's one menu ([ADR 0048](adr/0048-menus-are-drawn-in-the-page.md); look and keys:
+[ux.md → Menus](ux.md#menus)): `openMenu(entries, at, label?, options?)` and `openContextMenu(event, entries,
+label?)` (index.ts), `MenuHost` (draws the open menu in a layer portaled to `document.body` and closes it on
+Escape, a press outside, a scroll, blur or resize), `MenuPanel` (rows, captions, separators, submenus, the
+search field, the keys), `placement.ts` (pure: where a menu at a point or under a rectangle fits) and
+`PopUpButton` (`value`, `options`, `onChange`, `label` or a `<label htmlFor>`, `placeholder`, `search`,
+`disabled`). Every window's `main.tsx` mounts `MenuHost`; Settings also mounts `ConfirmHost`.
+
+`components/ConfirmSheet.tsx`: `ConfirmSheet` (an `alertdialog` with Cancel and the action button, filled, or red
+with `danger`) and `ConfirmHost`, which shows the `confirm` slice's question.
 
 ## Components
 

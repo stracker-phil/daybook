@@ -7,6 +7,7 @@ import { AddButton, Checkbox, EntryFooter, Group, NumberField, Row, Switch, Text
 import { CONTEXT_COLORS, ColorField, DaysField, TimeRangeField, titleOf } from "./fields";
 import { listEditor } from "./listEditor";
 import { useCalendarInfo } from "./useCalendarInfo";
+import { PopUpButton } from "../menu/PopUpButton";
 
 const FEATURES: { id: Feature; label: string }[] = [
   { id: "status", label: "Status" },
@@ -92,13 +93,7 @@ function ContextCard({ context, scopes, calendars, music, railAtEdge, actions, o
         <ColorField label={`${context.name} color`} value={context.color} onChange={(color) => onChange({ color })} />
       </Row>
       <Row anchor="contexts.search-scope" label="Search scope" description="What search covers by default in this context.">
-        <select className="input" aria-label="Search scope" value={context.searchScope} onChange={(e) => onChange({ searchScope: e.target.value })}>
-          {scopes.map((scope) => (
-            <option key={scope} value={scope}>
-              {scope}
-            </option>
-          ))}
-        </select>
+        <PopUpButton label="Search scope" value={context.searchScope} options={scopes.map((scope) => ({ value: scope, label: scope }))} onChange={(searchScope) => onChange({ searchScope })} />
       </Row>
       <WorkHoursRows context={context} onChange={onChange} />
       {calendars && <ContextCalendars info={calendars} chosen={context.calendars} onChange={(next) => onChange({ calendars: next })} />}

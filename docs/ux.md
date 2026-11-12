@@ -344,7 +344,7 @@ AppKit sizes and looks ([ADR 0011](adr/0011-native-macos-look.md)), in `styles/c
 | Borderless | `.btn-quiet`, `.icon-btn` | no bezel until hovered (`--fill`), pressed `--fill-strong`; icons in `--o2`. `.icon-btn` is a 22px square (`.tiny` 18px) |
 | Toolbar button | `.btn` or `.icon-btn` inside `.toolbar` | borderless, 28px high, icon and label, hover bezel |
 | Link | `.link-btn` | plain `--accent-text`, no bezel |
-| Popup button | `select.input` | WebKit's native chevrons inside the push button bezel |
+| Pop-up button | `PopUpButton` (`.popup-button`, `components/menu/`) | the current choice and a chevron; opens the app's menu under it ([Menus](#menus)) |
 | Text field | `.input` | 22px, `--field` with a 1px inset `--field-line` frame, 6px radius; focus adds `--focus-ring`; `.input.mono` for machine text |
 | Search field | `InsetField` (`.inset-field`) | a `--fill` capsule with a leading icon and an optional key cap; on focus the field surface, frame and ring |
 | Segmented control | `SegmentedControl` (`.segmented`) | a 22px `--fill` track with 2px padding; segments in `--text`; the pressed one raised on `--raised` with `--shadow-small`, its label `--text-strong`. The overlay panel has its own (`PanelSegmented`, see [Overlays](#overlays)) |
@@ -391,7 +391,7 @@ is `--sidebar-selected` with its label in `--sidebar-strong` (500) and its icon 
 Inputs look like AppKit's (see [Controls](#controls)), never like rows. A text field is a 22px frame on
 `--field` with a 1px inset `--field-line` and the accent focus ring; a search field (`InsetField`,
 `components/Field.tsx`) a `--fill` capsule with a leading icon, the placeholder in `--o3` and an optional key cap
-that follows the user's bindings. A select is a popup button.
+that follows the user's bindings. A choice of several is a pop-up button, never a `<select>`.
 
 ### Focus rings
 
@@ -661,6 +661,27 @@ Results are the overlay's rows with Glaze's command items' 8px radius; the activ
   Obsidian, Slack and TimeTracker, and why) with Open Log Folder. The log itself is read in the file, not in
   Settings ([ADR 0049](adr/0049-the-action-log-is-a-log-file.md)).
 
+## Menus
+
+One in-page menu component draws every context menu and pop-up button ([ADR 0048](adr/0048-menus-are-drawn-in-the-page.md)):
+`openMenu` / `openContextMenu` put the menu into the store's `menu` slice and `MenuHost`, mounted once in every
+window, draws it (`components/menu/`, `styles/menu.css`).
+
+- **Placement.** A context menu opens at the mouse, a pop-up button's menu under its button; both flip at the
+  window's edges and stay inside it. On `--pop` with `--radius` and `--shadow`, 30px rows, `--fill-strong` for the
+  active row, captions in caps, separators as hairlines; it rises in over `--motion-slow`.
+- **Closing.** Escape, a press outside, a scroll, leaving the window, resizing it or picking a row close it; the
+  focus goes back to where it was. Opening the same button's menu again closes it.
+- **Keys.** ↑↓ move, letters jump to the next row starting with them, ↵ picks, → and ← open and close a submenu.
+- **Accessibility.** `menu`, `menuitem`, `menuitemradio` (a choice, with its check) and `menuitemcheckbox` (a
+  switch); a pop-up button is a `button` with `aria-haspopup="menu"` named by its label.
+- **Long lists** get a search field, focused when the menu opens, that narrows the rows (`search` on
+  `PopUpButton`, e.g. a library's playlists).
+- **Pop-up buttons replace `<select>`.** Their width comes from their container, so a longer choice never moves
+  their neighbours; a value that is none of the choices shows the placeholder in `--o3`.
+- **What stays native.** The menu bar and the menu-bar item's menu, and for now the rail's right-click (a native
+  menu of the rail's panel window, `api.railContextMenu`). The rail tip's choices are an inline list, not a menu.
+
 ## Keys
 
 App-level actions are Rust commands ([commands.md](commands.md)): the app menu gives them their keys in a
@@ -696,7 +717,7 @@ Keys of controls, not commands (they act on the focused control and are not rebi
 | Dialogs | Tab and ⇧Tab cycle inside; Escape closes |
 | Overlays | Tab stays inside; Escape closes |
 | Palette | ↑↓ move, ↵ runs, Escape closes |
-| Context menu (none in a page yet, [ADR 0040](adr/0040-one-menu-component-when-the-first-menu-comes.md)) | ↑↓ items, ↵ runs, Escape closes |
+| Menus and pop-up buttons ([Menus](#menus)) | ↑↓ move, letters jump, ↵ or a click picks, → and ← open and close a submenu, Escape closes |
 | Settings → Shortcuts | a key field records the next key (global shortcuts and the menu's keys pause meanwhile); Escape stops, ⌫ unbinds |
 
 Global shortcuts are registered only by release builds; the debug build leaves them to the installed app

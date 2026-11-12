@@ -2,6 +2,7 @@ import type { DailyNote, DailySection, HeadingLevel, SectionPlacement } from "..
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { Group, Row, TextField, Unindexed } from "./controls";
 import { CommitInput, ItemActions, moveItem } from "./fields";
+import { PopUpButton } from "../menu/PopUpButton";
 
 const SECTION_NAMES: Record<DailySection, string> = {
   journal: "Journal",
@@ -52,13 +53,12 @@ function SectionRow({ section, placement, index, count, onChange, onMove }: {
   };
   return (
     <Row label={name} description={SECTION_HINTS[section]}>
-      <select className="input" aria-label={`${name} heading level`} value={placement.level} onChange={(e) => onLevelChange(e.target.value)}>
-        {LEVELS.map((level) => (
-          <option key={level} value={level}>
-            {levelLabel(level)}
-          </option>
-        ))}
-      </select>
+      <PopUpButton
+        label={`${name} heading level`}
+        value={placement.level}
+        options={LEVELS.map((level) => ({ value: level, label: levelLabel(level) }))}
+        onChange={(level) => onLevelChange(level)}
+      />
       <CommitInput label={`${name} heading text`} required value={placement.text} onCommit={(text) => onChange({ ...placement, text })} />
       <ItemActions index={index} count={count} onMove={onMove} />
     </Row>
