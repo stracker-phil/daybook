@@ -17,14 +17,14 @@ describe("GeneralPage", () => {
     resetStore({ settings: settings() });
   });
 
-  it("shows Launch at login as installed, followed by the Tools group", async () => {
-    render(<GeneralPage s={settings()} set={() => {}} />);
+  it("shows Launch at login as installed and nothing about tools", async () => {
+    render(<GeneralPage />);
     expect(await screen.findByRole("switch", { name: "Launch at login" })).toBeChecked();
-    expect(screen.getByRole("heading", { name: "Tools" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Tools" })).not.toBeInTheDocument();
   });
 
   it("no longer offers the Accessibility row", () => {
-    render(<GeneralPage s={settings()} set={() => {}} />);
+    render(<GeneralPage />);
     expect(screen.queryByText("Accessibility")).not.toBeInTheDocument();
   });
 });

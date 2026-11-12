@@ -89,7 +89,7 @@ export const api = {
   openLogFolder: () => invoke<void>("open_log_folder"),
   /** Runs a command of the Rust command bus by id (`app:settings`, `hub:open`, …); rejects when it is unknown, disabled or fails. */
   runCommand: (id: string) => invoke<void>("run_command", { id }),
-  /** Settings → Status: the state of the vault, Slack, TimeTracker, permissions and automation. */
+  /** Settings → Diagnostics: the state of the vault, Slack, TimeTracker, permissions and automation. */
   diagnosticsGet: () => invoke<Diagnostics>("diagnostics_get"),
   /** Settings → About and Privacy & Data: the version and where Daybook keeps its data. */
   aboutInfo: () => invoke<AboutInfo>("about_info"),
@@ -128,7 +128,7 @@ export const api = {
   calendarRequestAccess: () => invoke<CalendarAccess>("calendar_request_access"),
   /** Joins an event's call: starts the start-first apps, then opens the link in its app. Join links only. */
   calendarJoin: (url: string) => invoke<void>("calendar_join", { url }),
-  /** Settings → Workflows → App triggers: detection, the running call, permissions, the built-in app triggers. */
+  /** Settings → Calls → Call detection: detection, the running call, permissions, the built-in app triggers. */
   callsInfo: () => invoke<CallsInfo>("calls_info"),
   /** Accessibility: macOS's prompt the first time, then its privacy settings; Automation: its privacy settings. */
   callsRequestAccess: (permission: Missing) => invoke<boolean>("calls_request_access", { permission }),

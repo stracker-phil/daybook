@@ -38,7 +38,7 @@ adds the hidden Stage spellings `app:showWindow`, `app:toggleWindow`, `view:pale
 | Id | Title | Notes |
 |---|---|---|
 | `app:settings` | Settings… | opens the Settings window where it was (`window::open_settings`) |
-| `settings:<page>` | Open a Settings page | family; choices: `window::settings::PAGES`, then `SECTIONS` (former pages, titled "Calendar (Connections)"), which open their page scrolled to that group; an unknown page is `not_found`; `settings:open:<page>` is the prototype's hidden spelling |
+| `settings:<page>` | Open a Settings page | family; choices: `window::settings::PAGES`, then `SECTIONS` (former pages, titled "Calendar (Connections)"), which open their page scrolled to that group; a renamed page's former id (`RENAMED`: `workflows`, `status`) opens the page it became and isn't offered; an unknown page is `not_found`; `settings:open:<page>` is the prototype's hidden spelling |
 | `view:toggleInspector` | Show or Hide the Inspector | shows the Daybook window and toggles its right column |
 | `app:quit` | Quit Daybook | quits |
 | `app:data` | Show Data Folder | opens the config dir in Finder (`commands::show_data_folder`) |
@@ -110,7 +110,7 @@ and `enabled`, `Radio`, `Info`, `Submenu`, `Separator`); `menu/choices.rs` turns
 
 - `build_menu(MenuInput { state, hotkeys, tools })`: without a vault only Choose Vault…, Settings… and Quit.
   Otherwise Create Today's Note (with "N entries waiting for today's note") while the note is missing, the
-  tools in Settings → General → Tools order (a tool with choices is a submenu: its overlay command first, then its
+  tools in Settings → Tool Order order (a tool with choices is a submenu: its overlay command first, then its
   choices), the link menu (at most ten, the rest under More…, then More Links), Open Today's Note,
   Settings…, Quit Daybook. Separators never lead, trail or repeat; empty submenus go.
 - `prune(entries, &dyn CommandStatus)` leaves out what runs an unknown command, greys disabled ones and drops

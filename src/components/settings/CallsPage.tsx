@@ -134,7 +134,7 @@ function CustomTrigger(props: TriggerProps) {
   );
 }
 
-const APP_TRIGGERS = { title: "App triggers", anchor: "calls" };
+const APP_TRIGGERS = { title: "Call detection", anchor: "calls.detection" };
 
 function AppTriggers({ s, set, info, reload }: SettingsPageProps & { info: CallsInfo; reload: () => void }) {
   const rules = s.meetings.rules;
@@ -207,7 +207,7 @@ function JoiningCall({ s, set }: SettingsPageProps) {
   const change = (patch: Partial<Joining>) => set({ joining: { ...joining, ...patch } });
   const setApp = (service: keyof OpenWith, app: AppRef | null) => change({ openWith: { ...joining.openWith, [service]: app } });
   return (
-    <Group anchor="call-workflows.joining-a-call" title="Joining a Call" description="What Join does in the Daybook window and on an event’s row.">
+    <Group anchor="call-workflows.joining-a-call" title="Joining a call" description="What Join does in the Daybook window and on an event’s row.">
       <Row anchor="call-workflows.start-first" label="Start first" description="Started in the background before the call opens, e.g. a virtual camera like Camo. An app that wasn’t running gets a moment to start." stacked>
         <StartFirst apps={joining.startFirst} onChange={(startFirst) => change({ startFirst })} />
       </Row>
@@ -233,8 +233,8 @@ function JoiningCall({ s, set }: SettingsPageProps) {
   );
 }
 
-/** Workflows → App triggers and Joining a Call. */
-export function CallWorkflows(props: SettingsPageProps) {
+/** Settings → Calls: detecting a call by its app, and joining one. */
+export function CallsPage(props: SettingsPageProps) {
   const { data: info, reload } = useCallsInfo();
   return (
     <>

@@ -1,5 +1,5 @@
 //! Sending a status to Slack: in the background with a retry, or right away for automation; each send
-//! is a line in the action log, and a failure is kept as the last error for Settings → Status.
+//! is a line in the action log, and a failure is kept as the last error for Settings → Diagnostics.
 
 use std::fmt::Display;
 

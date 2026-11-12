@@ -13,7 +13,7 @@ a manual one.
 | `slack/token.rs` | `Tokens`: the token in the Keychain (service = the identifier, account `slack-token`), read once |
 | `slack/decide.rs` | pure: `decide` (call, then heads-up, then status), `with_project`, `status_text`, `describe_status`, `fill_template` |
 | `slack/status.rs` | pure: `Live`, the state between changes; each change returns the `Step` to take |
-| `slack/send.rs` | `run` takes a `Step` and `push`es it in the background; `set_now` sends right away for automation; each send is an action-log line, `last_error` for Settings → Status |
+| `slack/send.rs` | `run` takes a `Step` and `push`es it in the background; `set_now` sends right away for automation; each send is an action-log line, `last_error` for Settings → Diagnostics |
 | `slack/sender.rs` | `Sender`: one retry after 30 s, the newest status wins |
 | `slack/shown.rs` | `ShownStatus` (`slack-shown.json`): what Slack shows, as Daybook last set it; `is_call_status` |
 | `slack/channel.rs` | pure: `status_message`, `message_text` (wrapped by the end-of-day answer), `LastMessage` |
@@ -33,7 +33,7 @@ a manual one.
 `decide` ranks three sources:
 
 1. **A call** (`calls::follow`): `Started` takes the Slack status of the app trigger with the
-   call's bundle id (Settings → Workflows → App triggers); `Switched` (the call moved to another app) sends only
+   call's bundle id (Settings → Calls → Call detection); `Switched` (the call moved to another app) sends only
    the new trigger's status, nothing when it is the same; `Ended` gives it up. A new title or trigger name for
    the same call changes nothing.
 2. **A heads-up** before an absence (below). Its presence "No change" follows the picked status's presence
@@ -125,7 +125,7 @@ without emoji and text after their expiry. The sidebar's footer shows it (emoji,
   Remove Token. The token never goes back to the page.
 - **Workflows**: the channel; a Slack status per status; "Before an absence" (absence titles, busy blocks,
   the time-zone label) and one card per rule.
-- **Calls** (Workflows → App triggers): a Slack status per app trigger.
+- **Calls** (Calls → Call detection): a Slack status per app trigger.
 
 ## Commands
 

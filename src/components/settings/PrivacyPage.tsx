@@ -1,6 +1,7 @@
 import { api } from "../../api";
 import { useApiResult } from "../../lib/useApiResult";
 import type { SettingsPageProps, SettingsRow } from "../../registry/settingsPages";
+import { runBusCommand } from "../../state/requests";
 import { Group, PathText, Row, Unindexed } from "./controls";
 
 export const PRIVACY_ROWS: SettingsRow[] = [
@@ -10,7 +11,10 @@ export const PRIVACY_ROWS: SettingsRow[] = [
   { id: "privacy.tokens", title: "Tokens", keywords: ["keychain", "slack", "secret", "password"] },
   { id: "privacy.sent", title: "Sent elsewhere", keywords: ["network", "hosts", "telemetry"] },
   { id: "privacy.apps", title: "Other apps", keywords: ["timetracker", "taskboard", "launcher"] },
+  { id: "privacy.action-log", title: "Action log", keywords: ["actions.log", "sent", "history"] },
 ];
+
+const openLogFolder = () => runBusCommand("app:logs", "Couldn't open the log folder");
 
 /** Settings → Privacy & Data: what Daybook keeps on this Mac and what it sends elsewhere. */
 export function PrivacyPage({ s }: SettingsPageProps) {
@@ -34,6 +38,11 @@ export function PrivacyPage({ s }: SettingsPageProps) {
           ))}
         </Unindexed>
         <Row label="Other apps" anchor="privacy.apps" description="TimeTracker, Taskboard and Project Launcher, through their command-line tools. Links open in your browser." />
+        <Row label="Action log" anchor="privacy.action-log" description="Everything Daybook sent to Obsidian, Slack and TimeTracker, and what triggered it, in Actions.log.">
+          <button type="button" className="btn" onClick={openLogFolder}>
+            Open Log Folder
+          </button>
+        </Row>
       </Group>
     </>
   );

@@ -1,4 +1,4 @@
-//! Settings → Status's diagnostics: what the vault, Slack, TimeTracker, Jira, the permissions and the
+//! Settings → Diagnostics's diagnostics: what the vault, Slack, TimeTracker, Jira, the permissions and the
 //! automation entries report now (`groups` builds the texts).
 
 pub mod groups;
@@ -82,7 +82,7 @@ async fn slack_facts(app: &AppHandle) -> SlackFacts {
     }
 }
 
-/// Settings → Status's groups, read now.
+/// Settings → Diagnostics's groups, read now.
 #[tauri::command]
 pub async fn diagnostics_get(app: AppHandle) -> Diagnostics {
     let slack = slack_facts(&app).await;

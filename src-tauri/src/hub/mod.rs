@@ -52,7 +52,7 @@ pub struct HubView {
     /// The closest days with a note, for ‹ and ›.
     pub previous_day: Option<String>,
     pub next_day: Option<String>,
-    /// The sidebar's tool rows, in Settings → General → Tools order.
+    /// The sidebar's tool rows, in Settings → Tool Order order.
     pub tools: Vec<HubTool>,
     /// Today's status, for the status row's dot; `None` before the day's first.
     pub status: Option<Status>,

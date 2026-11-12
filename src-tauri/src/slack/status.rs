@@ -38,7 +38,7 @@ pub enum Step {
     },
 }
 
-pub const WORKFLOW_OFF: &str = "This status's workflow is off (Settings → Workflows)";
+pub const WORKFLOW_OFF: &str = "This status's workflow is off (Settings → Workday)";
 pub const KEPT_FOR_LATER: &str = "In a call: the call status stays, this one comes back afterward";
 pub const SLACK_OFF: &str =
     "Not sent: Slack is off in this context (sent if you switch to one with Slack during the call)";

@@ -13,22 +13,18 @@ const set = vi.fn<(patch: Partial<Settings>) => void>();
 describe("AppearancePage", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("shows Look, Text and Day timeline followed by the Rail groups", () => {
+  it("shows the Look, Text and Day timeline groups and no rail settings", () => {
     render(<AppearancePage s={settings()} set={set} />);
-    for (const title of ["Look", "Text", "Day timeline", "Rail", "Showing the Rail", "Rail look", "Rail tooltips"]) {
+    for (const title of ["Look", "Text", "Day timeline"]) {
       expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
     }
+    expect(screen.queryByRole("heading", { name: "Showing the Rail" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: "Captions" })).not.toBeInTheDocument();
   });
 
   it("saves the dark mode scheme picked", async () => {
     render(<AppearancePage s={settings()} set={set} />);
     await userEvent.click(within(screen.getByRole("group", { name: "Dark mode scheme" })).getByRole("button", { name: "Light" }));
     expect(set).toHaveBeenCalledWith({ darkScheme: "light" });
-  });
-
-  it("saves a rail change through the same page", async () => {
-    render(<AppearancePage s={settings()} set={set} />);
-    await userEvent.click(screen.getByRole("switch", { name: "Captions" }));
-    expect(set.mock.lastCall![0].rail).toMatchObject({ captions: !settings().rail.captions });
   });
 });

@@ -130,7 +130,7 @@ inspector each scroll below their titlebar row, with macOS's overlay scrollbars.
   weekday in 18px semibold (24px line) over the date in 11px `--sidebar-muted`, both in the Mac's locale
   ("Dienstag", "27. Oktober 2026"), one button (8px by 10px padding, 8px radius) that opens the day's note in
   Obsidian, with ‹ › beside it (24 by 20px, white, 30% while there is no day that way; P and N), and on another
-  day "Back to Today" (O) under it in `--accent-text`. Below it the tools in Settings → General → Tools order (`.si` rows,
+  day "Back to Today" (O) under it in `--accent-text`. Below it the tools in Settings → Tool Order order (`.si` rows,
   see [Rows](#rows)): a 16px icon, the title (Music reads "Music · <entry>" while an entry plays) and, where one
   works, the global shortcut as a key chip; the context row in the context's colour (`--context-text`, 500); a
   row that only tells (the call) reads in `--sidebar-muted`; `--sidebar-line` hairlines for the separators (6px
@@ -540,7 +540,7 @@ highlight), docked (flush with the edge) or floating (round buttons that grow on
 and large; light, dark or the system look. Hovering shows a tooltip card beside the bar (`src/windows/railtip/`):
 the label, the key caps, a detail line and, for tools with choices, a menu (contexts, playlists, links) that can
 be clicked while the pointer stays on the card. Settings → Appearance holds the rail's edges, trigger, delays,
-look and tooltips; Settings → General → Tools chooses which tools it shows. The bar and the tooltip card take the
+look and tooltips; Settings → Tool Order chooses which tools it shows. The bar and the tooltip card take the
 prototype's surface (`--rail-bg`: near-black in dark, near-white in light; `--rail-text` white or black,
 secondary and tertiary at 60 and 40%).
 
@@ -621,15 +621,18 @@ Results are the overlay's rows with Glaze's command items' 8px radius; the activ
   commands are mono and selectable. A failure reads in red on a light red tint (`.settings-alert`).
 - A group may carry a description under its heading (`.settings-group-desc`, `--fs-meta`, `--o2`). A lookup
   reads Found in `--style-green` or Missing in `--style-yellow` (`.settings-state`).
-- Pages register in `registry/settingsPages.ts`, in four groups: **Setup** (Connections, Contexts, Projects),
-  **Obsidian** (Daily Note, Routines, Journal, Search), **Workflows** (Workflows, Reminders, Links, Music) and
-  **System** (General, Appearance, Shortcuts, Automation, Status, Privacy & Data, About). Connections holds Vault, Obsidian CLI,
-  Calendar, Slack, Jira and TimeTracker as groups; Workflows holds the call triggers and Joining a Call; General
-  holds Launch at login and Tools; Appearance holds the Rail. A former page's id (`vault`, `calendar`, `slack`,
-  `jira`, `timetracker`, `calls`, `tools`, `rail`) opens its page scrolled to that group. **Privacy & Data**
-  says what Daybook keeps on this Mac (settings and state, the vault, the tokens in the Keychain) and what it
-  sends where (every host of `net::HOSTS`, the sibling apps); **About** shows the version and opens the data
-  and log folders (`app:data`, `app:logs`); both read `about_info`.
+- Pages register in `registry/settingsPages.ts`, in five groups by topic: **Setup** (Connections, Contexts,
+  Projects: what Daybook works with), **Your Day** (Workday, Calls, Absences, Reminders: what happens during the
+  day), **Obsidian** (Daily Note, Routines, Journal, Search: what Daybook writes and finds in the vault), **Tools**
+  (Tool Order, Rail, Links, Music: what you open) and **System** (General, Appearance, Shortcuts, Automation,
+  Privacy & Data, Diagnostics, About). A page holds one topic; one that grows past a few groups splits by topic
+  rather than by control type. Connections holds Vault, Obsidian CLI, Calendar, Slack, Jira and TimeTracker as
+  groups; a former page's id (`vault`, `calendar`, `slack`, `jira`, `timetracker`) opens Connections scrolled to
+  that group, and a renamed page's former id (`workflows`, `status`) opens the page it became.
+  **Privacy & Data** says what Daybook keeps on this Mac (settings and state, the vault, the tokens in the
+  Keychain) and what it sends where (every host with what it receives, the sibling apps, and the Action log of
+  everything sent, `Actions.log`); **Diagnostics** shows whether connections, permissions and automation work;
+  **About** shows the version and opens the data and log folders (`app:data`, `app:logs`).
 - Fields and popups are 32px tall with a 10px radius (fields with a quiet border, popups filled); push buttons
   and segmented controls are 28px; checkboxes are
   quiet 16px tiles that fill with the accent and a tick. A few options picked together (contexts, projects,
@@ -740,7 +743,7 @@ does not exist yet is left out, a disabled one is greyed out.
 menu-bar menu.
 
 The menu-bar menu: Create Today's Note while it is missing (with how many changes wait for it), the tools in
-Settings → General → Tools order (a tool with things to pick is a submenu: its overlay first, then the picks, the current
+Settings → Tool Order order (a tool with things to pick is a submenu: its overlay first, then the picks, the current
 one ticked), the links, Open Today's Note, Settings…, Quit Daybook; without a vault only Choose Vault….
 Global shortcuts show next to their items. The item's title is the current context's label (an emoji).
 

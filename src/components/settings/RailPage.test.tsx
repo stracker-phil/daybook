@@ -8,7 +8,7 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 import { api, type Rail, type Settings } from "../../api";
 import { resetStore, useStore } from "../../state/store";
 import { settings } from "../../test/settings";
-import { RailGroups } from "./RailGroups";
+import { RailPage } from "./RailPage";
 import { choose, popUp, popUpOptions, popUpValue } from "../../test/popUp";
 
 const mocked = vi.mocked(api, true);
@@ -17,7 +17,7 @@ const save = vi.fn<(patch: Partial<Settings>) => void>();
 function Harness({ initial }: { initial: Settings }) {
   const [s, setS] = useState(initial);
   return (
-    <RailGroups
+    <RailPage
       s={s}
       set={(patch) => {
         save(patch);
@@ -37,17 +37,24 @@ function renderGroups(patch: Partial<Rail> = {}) {
 const savedRail = () => save.mock.lastCall![0].rail!;
 const group = (name: string) => within(screen.getByRole("group", { name }));
 
-describe("RailGroups", () => {
+describe("RailPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resetStore({ settings: settings() });
   });
 
-  it("renders the Rail, Showing the Rail, Rail look and Rail tooltips groups", () => {
+  it("renders the Showing the Rail, Look and Tooltips groups after the untitled first group", () => {
     renderGroups();
-    for (const title of ["Rail", "Showing the Rail", "Rail look", "Rail tooltips"]) {
+    for (const title of ["Showing the Rail", "Look", "Tooltips"]) {
       expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
     }
+    expect(screen.queryByRole("heading", { name: "Rail" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show or Hide the Rail" })).toBeInTheDocument();
+  });
+
+  it("points the call-detection hint at Calls → Call detection", () => {
+    renderGroups();
+    expect(screen.getByText(/\(Calls → Call detection\)/)).toBeInTheDocument();
   });
 
   describe("saving", () => {

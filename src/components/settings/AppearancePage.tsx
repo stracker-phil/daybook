@@ -3,7 +3,6 @@ import { schemeLook } from "../../lib/theme";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { AccentSwatches } from "../Accent";
 import { Group, Row, Segmented } from "./controls";
-import { RailGroups } from "./RailGroups";
 import { PopUpButton } from "../menu/PopUpButton";
 
 const SCHEME_LABELS: Record<Scheme, string> = { default: "Default", light: "Light", dark: "Dark" };
@@ -73,7 +72,6 @@ export function AppearancePage(props: SettingsPageProps) {
         <HourSelect anchor="appearance.starts-at" label="Starts at" value={timeline.firstHour} hours={HOURS.filter((hour) => hour < timeline.lastHour)} onChange={(firstHour) => set({ timeline: { ...timeline, firstHour } })} />
         <HourSelect anchor="appearance.ends-at" label="Ends at" value={timeline.lastHour} hours={HOURS.filter((hour) => hour > timeline.firstHour)} onChange={(lastHour) => set({ timeline: { ...timeline, lastHour } })} />
       </Group>
-      <RailGroups {...props} />
     </>
   );
 }

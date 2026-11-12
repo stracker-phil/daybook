@@ -95,7 +95,7 @@ Off:
 
 ## Settings
 
-Settings → Workflows (`WorkflowsPage.tsx`): "When you pick a status" switches each status's workflow
+Settings → Workday (`WorkdayPage.tsx`): "When you pick a status" switches each status's workflow
 (`slack.manualWorkflows`) and edits its suggested message (`statusMessages`, with the first Working of the day);
 Off's "Ask first" switches the end-of-day check. "End-of-day check" edits its reminder, question, link and the
 messages for yes and not yet (`{message}` is the channel message).

@@ -105,7 +105,7 @@ pub struct HeadsUp {
 pub struct Wanted {
     pub mapping: SlackStatus,
     pub note: String,
-    /// The status's workflow (Settings → Workflows); off leaves Slack alone.
+    /// The status's workflow (Settings → Workday); off leaves Slack alone.
     pub workflow_on: bool,
 }
 

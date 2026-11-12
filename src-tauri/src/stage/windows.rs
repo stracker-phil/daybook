@@ -250,7 +250,7 @@ mod tests {
 
     use super::*;
     use crate::stage::protocol::PageRect;
-    use crate::window::settings::SECTIONS;
+    use crate::window::settings::{RENAMED, SECTIONS};
 
     fn screen(x: i64, y: i64, width: i64, height: i64) -> ScreenRect {
         ScreenRect {
@@ -395,6 +395,14 @@ mod tests {
     fn a_settings_section_id_is_a_section() {
         for (id, ..) in SECTIONS {
             assert!(is_section(id), "{id}");
+        }
+    }
+
+    #[test]
+    fn a_renamed_settings_id_is_a_section_but_not_listed() {
+        for (old, _) in RENAMED {
+            assert!(is_section(old), "{old}");
+            assert!(sections().iter().all(|s| s.id != old), "{old}");
         }
     }
 

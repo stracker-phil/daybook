@@ -208,7 +208,7 @@ src-tauri/
   src/stage/                 the Stage presenter hook (stage.md)
   src/rail/                  the screen-edge rail and its tooltip (windows.md)
   src/wizard/ status_rules/  routines and journal groups that open by themselves; absence heads-ups
-  src/action_log/ diagnostics/   what Daybook sent where and why (Actions.log); Settings → Status
+  src/action_log/ diagnostics/   what Daybook sent where and why (Actions.log); Settings → Diagnostics
   src/scheduler.rs           the clock tick
   src/net.rs secrets.rs      the only HTTP client; the Keychain
   src/tools/                 the tools and their choices, which tools a surface shows

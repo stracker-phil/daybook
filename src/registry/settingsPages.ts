@@ -37,7 +37,7 @@ export interface SettingsPage {
 }
 
 /** Nav order of the known groups; any other group follows them, by name. */
-const GROUP_ORDER = ["Setup", "Obsidian", "Workflows", "System"];
+const GROUP_ORDER = ["Setup", "Your Day", "Obsidian", "Tools", "System"];
 
 const pages = new Map<string, SettingsPage>();
 const listeners = new Set<() => void>();

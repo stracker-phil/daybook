@@ -14,7 +14,7 @@ const mocked = vi.mocked(api, true);
 
 function renderPage(patch: Partial<Settings> = {}) {
   resetStore({ settings: settings(patch) });
-  render(<SettingsWindow request={{ id: "workflows" }} onOpen={() => {}} />);
+  render(<SettingsWindow request={{ id: "workday" }} onOpen={() => {}} />);
 }
 
 const lastSaved = () => mocked.updateSettings.mock.lastCall![0];
@@ -33,7 +33,7 @@ async function replace(input: HTMLElement, text: string) {
   if (text) await userEvent.type(input, text);
 }
 
-describe("WorkflowsPage", () => {
+describe("WorkdayPage", () => {
   beforeEach(() => vi.clearAllMocks());
 
   describe("status workflows", () => {
@@ -270,79 +270,10 @@ describe("WorkflowsPage", () => {
     });
   });
 
-  describe("before an absence", () => {
-    const rules = () => settings().statusRules;
-    const rule = (hours: number) => blockOf(`Absence within ${hours} hours`);
-
-    it("shows the saved absence settings", () => {
-      renderPage();
-      expect(field("Titles")).toHaveValue("Out of office");
-      expect(screen.getByRole("spinbutton", { name: "Busy blocks from" })).toHaveValue(8);
-      expect(field("Time zone label")).toHaveValue("");
-    });
-
-    it("saves the comma list of absence titles", async () => {
-      renderPage();
-      await replace(field("Titles"), "Out of office, Vacation ,, Sick");
-      await userEvent.keyboard("{Enter}");
-      expect(lastSaved().statusRules).toEqual({ ...rules(), absenceTitles: ["Out of office", "Vacation", "Sick"] });
-    });
-
-    it("saves the minimum busy hours", async () => {
-      renderPage();
-      await replace(screen.getByRole("spinbutton", { name: "Busy blocks from" }), "6");
-      await userEvent.keyboard("{Enter}");
-      expect(lastSaved().statusRules.minBusyHours).toBe(6);
-    });
-
-    it("saves the trimmed time zone label", async () => {
-      renderPage();
-      await replace(field("Time zone label"), "  CEST ");
-      await userEvent.keyboard("{Enter}");
-      expect(lastSaved().statusRules.tzLabel).toBe("CEST");
-    });
-
-    it("shows one switch per rule named by its hours, with the hours inline", () => {
-      renderPage();
-      expect(screen.getByRole("switch", { name: "Absence within 8 hours" })).toBeChecked();
-      expect(rule(8).getByRole("spinbutton", { name: "Hours before" })).toHaveValue(8);
-      expect(rule(168).getByRole("spinbutton", { name: "Hours before" })).toHaveValue(168);
-    });
-
-    it("saves a rule switched off", async () => {
-      renderPage();
-      await userEvent.click(screen.getByRole("switch", { name: "Absence within 168 hours" }));
-      expect(lastSaved().statusRules.rules).toEqual([rules().rules[0], { ...rules().rules[1], enabled: false }]);
-    });
-
-    it("saves the hours of a rule", async () => {
-      renderPage();
-      await replace(rule(8).getByRole("spinbutton", { name: "Hours before" }), "12");
-      await userEvent.keyboard("{Enter}");
-      expect(lastSaved().statusRules.rules).toEqual([{ ...rules().rules[0], hours: 12 }, rules().rules[1]]);
-    });
-
-    it("saves the Slack status of a rule", async () => {
-      renderPage();
-      await userEvent.click(rule(8).getByRole("button", { name: "Edit Slack status" }));
-      await replace(rule(8).getByRole("textbox", { name: "Status text" }), "Out soon");
-      await userEvent.keyboard("{Enter}");
-      expect(lastSaved().statusRules.rules).toEqual([{ ...rules().rules[0], slack: { ...rules().rules[0].slack, text: "Out soon" } }, rules().rules[1]]);
-    });
-
-    it("removes only the rule whose Remove Rule is clicked", async () => {
-      renderPage();
-      await userEvent.click(rule(8).getByRole("button", { name: "Remove Rule" }));
-      expect(lastSaved().statusRules.rules).toEqual([rules().rules[1]]);
-    });
-
-    it("appends a 24 hour rule with a default status from Add Rule", async () => {
-      renderPage();
-      await userEvent.click(screen.getByRole("button", { name: "Add Rule" }));
-      expect(lastSaved().statusRules.rules).toEqual([
-        ...rules().rules,
-        { hours: 24, enabled: true, slack: { keepStatus: false, emoji: ":information_source:", text: "Away {when}", presence: "keep" } },
-      ]);
-    });
+  it("shows no absence or call settings", () => {
+    renderPage();
+    expect(screen.queryByRole("button", { name: "Add Rule" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Titles" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: "Watch apps" })).not.toBeInTheDocument();
   });
 });

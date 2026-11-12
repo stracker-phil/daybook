@@ -86,7 +86,7 @@ function Connect() {
 export function SlackGroup() {
   const { data: info } = useSlackInfo();
   return (
-    <Group title="Slack" anchor="slack" description="Workflows set your status and presence and post to the channel (Settings → Workflows), in contexts with the Slack feature.">
+    <Group title="Slack" anchor="slack" description="Workflows set your status and presence and post to the channel (Settings → Workday), in contexts with the Slack feature.">
       {info && (info.connected ? <Connected info={info} /> : <Connect />)}
     </Group>
   );

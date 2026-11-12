@@ -1,4 +1,4 @@
-//! Builds the Settings → Status diagnostic groups from feature facts. Pure: no I/O.
+//! Builds the Settings → Diagnostics diagnostic groups from feature facts. Pure: no I/O.
 
 use serde::Serialize;
 use ts_rs::TS;
@@ -230,7 +230,7 @@ pub fn permissions_group(calendar: CalendarAccess, accessibility: bool) -> Diagn
         row("Accessibility", "Allowed", DiagnosticTone::Ok)
     } else {
         row("Accessibility", "Not allowed", DiagnosticTone::Warn)
-            .offering("settings:calls", "App Triggers…")
+            .offering("settings:calls", "Call Detection…")
     };
     group("Permissions", vec![calendar, accessibility])
 }
@@ -592,11 +592,15 @@ mod tests {
     }
 
     #[test]
-    fn accessibility_not_allowed_points_to_the_app_triggers_settings() {
+    fn accessibility_not_allowed_points_to_the_call_detection_settings() {
         let group = permissions_group(CalendarAccess::FullAccess, false);
         assert_eq!(
             shown(&group)[1],
             ("Accessibility", "Not allowed", Warn, Some("settings:calls"))
+        );
+        assert_eq!(
+            group.rows[1].command_label.as_deref(),
+            Some("Call Detection…")
         );
         assert_eq!(
             shown(&permissions_group(CalendarAccess::FullAccess, true))[1],

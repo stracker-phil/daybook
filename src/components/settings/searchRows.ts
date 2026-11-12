@@ -75,8 +75,7 @@ export const SETTINGS_ROWS: Record<string, SettingsRow[]> = {
     { id: "search.never-search", title: "Never search" },
     { id: "search.folders", title: "Folders" },
   ],
-  "workflows": [
-    { id: "calls", title: "App triggers", keywords: ["calls", "meetings"] },
+  "workday": [
     { id: "workflows.when-you-pick-a-status", title: "When you pick a status" },
     { id: "workflows.channel", title: "Channel" },
     { id: "workflows.start-and-stop-the-timer", title: "Start and stop the timer" },
@@ -90,17 +89,22 @@ export const SETTINGS_ROWS: Record<string, SettingsRow[]> = {
     { id: "workflows.daily-focus", title: "Daily focus" },
     { id: "workflows.show-the-focus-list", title: "Show the focus list", keywords: ["focus"] },
     { id: "workflows.end-of-day-title", title: "End-of-day title" },
+  ],
+  "calls": [
+    { id: "calls.detection", title: "Call detection", keywords: ["meetings", "app triggers", "zoom", "teams", "meet"] },
+    { id: "call-workflows.now", title: "Now" },
+    { id: "call-workflows.accessibility", title: "Accessibility" },
+    { id: "call-workflows.automation", title: "Automation", under: "calls.detection" },
+    { id: "call-workflows.watch-apps", title: "Watch apps" },
+    { id: "call-workflows.joining-a-call", title: "Joining a call" },
+    { id: "call-workflows.start-first", title: "Start first" },
+  ],
+  "absences": [
     { id: "absence-workflows.before-an-absence", title: "Before an absence" },
-    { id: "absence-workflows.absences", title: "Absences" },
+    { id: "absence-workflows.absences", title: "What counts as an absence" },
     { id: "absence-workflows.titles", title: "Titles" },
     { id: "absence-workflows.busy-blocks-from", title: "Busy blocks from" },
     { id: "absence-workflows.time-zone-label", title: "Time zone label" },
-    { id: "call-workflows.now", title: "Now" },
-    { id: "call-workflows.accessibility", title: "Accessibility" },
-    { id: "call-workflows.automation", title: "Automation", under: "calls" },
-    { id: "call-workflows.watch-apps", title: "Watch apps" },
-    { id: "call-workflows.joining-a-call", title: "Joining a Call" },
-    { id: "call-workflows.start-first", title: "Start first" },
   ],
   "links": [
     { id: "links.url", title: "URL", under: "links.quick-access" },
@@ -120,7 +124,6 @@ export const SETTINGS_ROWS: Record<string, SettingsRow[]> = {
   ],
   "general": [
     { id: "launch-at-login-switch.launch-at-login", title: "Launch at login" },
-    { id: "tools", title: "Tools" },
   ],
   "appearance": [
     { id: "appearance.look", title: "Look" },
@@ -132,7 +135,8 @@ export const SETTINGS_ROWS: Record<string, SettingsRow[]> = {
     { id: "appearance.day-timeline", title: "Day timeline" },
     { id: "appearance.starts-at", title: "Starts at" },
     { id: "appearance.ends-at", title: "Ends at" },
-    { id: "rail", title: "Rail" },
+  ],
+  "rail": [
     { id: "rail.try-it", title: "Try it" },
     { id: "rail.showing-the-rail", title: "Showing the Rail" },
     { id: "rail.show-at-the-screen-edge", title: "Show at the screen edge" },
@@ -144,7 +148,7 @@ export const SETTINGS_ROWS: Record<string, SettingsRow[]> = {
     { id: "rail.keep-it-visible-during-meetings", title: "Keep it visible during meetings" },
     { id: "rail.edge-during-a-call", title: "Edge during a call" },
     { id: "rail.position-during-a-call", title: "Position during a call" },
-    { id: "rail.rail-look", title: "Rail look" },
+    { id: "rail.rail-look", title: "Look" },
     { id: "rail.appearance", title: "Appearance" },
     { id: "rail.shape", title: "Shape" },
     { id: "rail.size", title: "Size" },
@@ -152,7 +156,7 @@ export const SETTINGS_ROWS: Record<string, SettingsRow[]> = {
     { id: "rail.position", title: "Position" },
     { id: "rail.captions", title: "Captions" },
     { id: "rail.fade-when-idle", title: "Fade when idle" },
-    { id: "rail.rail-tooltips", title: "Rail tooltips" },
+    { id: "rail.rail-tooltips", title: "Tooltips" },
     { id: "rail.first-tooltip-after", title: "First tooltip after" },
     { id: "rail.show-choices-in-tooltips", title: "Show choices in tooltips" },
   ],
@@ -173,9 +177,5 @@ export const SETTINGS_ROWS: Record<string, SettingsRow[]> = {
     { id: "presentations.discovery-file", title: "Discovery file", under: "presentations.presentations" },
     { id: "presentations.register-with-stage", title: "Register with Stage", under: "presentations.presentations" },
     { id: "presentations.last-presenter-request", title: "Last presenter request" },
-  ],
-  "status": [
-    { id: "status.action-log", title: "Action log" },
-    { id: "status.actions-log", title: "Actions.log", keywords: ["sent", "history", "log"] },
   ],
 };

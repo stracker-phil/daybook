@@ -76,7 +76,7 @@ pub struct Slack {
     last_message: Mutex<LastMessage>,
     /// From the last token check, for Settings.
     identity: Mutex<Option<SlackIdentity>>,
-    /// The last failed send, `HH:MM` and the error, for Settings → Status.
+    /// The last failed send, `HH:MM` and the error, for Settings → Diagnostics.
     last_error: Mutex<Option<(String, String)>>,
 }
 

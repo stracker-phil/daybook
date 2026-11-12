@@ -75,8 +75,8 @@ function Preset({ label, anchor, description, value, presets, unit, disabled, on
 
 const toggleRail = () => runBusCommand("rail:toggle", "Couldn't show the rail");
 
-/** Appearance → Rail, Showing the Rail, Rail look and Rail tooltips. */
-export function RailGroups({ s, set }: SettingsPageProps) {
+/** Settings → Rail. */
+export function RailPage({ s, set }: SettingsPageProps) {
   const rail = s.rail;
   const change = (patch: Partial<Rail>) => set({ rail: { ...rail, ...patch } });
   const edgeOff = !rail.enabled;
@@ -84,8 +84,6 @@ export function RailGroups({ s, set }: SettingsPageProps) {
   return (
     <>
       <Group
-        title="Rail"
-        anchor="rail"
         description="A bar of tools at the screen edge: status, tools, journal progress, links and music. It works over full-screen apps and never takes focus."
       >
         <Row anchor="rail.try-it" label="Try it" description="Shows the rail on this screen so you can see changes as you make them; again hides it.">
@@ -144,7 +142,7 @@ export function RailGroups({ s, set }: SettingsPageProps) {
         />
         <Switch anchor="rail.keep-it-visible-during-meetings"
           label="Keep it visible during meetings"
-          description="While a call is detected (Workflows → App triggers), the rail stays on screen."
+          description="While a call is detected (Calls → Call detection), the rail stays on screen."
           checked={rail.showDuringMeetings}
           onChange={(showDuringMeetings) => change({ showDuringMeetings })}
         />
@@ -166,7 +164,7 @@ export function RailGroups({ s, set }: SettingsPageProps) {
           onChange={(callPosition) => change({ callPosition })}
         />
       </Group>
-      <Group anchor="rail.rail-look" title="Rail look" description="The rail and its tooltips follow these.">
+      <Group anchor="rail.rail-look" title="Look" description="The rail and its tooltips follow these.">
         <Segmented anchor="rail.appearance" label="Appearance" options={THEMES} value={rail.theme} onChange={(theme) => change({ theme })} />
         <Segmented anchor="rail.shape"
           label="Shape"
@@ -206,7 +204,7 @@ export function RailGroups({ s, set }: SettingsPageProps) {
           onChange={(fadeWhenIdle) => change({ fadeWhenIdle })}
         />
       </Group>
-      <Group anchor="rail.rail-tooltips" title="Rail tooltips">
+      <Group anchor="rail.rail-tooltips" title="Tooltips">
         <Preset anchor="rail.first-tooltip-after"
           label="First tooltip after"
           description="Moving along the rail then shows the next ones at once."

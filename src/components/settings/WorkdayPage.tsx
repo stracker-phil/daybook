@@ -1,7 +1,5 @@
 import type { EndOfDay, Status } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
-import { AbsenceWorkflows } from "./AbsenceWorkflows";
-import { CallWorkflows } from "./CallWorkflows";
 import { ControlRow, FormRow, FormText, Group, InlineSwitch, LeadSwitch, Row, Switch, TextField } from "./controls";
 import { SlackStatusEditor } from "./SlackStatusField";
 
@@ -117,14 +115,13 @@ function DailyFocus({ s, set }: SettingsPageProps) {
   );
 }
 
-export function WorkflowsPage(props: SettingsPageProps) {
+/** Settings → Workday: what happens when you pick a status, end the day and plan your focus. */
+export function WorkdayPage(props: SettingsPageProps) {
   return (
     <>
       <StatusWorkflows {...props} />
       <EndOfDayCheck {...props} />
       <DailyFocus {...props} />
-      <CallWorkflows {...props} />
-      <AbsenceWorkflows {...props} />
     </>
   );
 }

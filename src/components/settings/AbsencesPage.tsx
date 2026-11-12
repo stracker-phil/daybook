@@ -42,8 +42,8 @@ function AbsenceRule({ rule, onChange, onRemove }: { rule: StatusRule; onChange:
   );
 }
 
-/** Workflows → Before an absence (Slack heads-ups) and Absences (what counts as one). */
-export function AbsenceWorkflows({ s, set }: SettingsPageProps) {
+/** Settings → Absences: the Slack heads-ups before one, and what counts as one. */
+export function AbsencesPage({ s, set }: SettingsPageProps) {
   const config = s.statusRules;
   const change = (patch: Partial<StatusRules>) => set({ statusRules: { ...config, ...patch } });
   const rules = config.rules;
@@ -65,7 +65,7 @@ export function AbsenceWorkflows({ s, set }: SettingsPageProps) {
           </button>
         </EntryFooter>
       </Group>
-      <Group anchor="absence-workflows.absences" title="Absences" description="Events in the current context's calendars (Settings → Contexts).">
+      <Group anchor="absence-workflows.absences" title="What counts as an absence" description="Events in the current context's calendars (Settings → Contexts).">
         <TextField anchor="absence-workflows.titles" label="Titles" description="Comma-separated, e.g. Out of office (from the HR calendar)." value={joinList(config.absenceTitles)} onCommit={(text) => change({ absenceTitles: parseList(text) })} />
         <NumberField anchor="absence-workflows.busy-blocks-from" label="Busy blocks from" description="Longer busy events count as absences too." suffix="hours" min={1} max={MAX_BUSY_HOURS} value={config.minBusyHours} onCommit={(minBusyHours) => change({ minBusyHours })} />
         <TextField anchor="absence-workflows.time-zone-label" label="Time zone label" description="After times in {tz}; empty uses the Mac's, e.g. CEST." placeholder="Automatic" value={config.tzLabel} onCommit={(tzLabel) => change({ tzLabel: tzLabel.trim() })} />

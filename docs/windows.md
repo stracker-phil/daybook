@@ -161,10 +161,10 @@ gear and Choose Vault… too):
 
 Closing hides the window, so it keeps its page and scroll. `PAGES` lists every page id with its title in
 the page list's order; `SECTIONS` the former pages that are now a group of one (`vault`, `calendar`, `slack`,
-`jira`, `timetracker` on Connections, `calls` on Workflows, `tools` on General, `rail` on Appearance), and
-`page_of` maps either to its page. `settings:<page>` takes both and refuses anything else (`not_found`); a
+`jira`, `timetracker` on Connections); `RENAMED` the former ids of renamed pages (`workflows` → `workday`,
+`status` → `diagnostics`), which `current_id` resolves first; `page_of` maps any of them to its page. `settings:<page>` takes both and refuses anything else (`not_found`); a
 section's id reaches the page as is, which scrolls to that group. The palette lists one "Settings: <Title>"
-entry per page and per section. The page's own search finds every row and opens it without Rust
+entry per page and per section; renamed ids aren't listed. The page's own search finds every row and opens it without Rust
 ([frontend.md](frontend.md#settings)). While Settings is in front, Search (⌘F, `search:open`) emits
 `settings_find` to it instead of opening the vault search (`settings::find_in_page`), which focuses the
 Settings search field.

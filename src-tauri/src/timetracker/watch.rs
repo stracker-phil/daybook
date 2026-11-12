@@ -38,7 +38,7 @@ impl Tracking {
     }
 }
 
-/// How Daybook follows TimeTracker now, for Settings → Status.
+/// How Daybook follows TimeTracker now, for Settings → Diagnostics.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum WatchLink {
     /// No `watch` connected: TimeTracker doesn't run, or Daybook waits to try again.

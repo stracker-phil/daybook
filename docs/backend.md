@@ -180,7 +180,7 @@ the vault ([vault.md](vault.md#commands)), routines ([routines.md](routines.md))
 | `palette_query`, `palette_run` (`palette/mod.rs`) | `query` / `command` | `PaletteResults` / – ([commands.md](commands.md#palette)) | `palette_run`: `not_found` |
 | `shortcuts_pause` (`shortcuts/mod.rs`) | `paused: bool` | – (global shortcuts and the app menu's keys step aside) | – |
 | `remote_reply` (`remote.rs`) | `id, result, error` | – | – |
-| `diagnostics_get` (`diagnostics/mod.rs`) | – | the groups of Settings → Status ([Action log](#action-log)) | – |
+| `diagnostics_get` (`diagnostics/mod.rs`) | – | the groups of Settings → Diagnostics | – |
 | `automation_info` (`automation/mod.rs`), `automation_new_token` (`http_api/mod.rs`) | – | `AutomationInfo` (the `daybook` command, the HTTP API's state, token, base URL and examples, Stage's file and register command) / the new API token, which the running server takes at once ([automation.md](automation.md)) | `io` |
 | `daily_note_open`, `vault_info` (`vault/commands.rs`) | see [vault.md](vault.md#commands) | | |
 | `status_set` (`status/mod.rs`) | `status, message, endOfDay: "done" \| "incomplete" \| null, endOfDayList: string \| null` | – (posts the end-of-day list going Off, sets today's status, closes the status overlay) | `io`, `network` |
@@ -543,7 +543,7 @@ in [ux.md](ux.md#menu-bar).
 ## Action log
 
 `action_log/` writes what Daybook sent where and why to `Actions.log` in the log folder
-([ADR 0049](adr/0049-the-action-log-is-a-log-file.md)); Settings → Status only names the file and opens the
+([ADR 0049](adr/0049-the-action-log-is-a-log-file.md)); Settings → Privacy & Data only names the file and opens the
 folder (`app:logs`). An event is a trigger (its title:
 "Status changed: Working → Break", "Call ended: Zoom", "Context changed: Work → Hobby by schedule",
 "Automation: status", …) with lines, one per thing sent: a target (`obsidian`, `slackStatus`, `slackMessage`,
@@ -568,7 +568,7 @@ folder (`app:logs`). An event is a trigger (its title:
   dry run is `skipped`), status, contexts, routines, journal, quick notes, Jira, calls, status rules, automation
   and music automation.
 
-`diagnostics/` (`diagnostics_get`): groups of rows for Settings → Status, built in `groups.rs` (pure) from the
+`diagnostics/` (`diagnostics_get`): groups of rows for Settings → Diagnostics, built in `groups.rs` (pure) from the
 existing info functions: Vault, Slack (connected user, last error), TimeTracker (running, version, the `watch`
 link: `timetracker::WatchLink`, linked projects), Permissions (Calendar, Accessibility), Automation (the
 `daybook` command, the HTTP API, the URL scheme). Each row has a tone and may offer a bus command as a button.

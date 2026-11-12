@@ -234,7 +234,7 @@
 .music-note { flex: none; font-size: var(--fs-meta); }
 .music-error { flex: 1; min-width: 0; }
 .settings-input .input.music-call-volume { width: 3.692rem; }
-/* Settings → Status: diagnostics values with their tone. */
+/* Settings → Diagnostics: diagnostics values with their tone. */
 .diagnostic-value { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--fs-meta); color: var(--o2); }
 .diagnostic-value[data-tone="ok"] svg { color: var(--style-green); }
 .diagnostic-value[data-tone="warn"] svg { color: var(--style-yellow); }

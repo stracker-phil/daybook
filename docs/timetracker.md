@@ -132,7 +132,7 @@ Activity…" (with recent timers as a submenu) and the pause checkbox.
 
 ## The status drives the timer
 
-`timetracker/drive.rs` follows `status_changed` while `timetracker.statusTimer` is on (Settings → Workflows, "Start
+`timetracker/drive.rs` follows `status_changed` while `timetracker.statusTimer` is on (Settings → Workday, "Start
 and stop the timer"; on by default). `status_timer::timer_step` (pure) decides:
 
 | Change | Timer | Does |

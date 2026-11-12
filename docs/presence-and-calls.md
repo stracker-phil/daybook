@@ -45,7 +45,7 @@ Coming back (away → not away) runs a call check as if asked (`calls::check_now
 ## Calls
 
 `calls::start` checks every 15 seconds while the Mac is awake, at the lock screen too (no UI is involved), with
-a vault set and Settings → Workflows → App triggers → Watch apps on (`detecting`). It starts after every
+a vault set and Settings → Calls → Call detection → Watch apps on (`detecting`). It starts after every
 follower subscribed (`app.rs`), so none misses the first check's call. A regular check skips while one runs;
 every other check waits for it: `check_soon` after a change of `meetings.detection`, the rules or the vault
 (`calls::settings_changed`) and of the context, `check_now` when the owner comes back, and the check after a
@@ -112,7 +112,7 @@ mid-call left). `calls::active` is the call now; the tool state carries its star
 ## Joining
 
 `calendar_join(url)` (the reminder's Join and an event row) accepts only a join link (`events::join_link`) and
-runs `calls::join`, following Settings → Workflows → Joining a Call (`settings.joining`):
+runs `calls::join`, following Settings → Calls → Joining a call (`settings.joining`):
 
 1. Start-first apps that aren't running are started in the background (`open -g -b <id>`); if one was started,
    Daybook waits 2.5 s (a virtual camera such as Camo needs a moment).
@@ -124,14 +124,14 @@ runs `calls::join`, following Settings → Workflows → Joining a Call (`settin
 ## Permissions
 
 - **Accessibility** (other apps' window titles): `calls_request_access("accessibility")` shows macOS's prompt
-  the first time and opens Privacy & Security → Accessibility after that. Settings → Workflows → App triggers
+  the first time and opens Privacy & Security → Accessibility after that. Settings → Calls → Call detection
   shows the state with Allow Access…, and warns while an enabled trigger without a built-in check can't read
   titles. A build
   signed ad hoc (no certificate for `scripts/sign-app.sh`) loses the grant with every rebuild.
 - **Automation** (Chrome's and Arc's tabs, one grant each): macOS asks with each browser's first script, with the text of
   `NSAppleEventsUsageDescription` (`src-tauri/Info.plist`; without it, or without the Apple Events entitlement of
 the hardened runtime in `src-tauri/entitlements.plist`, the prompt never appears); after a
-  refusal (`-1743`) Settings → Workflows → App triggers offers Open Privacy Settings.
+  refusal (`-1743`) Settings → Calls → Call detection offers Open Privacy Settings.
 
 ## Commands
 

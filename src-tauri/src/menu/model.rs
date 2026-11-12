@@ -195,7 +195,7 @@ fn tool_entries(id: ToolId, input: &MenuInput) -> Vec<MenuEntry> {
     }
 }
 
-/// Every tool in the Settings → General → Tools order.
+/// Every tool in the Settings → Tool Order order.
 fn tool_section(input: &MenuInput) -> Vec<MenuEntry> {
     input
         .tools

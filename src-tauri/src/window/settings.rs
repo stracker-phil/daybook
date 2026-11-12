@@ -11,39 +11,51 @@ pub const LABEL: &str = "settings";
 
 /// Every Settings page, in the page list's order: the ids `settings:<page>` opens and the palette lists.
 /// The page registers its body under the same id (`src/components/settings/pages.tsx`).
-pub const PAGES: [(&str, &str); 18] = [
+pub const PAGES: [(&str, &str); 22] = [
     ("connections", "Connections"),
     ("contexts", "Contexts"),
     ("projects", "Projects"),
+    ("workday", "Workday"),
+    ("calls", "Calls"),
+    ("absences", "Absences"),
+    ("reminders", "Reminders"),
     ("daily-note", "Daily Note"),
     ("routines", "Routines"),
     ("journal", "Journal"),
     ("search", "Search"),
-    ("workflows", "Workflows"),
-    ("reminders", "Reminders"),
+    ("tools", "Tool Order"),
+    ("rail", "Rail"),
     ("links", "Links"),
     ("music", "Music"),
     ("general", "General"),
     ("appearance", "Appearance"),
     ("shortcuts", "Shortcuts"),
     ("automation", "Automation"),
-    ("status", "Status"),
     ("privacy", "Privacy & Data"),
+    ("diagnostics", "Diagnostics"),
     ("about", "About"),
 ];
 
 /// Former pages that are now a group of another page: `(id, page, title)`. `settings:<id>` opens the page
 /// and the page scrolls to the group registered under the same id.
-pub const SECTIONS: [(&str, &str, &str); 8] = [
+pub const SECTIONS: [(&str, &str, &str); 5] = [
     ("vault", "connections", "Vault"),
     ("calendar", "connections", "Calendar"),
     ("slack", "connections", "Slack"),
     ("jira", "connections", "Jira"),
     ("timetracker", "connections", "TimeTracker"),
-    ("calls", "workflows", "Calls"),
-    ("tools", "general", "Tools"),
-    ("rail", "appearance", "Rail"),
 ];
+
+/// Former ids of pages that were renamed: `settings:<old>` opens the page under its new id.
+pub const RENAMED: [(&str, &str); 2] = [("workflows", "workday"), ("status", "diagnostics")];
+
+/// `id`, or the page it was renamed to.
+pub fn current_id(id: &str) -> &str {
+    RENAMED
+        .iter()
+        .find(|(old, _)| *old == id)
+        .map_or(id, |(_, new)| new)
+}
 
 pub fn page_title(id: &str) -> Option<&'static str> {
     PAGES
@@ -54,6 +66,7 @@ pub fn page_title(id: &str) -> Option<&'static str> {
 
 /// The page that shows `id`: the page itself, or the page holding that section.
 pub fn page_of(id: &str) -> Option<&'static str> {
+    let id = current_id(id);
     PAGES
         .iter()
         .map(|(page, _)| *page)
@@ -116,6 +129,7 @@ fn show_on_pointer_screen(app: &AppHandle, window: WebviewWindow) {
 
 /// Shows Settings on the pointer's screen, at `page` when given (else where it was), and brings it forward.
 pub fn open(app: &AppHandle, page: Option<&str>) {
+    let page = page.map(current_id);
     let Some(window) = find_or_build(app, page) else {
         return;
     };
@@ -163,7 +177,16 @@ mod tests {
         assert_eq!(page_title("daily-note"), Some("Daily Note"));
         assert_eq!(page_title("routines"), Some("Routines"));
         assert_eq!(page_title("journal"), Some("Journal"));
-        assert_eq!(page_title("workflows"), Some("Workflows"));
+        assert_eq!(page_title("workday"), Some("Workday"));
+        assert_eq!(page_title("tools"), Some("Tool Order"));
+        assert_eq!(page_title("diagnostics"), Some("Diagnostics"));
+    }
+
+    #[test]
+    fn a_renamed_id_has_no_page_title() {
+        for (old, _) in RENAMED {
+            assert_eq!(page_title(old), None, "{old}");
+        }
     }
 
     #[test]
@@ -182,23 +205,77 @@ mod tests {
                 "connections",
                 "contexts",
                 "projects",
+                "workday",
+                "calls",
+                "absences",
+                "reminders",
                 "daily-note",
                 "routines",
                 "journal",
                 "search",
-                "workflows",
-                "reminders",
+                "tools",
+                "rail",
                 "links",
                 "music",
                 "general",
                 "appearance",
                 "shortcuts",
                 "automation",
-                "status",
                 "privacy",
+                "diagnostics",
                 "about",
             ]
         );
+    }
+
+    #[test]
+    fn the_sections_are_the_connections_groups() {
+        let sections: Vec<(&str, &str)> =
+            SECTIONS.iter().map(|(id, page, _)| (*id, *page)).collect();
+        assert_eq!(
+            sections,
+            [
+                ("vault", "connections"),
+                ("calendar", "connections"),
+                ("slack", "connections"),
+                ("jira", "connections"),
+                ("timetracker", "connections"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_renamed_id_resolves_to_its_new_id() {
+        for (id, expected) in [
+            ("workflows", "workday"),
+            ("status", "diagnostics"),
+            ("workday", "workday"),
+            ("calls", "calls"),
+            ("vault", "vault"),
+            ("nope", "nope"),
+            ("", ""),
+        ] {
+            assert_eq!(current_id(id), expected, "{id}");
+        }
+    }
+
+    #[test]
+    fn a_renamed_id_opens_the_page_under_its_new_id() {
+        for (old, new) in RENAMED {
+            assert_eq!(page_of(old), Some(new), "{old}");
+        }
+    }
+
+    #[test]
+    fn no_renamed_id_is_a_current_page_or_section() {
+        for (old, new) in RENAMED {
+            assert!(PAGES.iter().all(|(page, _)| *page != old), "{old}");
+            assert!(
+                SECTIONS.iter().all(|(section, ..)| *section != old),
+                "{old}"
+            );
+            assert!(page_title(new).is_some(), "{old} -> {new}");
+        }
     }
 
     #[test]
@@ -210,7 +287,8 @@ mod tests {
             assert_eq!(page_of(id), Some(page), "{id}");
         }
         assert_eq!(page_of("calendar"), Some("connections"));
-        assert_eq!(page_of("calls"), Some("workflows"));
+        assert_eq!(page_of("calls"), Some("calls"));
+        assert_eq!(page_of("timetracker"), Some("connections"));
     }
 
     #[test]

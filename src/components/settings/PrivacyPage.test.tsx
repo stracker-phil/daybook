@@ -1,11 +1,15 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
-import { resetStore } from "../../state/store";
+import { api } from "../../api";
+import { resetStore, useStore } from "../../state/store";
 import { settings } from "../../test/settings";
 import { PrivacyPage } from "./PrivacyPage";
+
+const mocked = vi.mocked(api, true);
 
 describe("PrivacyPage", () => {
   beforeEach(() => {
@@ -33,5 +37,24 @@ describe("PrivacyPage", () => {
     expect(screen.getByText("Your status text and the channel names you pick.")).toBeInTheDocument();
     expect(screen.getByText("music.example.com")).toBeInTheDocument();
     expect(screen.getByText("The artist names you search for.")).toBeInTheDocument();
+  });
+
+  describe("action log", () => {
+    const logRow = async () => within((await screen.findByText("Action log")).closest(".settings-row") as HTMLElement);
+
+    it("names Actions.log and opens the log folder through app:logs", async () => {
+      render(<PrivacyPage s={settings()} set={() => {}} />);
+      const row = await logRow();
+      expect(row.getByText(/Actions\.log/)).toBeInTheDocument();
+      await userEvent.click(row.getByRole("button", { name: "Open Log Folder" }));
+      expect(mocked.runCommand).toHaveBeenCalledWith("app:logs");
+    });
+
+    it("toasts an error when the log folder can't be opened", async () => {
+      mocked.runCommand.mockRejectedValue({ kind: "io", message: "Gone", code: null });
+      render(<PrivacyPage s={settings()} set={() => {}} />);
+      await userEvent.click((await logRow()).getByRole("button", { name: "Open Log Folder" }));
+      await vi.waitFor(() => expect(useStore.getState().toasts[0]?.message).toBe("Couldn't open the log folder: Gone"));
+    });
   });
 });

@@ -38,7 +38,7 @@ const scrolledTo = () => (scrollIntoView.mock.contexts.at(-1) as Element | undef
 describe("SettingsWindow", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    registerSettingsPage({ id: "demo", group: "Workflows", label: "Demo flow", icon: Workflow, Body: () => <p>Demo body</p> });
+    registerSettingsPage({ id: "demo", group: "Demo group", label: "Demo flow", icon: Workflow, Body: () => <p>Demo body</p> });
   });
 
   it("renders nothing until the settings arrived", () => {
@@ -76,9 +76,8 @@ describe("SettingsWindow", () => {
       ["slack", "Connections"],
       ["jira", "Connections"],
       ["timetracker", "Connections"],
-      ["calls", "Workflows"],
-      ["tools", "General"],
-      ["rail", "Appearance"],
+      ["calls.detection", "Calls"],
+      ["rail.rail-look", "Rail"],
     ])("opens %s on the %s page, scrolled to its group", (id, page) => {
       renderWindow(id);
       expect(heading(page)).toBeInTheDocument();
@@ -86,8 +85,8 @@ describe("SettingsWindow", () => {
     });
 
     it("marks the page holding the section as current", () => {
-      renderWindow("rail");
-      expect(within(nav()).getByRole("button", { name: "Appearance" })).toHaveAttribute("aria-current", "page");
+      renderWindow("rail.rail-look");
+      expect(within(nav()).getByRole("button", { name: "Rail" })).toHaveAttribute("aria-current", "page");
     });
 
     it("scrolls to the section the navigation was asked for again", () => {
@@ -105,35 +104,41 @@ describe("SettingsWindow", () => {
       expect(within(nav()).getByRole("button", { name: "Connections" })).not.toHaveAttribute("aria-current");
     });
 
-    it("lists the 18 pages in order, plus a page a module registered", () => {
+    it("lists the 22 pages in order, plus a page a module registered", () => {
       renderWindow();
       expect(navLabels()).toEqual([
         "Connections",
         "Contexts",
         "Projects",
+        "Workday",
+        "Calls",
+        "Absences",
+        "Reminders",
         "Daily Note",
         "Routines",
         "Journal",
         "Search",
-        "Workflows",
-        "Reminders",
+        "Tool Order",
+        "Rail",
         "Links",
         "Music",
-        "Demo flow",
         "General",
         "Appearance",
         "Shortcuts",
         "Automation",
-        "Status",
         "Privacy & Data",
+        "Diagnostics",
         "About",
+        "Demo flow",
       ]);
     });
 
-    it("groups them under Setup, Obsidian, Workflows and System, in that order", () => {
+    it("groups them under Setup, Your Day, Obsidian, Tools and System, in that order, and a module's group last", () => {
       renderWindow();
       const text = nav().textContent.replace(/\s+/g, "");
-      expect(text).toBe("SetupConnectionsContextsProjectsObsidianDailyNoteRoutinesJournalSearchWorkflowsWorkflowsRemindersLinksMusicDemoflowSystemGeneralAppearanceShortcutsAutomationStatusPrivacy&DataAbout");
+      expect(text).toBe(
+        "SetupConnectionsContextsProjectsYourDayWorkdayCallsAbsencesRemindersObsidianDailyNoteRoutinesJournalSearchToolsToolOrderRailLinksMusicSystemGeneralAppearanceShortcutsAutomationPrivacy&DataDiagnosticsAboutDemogroupDemoflow",
+      );
     });
 
     describe("search", () => {
@@ -157,13 +162,13 @@ describe("SettingsWindow", () => {
       it("ranks labels that start with the query first, ignoring case", async () => {
         renderWindow();
         await userEvent.type(searchField(), "REMIND");
-        expect(navLabels().slice(0, 2)).toEqual(["WorkflowsReminder", "Reminders"]);
+        expect(navLabels().slice(0, 2)).toEqual(["WorkdayReminder", "Reminders"]);
       });
 
       it("finds the pages of a nav group by its name", async () => {
         renderWindow();
         await userEvent.type(searchField(), "system");
-        expect(navLabels()).toEqual(expect.arrayContaining(["General", "Appearance", "Shortcuts", "Automation", "Status", "Privacy & Data", "About"]));
+        expect(navLabels()).toEqual(expect.arrayContaining(["General", "Appearance", "Shortcuts", "Automation", "Privacy & Data", "Diagnostics", "About"]));
       });
 
       it("says No Results when nothing matches", async () => {

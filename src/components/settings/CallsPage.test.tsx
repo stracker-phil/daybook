@@ -7,7 +7,7 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 import { api, type AppRef, type CallsInfo, type Joining, type MeetingRule, type Settings } from "../../api";
 import { resetStore, useStore } from "../../state/store";
 import { settings } from "../../test/settings";
-import { CallWorkflows } from "./CallWorkflows";
+import { CallsPage } from "./CallsPage";
 
 const mocked = vi.mocked(api, true);
 
@@ -33,7 +33,7 @@ async function renderPage({ meetings = {}, joining = {}, info = {} }: { meetings
   const s = settings({ meetings: { ...base.meetings, ...meetings }, joining: { ...base.joining, ...joining } });
   mocked.callsInfo.mockResolvedValue({ ...DEFAULT_INFO, ...info });
   const set = vi.fn();
-  render(<CallWorkflows s={s} set={set} />);
+  render(<CallsPage s={s} set={set} />);
   await screen.findByRole("switch", { name: "Watch apps" });
   return { s, set };
 }
@@ -42,13 +42,19 @@ const blockOf = (app: string) => within(screen.getByRole("switch", { name: `Reco
 const row = (label: string) => within(screen.getByText(label).closest(".settings-row") as HTMLElement);
 const TITLES_BLOCKED = /apps with a window title can’t be recognized yet/;
 
-describe("CallWorkflows", () => {
+describe("CallsPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resetStore({ settings: settings() });
     mocked.callsInfo.mockResolvedValue(DEFAULT_INFO);
     mocked.callsPickApp.mockResolvedValue(null);
     mocked.callsRequestAccess.mockResolvedValue(true);
+  });
+
+  it("opens with the Call detection and Joining a call groups", async () => {
+    await renderPage();
+    expect(screen.getByRole("heading", { name: "Call detection" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Joining a call" })).toBeInTheDocument();
   });
 
   describe("Watch apps", () => {
@@ -286,7 +292,7 @@ describe("CallWorkflows", () => {
     });
   });
 
-  describe("Joining a Call", () => {
+  describe("Joining a call", () => {
     const camo: AppRef = { app: "Camo", bundleId: "com.reincubate.macos.cam" };
 
     it("lists the Start first apps and removes one", async () => {

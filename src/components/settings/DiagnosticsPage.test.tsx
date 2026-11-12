@@ -6,7 +6,7 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 
 import { api, type DiagnosticRow } from "../../api";
 import { resetStore, useStore } from "../../state/store";
-import { StatusPage } from "./StatusPage";
+import { DiagnosticsPage } from "./DiagnosticsPage";
 
 const mocked = vi.mocked(api, true);
 
@@ -22,9 +22,9 @@ const row = (patch: Partial<DiagnosticRow> = {}): DiagnosticRow => ({
 const showDiagnostics = (rows: DiagnosticRow[], title = "Connections") =>
   mocked.diagnosticsGet.mockResolvedValue({ groups: [{ title, rows }] });
 
-const renderPage = () => render(<StatusPage />);
+const renderPage = () => render(<DiagnosticsPage />);
 
-describe("StatusPage", () => {
+describe("DiagnosticsPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resetStore();
@@ -76,7 +76,7 @@ describe("StatusPage", () => {
       showDiagnostics([row(patch)]);
       renderPage();
       await screen.findByText("Found");
-      expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Open Log Folder"]);
+      expect(screen.queryAllByRole("button")).toEqual([]);
     });
 
     it("toasts an error when the command fails", async () => {
@@ -106,20 +106,11 @@ describe("StatusPage", () => {
     });
   });
 
-  describe("action log", () => {
-    it("names Actions.log and opens the log folder through app:logs", async () => {
-      renderPage();
-      expect(await screen.findByRole("heading", { name: "Action log", level: 3 })).toBeInTheDocument();
-      expect(screen.getByText("Actions.log")).toBeInTheDocument();
-      await userEvent.click(screen.getByRole("button", { name: "Open Log Folder" }));
-      expect(mocked.runCommand).toHaveBeenCalledWith("app:logs");
-    });
-
-    it("toasts an error when the log folder can't be opened", async () => {
-      mocked.runCommand.mockRejectedValue({ kind: "io", message: "Gone", code: null });
-      renderPage();
-      await userEvent.click(await screen.findByRole("button", { name: "Open Log Folder" }));
-      await vi.waitFor(() => expect(useStore.getState().toasts[0]?.message).toBe("Couldn't open the log folder: Gone"));
-    });
+  it("shows only the diagnostics, without the action log", async () => {
+    showDiagnostics([row()]);
+    renderPage();
+    await screen.findByText("Found");
+    expect(screen.queryByRole("heading", { name: "Action log" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open Log Folder" })).not.toBeInTheDocument();
   });
 });

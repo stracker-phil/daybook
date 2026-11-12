@@ -57,8 +57,9 @@ sibling record that implements it; they state the decision as it stands in Daybo
 | [0046](0046-the-settings-window-searches-every-row.md) | The Settings window searches every row | Accepted (2026-11-12), implemented |
 | [0047](0047-one-binding-per-command.md) | One binding per command; Reassign instead of a warning | Accepted (2026-11-12), implemented |
 | [0048](0048-menus-are-drawn-in-the-page.md) | Menus are drawn in the page | Accepted (2026-11-12), implemented |
-| [0049](0049-the-action-log-is-a-log-file.md) | The action log is a log file | Accepted (2026-11-12), implemented |
+| [0049](0049-the-action-log-is-a-log-file.md) | The action log is a log file | Accepted (2026-11-12), implemented; its Settings row moved by [0054](0054-settings-pages-by-topic.md) |
 | [0050](0050-dates-and-times-are-formatted-by-macos.md) | Dates and times are formatted by macOS | Accepted (2026-11-12), implemented |
 | [0051](0051-daybook-is-a-menu-bar-app.md) | Daybook is a menu-bar app | Accepted (2026-11-12), implemented |
 | [0052](0052-no-status-bar.md) | No status bar | Accepted (2026-11-12) |
 | [0053](0053-undo-stays-in-the-editors.md) | Undo stays in the editors; outside writes are changed back | Accepted (2026-11-12) |
+| [0054](0054-settings-pages-by-topic.md) | Settings pages by topic | Accepted (2026-11-12), implemented |

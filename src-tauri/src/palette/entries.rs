@@ -205,7 +205,7 @@ fn runnable(commands: &dyn CommandStatus, id: &str) -> bool {
     commands.knows(id) && commands.is_enabled(id)
 }
 
-/// Every tool's commands, wherever Settings → General → Tools places the tool, each once and only those
+/// Every tool's commands, wherever Settings → Tool Order places the tool, each once and only those
 /// that can run now.
 pub fn palette_entries(
     state: &ToolState,
@@ -246,6 +246,7 @@ mod tests {
     use crate::menu::model::CommandsStub;
     use crate::store::settings::Feature;
     use crate::tools::{Link, LinkItem, Status, bare_state, fixture};
+    use crate::window::settings::RENAMED;
 
     fn hotkeys() -> Hotkeys {
         Hotkeys {
@@ -588,6 +589,17 @@ mod tests {
         let entries = palette_entries(&fixture(), &hotkeys(), &commands);
         assert_eq!(find(&entries, "settings:vault"), None);
         assert!(find(&entries, "settings:tools").is_some());
+    }
+
+    #[test]
+    fn renamed_settings_ids_are_not_listed() {
+        let entries = list(&fixture());
+        for (old, _) in RENAMED {
+            assert_eq!(find(&entries, &format!("settings:{old}")), None, "{old}");
+        }
+        for command in ["settings:workday", "settings:calls", "settings:diagnostics"] {
+            assert!(find(&entries, command).is_some(), "{command}");
+        }
     }
 
     #[test]

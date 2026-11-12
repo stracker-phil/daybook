@@ -7,7 +7,7 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 
 import type { Settings, ToolPlacement } from "../../api";
 import { settings } from "../../test/settings";
-import { ToolsGroup } from "./ToolsGroup";
+import { ToolOrderPage } from "./ToolOrderPage";
 import { TOOL_INFO } from "./toolInfo";
 
 const save = vi.fn<(patch: Partial<Settings>) => void>();
@@ -15,7 +15,7 @@ const save = vi.fn<(patch: Partial<Settings>) => void>();
 function Harness({ initial }: { initial: Settings }) {
   const [s, setS] = useState(initial);
   return (
-    <ToolsGroup
+    <ToolOrderPage
       s={s}
       set={(patch) => {
         save(patch);
@@ -35,13 +35,13 @@ const labelAt = (i: number) => rows()[i].querySelector(".settings-row-label")!.t
 const saved = () => save.mock.lastCall![0].tools!;
 const defaultTools = () => settings().tools;
 
-describe("ToolsGroup", () => {
+describe("ToolOrderPage", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("shows one row per tool, in the saved order, with its name and description", () => {
     renderGroup();
     const tools = defaultTools();
-    expect(screen.getByRole("heading", { name: "Tools" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
     expect(rows()).toHaveLength(tools.length);
     expect(rows().map((_, i) => labelAt(i))).toEqual(tools.map((t) => TOOL_INFO[t.id].label));
     expect(rowAt(1).getByText("Working, Break or Off; a click starts or ends a break.")).toBeInTheDocument();

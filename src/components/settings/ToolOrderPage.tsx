@@ -13,12 +13,12 @@ function PlaceSwitch({ label, checked, disabled, onChange }: { label: string; ch
   );
 }
 
-/** General → Tools. */
-export function ToolsGroup({ s, set }: SettingsPageProps) {
+/** Settings → Tool Order. */
+export function ToolOrderPage({ s, set }: SettingsPageProps) {
   const tools = s.tools;
   const save = (next: ToolPlacement[]) => set({ tools: next });
   return (
-    <Group title="Tools" anchor="tools" description="Order and place of the tools in the rail and the Daybook window; the menu-bar menu uses the same order.">
+    <Group>
       <Unindexed>
       {tools.map((tool, i) => {
         const info = TOOL_INFO[tool.id];

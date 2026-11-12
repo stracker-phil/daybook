@@ -575,7 +575,7 @@ title: string,
  */
 previousDay: string | null, nextDay: string | null, 
 /**
- * The sidebar's tool rows, in Settings → General → Tools order.
+ * The sidebar's tool rows, in Settings → Tool Order order.
  */
 tools: Array<HubTool>, 
 /**

@@ -17,7 +17,7 @@ pub struct PausedTimer {
 
 /// What a call's start sees.
 pub struct CallStart<'a> {
-    /// Settings → Workflows, "Start and stop the timer".
+    /// Settings → Workday, "Start and stop the timer".
     pub status_timer: bool,
     pub status: Option<Status>,
     pub status_feature: bool,
