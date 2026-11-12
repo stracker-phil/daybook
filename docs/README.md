@@ -31,14 +31,16 @@ Suggested reading order: architecture, then the layer you are changing, then ada
 
 ## Sibling apps
 
-Daybook is one of several apps of the same owner with one stack, process and look. When this repo has no
-answer yet, look there (read-only; never write to them):
+Daybook is one app of the owner's family and shares their stack, process and look (family catalog: the
+user-level `app-blueprint` skill). When this repo has no answer yet, look there (read-only; never write to
+them):
 
 | App | Path | Take from it |
 |---|---|---|
-| Taskboard | `../taskboard` | the newest process, scripts and UI decisions: signing, releases, motion, stable controls, e2e checks |
-| TimeTracker | `../timetracker` | SQLite through sqlx, undo as ops, the demo seed, the CLI and MCP server |
-| DataBee | `../databee` | optional features as plugins, ports with fakes |
+| Taskboard | `../taskboard` | the newest decisions: scripts, ship-step, demo seed, menus, palette, motion, tooltips, Settings window, CSP and navigation guard, network gateway |
+| TimeTracker | `../timetracker` | SQLite through sqlx, undo as ops, the seeds and showcase, `PopUpButton`, platform date formatting, socket `watch`, the MCP server |
+| DataBee | `../databee` | optional features as inline plugins, ports with fakes (`Database`, `SecretStore`), the `Secret` type |
+| Launcher | `../project-launcher` | Settings search over every row, Settings → Shortcuts (Reassign, Reset), menus updated in place; Daybook reads its `launcher list --json` |
 
 
 The rules in [`.claude/rules/`](../.claude/rules/) are binding for changes:

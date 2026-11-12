@@ -4,10 +4,12 @@ The owner's menu-bar companion for their Obsidian vault: it guides the day (stat
 focus, routines, journal, meetings, reminders) and gives fast access to the vault (quick notes, search, open
 todos, links), while Obsidian stays a plain editor. Daybook does not track time; TimeTracker does.
 
-Daybook shares its stack, process and look with the owner's other apps (`docs/README.md` → Sibling apps):
+Daybook is part of the owner's family of macOS apps and inherits its architecture, process and look from the
+family catalog (the user-level `app-blueprint` skill; siblings in `docs/README.md` → Sibling apps):
 **Taskboard** (`../taskboard`) is the reference for process, scripts and the newest UI decisions,
-**TimeTracker** (`../timetracker`) for SQLite, undo and the demo seed, **DataBee** (`../databee`) for plugins.
-Read them; never write to them. Daybook differs only where its job differs; each deviation has an ADR.
+**TimeTracker** (`../timetracker`) for SQLite, undo and the demo seed, **DataBee** (`../databee`) for plugins,
+**Launcher** (`../project-launcher`) for Settings search and Settings → Shortcuts. Read them; never write to
+them. Daybook differs only where its job differs; each deviation has an ADR.
 
 ## Rules
 
@@ -26,6 +28,11 @@ Read them; never write to them. Daybook differs only where its job differs; each
 - Demo data only: nothing in the repo carries the owner's data, and the debug build never sees it
   (`.claude/rules/demo-data.md`).
 - Stable controls: a click never moves what is under the cursor (`.claude/rules/stable-controls.md`).
+- A new remote endpoint adds its row to `docs/scopes.md` in the same commit.
+- Whoever launches the debug app for a check quits it when done (`scripts/stop-app.sh <debug CLI path>`).
+- The implementation plan lives in `docs/plan/` (gitignored). Work one step per session; set its status from
+  PENDING to DONE when it is committed.
+- Changes to the family catalog go through the owner (`app-blueprint`, mode `record`); never edit it from here.
 
 ## Docs
 Technical docs live in `docs/` (index: `docs/README.md`). Read `docs/architecture.md` and the page of the
