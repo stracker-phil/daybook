@@ -21,16 +21,14 @@ interface Extra {
 function renderButton(onChange = vi.fn(), value: Choice = "open", extra: Extra = {}) {
   render(
     <>
-      <label htmlFor="status">Status</label>
-      <PopUpButton id="status" value={value} options={OPTIONS} onChange={onChange} {...extra} />
+      <PopUpButton label="Status" value={value} options={OPTIONS} onChange={onChange} {...extra} />
       <MenuHost />
     </>,
   );
   return onChange;
 }
 
-/** The open menu carries the same label, so pick the button among the matches. */
-const button = () => screen.getAllByLabelText("Status").find((el) => el.tagName === "BUTTON") as HTMLElement;
+const button = () => screen.getByRole("button", { name: "Status" });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -158,19 +156,7 @@ describe("PopUpButton", () => {
     });
   });
 
-  describe("without a <label>", () => {
-    it("is named by its label, and so is its menu", async () => {
-      render(
-        <>
-          <PopUpButton label="Answer" value="open" options={OPTIONS} onChange={vi.fn()} />
-          <MenuHost />
-        </>,
-      );
-      await userEvent.click(screen.getByRole("button", { name: "Answer" }));
-
-      expect(screen.getByRole("menu", { name: "Answer" })).toBeInTheDocument();
-    });
-
+  describe("placeholder", () => {
     it("shows its placeholder while the value is none of the choices", () => {
       render(<PopUpButton label="Playlist" placeholder="Choose a playlist" value={"" as Choice} options={OPTIONS} onChange={vi.fn()} />);
 

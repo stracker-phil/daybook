@@ -6,7 +6,7 @@ import { place, type Placement } from "./placement";
 interface Props {
   entries: MenuEntry[];
   label: string;
-  /** A search field's placeholder (`openMenu`'s `search`). */
+  /** The search field's placeholder; setting it adds the field. */
   search?: string;
   placement: Placement;
   /** Opened from the keyboard: the first row starts highlighted. */
@@ -89,13 +89,14 @@ export function MenuPanel({ entries: all, label, search, placement, highlightFir
 
   // The focus follows the highlight, unless a submenu opened from the keyboard holds it, or the search field. The
   // panel is hidden until it is placed, and a hidden element takes no focus, so it focuses again once placed.
+  const rowOf = (index: number) => ref.current?.querySelector<HTMLElement>(`[data-index="${index}"]`);
   useEffect(() => {
     if (search) {
       field.current?.focus({ preventScroll: true });
       return;
     }
     if (submenu?.focused) return;
-    const row = active >= 0 ? ref.current?.querySelector<HTMLElement>(`[data-index="${active}"]`) : null;
+    const row = active >= 0 ? rowOf(active) : null;
     (row ?? ref.current)?.focus({ preventScroll: true });
   }, [active, submenu, search, position]);
 
@@ -105,7 +106,6 @@ export function MenuPanel({ entries: all, label, search, placement, highlightFir
     setActive(shown.findIndex(isEnabled));
   };
 
-  const rowOf = (index: number) => ref.current?.querySelector<HTMLElement>(`[data-index="${index}"]`);
   const openSubmenu = (index: number, focused: boolean) => {
     const row = rowOf(index);
     if (!row) return;
@@ -138,7 +138,10 @@ export function MenuPanel({ entries: all, label, search, placement, highlightFir
   const jumpTo = (letter: string) => {
     const from = enabled.indexOf(active);
     const order = [...enabled.slice(from + 1), ...enabled.slice(0, from + 1)];
-    const match = order.find((index) => (entries[index] as MenuItem).text.toLowerCase().startsWith(letter.toLowerCase()));
+    const match = order.find((index) => {
+      const entry = entries[index];
+      return isItem(entry) && entry.text.toLowerCase().startsWith(letter.toLowerCase());
+    });
     if (match !== undefined) setActive(match);
   };
 
@@ -169,6 +172,7 @@ export function MenuPanel({ entries: all, label, search, placement, highlightFir
       case "ArrowLeft":
         onBack?.();
         break;
+      // Focus stays in the open menu.
       case "Tab":
         break;
       default:

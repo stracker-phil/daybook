@@ -11,20 +11,18 @@ interface Props<T extends string> {
   value: T;
   options: readonly PopUpOption<T>[];
   onChange: (value: T) => void;
-  /** For a `<label htmlFor>` naming it; the label also names its menu. */
-  id?: string;
   disabled?: boolean;
   className?: string;
   /** A search field's placeholder, for a long list of choices. */
   search?: string;
-  /** Names the button and its menu when no `<label htmlFor>` does. */
-  label?: string;
+  /** Names the button and its menu. */
+  label: string;
   /** Shown while `value` is none of the options. */
   placeholder?: string;
 }
 
-/** A macOS pop-up button on the app's menu; its width comes from its container, so a choice never resizes it. */
-export function PopUpButton<T extends string>({ value, options, onChange, id, disabled, className, search, label, placeholder }: Props<T>) {
+/** Its width comes from its container, so a choice never resizes it. */
+export function PopUpButton<T extends string>({ value, options, onChange, disabled, className, search, label, placeholder }: Props<T>) {
   const [button, setButton] = useState<HTMLButtonElement | null>(null);
   const open = useStore((s) => button !== null && s.menu?.at === button);
   const current = options.find((o) => o.value === value);
@@ -38,14 +36,13 @@ export function PopUpButton<T extends string>({ value, options, onChange, id, di
         if (o.value !== value) onChange(o.value);
       },
     }));
-    useStore.getState().openMenu(entries, button, label ?? button.labels?.[0]?.textContent ?? undefined, { search });
+    useStore.getState().openMenu(entries, button, label, { search });
   };
 
   return (
     <button
       ref={setButton}
       type="button"
-      id={id}
       className={className ? `popup-button ${className}` : "popup-button"}
       aria-label={label}
       aria-haspopup="menu"
