@@ -126,7 +126,7 @@ impl Ruler {
 }
 
 fn clock(time: NaiveDateTime) -> String {
-    time.format("%H:%M").to_string()
+    crate::locale::system().time(time.time())
 }
 
 /// The part of an event on `day`, in minutes: an end at midnight or later is the end of the day.

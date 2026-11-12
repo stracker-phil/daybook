@@ -5,6 +5,7 @@ use serde::Serialize;
 use ts_rs::TS;
 
 use crate::bus::CommandStatus;
+use crate::locale;
 use crate::status::status_label;
 use crate::store::settings::{Hotkeys, ToolId, ToolPlacement};
 use crate::tools::{ContextItem, Surface, TimerView, ToolState, tidy_separators, visible_tools};
@@ -70,7 +71,10 @@ fn entry(id: ToolId, state: &ToolState) -> Entry {
         ToolId::Status => Entry::Row {
             title: status_label(state.status).into(),
             command: Some("status:toggle"),
-            detail: state.status.and(state.status_since.clone()),
+            detail: state
+                .status
+                .and(state.status_since.as_deref())
+                .map(|since| locale::system().clock(since)),
         },
         ToolId::Activity => Entry::Row {
             title: state
@@ -83,7 +87,7 @@ fn entry(id: ToolId, state: &ToolState) -> Entry {
         ToolId::Call => Entry::Row {
             title: state.meeting_since.as_ref().map_or_else(
                 || "In a meeting".into(),
-                |since| format!("In a meeting since {since}"),
+                |since| format!("In a meeting since {}", locale::system().clock(since)),
             ),
             command: None,
             detail: state.meeting_app.clone(),

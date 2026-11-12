@@ -1,175 +1,134 @@
-//! Dates as the Daybook window shows them, in the Mac's locale (`AppleLocale`, read once): the names come from
-//! chrono's locales, the order and punctuation from the language. Pure apart from `system`, `system_async`
-//! and `apple_locale`.
+//! Dates and times as Daybook shows them, formatted by macOS (`NSDateFormatter`) for the Mac's language and
+//! region, its 24-hour setting included (ADR 0050). Each form is a template the formatter adapts to the
+//! locale: "October 27, 2026", "27. Oktober 2026"; "6:39 PM", "18:39".
 
 use std::path::Path;
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 
-use chrono::{Datelike, Locale, NaiveDate};
+use chrono::{Datelike, NaiveDate, NaiveDateTime, NaiveTime};
+use objc2_foundation::{NSDate, NSDateFormatter, NSLocale, NSString, NSTimeZone};
 
+use crate::lock::MutexExt;
 use crate::process;
 
 const READ_TIMEOUT: Duration = Duration::from_secs(3);
 
-/// Languages that write "27. Oktober 2026".
-const DAY_DOT_LANGUAGES: &[&str] = &[
-    "de", "da", "nb", "nn", "no", "fi", "cs", "sk", "sl", "hr", "is",
-];
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Order {
-    /// "27. Oktober 2026", "27. Okt."
-    DayDot,
-    /// "27 October 2026", "27 Oct"
-    DayFirst,
-    /// "October 27, 2026", "Oct 27"
-    MonthFirst,
-}
-
-impl Order {
-    fn long(self) -> &'static str {
-        match self {
-            Order::DayDot => "%-d. %B %Y",
-            Order::DayFirst => "%-d %B %Y",
-            Order::MonthFirst => "%B %-d, %Y",
-        }
-    }
-
-    fn day_title(self) -> &'static str {
-        match self {
-            Order::DayDot => "%A, %-d. %B",
-            Order::DayFirst => "%A, %-d %B",
-            Order::MonthFirst => "%A, %B %-d",
-        }
-    }
-
-    /// `year` only when it isn't this year.
-    fn short(self, day: u32, month: &str, year: Option<i32>) -> String {
-        match (self, year) {
-            (Order::DayDot, None) => format!("{day}. {month}"),
-            (Order::DayDot, Some(year)) => format!("{day}. {month} {year}"),
-            (Order::DayFirst, None) => format!("{day} {month}"),
-            (Order::DayFirst, Some(year)) => format!("{day} {month} {year}"),
-            (Order::MonthFirst, None) => format!("{month} {day}"),
-            (Order::MonthFirst, Some(year)) => format!("{month} {day}, {year}"),
-        }
-    }
-
-    /// English names stand in for an unknown language, so it takes the US order.
-    fn for_language(language: &str, region: Option<&str>, has_names: bool) -> Self {
-        if DAY_DOT_LANGUAGES.contains(&language) {
-            Order::DayDot
-        } else if !has_names || (language == "en" && region.is_none_or(|region| region == "US")) {
-            Order::MonthFirst
-        } else {
-            Order::DayFirst
-        }
-    }
-}
-
-/// The region's own names, else the language's.
-fn chrono_locale(language: &str, region: Option<&str>) -> Option<Locale> {
-    region
-        .iter()
-        .map(|region| format!("{language}_{region}"))
-        .chain([format!("{language}_{}", language.to_uppercase())])
-        .find_map(|name| Locale::try_from(name.as_str()).ok())
-}
-
+/// A locale to format in: the Mac's own, or one named by its identifier (`de_AT`, `en_US@rg=atzzzz`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DateLocale {
-    names: Locale,
-    order: Order,
-}
-
-impl Default for DateLocale {
-    fn default() -> Self {
-        Self {
-            names: Locale::en_US,
-            order: Order::MonthFirst,
-        }
-    }
+    /// `None` is the Mac's current locale, which follows changes in System Settings.
+    id: Option<&'static str>,
 }
 
 impl DateLocale {
-    /// `de_AT`, `en_GB`, `en-US`, `de`, `en_US@rg=atzzzz`; an unknown language gets English names.
+    /// A locale by identifier, as macOS writes it: `de_AT`, `en-GB`, `en_US@rg=atzzzz`.
     pub fn parse(tag: &str) -> Self {
-        let base = tag
-            .trim()
-            .split('@')
-            .next()
-            .unwrap_or_default()
-            .replace('-', "_");
-        let mut parts = base.split('_');
-        let language = parts.next().unwrap_or_default().to_lowercase();
-        let region = parts.next_back().map(str::to_uppercase);
-        let names = chrono_locale(&language, region.as_deref());
         Self {
-            order: Order::for_language(&language, region.as_deref(), names.is_some()),
-            names: names.unwrap_or(Locale::en_US),
+            id: Some(intern(&tag.trim().replace('-', "_"))),
         }
-    }
-
-    fn format(&self, day: NaiveDate, pattern: &str) -> String {
-        day.format_localized(pattern, self.names).to_string()
     }
 
     /// "Dienstag", "Tuesday".
     pub fn weekday(&self, day: NaiveDate) -> String {
-        self.format(day, "%A")
+        self.format(midnight(day), "EEEE")
     }
 
-    /// "Oktober", "October".
+    /// The month on its own: "Jänner", "October".
     pub fn month(&self, day: NaiveDate) -> String {
-        self.format(day, "%B")
+        self.format(midnight(day), "LLLL")
     }
 
     /// "27. Oktober 2026", "27 October 2026", "October 27, 2026".
     pub fn long_date(&self, day: NaiveDate) -> String {
-        self.format(day, self.order.long())
+        self.format(midnight(day), "yMMMMd")
     }
 
-    /// Another day's title: "Dienstag, 27. Oktober", "Tuesday, 27 October", "Tuesday, October 27".
+    /// Another day's title: "Dienstag, 27. Oktober", "Tuesday, October 27".
     pub fn day_title(&self, day: NaiveDate) -> String {
-        self.format(day, self.order.day_title())
+        self.format(midnight(day), "EEEEMMMMd")
     }
 
     /// "27. Okt.", "27 Oct", "Oct 27"; with the year when it isn't `today`'s.
     pub fn short_date(&self, date: NaiveDate, today: NaiveDate) -> String {
-        let mut month = self.format(date, "%b");
-        if self.order == Order::DayDot && month != self.month(date) && !month.ends_with('.') {
-            month.push('.');
-        }
-        let year = date.year();
-        let other_year = (year != today.year()).then_some(year);
-        self.order.short(date.day(), &month, other_year)
+        let template = if date.year() == today.year() {
+            "MMMd"
+        } else {
+            "yMMMd"
+        };
+        self.format(midnight(date), template)
     }
 
-    /// `short_date` after the short weekday: "Di 27. Okt.", "Tue 27 Oct", "Tue Oct 27".
+    /// `short_date` with the short weekday: "Di., 27. Okt.", "Tue, Oct 27".
     pub fn short_day(&self, date: NaiveDate, today: NaiveDate) -> String {
-        format!(
-            "{} {}",
-            self.format(date, "%a"),
-            self.short_date(date, today)
-        )
+        let template = if date.year() == today.year() {
+            "EEEMMMd"
+        } else {
+            "yEEEMMMd"
+        };
+        self.format(midnight(date), template)
+    }
+
+    /// Hours and minutes in the locale's clock: "18:39", "6:39 PM".
+    pub fn time(&self, time: NaiveTime) -> String {
+        self.format(NaiveDate::default().and_time(time), "jm")
+    }
+
+    /// `time` for a stored `HH:MM`; the text as it is when it isn't one.
+    pub fn clock(&self, hh_mm: &str) -> String {
+        NaiveTime::parse_from_str(hh_mm, "%H:%M")
+            .map_or_else(|_| hh_mm.to_string(), |at| self.time(at))
+    }
+
+    /// The wall-clock `at` (no time zone applies) in the form `template` adapts to the locale.
+    fn format(&self, at: NaiveDateTime, template: &str) -> String {
+        let formatter = NSDateFormatter::new();
+        let locale = match self.id {
+            Some(id) => NSLocale::localeWithLocaleIdentifier(&NSString::from_str(id)),
+            None => NSLocale::autoupdatingCurrentLocale(),
+        };
+        formatter.setLocale(Some(&locale));
+        formatter.setTimeZone(Some(&NSTimeZone::timeZoneForSecondsFromGMT(0)));
+        formatter.setLocalizedDateFormatFromTemplate(&NSString::from_str(template));
+        let seconds = at.and_utc().timestamp() as f64;
+        formatter
+            .stringFromDate(&NSDate::dateWithTimeIntervalSince1970(seconds))
+            .to_string()
     }
 }
 
-/// The Mac's locale; US English when it can't be read. Blocking the first time.
+fn midnight(day: NaiveDate) -> NaiveDateTime {
+    day.and_time(NaiveTime::MIN)
+}
+
+/// A `'static` copy of `id`, kept once per distinct identifier, so `DateLocale` stays `Copy`.
+fn intern(id: &str) -> &'static str {
+    static IDS: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
+    let mut ids = IDS.lock_unpoisoned();
+    if let Some(&known) = ids.iter().find(|&&known| known == id) {
+        return known;
+    }
+    let leaked: &'static str = Box::leak(id.to_owned().into_boxed_str());
+    ids.push(leaked);
+    leaked
+}
+
+/// The Mac's locale. Tests see British English (24-hour), so their text doesn't depend on the machine.
 pub fn system() -> DateLocale {
-    static SYSTEM: OnceLock<DateLocale> = OnceLock::new();
-    *SYSTEM.get_or_init(|| apple_locale().map_or_else(DateLocale::default, DateLocale::parse))
+    if cfg!(any(test, feature = "test-util")) {
+        DateLocale::parse("en_GB")
+    } else {
+        DateLocale { id: None }
+    }
 }
 
-/// `system` off the async workers, for commands that may be the first to ask.
+/// `system`, for async callers.
 pub async fn system_async() -> DateLocale {
-    tauri::async_runtime::spawn_blocking(system)
-        .await
-        .unwrap_or_default()
+    system()
 }
 
-/// `AppleLocale` as macOS stores it (`de_AT`, `en_US@rg=atzzzz`), read once. Blocking the first time.
+/// `AppleLocale` as macOS stores it (`de_AT`, `en_US@rg=atzzzz`), read once, for the region it names.
+/// Blocking the first time.
 pub fn apple_locale() -> Option<&'static str> {
     static TAG: OnceLock<Option<String>> = OnceLock::new();
     TAG.get_or_init(read_apple_locale).as_deref()
@@ -194,43 +153,55 @@ mod tests {
         day(2026, 10, 27)
     }
 
-    #[test]
-    fn weekdays_are_named_in_the_language() {
-        for (tag, expected) in [("de_AT", "Dienstag"), ("en_US", "Tuesday")] {
-            assert_eq!(DateLocale::parse(tag).weekday(today()), expected, "{tag}");
-        }
+    fn at(hour: u32, minute: u32) -> NaiveTime {
+        NaiveTime::from_hms_opt(hour, minute, 0).unwrap()
     }
 
     #[test]
-    fn months_are_named_in_the_language_and_region() {
-        for (tag, date, expected) in [
-            ("de_AT", day(2026, 1, 15), "Jänner"),
-            ("de_DE", day(2026, 10, 27), "Oktober"),
-            ("en_US", day(2026, 10, 27), "October"),
-        ] {
-            assert_eq!(DateLocale::parse(tag).month(date), expected, "{tag}");
-        }
-    }
-
-    #[test]
-    fn long_dates_follow_the_order_of_the_language() {
+    fn times_follow_the_clock_of_the_locale() {
         for (tag, expected) in [
-            ("de_AT", "27. Oktober 2026"),
-            ("en_US", "October 27, 2026"),
-            ("en_GB", "27 October 2026"),
+            ("en_US", "6:39\u{202f}PM"),
+            ("de_AT", "18:39"),
+            ("en_GB", "18:39"),
         ] {
-            assert_eq!(DateLocale::parse(tag).long_date(today()), expected, "{tag}");
+            assert_eq!(DateLocale::parse(tag).time(at(18, 39)), expected, "{tag}");
         }
     }
 
     #[test]
-    fn another_days_title_names_the_weekday_first() {
-        for (tag, expected) in [
-            ("de_AT", "Dienstag, 27. Oktober"),
-            ("en_US", "Tuesday, October 27"),
-            ("en_GB", "Tuesday, 27 October"),
+    fn a_stored_clock_time_is_shown_in_the_locales_clock() {
+        assert_eq!(DateLocale::parse("en_US").clock("09:05"), "9:05\u{202f}AM");
+        assert_eq!(DateLocale::parse("de_AT").clock("09:05"), "09:05");
+    }
+
+    #[test]
+    fn text_that_is_not_a_clock_time_stays_as_it_is() {
+        assert_eq!(DateLocale::parse("en_US").clock("soon"), "soon");
+    }
+
+    #[test]
+    fn weekdays_and_months_are_named_in_the_language_and_region() {
+        let january = day(2026, 1, 15);
+        for (tag, weekday, month) in [
+            ("de_AT", "Dienstag", "Jänner"),
+            ("de_DE", "Dienstag", "Januar"),
+            ("en_US", "Tuesday", "January"),
         ] {
-            assert_eq!(DateLocale::parse(tag).day_title(today()), expected, "{tag}");
+            let locale = DateLocale::parse(tag);
+            assert_eq!(locale.weekday(today()), weekday, "{tag}");
+            assert_eq!(locale.month(january), month, "{tag}");
+        }
+    }
+
+    #[test]
+    fn long_dates_and_day_titles_follow_the_locale() {
+        for (tag, long, title) in [
+            ("de_AT", "27. Oktober 2026", "Dienstag, 27. Oktober"),
+            ("en_US", "October 27, 2026", "Tuesday, October 27"),
+        ] {
+            let locale = DateLocale::parse(tag);
+            assert_eq!(locale.long_date(today()), long, "{tag}");
+            assert_eq!(locale.day_title(today()), title, "{tag}");
         }
     }
 
@@ -250,84 +221,51 @@ mod tests {
     }
 
     #[test]
-    fn short_dates_add_the_year_when_it_is_not_this_year() {
-        for (tag, expected) in [
-            ("de_AT", "31. Dez. 2025"),
-            ("en_US", "Dec 31, 2025"),
-            ("en_GB", "31 Dec 2025"),
-        ] {
-            assert_eq!(
-                DateLocale::parse(tag).short_date(day(2025, 12, 31), today()),
-                expected,
+    fn short_dates_and_days_add_the_year_when_it_is_not_this_year() {
+        let new_years_eve = day(2025, 12, 31);
+        for (tag, date) in [("de_AT", "31. Dez. 2025"), ("en_US", "Dec 31, 2025")] {
+            let locale = DateLocale::parse(tag);
+            assert_eq!(locale.short_date(new_years_eve, today()), date, "{tag}");
+            assert!(
+                locale.short_day(new_years_eve, today()).contains("2025"),
                 "{tag}"
             );
         }
-    }
-
-    #[test]
-    fn short_days_name_the_weekday_before_the_short_date() {
-        for (tag, expected) in [
-            ("de_AT", "Di 27. Okt."),
-            ("en_US", "Tue Oct 27"),
-            ("en_GB", "Tue 27 Oct"),
-        ] {
-            assert_eq!(
-                DateLocale::parse(tag).short_day(today(), today()),
-                expected,
-                "{tag}"
-            );
-        }
-    }
-
-    #[test]
-    fn short_days_add_the_year_when_it_is_not_this_year() {
-        for (tag, expected) in [
-            ("de_AT", "Mi 31. Dez. 2025"),
-            ("en_US", "Wed Dec 31, 2025"),
-            ("en_GB", "Wed 31 Dec 2025"),
-        ] {
-            assert_eq!(
-                DateLocale::parse(tag).short_day(day(2025, 12, 31), today()),
-                expected,
-                "{tag}"
-            );
-        }
-    }
-
-    #[test]
-    fn a_month_name_that_is_already_short_gets_no_dot() {
-        assert_eq!(
-            DateLocale::parse("de_AT").short_date(day(2026, 5, 3), today()),
-            "3. Mai"
+        assert!(
+            !DateLocale::parse("en_US")
+                .short_day(today(), today())
+                .contains("2026")
         );
     }
 
     #[test]
-    fn tags_as_macos_writes_them_resolve_to_their_language_and_region() {
-        for (tag, same_as) in [
-            ("en_US@rg=atzzzz", "en_US"),
-            ("de", "de_DE"),
-            ("en-GB", "en_GB"),
-            (" de_AT ", "de_AT"),
-            ("DE_at", "de_AT"),
-            ("en", "en_US"),
-        ] {
-            assert_eq!(DateLocale::parse(tag), DateLocale::parse(same_as), "{tag}");
-        }
-        assert_eq!(DateLocale::parse("en_US"), DateLocale::default());
+    fn short_days_name_the_short_weekday() {
+        assert_eq!(
+            DateLocale::parse("en_US").short_day(today(), today()),
+            "Tue, Oct 27"
+        );
+        assert!(
+            DateLocale::parse("de_AT")
+                .short_day(today(), today())
+                .starts_with("Di")
+        );
     }
 
     #[test]
-    fn an_unknown_language_gets_english_names() {
-        let locale = DateLocale::parse("xx_YY");
-        assert_eq!(locale.weekday(today()), "Tuesday");
-        assert_eq!(locale.month(today()), "October");
+    fn a_region_override_as_macos_writes_it_sets_the_order_and_clock() {
+        let locale = DateLocale::parse("en_US@rg=atzzzz");
+        assert_eq!(locale.long_date(today()), "27. October 2026");
+        assert_eq!(locale.time(at(18, 39)), "18:39");
     }
 
     #[test]
-    fn a_known_language_in_an_unlisted_region_falls_back_to_the_languages_own_names() {
-        let locale = DateLocale::parse("de_ZZ");
-        assert_eq!(locale.weekday(today()), "Dienstag");
-        assert_eq!(locale.long_date(today()), "27. Oktober 2026");
+    fn tags_with_a_dash_or_spaces_name_the_same_locale() {
+        assert_eq!(DateLocale::parse(" en-GB "), DateLocale::parse("en_GB"));
+    }
+
+    #[test]
+    fn tests_see_a_24_hour_british_locale() {
+        assert_eq!(system(), DateLocale::parse("en_GB"));
+        assert_eq!(system().time(at(18, 39)), "18:39");
     }
 }

@@ -147,7 +147,12 @@ fn tool_entries(id: ToolId, input: &MenuInput) -> Vec<MenuEntry> {
         ToolId::Call => state
             .meeting_since
             .iter()
-            .map(|since| MenuEntry::Info(format!("In a meeting since {since}")))
+            .map(|since| {
+                MenuEntry::Info(format!(
+                    "In a meeting since {}",
+                    crate::locale::system().clock(since)
+                ))
+            })
             .collect(),
         ToolId::Journal => journal_entries(input),
         ToolId::Hub => {

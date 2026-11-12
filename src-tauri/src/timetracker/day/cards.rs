@@ -37,11 +37,11 @@ pub struct DayActivityCard {
     pub suggested_by: Option<String>,
 }
 
-/// `HH:MM` of the wall clock TimeTracker gave, else of `ms` in `now`'s offset.
+/// The wall-clock time TimeTracker gave, else `ms` in `now`'s offset, in the Mac's clock.
 fn clock(iso: Option<&str>, ms: i64, now: &DateTime<FixedOffset>) -> String {
     iso.and_then(|iso| DateTime::parse_from_rfc3339(iso).ok())
         .or_else(|| DateTime::from_timestamp_millis(ms).map(|at| at.with_timezone(now.offset())))
-        .map_or_else(String::new, |at| at.format("%H:%M").to_string())
+        .map_or_else(String::new, |at| crate::locale::system().time(at.time()))
 }
 
 fn span_label(span: &Span, now: &DateTime<FixedOffset>) -> String {

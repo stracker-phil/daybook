@@ -120,7 +120,7 @@ pub fn settings_changed(app: &AppHandle, previous: &Settings, saved: &Settings) 
 pub struct CallView {
     pub app: String,
     pub title: String,
-    /// `HH:MM` the call was first seen.
+    /// When the call was first seen, in the Mac's clock: "18:39", "6:39 PM".
     pub since: String,
 }
 
@@ -129,7 +129,7 @@ impl From<&ActiveCall> for CallView {
         Self {
             app: call.app.clone(),
             title: call.title.clone(),
-            since: call.since.format("%H:%M").to_string(),
+            since: crate::locale::system().time(call.since.time()),
         }
     }
 }

@@ -160,7 +160,7 @@ mod tests {
             (date(2026, 10, 26), "Yesterday"),
             (date(2026, 10, 25), "Sun 25 Oct"),
             (date(2026, 10, 1), "Thu 1 Oct"),
-            (date(2025, 12, 31), "Wed 31 Dec 2025"),
+            (date(2025, 12, 31), "Wed, 31 Dec 2025"),
         ] {
             assert_eq!(day_label(day, today, en_gb()), expected, "{day}");
         }
@@ -170,8 +170,8 @@ mod tests {
     fn a_day_label_is_written_in_the_locale() {
         let today = date(2026, 10, 27);
         for (day, expected) in [
-            (date(2026, 10, 25), "So 25. Okt."),
-            (date(2025, 12, 31), "Mi 31. Dez. 2025"),
+            (date(2026, 10, 25), "So. 25. Okt."),
+            (date(2025, 12, 31), "Mi. 31. Dez. 2025"),
         ] {
             assert_eq!(
                 day_label(day, today, DateLocale::parse("de_DE")),

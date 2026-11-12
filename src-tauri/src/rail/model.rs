@@ -130,7 +130,12 @@ fn call_button(input: &RailInput) -> Button {
         ..button(
             &input.state.meeting_since.as_ref().map_or_else(
                 || "In a meeting".to_string(),
-                |since| format!("In a meeting since {since}"),
+                |since| {
+                    format!(
+                        "In a meeting since {}",
+                        crate::locale::system().clock(since)
+                    )
+                },
             ),
             Some(if what.is_empty() {
                 "Click to check it’s still on".to_string()

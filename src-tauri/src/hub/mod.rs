@@ -151,7 +151,7 @@ pub async fn hub_view(app: AppHandle, day: Option<String>) -> AppResult<HubView>
         hotkeys: &hotkeys,
         commands: &commands.available(&app),
     });
-    let locale = locale::system_async().await;
+    let locale = locale::system();
     let mut view = hub_view_at(day, now, locale, tools, state.status);
     view.activity_tab = state.offers_day_activity();
     let set = |shortcut: &String| (!shortcut.is_empty()).then(|| shortcut.clone());
@@ -302,7 +302,7 @@ mod tests {
         let day = NaiveDate::from_ymd_opt(2026, 10, 23);
         let view = hub_view_at(day, at(9), english(), Vec::new(), None);
         assert!(!view.is_today);
-        assert_eq!(view.title, "Friday, 23 October");
+        assert_eq!(view.title, "Friday 23 October");
         assert_eq!(view.day, "2026-10-23");
         assert_eq!(view.weekday, "Friday");
         assert_eq!(view.date, "23 October 2026");

@@ -219,7 +219,7 @@ export type CallApp = "Zoom" | "Teams" | "Meet";
 
 export type CallView = { app: string, title: string, 
 /**
- * `HH:MM` the call was first seen.
+ * When the call was first seen, in the Mac's clock: "18:39", "6:39 PM".
  */
 since: string, };
 

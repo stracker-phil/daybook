@@ -61,11 +61,14 @@ pub fn reminder_line(reminder: Reminder) -> ReminderLine {
             if running {
                 line(
                     "Now",
-                    format!("{title} until {}", end.format("%H:%M")),
+                    format!("{title} until {}", crate::locale::system().time(end.time())),
                     join,
                 )
             } else {
-                let text = format!("{title} starting at {}", start.format("%H:%M"));
+                let text = format!(
+                    "{title} starting at {}",
+                    crate::locale::system().time(start.time())
+                );
                 line("Next", text, join)
             }
         }

@@ -620,6 +620,17 @@ scripts in `scripts/dev/` can drive the app without disturbing the user:
 `DAYBOOK_DEV_TERMINAL` (`scripts/dev/launch.sh`) and `DAYBOOK_SIGN_IDENTITY` (`scripts/sign-app.sh`) are read
 by the scripts, not by the app.
 
+## Dates and times
+
+`locale.rs` `DateLocale` formats every date and time Daybook shows through macOS's `NSDateFormatter`, from a
+template the formatter adapts to the locale ([ADR 0050](adr/0050-dates-and-times-are-formatted-by-macos.md)):
+`weekday` (`EEEE`), `month` (`LLLL`, "Jänner" in Austria), `long_date` (`yMMMMd`), `day_title` (`EEEEMMMMd`),
+`short_date` and `short_day` (`MMMd`, `EEEMMMd`, with `y` when the year isn't today's) and `time` (`jm`: "18:39",
+"6:39 PM"). `locale::system()` is the Mac's current locale, so the region, its order and the 24-hour switch in
+System Settings apply; tests see `en_GB`. `DateLocale::parse("de_AT")` names one for tests. Stored times stay
+`HH:MM` (`status-memory.json`, `ToolState::status_since`, `meeting_since`, the CLI's JSON) and are shown through
+`DateLocale::clock`. The timeline's hour ticks stay bare hour numbers.
+
 ## Tests
 
 Unit tests sit in each module (`#[cfg(test)]`). `test_support/` (`temp_config_dir`: a fresh 0700 temp dir
@@ -645,10 +656,10 @@ dev-dependency on itself turns on for integration tests ([ADR 0006](adr/0006-tes
 | `serde`, `serde_json` (`preserve_order`) | IPC, stores |
 | `clap` | CLI |
 | `thiserror` | `AppError` |
-| `chrono` (`unstable-locales`), `uuid`, `url` | dates (`locale.rs` formats them in the Mac's locale), quarantine time stamps, request ids, links and `is_web_url` |
+| `chrono`, `uuid`, `url` | date math, quarantine time stamps, request ids, links and `is_web_url` |
 | `ts-rs` | TypeScript types for IPC |
 | `libc` | `getuid` for the IPC peer check |
-| `objc2`, `block2`, `objc2-foundation`, `objc2-app-kit`, `objc2-core-foundation`, `objc2-core-graphics` | the overlay panel, screens, the pointer, the front app ([windows.md](windows.md#what-needed-objc2)) |
+| `objc2`, `block2`, `objc2-foundation`, `objc2-app-kit`, `objc2-core-foundation`, `objc2-core-graphics` | the overlay panel, screens, the pointer, the front app ([windows.md](windows.md#what-needed-objc2)); `NSDateFormatter` for dates and times (`locale.rs`) |
 | `objc2-event-kit` | the calendar ([calendar.md](calendar.md)) |
 | `objc2-application-services` | Accessibility: the permission and window titles for call detection (`calls/access.rs`, `calls/probe.rs`) |
 | `tao` (pinned `=0.37.1`) | the overlay's panel class repeats `TaoWindow`'s ivar ([windows.md](windows.md#what-needed-objc2)) |

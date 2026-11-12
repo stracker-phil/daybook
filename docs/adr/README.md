@@ -54,6 +54,7 @@ sibling record that implements it; they state the decision as it stands in Daybo
 | [0043](0043-the-activity-tab-shows-timetrackers-timesheet.md) | The Activity tab shows TimeTracker's timesheet | Accepted (2026-11-11) |
 | [0044](0044-a-major-version-needs-the-owners-approval.md) | A major version needs the owner's approval | Accepted (2026-11-11), implemented |
 | [0045](0045-menus-are-updated-in-place.md) | Menus are updated in place | Accepted (2026-11-12), implemented |
+| [0050](0050-dates-and-times-are-formatted-by-macos.md) | Dates and times are formatted by macOS | Accepted (2026-11-12), implemented |
 | [0051](0051-daybook-is-a-menu-bar-app.md) | Daybook is a menu-bar app | Accepted (2026-11-12), implemented |
 | [0052](0052-no-status-bar.md) | No status bar | Accepted (2026-11-12) |
 | [0053](0053-undo-stays-in-the-editors.md) | Undo stays in the editors; outside writes are changed back | Accepted (2026-11-12) |

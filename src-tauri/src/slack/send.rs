@@ -24,7 +24,7 @@ pub fn last_error(app: &AppHandle) -> Option<(String, String)> {
 }
 
 fn record_error(app: &AppHandle, error: &str) {
-    let at = Local::now().format("%H:%M").to_string();
+    let at = crate::locale::system().time(Local::now().time());
     *slack(app).last_error.lock_unpoisoned() = Some((at, error.to_string()));
 }
 

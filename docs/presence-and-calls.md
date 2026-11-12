@@ -137,7 +137,7 @@ the hardened runtime in `src-tauri/entitlements.plist`, the prompt never appears
 
 | Command | Arguments | Returns |
 |---|---|---|
-| `calls_info` | – | `CallsInfo`: `detecting`, the call (`CallView`: app, title, `since` HH:MM), `accessibility`, `missing` permissions, the last `error`, the built-in triggers with their check text |
+| `calls_info` | – | `CallsInfo`: `detecting`, the call (`CallView`: app, title, `since` in the Mac's clock), `accessibility`, `missing` permissions, the last `error`, the built-in triggers with their check text |
 | `calls_request_access` | `permission: Missing` | whether Accessibility is allowed now; `io` when the privacy settings don't open |
 | `calls_pick_app` | – | the app chosen in the file panel (`/Applications`) as `AppRef` (name, bundle id from `Info.plist`), null when cancelled; `invalid_input` for anything but an app |
 | `meetings:check` (bus) | – | Check for a Call Now |

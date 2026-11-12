@@ -214,7 +214,7 @@ src-tauri/
   src/net.rs secrets.rs      the only HTTP client; the Keychain
   src/tools/                 the tools and their choices, which tools a surface shows
   src/hub/                   the Daybook window's view model (hub_view) and its sidebar rows
-  src/locale.rs              `DateLocale`: dates in the Mac's locale (AppleLocale, read once; `system`, `system_async`)
+  src/locale.rs              `DateLocale`: dates and times formatted by macOS (`NSDateFormatter`, `system`)
   src/palette/               palette entries, ranking, running a pick
   src/shortcuts/             global shortcuts, accelerator names, the Shortcuts page's overview
   src/tray.rs notify.rs      menu-bar item, notifications
