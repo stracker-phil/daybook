@@ -1,4 +1,4 @@
-//! Reading `plaunch`'s answers. Pure.
+//! Reading `launcher`'s answers. Pure.
 
 use serde::Serialize;
 use serde_json::Value;
@@ -27,7 +27,7 @@ fn listed(entry: &Value) -> Option<ListedProject> {
     })
 }
 
-/// `plaunch list --json`: entries without an id are dropped, a missing name is the id; anything but a
+/// `launcher list --json`: entries without an id are dropped, a missing name is the id; anything but a
 /// list is no projects. `Err` when it isn't JSON.
 pub fn parse_projects(stdout: &str) -> Result<Vec<ListedProject>, String> {
     let value: Value = serde_json::from_str(stdout)
@@ -38,10 +38,10 @@ pub fn parse_projects(stdout: &str) -> Result<Vec<ListedProject>, String> {
         .unwrap_or_default())
 }
 
-/// What a failed run says: its stderr without the `plaunch:` prefix, else `fallback`.
+/// What a failed run says: its stderr without the `launcher:` prefix, else `fallback`.
 pub fn failure_message(stderr: &str, fallback: &str) -> String {
     let text = stderr.trim();
-    let text = text.strip_prefix("plaunch:").map_or(text, str::trim_start);
+    let text = text.strip_prefix("launcher:").map_or(text, str::trim_start);
     if text.is_empty() {
         fallback.to_string()
     } else {
@@ -95,15 +95,15 @@ mod tests {
     }
 
     #[test]
-    fn a_failure_message_drops_the_plaunch_prefix_and_whitespace() {
+    fn a_failure_message_drops_the_launcher_prefix_and_whitespace() {
         for (stderr, expected) in [
-            ("plaunch: boom\n", "boom"),
-            ("  plaunch:    boom  ", "boom"),
+            ("launcher: boom\n", "boom"),
+            ("  launcher:    boom  ", "boom"),
             ("boom", "boom"),
             ("  no prefix \n", "no prefix"),
             ("", "fallback"),
             ("  \n", "fallback"),
-            ("plaunch:", "fallback"),
+            ("launcher:", "fallback"),
         ] {
             assert_eq!(failure_message(stderr, "fallback"), expected, "{stderr:?}");
         }

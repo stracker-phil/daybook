@@ -66,7 +66,7 @@ launchd has a short one; `process.rs` `EXTRA_PATH` adds the Homebrew folders).
 |---|---|---|
 | `timetracker` (TimeTracker's CLI) | the timer, projects, recordings, suggestions, `show` | see [TimeTracker](#timetracker) |
 | `obsidian` (the Obsidian CLI) | creating today's note | `vault/obsidian.rs` `CANDIDATES` |
-| `plaunch` (Project Launcher) | the Projects overlay, `projects:open:<id>` | `launcher/tool.rs` `TOOL`, `process::user_tool_folders` (`~/.local/bin`, `/usr/local/bin`, `/opt/homebrew/bin`) |
+| `launcher` (Project Launcher) | the Projects overlay, `projects:open:<id>` | `launcher/tool.rs` `TOOL`, `process::user_tool_folders` (`~/.local/bin`, `/usr/local/bin`, `/opt/homebrew/bin`) |
 | `taskboard` (Taskboard) | opening Jira issues (`open <KEY>`); without it they open in the browser | `jira/taskboard.rs` `TOOL`, `process::user_tool_folders` |
 | `osascript` | Music (JXA), Chrome's and Arc's tabs for call detection | `music/script.rs`, `calls/probe.rs` |
 | `lsappinfo`, `pgrep`, `pmset`, `ps`, `ioreg` | call detection, the lock state | `calls/probe.rs`, `presence/native.rs` |

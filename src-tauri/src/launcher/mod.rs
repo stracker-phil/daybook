@@ -1,4 +1,4 @@
-//! Project Launcher through its command line tool `plaunch`: the projects it lists (for Settings →
+//! Project Launcher through its command line tool `launcher`: the projects it lists (for Settings →
 //! Projects) and showing one (the Projects tool, the `projects` overlay).
 
 pub mod parse;

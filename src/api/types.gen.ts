@@ -722,7 +722,7 @@ export type LaunchEvent = { "type": "error", message: string, } | { "type": "not
 export type LauncherProject = { id: string, name: string, archived: boolean, };
 
 /**
- * What `plaunch list` answered: `found` is false without the tool; `error` when it failed.
+ * What `launcher list` answered: `found` is false without the tool; `error` when it failed.
  */
 export type LauncherProjects = { found: boolean, projects: Array<LauncherProject>, error: string | null, };
 

@@ -1,4 +1,4 @@
-//! The `plaunch` tool: finding it, listing Project Launcher's projects (briefly cached) and showing one.
+//! The `launcher` tool: finding it, listing Project Launcher's projects (briefly cached) and showing one.
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -12,12 +12,12 @@ use crate::error::{AppError, AppResult};
 use crate::lock::MutexExt;
 use crate::process;
 
-const TOOL: &str = "plaunch";
+const TOOL: &str = "launcher";
 const TIMEOUT: Duration = Duration::from_secs(40);
 const CACHE_FOR: Duration = Duration::from_secs(60);
 const NOT_INSTALLED: &str = "Project Launcher’s command line tool isn’t installed. Install it in Project Launcher → Settings → Command Line.";
 
-/// What `plaunch list` answered: `found` is false without the tool; `error` when it failed.
+/// What `launcher list` answered: `found` is false without the tool; `error` when it failed.
 #[derive(Serialize, Clone, Debug, PartialEq, TS)]
 #[ts(export, export_to = "src/api/types.gen.ts")]
 #[serde(rename_all = "camelCase")]
@@ -47,14 +47,14 @@ impl Launcher {
         }
     }
 
-    /// Runs `plaunch` with `args`; its stdout, or why it failed.
+    /// Runs `launcher` with `args`; its stdout, or why it failed.
     fn run(tool: &Path, args: &[&str]) -> Result<String, String> {
         let args: Vec<String> = args.iter().map(|arg| arg.to_string()).collect();
         let output = process::run(tool, &args, TIMEOUT).map_err(|e| e.to_string())?;
         if output.success {
             Ok(output.stdout)
         } else {
-            Err(failure_message(&output.stderr, "plaunch failed"))
+            Err(failure_message(&output.stderr, "launcher failed"))
         }
     }
 
@@ -171,7 +171,7 @@ mod tests {
 
     #[test]
     fn a_failing_tool_reports_its_message_without_the_prefix() {
-        let (_dir, launcher) = launcher_with("echo 'plaunch: boom' >&2\nexit 1");
+        let (_dir, launcher) = launcher_with("echo 'launcher: boom' >&2\nexit 1");
         assert_eq!(
             launcher.list(true),
             LauncherProjects {
@@ -185,7 +185,7 @@ mod tests {
     #[test]
     fn a_failing_tool_without_a_message_reports_a_generic_failure() {
         let (_dir, launcher) = launcher_with("exit 1");
-        assert_eq!(launcher.list(true).error, Some("plaunch failed".into()));
+        assert_eq!(launcher.list(true).error, Some("launcher failed".into()));
     }
 
     #[test]
@@ -210,7 +210,7 @@ mod tests {
 
     #[test]
     fn a_failure_is_not_kept() {
-        let (dir, launcher) = launcher_with("echo 'plaunch: boom' >&2\nexit 1");
+        let (dir, launcher) = launcher_with("echo 'launcher: boom' >&2\nexit 1");
         assert!(launcher.list(false).error.is_some());
 
         install(dir.path(), &printing(LIST_OK), 0o755);
@@ -271,7 +271,7 @@ mod tests {
 
     #[test]
     fn a_failed_open_is_a_tool_failure_with_the_tools_message() {
-        let (_dir, launcher) = launcher_with("echo 'plaunch: no such project' >&2\nexit 2");
+        let (_dir, launcher) = launcher_with("echo 'launcher: no such project' >&2\nexit 2");
         match launcher.open("nope") {
             Err(AppError::Io(message)) => assert_eq!(message, "no such project"),
             other => panic!("expected Io, got {other:?}"),
