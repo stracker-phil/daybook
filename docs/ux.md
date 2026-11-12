@@ -634,6 +634,9 @@ Results are the overlay's rows with Glaze's command items' 8px radius; the activ
 - A scheme tile (`.scheme-option`, `.scheme-tile`) is a miniature window in the scheme's look; the chosen one is
   ringed in the accent. There is no Logging page: Help → Open Log Folder opens the logs and `--log-level` sets
   their level for a run.
+- Status shows the diagnostics, then an Action log group: one row naming `Actions.log` (what Daybook sent to
+  Obsidian, Slack and TimeTracker, and why) with Open Log Folder. The log itself is read in the file, not in
+  Settings ([ADR 0049](adr/0049-the-action-log-is-a-log-file.md)).
 
 ## Keys
 

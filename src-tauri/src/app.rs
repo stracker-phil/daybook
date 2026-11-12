@@ -121,7 +121,6 @@ pub fn start(
                 stage::unpublish(app);
                 timetracker::stop(app);
                 restore_after_call(app);
-                action_log::flush();
             }
             _ => {}
         });
@@ -175,8 +174,13 @@ fn report_import(state: &AppState, import: Option<Import>) {
 fn log_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
     tauri_plugin_log::Builder::new()
         .targets([
-            Target::new(TargetKind::Stdout),
-            Target::new(TargetKind::LogDir { file_name: None }),
+            Target::new(TargetKind::Stdout).filter(|meta| meta.target() != action_log::TARGET),
+            Target::new(TargetKind::LogDir { file_name: None })
+                .filter(|meta| meta.target() != action_log::TARGET),
+            Target::new(TargetKind::LogDir {
+                file_name: Some("Actions".into()),
+            })
+            .filter(|meta| meta.target() == action_log::TARGET),
         ])
         .rotation_strategy(RotationStrategy::KeepSome(3))
         .max_file_size(MAX_LOG_BYTES)

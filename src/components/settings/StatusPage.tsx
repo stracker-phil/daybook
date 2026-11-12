@@ -1,17 +1,24 @@
-import { ActionLogSection } from "./ActionLogSection";
+import { runBusCommand } from "../../state/requests";
+import { Group, Row } from "./controls";
 import { DiagnosticsGroups } from "./DiagnosticsGroups";
-import { useActionLog, useDiagnostics } from "./useStatusInfo";
+import { useDiagnostics } from "./useStatusInfo";
 
-/** Settings → Status: the diagnostics Rust reports, then the action log. */
+const openLogFolder = () => runBusCommand("app:logs", "Couldn't open the log folder");
+
+/** Settings → Status: the diagnostics Rust reports, then where the action log is written. */
 export function StatusPage() {
   const diagnostics = useDiagnostics();
-  const log = useActionLog();
   return (
     <>
       {diagnostics.error && !diagnostics.data && <p className="settings-alert" role="alert">{diagnostics.error.message}</p>}
       {diagnostics.data && <DiagnosticsGroups groups={diagnostics.data.groups} onRan={diagnostics.reload} />}
-      {log.error && !log.data && <p className="settings-alert" role="alert">{log.error.message}</p>}
-      {log.data && <ActionLogSection events={log.data.events} onCleared={log.reload} />}
+      <Group title="Action log">
+        <Row label="Actions.log" description="What Daybook sent to Obsidian, Slack and TimeTracker, and what triggered it.">
+          <button type="button" className="btn" onClick={openLogFolder}>
+            Open Log Folder
+          </button>
+        </Row>
+      </Group>
     </>
   );
 }

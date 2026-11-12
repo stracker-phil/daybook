@@ -135,8 +135,7 @@ it. `src/api/index.ts` exports `api`, a flat object of thin `invoke` wrappers fo
   `onWindowOpened`, `onOpenSettings`, `onRemote`, `onToggleInspector`, `onShowActivityTab`, `onSettingsChanged`
   (the saved settings, from any window; `App` hands them to `applySettings`), `onKeybindingsChanged`, the
   `*_changed` events (`onContextChanged`, `onStatusChanged`, `onNoteChanged`, `onCalendarChanged`,
-  `onCallChanged`, `onSlackChanged`, `onTimerChanged`, `onMusicChanged`, `onActivityChanged`,
-  `onActionLogChanged`), and those of the other pages (`onPanelSession`, `onQuickNoteTarget`,
+  `onCallChanged`, `onSlackChanged`, `onTimerChanged`, `onMusicChanged`, `onActivityChanged`), and those of the other pages (`onPanelSession`, `onQuickNoteTarget`,
   `onQuickNotePresentation`, the rail's `onRail*`, Stage's `onStageCollect` and `onStageAct`).
 
 `toAppError(e)` normalizes a rejection: a value with a known `kind` and a `message` is an `AppError`; anything
@@ -367,7 +366,7 @@ text to the right (a `FormRow` control) and `Checkbox` a checkbox with its label
 | System | Appearance (`appearance`; `rail`) | `AppearancePage`: Look: "Light mode scheme" and "Dark mode scheme", stacked rows of three tiles each (`SchemePicker`, a miniature window per scheme drawn with `schemeLook`, pressed for `lightScheme` or `darkScheme`), Accent (`AccentSwatches withSystem`); Text: Text size (`Segmented` over `TEXT_SIZES`); Day timeline: Starts at and Ends at (`timeline.firstHour`, `lastHour`); then `RailGroups`: Rail, the `rail` section ("Show or Hide the Rail" runs `rail:toggle`), Showing the Rail (show at the edge, edges, trigger zone and span, delays, during meetings with the call's edge and position), Rail look (appearance, shape, size, highlight, position, captions, fade when idle), Rail tooltips (delay, choices) |
 | System | Shortcuts (`shortcuts`) | `ShortcutsPage`: Global shortcuts from `api.shortcutOverview()` (`GlobalShortcuts`: each marked Global, recorded in Settings notation by `shortcutFromKeyEvent`, saved into `settings.hotkeys`, a conflict with macOS, another global shortcut or a menu key shown as "Also used by …"; a note when this build registers none), the app menu's keys read-only (`MenuShortcuts`), then the page commands of every window with their scope (a search field, the conflicts; recorded in page notation, an X removes, a reset arrow drops an override; saved through `saveKeybindings`). Both use `ShortcutRecorder` (`data-recording`; shortcuts pause meanwhile; ⌫ clears, Escape cancels) |
 | System | Automation (`automation`) | `AutomationPage`: the `daybook` command (path, linked, a test command with Copy, examples), the HTTP API (switch, state, port, the token with Copy and New Token, curl examples), then `PresentationsGroup` (Allow presentations, its state, the discovery file with Show in Finder, the Stage register command with Copy, the last presenter request; [stage.md](stage.md)); `api.automationInfo()` through `useApiResult`, again when a switch or the port changes and every 3 s while open |
-| System | Status (`status`) | `StatusPage`: diagnostics from `api.diagnosticsGet()` (a card per group, each row's tone icon and optional command button; reloaded on show and focus), then the action log from `api.actionLogGet()` (`ActionLogSection`: day headers, an article per event with its lines, target and state icons, ×N, Clear Log; reloaded on `action_log_changed`) |
+| System | Status (`status`) | `StatusPage`: diagnostics from `api.diagnosticsGet()` (a card per group, each row's tone icon and optional command button; reloaded on show and focus), then the Action log group: a row naming `Actions.log` with Open Log Folder (`app:logs`) |
 
 ## Styling
 

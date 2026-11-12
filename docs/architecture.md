@@ -39,7 +39,6 @@ no database. The JSON files live in the config dir, `~/Library/Application Suppo
 | `checkins.json` | "Pause Check-ins Today" ([timetracker.md](timetracker.md#check-ins)) | `activity::pause::CheckInPause` |
 | `activity.json` | the Daybook project and note picked last, for today ([timetracker.md](timetracker.md#the-activity-overlay)) | `activity::current::CurrentActivity` |
 | `quick_notes.json` | the quick-notes editor's frame ([vault.md](vault.md#quick-notes)) | `quick_notes::QuickNotes` |
-| `action-log.json` | what Daybook sent where and why, 14 days ([backend: action log](backend.md#action-log)) | `action_log::ActionLog` |
 
 Each store wraps a `JsonStore` (`store/json_store.rs`) over a `JsonFile` (`store/json_file.rs`): files are
 0600 in a 0700 folder and written atomically; a missing file loads as defaults, unknown keys are ignored and
@@ -209,7 +208,7 @@ src-tauri/
   src/stage/                 the Stage presenter hook (stage.md)
   src/rail/                  the screen-edge rail and its tooltip (windows.md)
   src/wizard/ status_rules/  routines and journal groups that open by themselves; absence heads-ups
-  src/action_log/ diagnostics/   what Daybook sent where and why; Settings → Status
+  src/action_log/ diagnostics/   what Daybook sent where and why (Actions.log); Settings → Status
   src/scheduler.rs           the clock tick
   src/net.rs secrets.rs      the only HTTP client; the Keychain
   src/tools/                 the tools and their choices, which tools a surface shows

@@ -12,14 +12,3 @@ export function useDiagnostics() {
   }, [reload]);
   return result;
 }
-
-/** The action log, read again whenever Rust logs or updates an event. */
-export function useActionLog() {
-  const result = useApiResult("action-log", api.actionLogGet, { keepData: true });
-  const { reload } = result;
-  useEffect(() => {
-    const unlisten = api.onActionLogChanged(reload);
-    return () => void unlisten.then((fn) => fn()).catch(() => {});
-  }, [reload]);
-  return result;
-}

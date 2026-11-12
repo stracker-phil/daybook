@@ -65,7 +65,7 @@ the binary `daybook`. There is no database: the data is small JSON files in the 
    closes; an explicit `app.exit(0)` carries a code and passes. On `RunEvent::Reopen` (a Dock icon click, or
    `open` on the running app) it calls `window::show_main`. On `RunEvent::Exit` it unpublishes Stage, stops
    TimeTracker's `watch`, puts back the Slack status and music volume a call replaced (`restore_after_call`,
-   at most 3 s) and flushes the action log.
+   at most 3 s).
 
 ### Settings side effects
 
@@ -139,7 +139,7 @@ itself. Panics unwind ([ADR 0005](adr/0005-panic-unwind.md)), so code takes `std
 | `launcher` | `Launcher` | the Project Launcher tool and its cached list |
 | `check_in_pause` | `CheckInPause` | `checkins.json` ([timetracker.md](timetracker.md#check-ins)) |
 | `current_activity` | `CurrentActivity` | `activity.json`, the project and note picked last |
-| `action_log` | `Arc<ActionLog>` | `action-log.json` ([Action log](#action-log)) |
+| `action_log` | `Arc<ActionLog>` | `Actions.log` in the log folder ([Action log](#action-log)) |
 
 Managed beside it: `remote::Bridge` (requests waiting for the page), `window::panel::Panel` (the overlay),
 `bus::Commands` (the command bus), `calls::Calls`, `wizard::Wizard`, `presence::Presence`, `slack::Slack` (the
@@ -180,7 +180,6 @@ the vault ([vault.md](vault.md#commands)), routines ([routines.md](routines.md))
 | `palette_query`, `palette_run` (`palette/mod.rs`) | `query` / `command` | `PaletteResults` / – ([commands.md](commands.md#palette)) | `palette_run`: `not_found` |
 | `shortcuts_pause` (`shortcuts/mod.rs`) | `paused: bool` | – (global shortcuts and the app menu's keys step aside) | – |
 | `remote_reply` (`remote.rs`) | `id, result, error` | – | – |
-| `action_log_get`, `action_log_clear` (`action_log/mod.rs`) | – | `ActionLog` / – ([Action log](#action-log)) | – |
 | `diagnostics_get` (`diagnostics/mod.rs`) | – | the groups of Settings → Status ([Action log](#action-log)) | – |
 | `automation_info` (`automation/mod.rs`), `automation_new_token` (`http_api/mod.rs`) | – | `AutomationInfo` (the `daybook` command, the HTTP API's state, token, base URL and examples, Stage's file and register command) / the new API token, which the running server takes at once ([automation.md](automation.md)) | `io` |
 | `daily_note_open`, `vault_info` (`vault/commands.rs`) | see [vault.md](vault.md#commands) | | |
@@ -214,7 +213,6 @@ the vault ([vault.md](vault.md#commands)), routines ([routines.md](routines.md))
 | `MUSIC_CHANGED_EVENT` | `music_changed` | `MusicState`: what Music plays or which entry plays changed ([music.md](music.md)) |
 | `TIMER_CHANGED_EVENT` | `timer_changed` | `TimerChanged`: TimeTracker's state or its timer changed ([timetracker.md](timetracker.md)) |
 | `ACTIVITY_CHANGED_EVENT` | `activity_changed` | none; TimeTracker's day changed, so the Activity tab reads `timetracker_day` again |
-| `ACTION_LOG_CHANGED_EVENT` | `action_log_changed` | none; Settings → Status reads `action_log_get` again |
 | `OPEN_SETTINGS_EVENT` | `open_settings` | to the Settings window: the id of the page to show (a window built for a page reads it from `?page=` instead) |
 | `TOGGLE_INSPECTOR_EVENT` | `toggle_inspector` | to the Daybook window: none; shows or hides the inspector (`view:toggleInspector`) |
 | `SHOW_ACTIVITY_TAB_EVENT` | `show_activity_tab` | to the Daybook window: none; shows the inspector on its Activity tab |
@@ -447,7 +445,6 @@ failed save leaves memory unchanged. `JsonStore::open_with` normalizes the loade
 | `checkins.json` | `{ pausedOn }`, "Pause Check-ins Today" (`activity::pause::CheckInPause`) |
 | `activity.json` | `{ day, activity: { project, note } }`, the project and note picked last (`activity::current::CurrentActivity`) |
 | `quick_notes.json` | `{ frame }`, the quick-notes editor's frame (`quick_notes::QuickNotes`) |
-| `action-log.json` | the action log, 14 days ([Action log](#action-log)) |
 
 ### Settings
 
@@ -545,27 +542,31 @@ in [ux.md](ux.md#menu-bar).
 
 ## Action log
 
-`action_log/` records what Daybook sent where and why, for Settings → Status. An event is a trigger (its title:
+`action_log/` writes what Daybook sent where and why to `Actions.log` in the log folder
+([ADR 0049](adr/0049-the-action-log-is-a-log-file.md)); Settings → Status only names the file and opens the
+folder (`app:logs`). An event is a trigger (its title:
 "Status changed: Working → Break", "Call ended: Zoom", "Context changed: Work → Hobby by schedule",
 "Automation: status", …) with lines, one per thing sent: a target (`obsidian`, `slackStatus`, `slackMessage`,
 `timetracker`, `daybook`), a state (`sending`, `done`, `waiting`, `skipped`, `failed`), a text and a detail.
 
-- `model.rs` (pure, `Log`): lines within 2 minutes of a trigger join its event; a trigger started inside another
-  becomes a "Daybook" line of its parent; a merging trigger (journal and quick-note saves) with the same title
-  within 15 minutes counts up (×N) instead of adding an event; `prune` keeps 14 days and at most 2000 events, and
-  drops empty events after 2 minutes unless kept.
+- `model.rs` (pure, `Log`): the recent events in memory, for grouping and for finding a line again on an update.
+  Lines within 2 minutes of a trigger join its event; a trigger started inside another becomes a "Daybook" line
+  of its parent; a merging trigger (journal and quick-note saves) with the same title within 15 minutes reuses
+  the event; `prune` keeps 14 days and at most 2000 events, and drops empty events after 2 minutes.
+- `record.rs` (pure): one record per added, updated or renamed line, `<trigger> · <target> <state>: <text>
+  (<detail>)`, e.g. `Status changed: Working → Break · slackStatus done: Break`; a renamed event with lines
+  writes `<new> · renamed from <old>`, a kept event (a context switch) its title alone.
 - `scope.rs`: the current trigger is a tokio task-local plus a thread-local guard, never a global; spawned work
   takes it along (`carry`, `carry_sync`, `action_log::spawn`), and the call broadcast carries its trigger
   (`calls::Announced`), so what Slack, TimeTracker and music do for a call joins one event.
-- `mod.rs`: one process-wide `ActionLog` set by `install` (logging does nothing before it and in tests), saved
-  debounced to `action-log.json` and on exit, `action_log_changed` on every change. Hooks are one line at each
+- `mod.rs`: one process-wide `ActionLog` set by `install` (logging does nothing before it and in tests). It
+  writes each record as an info message with the log target `action_log::TARGET`, which `app::log_plugin`
+  sends to `Actions.log` only (same rotation as the main log, kept out of it and of stdout); nothing is
+  persisted. `ActionLog::open` removes the `action-log.json` earlier versions kept. Hooks are one line at each
   writer: note ops (`NoteOp::describe`; a waiting entry turns done when `Pending::drain` writes it), Slack status
   and messages (failures also kept as `slack::last_error`), TimeTracker writes (`timetracker/logged.rs`; a debug
   dry run is `skipped`), status, contexts, routines, journal, quick notes, Jira, calls, status rules, automation
   and music automation.
-- `view.rs` (pure): the `ActionLog` that `action_log_get` (async, no args) returns, newest first, with `dayLabel`
-  ("Today", "Yesterday", else `DateLocale::short_day` in the Mac's locale) and HH:MM times. `action_log_clear`
-  empties it.
 
 `diagnostics/` (`diagnostics_get`): groups of rows for Settings → Status, built in `groups.rs` (pure) from the
 existing info functions: Vault, Slack (connected user, last error), TimeTracker (running, version, the `watch`
@@ -575,7 +576,8 @@ link: `timetracker::WatchLink`, linked projects), Permissions (Calendar, Accessi
 ## Logging
 
 `tauri-plugin-log` writes to stdout and to Tauri's `app_log_dir`, `~/Library/Logs/com.philippstracker.daybook/`,
-rotating 3 files of 5 MiB, local timestamps. The level is Info, or `--log-level` for that run (`app::start`
+rotating 3 files of 5 MiB, local timestamps. Records with the target `actions` go to `Actions.log` in the same
+folder instead, with the same rotation ([Action log](#action-log)). The level is Info, or `--log-level` for that run (`app::start`
 passes it to `init_logging`); there is no setting. `open_log_folder` (Help → Open Log Folder) opens the
 folder. Text from `log_frontend_error` (target `frontend`) is cut to 4 KiB on a character boundary and its
 `\n`/`\r` escaped (`sanitize_log_text`), so the page cannot flood or forge log lines. Messages from other

@@ -1,112 +1,75 @@
-//! The action log (docs/backend.md#action-log): what Daybook sent to Obsidian, Slack and TimeTracker,
-//! grouped by what triggered it, kept in `action-log.json`. A trigger opens an event (`traced`,
-//! `begin`); lines logged while it is current (`scope`) join it for two minutes. Writers log through
-//! the free functions, which do nothing until `install` ran (tests, startup).
+//! The action log (docs/backend.md#action-log, ADR 0049): what Daybook sent to Obsidian, Slack and
+//! TimeTracker, grouped by what triggered it, written to `Actions.log` in the log folder. A trigger opens
+//! an event (`traced`, `begin`); lines logged while it is current (`scope`) join it for two minutes. Writers
+//! log through the free functions, which do nothing until `install` ran (tests, startup).
 
 pub mod model;
+mod record;
 mod scope;
-pub mod view;
 
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
-use std::thread;
-use std::time::Duration;
 
 use chrono::{DateTime, Local};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Manager};
 
 pub use model::{ActionState, ActionTarget, LineRef};
 pub use scope::{Trigger, carry, carry_sync, current, within};
-pub use view::ActionLog as ActionLogView;
 
 use self::model::{Log, OTHER};
-use crate::error::AppResult;
-use crate::events::ACTION_LOG_CHANGED_EVENT;
-use crate::locale::{self, DateLocale};
 use crate::lock::MutexExt;
 use crate::state::AppState;
-use crate::store::json_file::JsonFile;
 
-pub const FILE_NAME: &str = "action-log.json";
-const SAVE_DELAY: Duration = Duration::from_secs(1);
+/// The log target whose records go to `Actions.log` only (`app::log_plugin`).
+pub const TARGET: &str = "actions";
+/// Where earlier versions kept the log; removed on startup.
+const RETIRED_FILE: &str = "action-log.json";
 
-type Listener = Box<dyn Fn() + Send + Sync>;
+type Writer = Box<dyn Fn(&str) + Send + Sync>;
 
-/// The log in memory, saved a moment after it changed.
+/// The recent events in memory, for grouping lines and finding a line again; every change is written as a
+/// record.
 pub struct ActionLog {
     log: Mutex<Log>,
-    file: JsonFile,
-    saving: AtomicBool,
-    save_delay: Duration,
-    listener: OnceLock<Listener>,
+    write: Writer,
 }
 
 impl ActionLog {
+    /// Writes to `Actions.log`, and removes the file earlier versions kept the log in.
     pub fn open(config_dir: &Path) -> Arc<Self> {
-        Self::with_delay(config_dir, SAVE_DELAY)
+        remove_retired_file(config_dir);
+        Self::writing_to(|record| log::info!(target: TARGET, "{record}"))
     }
 
-    pub fn with_delay(config_dir: &Path, save_delay: Duration) -> Arc<Self> {
-        let file = JsonFile::new(config_dir.join(FILE_NAME));
-        let mut log: Log = file.load();
-        log.prune(Local::now());
+    pub fn writing_to(write: impl Fn(&str) + Send + Sync + 'static) -> Arc<Self> {
         Arc::new(Self {
-            log: Mutex::new(log),
-            file,
-            saving: AtomicBool::new(false),
-            save_delay,
-            listener: OnceLock::new(),
+            log: Mutex::new(Log::default()),
+            write: Box::new(write),
         })
     }
 
-    /// Hears every change; set once.
-    pub fn set_listener(&self, listener: impl Fn() + Send + Sync + 'static) {
-        let _ = self.listener.set(Box::new(listener));
-    }
-
-    fn change<R>(self: &Arc<Self>, edit: impl FnOnce(&mut Log) -> R) -> R {
-        let result = edit(&mut self.log.lock_unpoisoned());
-        if let Some(listener) = self.listener.get() {
-            listener();
-        }
-        self.save_soon();
-        result
-    }
-
-    fn save_soon(self: &Arc<Self>) {
-        if self.saving.swap(true, Ordering::SeqCst) {
-            return;
-        }
-        let this = Arc::clone(self);
-        thread::spawn(move || {
-            thread::sleep(this.save_delay);
-            this.saving.store(false, Ordering::SeqCst);
-            this.flush();
-        });
-    }
-
-    /// Writes the file now.
-    pub fn flush(&self) {
-        let saved = {
+    fn change<R>(&self, edit: impl FnOnce(&mut Log, &mut Vec<String>) -> R) -> R {
+        let mut records = Vec::new();
+        let result = {
             let mut log = self.log.lock_unpoisoned();
             log.prune(Local::now());
-            log.saved(Local::now())
+            edit(&mut log, &mut records)
         };
-        if let Err(e) = self.file.save(&saved) {
-            log::warn!("Couldn't save the action log: {e}");
+        for record in &records {
+            (self.write)(record);
         }
+        result
     }
 
     /// Opens an event at `now`, or a "Daybook" line in `parent`'s event while `parent` is open.
     pub fn begin(
-        self: &Arc<Self>,
+        &self,
         title: &str,
         merge: bool,
         parent: Option<&Trigger>,
         now: DateTime<Local>,
     ) -> Trigger {
-        self.change(|log| {
+        self.change(|log, records| {
             if let Some(parent) = parent.filter(|parent| parent.open_at(now))
                 && let Some(line) = log.add(
                     &parent.event,
@@ -114,9 +77,9 @@ impl ActionLog {
                     title,
                     ActionState::Done,
                     None,
-                    now,
                 )
             {
+                records.extend(line_record(log, &line));
                 return Trigger {
                     event: parent.event.clone(),
                     started: parent.started,
@@ -135,7 +98,7 @@ impl ActionLog {
     /// "Other").
     #[allow(clippy::too_many_arguments)]
     pub fn line(
-        self: &Arc<Self>,
+        &self,
         trigger: Option<&Trigger>,
         title: Option<&str>,
         target: ActionTarget,
@@ -144,74 +107,82 @@ impl ActionLog {
         detail: Option<String>,
         now: DateTime<Local>,
     ) -> Option<LineRef> {
-        self.change(|log| {
+        self.change(|log, records| {
             let joined = trigger
                 .filter(|trigger| trigger.open_at(now))
-                .and_then(|trigger| {
-                    log.add(&trigger.event, target, text, state, detail.clone(), now)
-                });
-            joined.or_else(|| {
+                .and_then(|trigger| log.add(&trigger.event, target, text, state, detail.clone()));
+            let line = joined.or_else(|| {
                 let event = log.open(title.unwrap_or(OTHER), false, now);
-                log.add(&event, target, text, state, detail, now)
-            })
+                log.add(&event, target, text, state, detail)
+            })?;
+            records.extend(line_record(log, &line));
+            Some(line)
         })
     }
 
-    pub fn update(
-        self: &Arc<Self>,
-        line: &LineRef,
-        state: ActionState,
-        detail: Option<String>,
-        now: DateTime<Local>,
-    ) {
-        self.change(|log| log.update(line, state, detail, now));
-    }
-
-    /// Renames the event, or the line of a nested trigger.
-    pub fn rename(self: &Arc<Self>, trigger: &Trigger, title: &str) {
-        self.change(|log| match &trigger.nested {
-            Some(line) => log.rename_line(line, title),
-            None => log.rename_event(&trigger.event, title),
+    pub fn update(&self, line: &LineRef, state: ActionState, detail: Option<String>) {
+        self.change(|log, records| {
+            if log.update(line, state, detail) {
+                records.extend(line_record(log, line));
+            }
         });
     }
 
-    /// The event shows even without lines; nothing for a nested trigger.
-    pub fn keep(self: &Arc<Self>, trigger: &Trigger) {
-        if trigger.nested.is_none() {
-            self.change(|log| log.keep(&trigger.event));
+    /// Renames the event, or the line of a nested trigger.
+    pub fn rename(&self, trigger: &Trigger, title: &str) {
+        self.change(|log, records| match &trigger.nested {
+            Some(line) => {
+                if log.rename_line(line, title) {
+                    records.extend(line_record(log, line));
+                }
+            }
+            None => {
+                let had_lines = log
+                    .event(&trigger.event)
+                    .is_some_and(|event| !event.lines.is_empty());
+                // Lines still to come carry the new title; only written ones need the rename.
+                if let Some(old) = log.rename_event(&trigger.event, title)
+                    && had_lines
+                {
+                    records.push(record::renamed(&old, title));
+                }
+            }
+        });
+    }
+
+    /// Writes the event's title even without lines (a context switch); nothing for a nested trigger.
+    pub fn keep(&self, trigger: &Trigger) {
+        if trigger.nested.is_some() {
+            return;
         }
+        self.change(|log, records| {
+            if let Some(event) = log.event(&trigger.event) {
+                records.push(event.title.clone());
+            }
+        });
     }
+}
 
-    pub fn view(&self, now: DateTime<Local>, locale: DateLocale) -> ActionLogView {
-        view::action_log(&self.log.lock_unpoisoned(), now, locale)
-    }
+fn line_record(log: &Log, line: &LineRef) -> Option<String> {
+    log.line(line)
+        .map(|(title, line)| record::line(title, line))
+}
 
-    pub fn clear(self: &Arc<Self>) -> AppResult<()> {
-        self.change(|log| log.clear());
-        // Saved now so the command reports a failed write.
-        self.file.save(&Log::default())
+fn remove_retired_file(config_dir: &Path) {
+    match std::fs::remove_file(config_dir.join(RETIRED_FILE)) {
+        Ok(()) => {
+            log::info!("Removed {RETIRED_FILE}; the action log is Actions.log in the log folder")
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => log::warn!("Couldn't remove {RETIRED_FILE}: {e}"),
     }
 }
 
 static LOG: OnceLock<Arc<ActionLog>> = OnceLock::new();
 
-/// Logging starts: changes reach every window as `action_log_changed`.
+/// Logging starts.
 pub fn install(app: &AppHandle) {
-    let log = Arc::clone(&app.state::<AppState>().action_log);
-    let handle = app.clone();
-    log.set_listener(move || {
-        if let Err(e) = handle.emit(ACTION_LOG_CHANGED_EVENT, ()) {
-            log::warn!("Couldn't announce an action log change: {e}");
-        }
-    });
-    let _ = LOG.set(log);
-}
-
-/// Saves what waits for the save delay (Daybook quits).
-pub fn flush() {
-    if let Some(log) = LOG.get() {
-        log.flush();
-    }
+    let _ = LOG.set(Arc::clone(&app.state::<AppState>().action_log));
 }
 
 /// A logged line; `update` moves it on (sending → done, waiting → done when written).
@@ -221,7 +192,7 @@ pub struct Logged(Option<LineRef>);
 impl Logged {
     pub fn update(&self, state: ActionState, detail: Option<String>) {
         if let (Some(log), Some(line)) = (LOG.get(), &self.0) {
-            log.update(line, state, detail, Local::now());
+            log.update(line, state, detail);
         }
     }
 
@@ -325,32 +296,23 @@ where
     tauri::async_runtime::spawn(carry(work));
 }
 
-#[tauri::command]
-pub async fn action_log_get(app: AppHandle) -> ActionLogView {
-    let locale = locale::system_async().await;
-    app.state::<AppState>()
-        .action_log
-        .view(Local::now(), locale)
-}
-
-#[tauri::command]
-pub fn action_log_clear(state: tauri::State<'_, AppState>) -> AppResult<()> {
-    state.action_log.clear()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::test_support::temp_config_dir;
     use chrono::Duration as ChronoDuration;
-    use tempfile::TempDir;
 
-    const NEVER: Duration = Duration::from_secs(3600);
+    /// A log whose records land in the returned list.
+    fn capturing() -> (Arc<ActionLog>, Arc<Mutex<Vec<String>>>) {
+        let records = Arc::new(Mutex::new(Vec::new()));
+        let sink = Arc::clone(&records);
+        let log =
+            ActionLog::writing_to(move |record| sink.lock().unwrap().push(record.to_string()));
+        (log, records)
+    }
 
-    fn open_log(save_delay: Duration) -> (TempDir, Arc<ActionLog>) {
-        let dir = temp_config_dir();
-        let log = ActionLog::with_delay(dir.path(), save_delay);
-        (dir, log)
+    fn written(records: &Mutex<Vec<String>>) -> Vec<String> {
+        records.lock().unwrap().clone()
     }
 
     fn minutes(n: i64) -> ChronoDuration {
@@ -358,7 +320,7 @@ mod tests {
     }
 
     fn done(
-        log: &Arc<ActionLog>,
+        log: &ActionLog,
         trigger: Option<&Trigger>,
         text: &str,
         now: DateTime<Local>,
@@ -374,74 +336,53 @@ mod tests {
         )
     }
 
-    fn en_gb() -> DateLocale {
-        DateLocale::parse("en_GB")
-    }
-
-    fn lines_of(log: &ActionLog, now: DateTime<Local>) -> Vec<Vec<(ActionTarget, String)>> {
-        log.view(now, en_gb())
-            .events
-            .into_iter()
-            .map(|event| {
-                event
-                    .lines
-                    .into_iter()
-                    .map(|line| (line.target, line.text))
-                    .collect()
-            })
-            .collect()
-    }
-
-    fn triggers_of(log: &ActionLog, now: DateTime<Local>) -> Vec<String> {
-        log.view(now, en_gb())
-            .events
-            .into_iter()
-            .map(|event| event.trigger)
-            .collect()
-    }
-
     #[test]
-    fn begin_without_a_parent_opens_an_event_of_its_own() {
-        let (_dir, log) = open_log(NEVER);
+    fn begin_alone_writes_nothing_until_a_line_joins() {
+        let (log, records) = capturing();
         let now = Local::now();
         let trigger = log.begin("Focus saved", false, None, now);
         assert_eq!(trigger.nested, None);
         assert_eq!(trigger.started, now);
+        assert!(written(&records).is_empty());
         let line = done(&log, Some(&trigger), "Focus: 1 lines", now);
         assert_eq!(line.map(|line| line.index), Some(0));
-        assert_eq!(triggers_of(&log, now), ["Focus saved"]);
+        assert_eq!(
+            written(&records),
+            ["Focus saved · obsidian done: Focus: 1 lines"]
+        );
     }
 
     #[test]
-    fn begin_inside_an_open_parent_adds_a_daybook_line_to_the_parents_event() {
-        let (_dir, log) = open_log(NEVER);
+    fn begin_inside_an_open_parent_writes_a_daybook_line_under_the_parents_title() {
+        let (log, records) = capturing();
         let now = Local::now();
         let parent = log.begin("Context change", false, None, now);
         let child = log.begin("Status set: Off", false, Some(&parent), now + minutes(1));
         assert_eq!(child.event, parent.event);
         assert_eq!(child.started, parent.started);
         assert!(child.nested.is_some());
-        assert_eq!(triggers_of(&log, now + minutes(1)), ["Context change"]);
         assert_eq!(
-            lines_of(&log, now + minutes(1)),
-            [[(ActionTarget::Daybook, "Status set: Off".to_string())]]
+            written(&records),
+            ["Context change · daybook done: Status set: Off"]
         );
     }
 
     #[test]
     fn lines_logged_in_a_nested_trigger_join_the_parents_event() {
-        let (_dir, log) = open_log(NEVER);
+        let (log, records) = capturing();
         let now = Local::now();
         let parent = log.begin("Context change", false, None, now);
         let child = log.begin("Status set: Off", false, Some(&parent), now);
         done(&log, Some(&child), "Plan: 1 item", now + minutes(1));
-        assert_eq!(triggers_of(&log, now + minutes(1)), ["Context change"]);
-        assert_eq!(lines_of(&log, now + minutes(1))[0].len(), 2);
+        assert_eq!(
+            written(&records).last().map(String::as_str),
+            Some("Context change · obsidian done: Plan: 1 item")
+        );
     }
 
     #[test]
     fn begin_after_the_parent_is_over_two_minutes_old_starts_a_new_event() {
-        let (_dir, log) = open_log(NEVER);
+        let (log, records) = capturing();
         let now = Local::now();
         let parent = log.begin("Context change", false, None, now);
         let later = now + minutes(3);
@@ -450,38 +391,25 @@ mod tests {
         assert_eq!(child.nested, None);
         assert_eq!(child.started, later);
         done(&log, Some(&child), "Plan: 1 item", later);
-        assert_eq!(triggers_of(&log, later), ["Status set: Off"]);
+        assert_eq!(
+            written(&records),
+            ["Status set: Off · obsidian done: Plan: 1 item"]
+        );
     }
 
     #[test]
-    fn a_merged_begin_repeats_the_last_event_and_shows_its_count() {
-        let (_dir, log) = open_log(NEVER);
+    fn a_merged_begin_repeats_the_last_event() {
+        let (log, _records) = capturing();
         let now = Local::now();
         let first = log.begin("Journal saved: Morning", true, None, now);
         done(&log, Some(&first), "Journal: Morning", now);
         let second = log.begin("Journal saved: Morning", true, None, now + minutes(5));
         assert_eq!(second.event, first.event);
-        let view = log.view(now + minutes(5), en_gb());
-        assert_eq!(view.events.len(), 1);
-        assert_eq!(view.events[0].lines[0].count, 2);
     }
 
     #[test]
-    fn a_line_in_an_open_trigger_joins_its_event() {
-        let (_dir, log) = open_log(NEVER);
-        let now = Local::now();
-        let trigger = log.begin("Focus saved", false, None, now);
-        done(&log, Some(&trigger), "Focus: 2 lines", now + minutes(1));
-        done(&log, Some(&trigger), "#team: focus list", now + minutes(1));
-        let lines = lines_of(&log, now + minutes(1));
-        assert_eq!(lines.len(), 1);
-        assert_eq!(lines[0].len(), 2);
-        assert_eq!(triggers_of(&log, now + minutes(1)), ["Focus saved"]);
-    }
-
-    #[test]
-    fn a_line_without_a_trigger_goes_to_a_new_event_with_the_given_title() {
-        let (_dir, log) = open_log(NEVER);
+    fn a_line_without_a_trigger_is_written_under_the_given_title_or_other() {
+        let (log, records) = capturing();
         let now = Local::now();
         let line = log.line(
             None,
@@ -493,23 +421,21 @@ mod tests {
             now,
         );
         assert!(line.is_some());
-        assert_eq!(triggers_of(&log, now), ["Waiting entries"]);
-    }
-
-    #[test]
-    fn a_line_without_a_trigger_or_title_goes_to_an_event_called_other() {
-        let (_dir, log) = open_log(NEVER);
-        let now = Local::now();
-        done(&log, None, "Focus: 2 lines", now);
-        assert_eq!(triggers_of(&log, now), ["Other"]);
+        done(&log, None, "Plan: 1 item", now);
+        assert_eq!(
+            written(&records),
+            [
+                "Waiting entries · obsidian done: Focus: 2 lines",
+                "Other · obsidian done: Plan: 1 item",
+            ]
+        );
     }
 
     #[test]
     fn a_line_after_its_trigger_closed_goes_to_a_new_event() {
-        let (_dir, log) = open_log(NEVER);
+        let (log, records) = capturing();
         let now = Local::now();
         let trigger = log.begin("Focus saved", false, None, now);
-        done(&log, Some(&trigger), "Focus: 2 lines", now);
         let later = now + minutes(3);
         log.line(
             Some(&trigger),
@@ -520,30 +446,30 @@ mod tests {
             None,
             later,
         );
-        let mut titles = triggers_of(&log, later);
-        titles.sort();
-        assert_eq!(titles, ["Focus saved", "Retry"]);
+        assert_eq!(
+            written(&records),
+            ["Retry · slackMessage done: #team: focus list"]
+        );
     }
 
     #[test]
-    fn the_same_line_logged_again_updates_instead_of_duplicating() {
-        let (_dir, log) = open_log(NEVER);
+    fn the_same_line_logged_again_is_the_same_line() {
+        let (log, _records) = capturing();
         let now = Local::now();
         let trigger = log.begin("Focus saved", false, None, now);
         let first = done(&log, Some(&trigger), "Focus: 2 lines", now);
         let again = done(&log, Some(&trigger), "Focus: 2 lines", now);
         assert_eq!(first, again);
-        assert_eq!(lines_of(&log, now)[0].len(), 1);
     }
 
     #[test]
-    fn update_moves_a_logged_line_on() {
-        let (_dir, log) = open_log(NEVER);
+    fn an_update_writes_the_line_with_its_text_and_new_state() {
+        let (log, records) = capturing();
         let now = Local::now();
         let line = log
             .line(
                 None,
-                None,
+                Some("Status changed: Working → Off"),
                 ActionTarget::SlackStatus,
                 "Off",
                 ActionState::Sending,
@@ -551,130 +477,84 @@ mod tests {
                 now,
             )
             .unwrap();
-        log.update(
-            &line,
-            ActionState::Failed,
-            Some("Not connected".into()),
-            now,
+        log.update(&line, ActionState::Failed, Some("Not connected".into()));
+        assert_eq!(
+            written(&records),
+            [
+                "Status changed: Working → Off · slackStatus sending: Off",
+                "Status changed: Working → Off · slackStatus failed: Off (Not connected)",
+            ]
         );
-        let logged = &log.view(now, en_gb()).events[0].lines[0];
-        assert_eq!(logged.state, ActionState::Failed);
-        assert_eq!(logged.detail.as_deref(), Some("Not connected"));
     }
 
     #[test]
-    fn rename_on_an_event_trigger_renames_the_event() {
-        let (_dir, log) = open_log(NEVER);
+    fn renaming_an_event_with_lines_writes_the_rename() {
+        let (log, records) = capturing();
         let now = Local::now();
         let trigger = log.begin("Context change", false, None, now);
         done(&log, Some(&trigger), "Plan: 1 item", now);
         log.rename(&trigger, "Context: Work → Home");
-        assert_eq!(triggers_of(&log, now), ["Context: Work → Home"]);
+        done(&log, Some(&trigger), "Plan: 2 items", now);
+        assert_eq!(
+            written(&records),
+            [
+                "Context change · obsidian done: Plan: 1 item",
+                "Context: Work → Home · renamed from Context change",
+                "Context: Work → Home · obsidian done: Plan: 2 items",
+            ]
+        );
     }
 
     #[test]
-    fn rename_on_a_nested_trigger_renames_its_line_only() {
-        let (_dir, log) = open_log(NEVER);
+    fn renaming_an_event_without_lines_writes_nothing() {
+        let (log, records) = capturing();
+        let trigger = log.begin("Context change", false, None, Local::now());
+        log.rename(&trigger, "Context: Work → Home");
+        assert!(written(&records).is_empty());
+    }
+
+    #[test]
+    fn renaming_a_nested_trigger_writes_its_line_again() {
+        let (log, records) = capturing();
         let now = Local::now();
         let parent = log.begin("Context change", false, None, now);
         let child = log.begin("Status set", false, Some(&parent), now);
         log.rename(&child, "Status set: Off");
-        assert_eq!(triggers_of(&log, now), ["Context change"]);
         assert_eq!(
-            lines_of(&log, now),
-            [[(ActionTarget::Daybook, "Status set: Off".to_string())]]
+            written(&records),
+            [
+                "Context change · daybook done: Status set",
+                "Context change · daybook done: Status set: Off",
+            ]
         );
     }
 
     #[test]
-    fn keep_makes_an_empty_event_visible() {
-        let (_dir, log) = open_log(NEVER);
+    fn keep_writes_the_title_of_an_event_without_lines() {
+        let (log, records) = capturing();
         let now = Local::now();
         let trigger = log.begin("Context change", false, None, now);
-        assert!(log.view(now, en_gb()).events.is_empty());
         log.keep(&trigger);
-        assert_eq!(triggers_of(&log, now), ["Context change"]);
-        assert!(lines_of(&log, now)[0].is_empty());
+        assert_eq!(written(&records), ["Context change"]);
     }
 
     #[test]
-    fn keep_on_a_nested_trigger_leaves_the_parents_event_unkept() {
-        let (_dir, log) = open_log(NEVER);
+    fn keep_on_a_nested_trigger_writes_nothing() {
+        let (log, records) = capturing();
         let now = Local::now();
         let parent = log.begin("Context change", false, None, now);
         let child = log.begin("Status set", false, Some(&parent), now);
         log.keep(&child);
-        assert!(!log.log.lock().unwrap().events[0].always);
+        assert_eq!(written(&records).len(), 1);
     }
 
     #[test]
-    fn clear_empties_memory_and_the_file() {
-        let (dir, log) = open_log(NEVER);
-        let now = Local::now();
-        done(&log, None, "Focus: 2 lines", now);
-        log.flush();
-        let file = JsonFile::new(dir.path().join(FILE_NAME));
-        assert_eq!(file.load::<Log>().events.len(), 1);
-
-        log.clear().unwrap();
-
-        assert!(log.view(Local::now(), en_gb()).events.is_empty());
-        assert_eq!(std::fs::read_to_string(file.path()).unwrap().trim(), "[]");
-    }
-
-    #[test]
-    fn the_debounced_save_writes_a_file_that_loads_back_equal() {
-        let (dir, log) = open_log(Duration::from_millis(5));
-        let now = Local::now();
-        let trigger = log.begin("Focus saved", false, None, now);
-        log.line(
-            Some(&trigger),
-            None,
-            ActionTarget::SlackMessage,
-            "#team: focus list",
-            ActionState::Failed,
-            Some("Not connected".into()),
-            now,
-        );
-        let expected = log.log.lock().unwrap().saved(Local::now());
-        let file = JsonFile::new(dir.path().join(FILE_NAME));
-        let mut loaded = Log::default();
-        for _ in 0..600 {
-            loaded = file.load();
-            if loaded == expected {
-                break;
-            }
-            thread::sleep(Duration::from_millis(5));
-        }
-        assert_eq!(expected.events.len(), 1);
-        assert_eq!(loaded, expected);
-    }
-
-    #[test]
-    fn a_saved_log_is_there_again_when_the_app_reopens() {
-        let (dir, log) = open_log(NEVER);
-        let now = Local::now();
-        let trigger = log.begin("Focus saved", false, None, now);
-        done(&log, Some(&trigger), "Focus: 2 lines", now);
-        done(&log, None, "Plan: 1 item", now);
-        log.flush();
-
-        let reopened = ActionLog::with_delay(dir.path(), NEVER);
-
-        assert_eq!(
-            reopened.view(Local::now(), en_gb()),
-            log.view(Local::now(), en_gb())
-        );
-        assert_eq!(reopened.view(Local::now(), en_gb()).events.len(), 2);
-    }
-
-    #[test]
-    fn a_change_is_announced_to_the_listener() {
-        let (_dir, log) = open_log(NEVER);
-        let heard = Arc::new(AtomicBool::new(false));
-        let flag = Arc::clone(&heard);
-        log.set_listener(move || flag.store(true, Ordering::SeqCst));
-        done(&log, None, "Focus: 2 lines", Local::now());
-        assert!(heard.load(Ordering::SeqCst));
+    fn opening_removes_the_file_earlier_versions_kept_the_log_in() {
+        let dir = temp_config_dir();
+        let retired = dir.path().join(RETIRED_FILE);
+        std::fs::write(&retired, "[]").unwrap();
+        ActionLog::open(dir.path());
+        assert!(!retired.exists());
+        ActionLog::open(dir.path());
     }
 }
