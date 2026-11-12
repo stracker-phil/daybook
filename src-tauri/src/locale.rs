@@ -1,6 +1,6 @@
 //! Dates and times as Daybook shows them, formatted by macOS (`NSDateFormatter`) for the Mac's language and
 //! region, its 24-hour setting included (ADR 0050). Each form is a template the formatter adapts to the
-//! locale: "October 27, 2026", "27. Oktober 2026"; "6:39 PM", "18:39".
+//! locale.
 
 use std::path::Path;
 use std::sync::{Mutex, OnceLock};
@@ -51,26 +51,17 @@ impl DateLocale {
 
     /// "27. Okt.", "27 Oct", "Oct 27"; with the year when it isn't `today`'s.
     pub fn short_date(&self, date: NaiveDate, today: NaiveDate) -> String {
-        let template = if date.year() == today.year() {
-            "MMMd"
-        } else {
-            "yMMMd"
-        };
-        self.format(midnight(date), template)
+        self.format(midnight(date), &with_year_if_other(date, today, "MMMd"))
     }
 
     /// `short_date` with the short weekday: "Di., 27. Okt.", "Tue, Oct 27".
     pub fn short_day(&self, date: NaiveDate, today: NaiveDate) -> String {
-        let template = if date.year() == today.year() {
-            "EEEMMMd"
-        } else {
-            "yEEEMMMd"
-        };
-        self.format(midnight(date), template)
+        self.format(midnight(date), &with_year_if_other(date, today, "EEEMMMd"))
     }
 
     /// Hours and minutes in the locale's clock: "18:39", "6:39 PM".
     pub fn time(&self, time: NaiveTime) -> String {
+        // Any day: the template has no date fields.
         self.format(NaiveDate::default().and_time(time), "jm")
     }
 
@@ -97,6 +88,15 @@ impl DateLocale {
     }
 }
 
+/// `template` with the year in front when `date` is in another year than `today`.
+fn with_year_if_other(date: NaiveDate, today: NaiveDate, template: &'static str) -> String {
+    if date.year() == today.year() {
+        template.to_owned()
+    } else {
+        format!("y{template}")
+    }
+}
+
 fn midnight(day: NaiveDate) -> NaiveDateTime {
     day.and_time(NaiveTime::MIN)
 }
@@ -120,11 +120,6 @@ pub fn system() -> DateLocale {
     } else {
         DateLocale { id: None }
     }
-}
-
-/// `system`, for async callers.
-pub async fn system_async() -> DateLocale {
-    system()
 }
 
 /// `AppleLocale` as macOS stores it (`de_AT`, `en_US@rg=atzzzz`), read once, for the region it names.

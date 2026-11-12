@@ -518,7 +518,11 @@ export type GlobalShortcut = {
 /**
  * Its key in `Settings.hotkeys`.
  */
-action: string, command: string, title: string, help: string, };
+action: string, command: string, title: string, help: string, 
+/**
+ * The shortcut a new install has, in Settings notation; `""` for none. Reset goes back to it.
+ */
+defaultShortcut: string, };
 
 export type HeadingLevel = "##" | "###" | "####";
 

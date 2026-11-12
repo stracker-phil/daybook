@@ -35,9 +35,8 @@ pub struct ActionLog {
 }
 
 impl ActionLog {
-    /// Writes to `Actions.log`, and removes the file earlier versions kept the log in.
-    pub fn open(config_dir: &Path) -> Arc<Self> {
-        remove_retired_file(config_dir);
+    /// Writes to `Actions.log`.
+    pub fn open() -> Arc<Self> {
         Self::writing_to(|record| log::info!(target: TARGET, "{record}"))
     }
 
@@ -48,11 +47,15 @@ impl ActionLog {
         })
     }
 
-    fn change<R>(&self, edit: impl FnOnce(&mut Log, &mut Vec<String>) -> R) -> R {
+    fn change<R>(
+        &self,
+        now: DateTime<Local>,
+        edit: impl FnOnce(&mut Log, &mut Vec<String>) -> R,
+    ) -> R {
         let mut records = Vec::new();
         let result = {
             let mut log = self.log.lock_unpoisoned();
-            log.prune(Local::now());
+            log.prune(now);
             edit(&mut log, &mut records)
         };
         for record in &records {
@@ -69,7 +72,7 @@ impl ActionLog {
         parent: Option<&Trigger>,
         now: DateTime<Local>,
     ) -> Trigger {
-        self.change(|log, records| {
+        self.change(now, |log, records| {
             if let Some(parent) = parent.filter(|parent| parent.open_at(now))
                 && let Some(line) = log.add(
                     &parent.event,
@@ -107,7 +110,7 @@ impl ActionLog {
         detail: Option<String>,
         now: DateTime<Local>,
     ) -> Option<LineRef> {
-        self.change(|log, records| {
+        self.change(now, |log, records| {
             let joined = trigger
                 .filter(|trigger| trigger.open_at(now))
                 .and_then(|trigger| log.add(&trigger.event, target, text, state, detail.clone()));
@@ -121,7 +124,7 @@ impl ActionLog {
     }
 
     pub fn update(&self, line: &LineRef, state: ActionState, detail: Option<String>) {
-        self.change(|log, records| {
+        self.change(Local::now(), |log, records| {
             if log.update(line, state, detail) {
                 records.extend(line_record(log, line));
             }
@@ -130,7 +133,7 @@ impl ActionLog {
 
     /// Renames the event, or the line of a nested trigger.
     pub fn rename(&self, trigger: &Trigger, title: &str) {
-        self.change(|log, records| match &trigger.nested {
+        self.change(Local::now(), |log, records| match &trigger.nested {
             Some(line) => {
                 if log.rename_line(line, title) {
                     records.extend(line_record(log, line));
@@ -155,7 +158,7 @@ impl ActionLog {
         if trigger.nested.is_some() {
             return;
         }
-        self.change(|log, records| {
+        self.change(Local::now(), |log, records| {
             if let Some(event) = log.event(&trigger.event) {
                 records.push(event.title.clone());
             }
@@ -168,7 +171,8 @@ fn line_record(log: &Log, line: &LineRef) -> Option<String> {
         .map(|(title, line)| record::line(title, line))
 }
 
-fn remove_retired_file(config_dir: &Path) {
+/// Removes the file earlier versions kept the log in (`action-log.json`).
+pub fn remove_retired_file(config_dir: &Path) {
     match std::fs::remove_file(config_dir.join(RETIRED_FILE)) {
         Ok(()) => {
             log::info!("Removed {RETIRED_FILE}; the action log is Actions.log in the log folder")
@@ -180,7 +184,6 @@ fn remove_retired_file(config_dir: &Path) {
 
 static LOG: OnceLock<Arc<ActionLog>> = OnceLock::new();
 
-/// Logging starts.
 pub fn install(app: &AppHandle) {
     let _ = LOG.set(Arc::clone(&app.state::<AppState>().action_log));
 }
@@ -205,11 +208,7 @@ fn open_trigger(title: &str, merge: bool) -> Trigger {
     let now = Local::now();
     match LOG.get() {
         Some(log) => log.begin(title, merge, current().as_ref(), now),
-        None => Trigger {
-            event: String::new(),
-            started: now,
-            nested: None,
-        },
+        None => Trigger::inert(now),
     }
 }
 
@@ -237,17 +236,15 @@ impl Trigger {
     }
 }
 
-/// Runs `work` as the trigger `title`.
 pub async fn traced<F: Future>(title: &str, work: F) -> F::Output {
     begin(title).scope(work).await
 }
 
-/// Runs `work` as a merged trigger `title` (autosaves).
+/// Repeats the last event with its title instead of opening another (autosaves).
 pub async fn traced_merged<F: Future>(title: &str, work: F) -> F::Output {
     begin_merged(title).scope(work).await
 }
 
-/// Runs sync `work` as the trigger `title`.
 pub fn traced_sync<R>(title: &str, work: impl FnOnce(&Trigger) -> R) -> R {
     let trigger = begin(title);
     let _entered = trigger.enter();
@@ -300,7 +297,7 @@ where
 mod tests {
     use super::*;
     use crate::test_support::temp_config_dir;
-    use chrono::Duration as ChronoDuration;
+    use chrono::Duration;
 
     /// A log whose records land in the returned list.
     fn capturing() -> (Arc<ActionLog>, Arc<Mutex<Vec<String>>>) {
@@ -315,11 +312,7 @@ mod tests {
         records.lock().unwrap().clone()
     }
 
-    fn minutes(n: i64) -> ChronoDuration {
-        ChronoDuration::minutes(n)
-    }
-
-    fn done(
+    fn line_done(
         log: &ActionLog,
         trigger: Option<&Trigger>,
         text: &str,
@@ -344,7 +337,7 @@ mod tests {
         assert_eq!(trigger.nested, None);
         assert_eq!(trigger.started, now);
         assert!(written(&records).is_empty());
-        let line = done(&log, Some(&trigger), "Focus: 1 lines", now);
+        let line = line_done(&log, Some(&trigger), "Focus: 1 lines", now);
         assert_eq!(line.map(|line| line.index), Some(0));
         assert_eq!(
             written(&records),
@@ -357,7 +350,12 @@ mod tests {
         let (log, records) = capturing();
         let now = Local::now();
         let parent = log.begin("Context change", false, None, now);
-        let child = log.begin("Status set: Off", false, Some(&parent), now + minutes(1));
+        let child = log.begin(
+            "Status set: Off",
+            false,
+            Some(&parent),
+            now + Duration::minutes(1),
+        );
         assert_eq!(child.event, parent.event);
         assert_eq!(child.started, parent.started);
         assert!(child.nested.is_some());
@@ -373,7 +371,12 @@ mod tests {
         let now = Local::now();
         let parent = log.begin("Context change", false, None, now);
         let child = log.begin("Status set: Off", false, Some(&parent), now);
-        done(&log, Some(&child), "Plan: 1 item", now + minutes(1));
+        line_done(
+            &log,
+            Some(&child),
+            "Plan: 1 item",
+            now + Duration::minutes(1),
+        );
         assert_eq!(
             written(&records).last().map(String::as_str),
             Some("Context change · obsidian done: Plan: 1 item")
@@ -385,12 +388,12 @@ mod tests {
         let (log, records) = capturing();
         let now = Local::now();
         let parent = log.begin("Context change", false, None, now);
-        let later = now + minutes(3);
+        let later = now + Duration::minutes(3);
         let child = log.begin("Status set: Off", false, Some(&parent), later);
         assert_ne!(child.event, parent.event);
         assert_eq!(child.nested, None);
         assert_eq!(child.started, later);
-        done(&log, Some(&child), "Plan: 1 item", later);
+        line_done(&log, Some(&child), "Plan: 1 item", later);
         assert_eq!(
             written(&records),
             ["Status set: Off · obsidian done: Plan: 1 item"]
@@ -402,8 +405,13 @@ mod tests {
         let (log, _records) = capturing();
         let now = Local::now();
         let first = log.begin("Journal saved: Morning", true, None, now);
-        done(&log, Some(&first), "Journal: Morning", now);
-        let second = log.begin("Journal saved: Morning", true, None, now + minutes(5));
+        line_done(&log, Some(&first), "Journal: Morning", now);
+        let second = log.begin(
+            "Journal saved: Morning",
+            true,
+            None,
+            now + Duration::minutes(5),
+        );
         assert_eq!(second.event, first.event);
     }
 
@@ -421,7 +429,7 @@ mod tests {
             now,
         );
         assert!(line.is_some());
-        done(&log, None, "Plan: 1 item", now);
+        line_done(&log, None, "Plan: 1 item", now);
         assert_eq!(
             written(&records),
             [
@@ -436,7 +444,7 @@ mod tests {
         let (log, records) = capturing();
         let now = Local::now();
         let trigger = log.begin("Focus saved", false, None, now);
-        let later = now + minutes(3);
+        let later = now + Duration::minutes(3);
         log.line(
             Some(&trigger),
             Some("Retry"),
@@ -457,8 +465,8 @@ mod tests {
         let (log, _records) = capturing();
         let now = Local::now();
         let trigger = log.begin("Focus saved", false, None, now);
-        let first = done(&log, Some(&trigger), "Focus: 2 lines", now);
-        let again = done(&log, Some(&trigger), "Focus: 2 lines", now);
+        let first = line_done(&log, Some(&trigger), "Focus: 2 lines", now);
+        let again = line_done(&log, Some(&trigger), "Focus: 2 lines", now);
         assert_eq!(first, again);
     }
 
@@ -492,9 +500,9 @@ mod tests {
         let (log, records) = capturing();
         let now = Local::now();
         let trigger = log.begin("Context change", false, None, now);
-        done(&log, Some(&trigger), "Plan: 1 item", now);
+        line_done(&log, Some(&trigger), "Plan: 1 item", now);
         log.rename(&trigger, "Context: Work → Home");
-        done(&log, Some(&trigger), "Plan: 2 items", now);
+        line_done(&log, Some(&trigger), "Plan: 2 items", now);
         assert_eq!(
             written(&records),
             [
@@ -549,12 +557,18 @@ mod tests {
     }
 
     #[test]
-    fn opening_removes_the_file_earlier_versions_kept_the_log_in() {
+    fn the_file_earlier_versions_kept_the_log_in_is_removed() {
         let dir = temp_config_dir();
         let retired = dir.path().join(RETIRED_FILE);
         std::fs::write(&retired, "[]").unwrap();
-        ActionLog::open(dir.path());
+        remove_retired_file(dir.path());
         assert!(!retired.exists());
-        ActionLog::open(dir.path());
+    }
+
+    #[test]
+    fn a_missing_retired_file_is_fine() {
+        let dir = temp_config_dir();
+        remove_retired_file(dir.path());
+        assert!(!dir.path().join(RETIRED_FILE).exists());
     }
 }

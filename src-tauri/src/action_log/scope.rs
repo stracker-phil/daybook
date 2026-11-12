@@ -17,6 +17,17 @@ pub struct Trigger {
     pub(super) nested: Option<LineRef>,
 }
 
+impl Trigger {
+    /// A trigger that joins nothing, while logging hasn't started.
+    pub(super) fn inert(now: DateTime<Local>) -> Self {
+        Self {
+            event: String::new(),
+            started: now,
+            nested: None,
+        }
+    }
+}
+
 tokio::task_local! {
     static TASK: Trigger;
 }

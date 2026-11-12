@@ -4,16 +4,18 @@
 use super::model::{ActionState, ActionTarget, Line};
 
 pub fn line(title: &str, line: &Line) -> String {
-    let mut record = format!(
-        "{title} · {} {}: {}",
+    let detail = line
+        .detail
+        .as_deref()
+        .filter(|detail| !detail.is_empty())
+        .map(|detail| format!(" ({detail})"))
+        .unwrap_or_default();
+    format!(
+        "{title} · {} {}: {}{detail}",
         target_name(line.target),
         state_name(line.state),
         line.text
-    );
-    if let Some(detail) = line.detail.as_deref().filter(|detail| !detail.is_empty()) {
-        record.push_str(&format!(" ({detail})"));
-    }
-    record
+    )
 }
 
 pub fn renamed(from: &str, to: &str) -> String {
@@ -78,14 +80,7 @@ mod tests {
 
     #[test]
     fn every_target_and_state_has_its_name() {
-        let names: Vec<String> = [
-            (ActionTarget::Obsidian, ActionState::Sending),
-            (ActionTarget::SlackMessage, ActionState::Waiting),
-            (ActionTarget::Timetracker, ActionState::Skipped),
-            (ActionTarget::Daybook, ActionState::Done),
-        ]
-        .into_iter()
-        .map(|(target, state)| {
+        let record = |target, state| {
             line(
                 "T",
                 &Line {
@@ -95,17 +90,25 @@ mod tests {
                     detail: None,
                 },
             )
-        })
-        .collect();
-        assert_eq!(
-            names,
-            [
-                "T · obsidian sending: x",
-                "T · slackMessage waiting: x",
-                "T · timetracker skipped: x",
-                "T · daybook done: x",
-            ]
-        );
+        };
+        for (target, expected) in [
+            (ActionTarget::Obsidian, "T · obsidian done: x"),
+            (ActionTarget::SlackStatus, "T · slackStatus done: x"),
+            (ActionTarget::SlackMessage, "T · slackMessage done: x"),
+            (ActionTarget::Timetracker, "T · timetracker done: x"),
+            (ActionTarget::Daybook, "T · daybook done: x"),
+        ] {
+            assert_eq!(record(target, ActionState::Done), expected, "{target:?}");
+        }
+        for (state, expected) in [
+            (ActionState::Sending, "T · obsidian sending: x"),
+            (ActionState::Done, "T · obsidian done: x"),
+            (ActionState::Waiting, "T · obsidian waiting: x"),
+            (ActionState::Skipped, "T · obsidian skipped: x"),
+            (ActionState::Failed, "T · obsidian failed: x"),
+        ] {
+            assert_eq!(record(ActionTarget::Obsidian, state), expected, "{state:?}");
+        }
     }
 
     #[test]

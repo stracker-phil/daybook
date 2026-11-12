@@ -50,6 +50,7 @@ pub struct AppState {
 
 impl AppState {
     pub fn open(config_dir: &Path) -> Self {
+        crate::action_log::remove_retired_file(config_dir);
         Self {
             settings: SettingsStore::open(config_dir),
             keybindings: KeybindingsStore::open(config_dir),
@@ -69,7 +70,7 @@ impl AppState {
             launcher: Launcher::default(),
             check_in_pause: CheckInPause::open(config_dir),
             current_activity: CurrentActivity::open(config_dir),
-            action_log: ActionLog::open(config_dir),
+            action_log: ActionLog::open(),
         }
     }
 }
