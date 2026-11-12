@@ -1,5 +1,6 @@
-//! What a status change does to TimeTracker's timer: Working continues the last timer, Break and Off
-//! stop it (docs/timetracker.md#the-status-drives-the-timer). The timer never changes the status. Pure.
+//! What a status change does to TimeTracker's timer: the day's first Working only marks the start,
+//! a later Working continues the last timer, Break and Off stop it
+//! (docs/timetracker.md#the-status-drives-the-timer). The timer never changes the status. Pure.
 
 use super::reply::RecentTimer;
 use super::watch::{Tracking, TtState};
@@ -36,17 +37,24 @@ pub enum TimerStep {
     Stop,
     /// Opens the activity overlay.
     Ask,
+    /// The day's first Working: a short span in TimeTracker's activity lane, no timer.
+    MarkDayStart,
     Nothing,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Intent {
     Nothing,
+    MarkDayStart,
     Stop,
     Resume,
 }
 
 fn intent(change: &StatusChanged, timer: TimerKnown) -> Intent {
+    // Yesterday's last timer is no guess for today's first work.
+    if change.first {
+        return Intent::MarkDayStart;
+    }
     // The activity pick started its own timer.
     if change.by_activity {
         return Intent::Nothing;
@@ -86,6 +94,7 @@ pub fn timer_step(
 ) -> TimerStep {
     match intent(change, timer) {
         Intent::Nothing => TimerStep::Nothing,
+        Intent::MarkDayStart => TimerStep::MarkDayStart,
         Intent::Stop => TimerStep::Stop,
         Intent::Resume => match last.filter(|last| is_offered(offered, &last.project_id)) {
             Some(last) => TimerStep::Start {
@@ -161,9 +170,9 @@ mod tests {
     }
 
     #[test]
-    fn working_after_none_break_or_off_resumes_the_last_timer_of_an_offered_project() {
+    fn working_after_break_or_off_resumes_the_last_timer_of_an_offered_project() {
         let offered = project("Oscorp", &["tt1"]);
-        for previous in [None, Some(Status::Break), Some(Status::Off)] {
+        for previous in [Some(Status::Break), Some(Status::Off)] {
             for known in [TimerKnown::Idle, TimerKnown::Unknown] {
                 assert_eq!(
                     timer_step(
@@ -203,7 +212,7 @@ mod tests {
         recent.note = String::new();
         assert_eq!(
             timer_step(
-                &change(None, Status::Working),
+                &change(Some(Status::Break), Status::Working),
                 TimerKnown::Idle,
                 Some(&recent),
                 &[&offered],
@@ -266,7 +275,7 @@ mod tests {
         let offered = project("Oscorp", &["tt1"]);
         assert_eq!(
             timer_step(
-                &change(None, Status::Working),
+                &change(Some(Status::Off), Status::Working),
                 TimerKnown::Idle,
                 Some(&last("tt1")),
                 &[&offered],
@@ -279,7 +288,7 @@ mod tests {
     #[test]
     fn working_keeps_a_timer_that_is_already_running() {
         let offered = project("Oscorp", &["tt1"]);
-        for previous in [None, Some(Status::Break), Some(Status::Off)] {
+        for previous in [Some(Status::Break), Some(Status::Off)] {
             assert_eq!(
                 timer_step(
                     &change(previous, Status::Working),
@@ -291,6 +300,50 @@ mod tests {
                 TimerStep::Nothing,
                 "{previous:?}"
             );
+        }
+    }
+
+    fn first_working() -> StatusChanged {
+        let mut first = change(None, Status::Working);
+        first.first = true;
+        first
+    }
+
+    #[test]
+    fn the_days_first_working_marks_the_day_start_whatever_the_timer_and_context() {
+        let offered = project("Oscorp", &["tt1"]);
+        for known in [TimerKnown::Running, TimerKnown::Idle, TimerKnown::Unknown] {
+            for recent in [None, Some(last("tt1")), Some(last("tt9"))] {
+                for projects in [vec![], vec![&offered]] {
+                    for status_feature in [true, false] {
+                        for by_activity in [false, true] {
+                            for previous in [None, Some(Status::Break), Some(Status::Off)] {
+                                let mut first = change(previous, Status::Working);
+                                first.first = true;
+                                first.by_activity = by_activity;
+                                assert_eq!(
+                                    timer_step(
+                                        &first,
+                                        known,
+                                        recent.as_ref(),
+                                        &projects,
+                                        status_feature
+                                    ),
+                                    TimerStep::MarkDayStart,
+                                    "{known:?} {recent:?} {status_feature} {by_activity} {previous:?}"
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_days_first_working_does_not_need_the_last_timer() {
+        for known in [TimerKnown::Running, TimerKnown::Idle, TimerKnown::Unknown] {
+            assert!(!needs_last_timer(&first_working(), known), "{known:?}");
         }
     }
 
@@ -317,7 +370,7 @@ mod tests {
         let offered = project("Oscorp", &["tt1"]);
         for (previous, next) in [
             (Some(Status::Break), Status::Working),
-            (None, Status::Working),
+            (Some(Status::Off), Status::Working),
             (Some(Status::Working), Status::Break),
             (Some(Status::Working), Status::Off),
         ] {
@@ -373,7 +426,12 @@ mod tests {
     fn only_a_resume_needs_the_last_timer() {
         for (previous, next, known, expected) in [
             (Some(Status::Break), Status::Working, TimerKnown::Idle, true),
-            (None, Status::Working, TimerKnown::Unknown, true),
+            (
+                Some(Status::Off),
+                Status::Working,
+                TimerKnown::Unknown,
+                true,
+            ),
             (
                 Some(Status::Break),
                 Status::Working,

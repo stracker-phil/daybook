@@ -1,6 +1,7 @@
 //! The status drives TimeTracker's timer (docs/timetracker.md#the-status-drives-the-timer; the decisions
 //! are in `status_timer`); calls follow in `call_drive`.
 
+use chrono::Local;
 use tauri::{AppHandle, Listener, Manager};
 
 use super::feedback::{NOT_STARTED, NOT_STOPPED, context, timer_failed};
@@ -12,9 +13,23 @@ use crate::events::STATUS_CHANGED_EVENT;
 use crate::state::AppState;
 use crate::status::StatusChanged;
 
+const DAY_START_TITLE: &str = "Starting workday";
+const DAY_START_MINUTES: i64 = 5;
+
 async fn run_step(app: &AppHandle, step: TimerStep) {
     match step {
         TimerStep::Nothing => {}
+        TimerStep::MarkDayStart => {
+            let start = Local::now().naive_local();
+            let marked = blocking(app, move |tool| {
+                client::mark(tool, DAY_START_TITLE, start, DAY_START_MINUTES)
+            })
+            .await;
+            match marked {
+                Ok(()) => log::info!("Status → timer: marked the start of the day"),
+                Err(e) => log::warn!("Couldn't mark the start of the day in TimeTracker: {e}"),
+            }
+        }
         TimerStep::Ask => {
             log::info!("Status → timer: asked what you work on");
             if let Err(e) = activity::open(app, ActivityMode::Switch, None).await {

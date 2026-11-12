@@ -86,6 +86,7 @@ pub fn describe_write(args: &[&str], name_of: impl Fn(&str) -> Option<String>) -
             joined(&[Some(suggestion_head(args, project, None)), note()])
         ),
         ["delete", ..] => "Suggestion dismissed".into(),
+        ["activity", "add", ..] => format!("Activity: {}", option(args, "title").unwrap_or("")),
         _ => format!("timetracker {}", args.join(" ")),
     }
 }
@@ -244,6 +245,33 @@ mod tests {
             describe_write(&["record", "--project", "p1", "--span", "later"], names),
             "Suggestion: Apollo"
         );
+    }
+
+    #[test]
+    fn an_added_activity_names_its_title() {
+        for (args, expected) in [
+            (
+                vec![
+                    "activity",
+                    "add",
+                    "--source",
+                    "daybook",
+                    "--title=Day started",
+                    "--start",
+                    "2026-10-27T09:00",
+                    "--end",
+                    "2026-10-27T09:05",
+                    "--json",
+                ],
+                "Activity: Day started",
+            ),
+            (
+                vec!["activity", "add", "--title", "Day started"],
+                "Activity: Day started",
+            ),
+        ] {
+            assert_eq!(describe_write(&args, names), expected, "{args:?}");
+        }
     }
 
     #[test]

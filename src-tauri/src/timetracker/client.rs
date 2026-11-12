@@ -198,6 +198,25 @@ fn span((start, end): (NaiveDateTime, NaiveDateTime)) -> String {
     format!("{}-{}", span_time(start), span_time(end))
 }
 
+/// Daybook's span in TimeTracker's activity lane; it marks a moment and starts no timer.
+pub fn mark(
+    tt: &dyn TimeTracker,
+    title: &str,
+    start: NaiveDateTime,
+    minutes: i64,
+) -> AppResult<()> {
+    let at = |time: NaiveDateTime| time.format("%Y-%m-%dT%H:%M").to_string();
+    let (start, end) = (at(start), at(start + chrono::Duration::minutes(minutes)));
+    let title = format!("--title={title}");
+    call(
+        tt,
+        &[
+            "activity", "add", "--source", "daybook", &title, "--start", &start, "--end", &end,
+        ],
+    )
+    .map(|_| ())
+}
+
 /// A "Suggested by Daybook" suggestion on one local day, on `project_id` or none for the owner to pick;
 /// its id, `None` in a dry run.
 pub fn record(
@@ -730,6 +749,72 @@ mod tests {
             "Daybook",
             "--json"
         ]));
+    }
+
+    #[test]
+    fn mark_adds_a_daybook_activity_of_the_given_minutes() {
+        let tt = Fake::answering(reply(Some(0), "{}", ""));
+        assert_eq!(mark(&tt, "Day started", local(9, 0, 0), 5), Ok(()));
+        assert_eq!(
+            tt.calls(),
+            vec![vec![
+                "activity",
+                "add",
+                "--source",
+                "daybook",
+                "--title=Day started",
+                "--start",
+                "2026-10-27T09:00",
+                "--end",
+                "2026-10-27T09:05",
+                "--json",
+            ]]
+        );
+    }
+
+    #[test]
+    fn mark_ends_on_the_next_day_when_it_crosses_midnight() {
+        let tt = Fake::answering(reply(Some(0), "", ""));
+        mark(&tt, "Day started", local(23, 58, 0), 5).unwrap();
+        let call = &tt.calls()[0];
+        assert_eq!(
+            call[5..],
+            [
+                "--start",
+                "2026-10-27T23:58",
+                "--end",
+                "2026-10-28T00:03",
+                "--json"
+            ]
+        );
+    }
+
+    #[test]
+    fn mark_gives_the_error_kind_of_timetrackers_answer() {
+        for (answer, kind) in [
+            (
+                reply(
+                    Some(1),
+                    r#"{"kind":"invalid_input","message":"end must follow start"}"#,
+                    "",
+                ),
+                ErrorKind::TimetrackerRefused,
+            ),
+            (
+                reply(Some(2), "", "TimeTracker is not running\n"),
+                ErrorKind::TimetrackerNotRunning,
+            ),
+            (Err(RunFailure::Missing), ErrorKind::TimetrackerMissing),
+        ] {
+            let tt = Fake::answering(answer.clone());
+            assert_eq!(
+                mark(&tt, "Day started", local(9, 0, 0), 5)
+                    .unwrap_err()
+                    .kind(),
+                kind,
+                "{answer:?}"
+            );
+        }
     }
 
     #[test]

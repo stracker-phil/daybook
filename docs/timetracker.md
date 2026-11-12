@@ -20,7 +20,7 @@ maps the result (`client::reply_result`):
 | can't start the tool | not installed | `timetracker_missing` |
 
 Notes go as `--note=<text>`, so a note starting with `-` is never read as a flag. **Debug builds never send a
-command that changes TimeTracker's data** (`timer start`, `timer stop`, `record`, `edit`, `delete`: anything
+command that changes TimeTracker's data** (`timer start`, `timer stop`, `activity add`, `record`, `edit`, `delete`: anything
 `client::changes_data` doesn't list as a read): they log it as a dry run, so a debug Daybook can't touch the owner's
 real timers. Reads, `show` and `focus` run as usual. Every data-changing run is one line in the action log
 (`logged::log_write`; a dry run a skipped one).
@@ -137,9 +137,10 @@ and stop the timer"; on by default). `status_timer::timer_step` (pure) decides:
 
 | Change | Timer | Does |
 |---|---|---|
+| the day's first Working (`first`) | any | no timer; `activity add --source daybook` marks "Starting workday" for 5 minutes in Daybook's activity lane (yesterday's last timer is no guess for today) |
 | set by picking an activity (`byActivity`) | any | nothing (the pick started its timer) |
-| None, Break or Off → Working | running | nothing |
-| None, Break or Off → Working | idle or unknown | continues the last timer (`timer recent --limit 1`: same project, note and tag, so TimeTracker continues today's recording) when its project belongs to a current project; else opens the activity overlay (only in a context with the Status feature) |
+| Break or Off → Working | running | nothing |
+| Break or Off → Working | idle or unknown | continues the last timer (`timer recent --limit 1`: same project, note and tag, so TimeTracker continues today's recording) when its project belongs to a current project; else opens the activity overlay (only in a context with the Status feature) |
 | → Break or Off | running or unknown | `timer stop` |
 | → Break or Off | idle | nothing |
 

@@ -80,7 +80,7 @@ TimeTracker (`../timetracker`) owns timers; Daybook never tracks time
 - **Path:** `settings.timetracker.path`, default `~/.local/bin/timetracker` (`timetracker/cli.rs`
   `DEFAULT_PATH`; Settings → Connections → TimeTracker).
 - **Words Daybook runs**, each with `--json`: `status`, `projects --archived`, `timer status`,
-  `timer recent --limit <n>`, `timer start <project> [--note=…]`, `timer stop`, `record …`, `recordings <day>`,
+  `timer recent --limit <n>`, `timer start <project> [--note=…]`, `timer stop`, `activity add …`, `record …`, `recordings <day>`,
   `suggestions <day>`, `show [day]`, `focus`, and `watch --json` as a long-running stream
   (`timetracker/watch.rs`). An older TimeTracker without `watch` is polled with `timer status`.
 - **Contract:** exit 0 with the JSON reply on stdout, exit 1 with a JSON refusal, exit 2 when TimeTracker isn't
