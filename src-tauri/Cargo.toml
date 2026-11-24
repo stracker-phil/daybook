@@ -1,6 +1,6 @@
 [package]
 name = "daybook"
-version = "1.4.0"
+version = "1.5.0"
 description = "A menu-bar companion for the day and the Obsidian vault"
 authors = ["Philipp Stracker <info@philippstracker.com>"]
 edition = "2024"
