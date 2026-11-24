@@ -6,7 +6,7 @@ use tauri::{AppHandle, Listener, Manager};
 
 use super::feedback::{NOT_STARTED, NOT_STOPPED, context, timer_failed};
 use super::status_timer::{TimerKnown, TimerStep, needs_last_timer, timer_step};
-use super::{blocking, call_drive, client, tracking};
+use super::{blocking, call_drive, client, latest, tracking};
 use crate::action_log;
 use crate::activity::{self, session::ActivityMode};
 use crate::events::STATUS_CHANGED_EVENT;
@@ -65,7 +65,8 @@ async fn status_changed(app: &AppHandle, change: StatusChanged) {
     }
     let timer = TimerKnown::of(&tracking(app));
     let last = if needs_last_timer(&change, timer) {
-        match blocking(app, |tool| client::recent(tool, 1)).await {
+        let today = Local::now().date_naive();
+        match blocking(app, move |tool| latest::recent(tool, 1, today)).await {
             Ok(timers) => timers.into_iter().next(),
             Err(e) => return timer_failed(app, &e, NOT_STARTED),
         }

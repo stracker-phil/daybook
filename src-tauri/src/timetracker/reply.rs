@@ -87,6 +87,9 @@ pub struct RecentTimer {
     /// Empty without a note.
     #[serde(default)]
     pub note: String,
+    /// Where its last span starts (ms).
+    #[serde(default)]
+    pub last_used_at: i64,
 }
 
 /// The part of `status --json` Daybook reads.
@@ -366,12 +369,16 @@ mod tests {
 
     #[test]
     fn recent_timers_are_read_newest_first_with_project_tag_and_note() {
-        let timer = |project_id: &str, project: &str, tag: Option<&str>, note: &str| RecentTimer {
-            project_id: project_id.into(),
-            project: project.into(),
-            tag: tag.map(String::from),
-            note: note.into(),
-        };
+        let timer =
+            |project_id: &str, project: &str, tag: Option<&str>, note: &str, last_used_at: i64| {
+                RecentTimer {
+                    project_id: project_id.into(),
+                    project: project.into(),
+                    tag: tag.map(String::from),
+                    note: note.into(),
+                    last_used_at,
+                }
+            };
         assert_eq!(
             parse_recent(RECENT),
             Ok(vec![
@@ -379,22 +386,31 @@ mod tests {
                     "11111111-1111-4111-8111-111111111111",
                     "Internal",
                     None,
-                    "testing"
+                    "testing",
+                    1_792_824_000_000
                 ),
                 timer(
                     "11111111-1111-4111-8111-111111111111",
                     "Internal",
                     Some("Admin"),
-                    "Time recording"
+                    "Time recording",
+                    1_792_790_100_000
                 ),
                 timer(
                     "55555555-5555-4555-8555-555555555555",
                     "SDK v2",
                     Some("Development"),
-                    "QRS-7064: Contact Form"
+                    "QRS-7064: Contact Form",
+                    1_792_766_700_000
                 ),
             ])
         );
+    }
+
+    #[test]
+    fn a_recent_timer_without_last_used_at_gets_0() {
+        let json = r#"[{"projectId":"p1","project":"Apollo","tag":null,"note":"x"}]"#;
+        assert_eq!(parse_recent(json).unwrap()[0].last_used_at, 0);
     }
 
     #[test]

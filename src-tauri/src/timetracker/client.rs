@@ -935,6 +935,7 @@ mod tests {
                 project: "SDK v2".into(),
                 tag: None,
                 note: "review".into(),
+                last_used_at: 1,
             }])
         );
         assert_eq!(

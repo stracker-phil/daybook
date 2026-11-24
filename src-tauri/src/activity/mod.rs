@@ -34,7 +34,7 @@ use crate::lock::MutexExt;
 use crate::state::AppState;
 use crate::store::settings::{Feature, Project, Settings, Status};
 use crate::timetracker::reply::{RecentTimer, TimerState};
-use crate::timetracker::{self, TtState, client};
+use crate::timetracker::{self, TtState, latest};
 use crate::tools::RecentActivity;
 use crate::{calls, presence, status, tray, window};
 
@@ -270,7 +270,8 @@ fn fresh_recent(app: &AppHandle) -> Option<Vec<RecentTimer>> {
 
 /// Asks TimeTracker for its recent timers and keeps them; `true` when they changed.
 async fn fetch_recent(app: &AppHandle) -> bool {
-    let timers = timetracker::blocking(app, |tool| client::recent(tool, recent::LIMIT))
+    let today = Local::now().date_naive();
+    let timers = timetracker::blocking(app, move |tool| latest::recent(tool, recent::LIMIT, today))
         .await
         .unwrap_or_else(|e| {
             log::warn!("Couldn't list TimeTracker's recent timers: {e}");

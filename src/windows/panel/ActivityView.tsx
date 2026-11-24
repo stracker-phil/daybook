@@ -146,6 +146,7 @@ export function ActivityView({ session }: { session: ActivitySession }) {
     projects: names,
     project: shown.project,
     timers: timerChoices(shownProject),
+    pickedTimer: shown.ttProjectId,
     highlight: setHighlighted,
     pickProject,
     pickTimer,

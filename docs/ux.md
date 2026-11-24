@@ -492,10 +492,11 @@ tint) is an address bar: you type a number, key or link, ↓ and ↑ put the las
 ([timetracker.md](timetracker.md#the-activity-overlay)):
 
 - **Activity:** an icon (tooltip "What you work on"), the Daybook projects that count now as a segmented
-  control, and the note field, prefilled. Tab, ⇧Tab and ⌘1–9 pick the project. When the projects leave the
+  control, and the note field, prefilled. Tab, ⇧Tab, ⌘1–9 and ⌘← ⌘→ pick the project. When the projects leave the
   note less than 160px, the row wraps and the note moves under the picker (`panel.css`, the activity input row).
 - **Timer:** a timer icon (tooltip "TimeTracker timer"), then "None" (first, the default) and the picked
-  project's TimeTracker projects. Shown only when that project links more than one; ⌥1–9 pick one, ⌥0 None.
+  project's TimeTracker projects. Shown only when that project links more than one; ⌥1–9 pick one, ⌥0 None, ⌥← ⌥→ the previous or next. ⌘← ⌘→ and ⌥← ⌥→ move the caret as usual while there is
+  nothing to switch, and select with ⇧.
 
 Then the suggestions (context tint; Meetings, Tickets Today, Recent Timers: the call, today's events, tickets,
 recent timers; a recent timer fills both rows), the project keys and the footer (`⇥ Next project` with two or

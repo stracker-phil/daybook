@@ -113,6 +113,7 @@ mod tests {
     fn suggestion() -> Suggestion {
         Suggestion {
             id: "s1".into(),
+            kind: "rule".into(),
             by: "TimeTracker".into(),
             spans: vec![span("09:00", Some("10:00"))],
             project_id: Some("p1".into()),

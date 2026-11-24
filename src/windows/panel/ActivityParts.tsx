@@ -33,11 +33,11 @@ const TimerIcon = titled(Timer, "TimeTracker timer");
 export const timerChoices = (project: ActivityProject | undefined): (string | null)[] =>
   project?.timerRow ? [null, ...project.ttProjects.map((tt) => tt.id)] : [];
 
-/** The Daybook projects as a segmented control; Tab and ⌘1…9 pick one. */
+/** The Daybook projects as a segmented control; Tab, ⌘1…9 and ⌘←→ pick one. */
 export function ProjectPicker({ projects, picked, onPick }: { projects: ActivityProject[]; picked: string; onPick: (name: string) => void }) {
   if (projects.length === 0) return null;
   return (
-    <span className="activity-picker" data-stage="panel:projects" data-stage-label="Project picker (⌘1…⌘9)">
+    <span className="activity-picker" data-stage="panel:projects" data-stage-label="Project picker (⌘1…⌘9, ⌘←→)">
       <PanelSegmented
         label="Project"
         segments={projects.map((project) => ({ id: project.name, label: project.name }))}
@@ -48,10 +48,10 @@ export function ProjectPicker({ projects, picked, onPick }: { projects: Activity
   );
 }
 
-/** The timer's TimeTracker project, when the picked project links several: "None" or one of them; ⌥0…9 pick. */
+/** The timer's TimeTracker project, when the picked project links several: "None" or one of them; ⌥0…9 and ⌥←→ pick. */
 export function TimerRow({ project, picked, onPick }: { project: ActivityProject; picked: string | null; onPick: (id: string | null) => void }) {
   return (
-    <div className="activity-timer" data-stage="panel:timer" data-stage-label="Timer project (⌥0…⌥9)">
+    <div className="activity-timer" data-stage="panel:timer" data-stage-label="Timer project (⌥0…⌥9, ⌥←→)">
       <TimerIcon size={20} aria-hidden="true" />
       <PanelSegmented
         label="Timer"

@@ -250,6 +250,128 @@ describe("ActivityView", () => {
     });
   });
 
+  describe("side arrow keys", () => {
+    const withMeta = (key: string) => `{Meta>}{${key}}{/Meta}`;
+    const withAlt = (key: string) => `{Alt>}{${key}}{/Alt}`;
+
+    describe("⌘→ and ⌘← on the project", () => {
+      it("⌘→ picks the next project and wraps at the end", async () => {
+        await renderView();
+        await keys(withMeta("ArrowRight"));
+        expect(project()).toEqual(["Private"]);
+        await keys(withMeta("ArrowRight") + withMeta("ArrowRight"));
+        expect(project()).toEqual(["Oscorp"]);
+      });
+
+      it("⌘← picks the previous project and wraps at the start", async () => {
+        await renderView();
+        await keys(withMeta("ArrowLeft"));
+        expect(project()).toEqual(["Acme"]);
+        await keys(withMeta("ArrowLeft"));
+        expect(project()).toEqual(["Private"]);
+      });
+
+      it("keeps the note and the focus", async () => {
+        await renderView();
+        await keys(withMeta("ArrowRight"));
+        expect(input()).toHaveValue("QRS-1 review");
+        expect(input()).toHaveFocus();
+      });
+
+      it("is taken from the keyboard so the caret stays put", async () => {
+        await renderView();
+        expect(fireEvent.keyDown(input(), { key: "ArrowRight", metaKey: true })).toBe(false);
+      });
+
+      it.each([["ArrowRight"], ["ArrowLeft"]])("does not switch with Shift held on %s", async (key) => {
+        await renderView();
+        await keys(`{Shift>}${withMeta(key)}{/Shift}`);
+        expect(project()).toEqual(["Oscorp"]);
+        expect(fireEvent.keyDown(input(), { key, metaKey: true, shiftKey: true })).toBe(true);
+      });
+
+      it.each([["ArrowRight"], ["ArrowLeft"]])("leaves %s to the caret with a single project", async (key) => {
+        await renderView({ projects: [PROJECTS[1]], project: "Private", ttProjectId: "priv" });
+        expect(fireEvent.keyDown(input(), { key, metaKey: true })).toBe(true);
+        expect(project()).toEqual(["Private"]);
+      });
+
+      it("resets the timer row to None like any other project change", async () => {
+        await renderView();
+        await keys(withMeta("ArrowRight") + withMeta("ArrowLeft"));
+        expect(project()).toEqual(["Oscorp"]);
+        expect(timer()).toEqual(["None"]);
+      });
+    });
+
+    describe("⌥→ and ⌥← on the timer", () => {
+      it("⌥→ picks the next timer choice and wraps from the last to None", async () => {
+        await renderView();
+        await keys(withAlt("ArrowRight"));
+        expect(timer()).toEqual(["Zeno"]);
+        await keys(withAlt("ArrowRight"));
+        expect(timer()).toEqual(["None"]);
+        await keys(withAlt("ArrowRight"));
+        expect(timer()).toEqual(["QRS"]);
+      });
+
+      it("⌥← picks the previous timer choice and wraps from None to the last", async () => {
+        await renderView();
+        await keys(withAlt("ArrowLeft"));
+        expect(timer()).toEqual(["None"]);
+        await keys(withAlt("ArrowLeft"));
+        expect(timer()).toEqual(["Zeno"]);
+      });
+
+      it("starts at the first project when None is shown and ⌥→ is pressed", async () => {
+        await renderView({ ttProjectId: null });
+        await keys(withAlt("ArrowRight"));
+        expect(timer()).toEqual(["QRS"]);
+      });
+
+      it("leaves the note and the project alone", async () => {
+        await renderView();
+        await keys(withAlt("ArrowRight"));
+        expect(input()).toHaveValue("QRS-1 review");
+        expect(project()).toEqual(["Oscorp"]);
+      });
+
+      it("is sent with the picked timer project", async () => {
+        await renderView();
+        await keys(withAlt("ArrowRight") + "{Enter}");
+        expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: "zeno", note: "QRS-1 review", tag: null });
+      });
+
+      it("is taken from the keyboard so the caret stays put", async () => {
+        await renderView();
+        expect(fireEvent.keyDown(input(), { key: "ArrowRight", altKey: true })).toBe(false);
+      });
+
+      it.each([["ArrowRight"], ["ArrowLeft"]])("does not switch with Shift held on %s", async (key) => {
+        await renderView();
+        await keys(`{Shift>}${withAlt(key)}{/Shift}`);
+        expect(timer()).toEqual(["QRS"]);
+        expect(fireEvent.keyDown(input(), { key, altKey: true, shiftKey: true })).toBe(true);
+      });
+
+      it.each([["ArrowRight"], ["ArrowLeft"]])("leaves %s to the caret when the project has no timer row", async (key) => {
+        await renderView({ project: "Private", ttProjectId: "priv" });
+        expect(fireEvent.keyDown(input(), { key, altKey: true })).toBe(true);
+        expect(project()).toEqual(["Private"]);
+        expect(screen.queryByRole("group", { name: "Timer" })).not.toBeInTheDocument();
+      });
+    });
+
+    it("keeps ⌘N, ⌥N and Tab working beside the side keys", async () => {
+      await renderView();
+      await keys(withMeta("ArrowRight") + "{Meta>}1{/Meta}" + withAlt("ArrowLeft") + "{Alt>}2{/Alt}");
+      expect(project()).toEqual(["Oscorp"]);
+      expect(timer()).toEqual(["Zeno"]);
+      await keys("{Tab}");
+      expect(project()).toEqual(["Private"]);
+    });
+  });
+
   describe("suggestions", () => {
     it("shows them under Meetings, Tickets Today and Recent Timers in that order", async () => {
       await renderView();

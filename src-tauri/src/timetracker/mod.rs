@@ -14,6 +14,7 @@ pub mod day;
 mod drive;
 mod feedback;
 mod follow;
+pub mod latest;
 pub mod link;
 mod live_call;
 pub mod logged;

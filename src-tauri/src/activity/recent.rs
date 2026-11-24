@@ -52,6 +52,7 @@ mod tests {
             project: "TimeTracker's name".into(),
             tag: tag.map(str::to_string),
             note: note.into(),
+            last_used_at: 0,
         }
     }
 

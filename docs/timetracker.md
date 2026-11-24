@@ -82,8 +82,14 @@ Oscorp · QRS-6805?" for a check-in, from the current activity), the current con
 (`activity_projects`), each with its active linked TimeTracker projects (`tt_projects`; archived ones left out) and
 `timerRow` when it links more than one, the project, timer project and note picked first (the prefill's, else the
 timer's, else the kept activity's). `activity_suggestions` (`suggest.rs`, pure) lists the live call, today's events
-since the timer started (at most 3), today's Jira tickets and recent timers (`timer recent`, `recent.rs`; a pick
+since the timer started (at most 3), today's Jira tickets and recent timers (`recent.rs`; a pick
 fills the Daybook project, the timer project, the note and the tag).
+
+**Recent timers** (`timetracker/latest.rs`): TimeTracker runs a timer Daybook starts as a stored suggestion
+until the owner approves it (its ADR 0041), and `timer recent` lists only recordings. So `latest::recent`
+merges `timer recent` with yesterday's and today's `suggestions`: stored ones with a project, except Daybook's
+own records (source `Daybook`: calls, logged time), newest first by the start of their last span
+(`lastUsedAt`), one per project, note and tag. The overlay, the menu and the status timer read it.
 
 The overlay picks two things ([ADR 0028](adr/0028-overlays-follow-the-prototype.md)): the **activity** (a Daybook
 project and a note) and the **timer** (a TimeTracker project, or none). The project's links decide the timer
@@ -140,7 +146,7 @@ and stop the timer"; on by default). `status_timer::timer_step` (pure) decides:
 | the day's first Working (`first`) | any | no timer; `activity add --source daybook` marks "Starting workday" for 5 minutes in Daybook's activity lane (yesterday's last timer is no guess for today) |
 | set by picking an activity (`byActivity`) | any | nothing (the pick started its timer) |
 | Break or Off → Working | running | nothing |
-| Break or Off → Working | idle or unknown | continues the last timer (`timer recent --limit 1`: same project, note and tag, so TimeTracker continues today's recording) when its project belongs to a current project; else opens the activity overlay (only in a context with the Status feature) |
+| Break or Off → Working | idle or unknown | continues the last timer (`latest::recent`, limit 1, suggested timers included: same project, note and tag, so TimeTracker continues today's recording) when its project belongs to a current project; else opens the activity overlay (only in a context with the Status feature) |
 | → Break or Off | running or unknown | `timer stop` |
 | → Break or Off | idle | nothing |
 

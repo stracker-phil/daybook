@@ -3,14 +3,31 @@ import type { ActivitySuggestion } from "../../api";
 import { cycle } from "./listKeys";
 import { MAX_PROJECT_KEYS } from "./parts";
 
-const STEPS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
+type Modifier = "meta" | "alt";
 
-/** The digit of ⌘N (`meta`) or ⌥N (`alt`) alone, so other combinations stay free; else null. */
-function digitWith(e: KeyboardEvent, modifier: "meta" | "alt"): number | null {
-  const held = modifier === "meta" ? e.metaKey && !e.altKey : e.altKey && !e.metaKey;
-  if (!held || e.ctrlKey) return null;
+const STEPS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
+const SIDE_STEPS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
+
+/** Only `modifier` is held (Shift aside), so other combinations stay free. */
+const holdsOnly = (e: KeyboardEvent, modifier: Modifier) =>
+  !e.ctrlKey && (modifier === "meta" ? e.metaKey && !e.altKey : e.altKey && !e.metaKey);
+
+/** The digit of ⌘N (`meta`) or ⌥N (`alt`); else null. */
+function digitWith(e: KeyboardEvent, modifier: Modifier): number | null {
+  if (!holdsOnly(e, modifier)) return null;
   const digit = /^Digit([0-9])$/.exec(e.code)?.[1];
   return digit === undefined ? null : Number(digit);
+}
+
+/** The step of ⌘←→ (`meta`) or ⌥←→ (`alt`); else null. With Shift they select text as usual. */
+function sideStepWith(e: KeyboardEvent, modifier: Modifier): number | null {
+  return holdsOnly(e, modifier) && !e.shiftKey ? (SIDE_STEPS[e.key] ?? null) : null;
+}
+
+/** The choice `step` places from `picked` in `choices`, wrapping; the first when `picked` isn't one. */
+function stepped<T>(choices: T[], picked: T, step: number): T {
+  const at = choices.indexOf(picked);
+  return choices[at < 0 ? 0 : cycle(at, step, choices.length)];
 }
 
 interface ActivityKeys {
@@ -22,19 +39,25 @@ interface ActivityKeys {
   project: string;
   /** The timer row's ids, "None" (`null`) first; empty without the row. */
   timers: (string | null)[];
+  pickedTimer: string | null;
   highlight: (index: number) => void;
   pickProject: (name: string) => void;
   pickTimer: (id: string | null) => void;
   submit: () => void;
 }
 
-/** The note field's keys: ↑↓ suggestions, ⌘1–9 and Tab the project, ⌥0–9 the timer, ↵ submits. */
-export function useActivityKeys({ items, current, projects, project, timers, highlight, pickProject, pickTimer, submit }: ActivityKeys) {
+/**
+ * The note field's keys: ↑↓ suggestions, ⌘1–9, ⌘←→ and Tab the project, ⌥0–9 and ⌥←→ the timer, ↵ submits.
+ * ⌘←→ and ⌥←→ move the caret as usual while there is nothing to switch.
+ */
+export function useActivityKeys({ items, current, projects, project, timers, pickedTimer, highlight, pickProject, pickTimer, submit }: ActivityKeys) {
   return (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.nativeEvent.isComposing) return;
     const step = STEPS[e.key];
     const projectDigit = digitWith(e, "meta");
     const timerDigit = digitWith(e, "alt");
+    const projectStep = sideStepWith(e, "meta");
+    const timerStep = sideStepWith(e, "alt");
     if (step) {
       e.preventDefault();
       // Your input sits before the suggestions as position -1, so the cycle runs over one more place.
@@ -46,12 +69,16 @@ export function useActivityKeys({ items, current, projects, project, timers, hig
       // ⌥N would type a character, so it never reaches the note.
       e.preventDefault();
       if (timerDigit < timers.length) pickTimer(timers[timerDigit]);
+    } else if (projectStep && projects.length > 1) {
+      e.preventDefault();
+      pickProject(stepped(projects, project, projectStep));
+    } else if (timerStep && timers.length > 1) {
+      e.preventDefault();
+      pickTimer(stepped(timers, pickedTimer, timerStep));
     } else if (e.key === "Tab") {
       // Tab never leaves the overlay.
       e.preventDefault();
-      if (projects.length < 2) return;
-      const at = projects.indexOf(project);
-      pickProject(projects[at < 0 ? 0 : cycle(at, e.shiftKey ? -1 : 1, projects.length)]);
+      if (projects.length > 1) pickProject(stepped(projects, project, e.shiftKey ? -1 : 1));
     } else if (e.key === "Enter") {
       e.preventDefault();
       submit();

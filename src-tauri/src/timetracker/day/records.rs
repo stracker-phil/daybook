@@ -45,6 +45,9 @@ pub struct Recording {
 #[serde(rename_all = "camelCase")]
 pub struct Suggestion {
     pub id: String,
+    /// `rule` or `stored`.
+    #[serde(default)]
+    pub kind: String,
     /// Who suggests it: `TimeTracker`, `Slack: Oscorp`, `Daybook`.
     #[serde(default)]
     pub by: String,
@@ -140,6 +143,21 @@ mod tests {
         assert_eq!(suggestions[0].spans.len(), 1);
         assert_eq!(suggestions[1].by, "");
         assert_eq!(suggestions[1].note, "");
+    }
+
+    #[test]
+    fn a_suggestions_kind_is_read_and_a_missing_kind_is_empty() {
+        let json = r#"[
+            {"id":"s1","kind":"stored","projectId":"p1","project":"Apollo","client":null,"tag":null,"spans":[]},
+            {"id":"s2","kind":"rule","projectId":"p1","project":"Apollo","client":null,"tag":null,"spans":[]},
+            {"id":"s3","projectId":"p1","project":"Apollo","client":null,"tag":null,"spans":[]}
+        ]"#;
+        let kinds: Vec<String> = parse_suggestions(json)
+            .unwrap()
+            .into_iter()
+            .map(|suggestion| suggestion.kind)
+            .collect();
+        assert_eq!(kinds, ["stored", "rule", ""]);
     }
 
     #[test]

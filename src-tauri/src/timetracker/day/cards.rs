@@ -237,6 +237,7 @@ mod tests {
     fn suggestion(note: &str, spans: Vec<Span>) -> Suggestion {
         Suggestion {
             id: "s1".into(),
+            kind: "rule".into(),
             by: "Slack: Oscorp".into(),
             spans,
             project_id: Some("p1".into()),

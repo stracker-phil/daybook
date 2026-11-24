@@ -145,6 +145,7 @@ mod tests {
             project: "SDK v2".into(),
             tag: Some("Development".into()),
             note: "QRS-7064: Contact Form".into(),
+            last_used_at: 0,
         }
     }
 
