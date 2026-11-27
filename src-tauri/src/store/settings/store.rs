@@ -25,9 +25,20 @@ impl SettingsStore {
 
     /// Returns the settings before the change and the sanitized settings that were saved.
     pub async fn update(&self, settings: Settings) -> AppResult<(Settings, Settings)> {
+        self.change(move |current| *current = settings).await
+    }
+
+    /// Applies `edit` to the current settings under the store's lock and saves them sanitized, so a
+    /// change saved meanwhile is never overwritten by an older copy. Returns `(previous, saved)`.
+    pub async fn change(
+        &self,
+        edit: impl FnOnce(&mut Settings) + Send + 'static,
+    ) -> AppResult<(Settings, Settings)> {
         self.store
             .update_async(move |current| {
-                let previous = std::mem::replace(current, settings.sanitized());
+                let mut next = current.clone();
+                edit(&mut next);
+                let previous = std::mem::replace(current, next.sanitized());
                 (previous, current.clone())
             })
             .await
@@ -241,5 +252,37 @@ mod tests {
         let (previous, _) = store.update(Settings::default()).await.unwrap();
 
         assert_eq!(previous, first);
+    }
+
+    #[tokio::test]
+    async fn a_change_edits_the_saved_settings_and_keeps_what_was_saved_since_it_was_read() {
+        let dir = temp_config_dir();
+        let store = SettingsStore::open(dir.path());
+        let read_before = store.get();
+        store
+            .update(settings(|s| s.accent = "blue".into()))
+            .await
+            .unwrap();
+
+        let (previous, saved) = store
+            .change(|s| s.launch_at_login = !s.launch_at_login)
+            .await
+            .unwrap();
+
+        assert_eq!(previous.accent, "blue");
+        assert_eq!(saved.accent, "blue");
+        assert_eq!(saved.launch_at_login, !read_before.launch_at_login);
+        assert_eq!(SettingsStore::open(dir.path()).get(), saved);
+    }
+
+    #[tokio::test]
+    async fn a_change_is_sanitized_before_it_is_saved() {
+        let dir = temp_config_dir();
+        let store = SettingsStore::open(dir.path());
+
+        let (_, saved) = store.change(|s| s.accent = "nope".into()).await.unwrap();
+
+        assert_eq!(saved, Settings::default());
+        assert_eq!(store.get(), saved);
     }
 }

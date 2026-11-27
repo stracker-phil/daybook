@@ -61,25 +61,28 @@ pub async fn update_settings(
     state: State<'_, AppState>,
     mut settings: Settings,
 ) -> AppResult<Settings> {
-    let previous = state.settings.get();
-    // Only `autostart::set` changes launch at login; the page's copy may predate its last toggle.
-    settings.launch_at_login = previous.launch_at_login;
     settings.jira = jira::checked_settings(settings.jira)?;
-    projects::follow_projects(&previous.projects, &settings.projects, &mut settings.links);
-    journal::follow_renamed_groups(
-        &previous.journal,
-        &settings.journal,
-        &mut settings.reminders,
-    );
-    save_settings(&app, &state, settings).await
+    change_settings(&app, &state, move |current| {
+        // Only `autostart::set` changes launch at login; the page's copy may predate its last toggle.
+        settings.launch_at_login = current.launch_at_login;
+        projects::follow_projects(&current.projects, &settings.projects, &mut settings.links);
+        journal::follow_renamed_groups(
+            &current.journal,
+            &settings.journal,
+            &mut settings.reminders,
+        );
+        *current = settings;
+    })
+    .await
 }
 
-pub(crate) async fn save_settings(
+/// Changes the settings under the store's lock (`SettingsStore::change`) and applies the result.
+pub(crate) async fn change_settings(
     app: &AppHandle,
     state: &AppState,
-    settings: Settings,
+    edit: impl FnOnce(&mut Settings) + Send + 'static,
 ) -> AppResult<Settings> {
-    let (previous, saved) = state.settings.update(settings).await?;
+    let (previous, saved) = state.settings.change(edit).await?;
     settings_saved(app, &previous, &saved);
     Ok(saved)
 }

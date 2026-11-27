@@ -36,9 +36,10 @@ pub fn apply(app: &AppHandle, enabled: bool) -> AppResult<()> {
 /// Applies the choice, then stores it in the settings; returns whether it is on now.
 pub async fn set(app: &AppHandle, state: &AppState, enabled: bool) -> AppResult<bool> {
     apply(app, enabled)?;
-    let mut settings = state.settings.get();
-    settings.launch_at_login = enabled;
-    commands::save_settings(app, state, settings).await?;
+    commands::change_settings(app, state, move |settings| {
+        settings.launch_at_login = enabled;
+    })
+    .await?;
     Ok(status(app))
 }
 

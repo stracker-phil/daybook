@@ -72,16 +72,21 @@ pub fn install(app: &AppHandle) {
 /// when the Keychain refuses, it stays in the file for the next start.
 async fn move_token_to_keychain(app: &AppHandle) {
     let state = app.state::<AppState>();
-    let mut settings = state.settings.get();
-    if settings.api.token.is_empty() {
+    let stored = state.settings.get().api.token;
+    if stored.is_empty() {
         return;
     }
-    let token = Secret::new(std::mem::take(&mut settings.api.token));
+    let token = Secret::new(stored.clone());
     if let Err(e) = blocking(app, move |api| api.token.adopt(token)).await {
         log::warn!("Couldn't move the API token to the Keychain: {e}");
         return;
     }
-    match state.settings.update(settings).await {
+    let cleared = state.settings.change(move |settings| {
+        if settings.api.token == stored {
+            settings.api.token.clear();
+        }
+    });
+    match cleared.await {
         Ok(_) => log::info!("Moved the API token from the settings to the Keychain"),
         Err(e) => log::warn!("Couldn't clear the API token from the settings: {e}"),
     }

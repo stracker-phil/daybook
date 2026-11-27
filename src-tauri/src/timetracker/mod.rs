@@ -214,12 +214,8 @@ fn auto_link_once(settings: &mut Settings, listed: &[TtProject]) -> bool {
     }
     let unmatched = link::auto_link(&mut settings.projects, listed);
     log::info!(
-        "Linked projects to TimeTracker's by name; none for: {}",
-        if unmatched.is_empty() {
-            "–".to_string()
-        } else {
-            unmatched.join(", ")
-        }
+        "Linked projects to TimeTracker's by name; {} without a match",
+        unmatched.len()
     );
     settings.timetracker.linked = true;
     true
@@ -228,12 +224,18 @@ fn auto_link_once(settings: &mut Settings, listed: &[TtProject]) -> bool {
 /// Links projects by name once and follows renamed TimeTracker projects.
 async fn link_projects(app: &AppHandle, listed: &[TtProject]) {
     let state = app.state::<AppState>();
-    let mut settings = state.settings.get();
-    let renamed = link::follow_names(&mut settings.projects, listed);
-    let linked = auto_link_once(&mut settings, listed);
-    if (renamed || linked)
-        && let Err(e) = crate::commands::save_settings(app, &state, settings).await
-    {
+    let relink = |settings: &mut Settings, listed: &[TtProject]| {
+        let renamed = link::follow_names(&mut settings.projects, listed);
+        auto_link_once(settings, listed) || renamed
+    };
+    if !relink(&mut state.settings.get(), listed) {
+        return;
+    }
+    let listed = listed.to_vec();
+    let changed = crate::commands::change_settings(app, &state, move |settings| {
+        relink(settings, &listed);
+    });
+    if let Err(e) = changed.await {
         log::warn!("Couldn't save the TimeTracker links: {e}");
     }
 }

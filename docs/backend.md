@@ -484,7 +484,11 @@ after the one it follows by default. Loading a file and every `update_settings` 
 path, so nothing the page or a hand edit sends can break the app, and only invalid JSON quarantines the file.
 `sanitized()` repairs a value built in Rust the same way (a round trip through `from_json`). Unknown keys are
 dropped on the next save. `SettingsStore::update` returns `(previous, saved)` from one lock; every save emits
-`settings_changed` with the saved settings.
+`settings_changed` with the saved settings. Code that changes a part of the settings goes through
+`SettingsStore::change` (`commands::change_settings` applies the result): the edit runs on the current settings
+under the store's lock, so a save in between is never overwritten by an older copy (`update_settings` keeps
+launch at login and follows renames against the current settings there; `autostart::set`, the TimeTracker and
+Project Launcher name follow-ups and the API token move change only their fields).
 
 Appearance is one scheme per macOS mode ([ADR 0009](adr/0009-three-schemes-four-palettes.md),
 [ADR 0010](adr/0010-a-scheme-per-system-mode.md)): `lightScheme`/`darkScheme` are `Scheme` (`default`, a dark

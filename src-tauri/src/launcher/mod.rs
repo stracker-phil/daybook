@@ -74,10 +74,14 @@ async fn follow_names(app: &AppHandle, listed: &LauncherProjects) -> AppResult<(
         return Ok(());
     }
     let state = app.state::<AppState>();
-    let mut settings = state.settings.get();
-    if projects::follow_launcher_names(&mut settings.projects, &listed.projects) {
-        commands::save_settings(app, &state, settings).await?;
+    if !projects::follow_launcher_names(&mut state.settings.get().projects, &listed.projects) {
+        return Ok(());
     }
+    let named = listed.projects.clone();
+    commands::change_settings(app, &state, move |settings| {
+        projects::follow_launcher_names(&mut settings.projects, &named);
+    })
+    .await?;
     Ok(())
 }
 
