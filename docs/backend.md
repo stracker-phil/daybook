@@ -31,7 +31,8 @@ the binary `daybook`. There is no database: the data is small JSON files in the 
    `ipc::try_forward`. `Delivered` exits; `NoInstance` continues. Then it takes `daybook.lock` in the config
    dir (`File::try_lock`), held for the app's lifetime; if another process holds it, it retries the socket
    25 × 200 ms while that process starts up, then fails with `Another Daybook is starting but does not
-   answer`.
+   answer`. When the lock can't be taken at all (an I/O error), the launch fails (exit 2): without it a
+   second process could open and repair the data beside the running app.
 4. **`AppState`.** `AppState::open(&config_dir)` opens every JSON store. The log level is the CLI
    `--log-level`, else Info (`LogLevel::default`), so logging never starts at `Trace`.
 5. **`app::start`** (`app.rs`) builds Tauri with `.manage(state)` first, then `remote::Bridge`, the overlay's
@@ -583,7 +584,8 @@ folder instead, with the same rotation ([Action log](#action-log)). The level is
 passes it to `init_logging`); there is no setting. `open_log_folder` (Help → Open Log Folder) opens the
 folder. Text from `log_frontend_error` (target `frontend`) is cut to 4 KiB on a character boundary and its
 `\n`/`\r` escaped (`sanitize_log_text`), so the page cannot flood or forge log lines. Messages from other
-processes are logged by kind only; a deep link is logged without its URL, an unknown link action unnamed.
+processes are logged by kind only (a malformed line by serde's error category and column, a handler's error
+message through `sanitize_log_text`); a deep link is logged without its URL, an unknown link action unnamed.
 The app log names things by kind, id, count and length, never by their text: no meeting titles, note text,
 project, context or Slack names, status texts or note paths (`NoteOp::kind`, `WriteError::kind`,
 `slack::decide::logged_status`, `ErrorKind` for errors whose message quotes such text). `Actions.log` is the

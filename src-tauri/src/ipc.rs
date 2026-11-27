@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt};
 use tokio::net::unix::OwnedWriteHalf;
 
+use crate::commands::sanitize_log_text;
 use crate::error::{AppError, ErrorKind};
 
 /// Every request another process can make. Each CLI subcommand is one message; `remote::handle`
@@ -284,7 +285,10 @@ where
             write_line(&mut write, ACK).await;
             let kind = message.kind();
             if let Err(e) = handler(message).await {
-                log::warn!("Handling {kind} from another process failed: {}", e.message);
+                log::warn!(
+                    "Handling {kind} from another process failed: {}",
+                    sanitize_log_text(&e.message)
+                );
             }
         }
         Incoming::Request(IpcRequest { id, message }) => {
@@ -325,7 +329,12 @@ async fn receive(stream: tokio::net::UnixStream) -> Option<(Incoming, OwnedWrite
     match serde_json::from_str::<Incoming>(&line) {
         Ok(incoming) => Some((incoming, write)),
         Err(e) => {
-            log::warn!("Ignoring malformed IPC message: {e}");
+            // Not serde's own message: it quotes the line it stumbled over.
+            log::warn!(
+                "Ignoring malformed IPC message: {:?} at column {}",
+                e.classify(),
+                e.column()
+            );
             None
         }
     }
