@@ -16,6 +16,8 @@ mod types;
 mod vault;
 mod workflows;
 
+use std::collections::HashSet;
+
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -124,6 +126,10 @@ impl Settings {
         let contexts = all("contexts").map_or_else(defaults::contexts, Context::read_all);
         let reminders =
             list(get("reminders"), ReminderRule::read).unwrap_or_else(defaults::reminders);
+        let mut routines = routines;
+        let mut projects = list(get("projects"), Project::read).unwrap_or_else(defaults::projects);
+        let mut links = list(get("links"), QuickLink::read).unwrap_or_default();
+        forget_removed_contexts(&contexts, &mut routines, &mut projects, &mut links);
         Self {
             light_scheme: parsed(get("lightScheme")).unwrap_or(defaults.light_scheme),
             dark_scheme: parsed(get("darkScheme")).unwrap_or(defaults.dark_scheme),
@@ -142,9 +148,9 @@ impl Settings {
             timeline: Timeline::read(get("timeline")),
             meetings: Meetings::read(get("meetings")),
             joining: Joining::read(get("joining")),
-            projects: list(get("projects"), Project::read).unwrap_or_else(defaults::projects),
+            projects,
             contexts: with_known_start(contexts, &music),
-            links: list(get("links"), QuickLink::read).unwrap_or_default(),
+            links,
             music,
             search: Search::read(get("search")),
             reminders: with_item_reminders(reminders, &routines, &journal),
@@ -171,6 +177,32 @@ impl Settings {
 impl<'de> Deserialize<'de> for Settings {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         Ok(Self::from_json(&Value::deserialize(deserializer)?))
+    }
+}
+
+/// Context ids of removed contexts are dropped, so a list left empty means every context, as
+/// Settings shows it.
+fn forget_removed_contexts(
+    contexts: &[Context],
+    routines: &mut [Routine],
+    projects: &mut [Project],
+    links: &mut [QuickLink],
+) {
+    let known: HashSet<&str> = contexts.iter().map(|context| context.id.as_str()).collect();
+    let keep_known = |ids: &mut Vec<String>| ids.retain(|id| known.contains(id.as_str()));
+    routines
+        .iter_mut()
+        .for_each(|routine| keep_known(&mut routine.contexts));
+    projects
+        .iter_mut()
+        .for_each(|project| keep_known(&mut project.contexts));
+    for link in links {
+        if let Some(ids) = &mut link.contexts {
+            keep_known(ids);
+            if ids.is_empty() {
+                link.contexts = None;
+            }
+        }
     }
 }
 

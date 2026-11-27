@@ -476,6 +476,8 @@ Everything is camelCase. `Settings` derives `Serialize` and `TS` only; its `Dese
 `rail-settings.ts` rule by rule: a part of the wrong type gets its default, a list keeps its valid items
 (an empty list stays empty), text is trimmed, numbers are clamped or replaced, ids are made unique (`work`,
 `work-2`), a context without a colour takes the next one of the palette, a context's start music must exist,
+ids of removed contexts leave the lists of projects, routines and links (`forget_removed_contexts`; an emptied
+list means every context),
 every routine and journal group has exactly one reminder rule, and a section or tool added later is placed
 after the one it follows by default. Loading a file and every `update_settings` from the page take this one
 path, so nothing the page or a hand edit sends can break the app, and only invalid JSON quarantines the file.
