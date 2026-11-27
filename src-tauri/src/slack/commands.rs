@@ -68,7 +68,7 @@ pub async fn slack_connect(app: AppHandle, token: String) -> AppResult<SlackIden
         "Couldn't store the token in the Keychain",
     )
     .await?;
-    log::info!("Slack connected: {} in {}", identity.user, identity.team);
+    log::info!("Slack connected");
     changed(&app);
     Ok(identity)
 }

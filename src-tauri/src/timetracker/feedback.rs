@@ -23,8 +23,8 @@ pub fn context<'a>(app: &AppHandle, settings: &'a Settings) -> (Vec<&'a Project>
 }
 
 /// The notification with "Open TimeTracker".
-pub fn not_running(app: &AppHandle, body: &str) {
-    log::info!("{body} {NOT_RUNNING}");
+pub fn not_running(app: &AppHandle, logged: &str, body: &str) {
+    log::info!("{logged} {NOT_RUNNING}");
     notify::show_with_action(app, NOT_RUNNING, body, OPEN);
 }
 
@@ -32,9 +32,9 @@ pub fn not_running(app: &AppHandle, body: &str) {
 pub fn timer_failed(app: &AppHandle, error: &AppError, body: &str) {
     match error.kind() {
         ErrorKind::TimetrackerMissing => log::info!("{body} TimeTracker isn't installed"),
-        ErrorKind::TimetrackerNotRunning => not_running(app, body),
+        ErrorKind::TimetrackerNotRunning => not_running(app, body, body),
         _ => {
-            log::info!("{REFUSED}: {error}");
+            log::info!("{REFUSED}: {:?}", error.kind());
             notify::show(app, REFUSED, &error.to_string());
         }
     }

@@ -108,7 +108,10 @@ pub async fn links_view(app: AppHandle) -> LinksView {
 fn open(app: &AppHandle, target: &str) -> AppResult<()> {
     let settings = app.state::<AppState>().settings.get();
     if !settings.links.iter().any(|link| link.target == target) {
-        log::info!("Not opening {target}: no link has it");
+        log::info!(
+            "Not opening a target no link has ({} chars)",
+            target.chars().count()
+        );
         return Ok(());
     }
     window::panel::close(app, true);

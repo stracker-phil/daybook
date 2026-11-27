@@ -25,7 +25,7 @@ pub use commands::register;
 use self::script::{
     CONTROL_JXA, NO_ANSWER, PLAY_PLAYLIST_JXA, PLAY_TIMEOUT, PLAYLISTS_JXA, READ_JXA, READ_TIMEOUT,
 };
-use self::state::{MusicState, Player, PlayerState, entry_label, music_state as describe};
+use self::state::{MusicState, Player, PlayerState, music_state as describe};
 use self::tracking::{Tracking, follow_player, started_entry};
 use crate::error::{AppError, AppResult};
 use crate::events::MUSIC_CHANGED_EVENT;
@@ -188,7 +188,7 @@ pub async fn play_entry(app: &AppHandle, id: &str) -> AppResult<()> {
         let mut live = music(app).live.lock_unpoisoned();
         live.tracking = started_entry(&live.tracking, &entry.id, now_ms());
     }
-    log::info!("Music plays {}", entry_label(entry));
+    log::info!("Music plays entry {}", entry.id);
     settle(app).await
 }
 

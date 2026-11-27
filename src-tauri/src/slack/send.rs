@@ -7,7 +7,7 @@ use chrono::Local;
 use tauri::{AppHandle, Manager};
 
 use super::api::{self, Applied};
-use super::decide::{Decision, changes_nothing, describe_status};
+use super::decide::{Decision, changes_nothing, describe_status, logged_status};
 use super::sender::{Outcome, SendError};
 use super::status::Step;
 use super::{NOT_CONNECTED, changed, slack, step, token};
@@ -53,7 +53,7 @@ pub(super) fn run(app: &AppHandle, step: Step) {
             reason,
         } => {
             let described = describe_status(&mapping, &note);
-            log::info!("Slack status {described}: {reason}");
+            log::info!("Slack status {}: {reason}", logged_status(&mapping, &note));
             action_log::log(
                 ActionTarget::SlackStatus,
                 &described,
@@ -87,8 +87,9 @@ fn sending(decision: Decision) -> (SlackStatus, String, i64, bool) {
 fn push(app: &AppHandle, decision: Decision) {
     let (mapping, note, expiration, is_call) = sending(decision);
     let described = describe_status(&mapping, &note);
+    let logged_as = logged_status(&mapping, &note);
     if changes_nothing(&mapping) {
-        log::info!("Slack status {described}: set to \"no change\"");
+        log::info!("Slack status {logged_as}: set to \"no change\"");
         action_log::log(
             ActionTarget::SlackStatus,
             &described,
@@ -128,7 +129,7 @@ fn push(app: &AppHandle, decision: Decision) {
         report(
             &app,
             outcome,
-            &described,
+            &logged_as,
             is_call.then_some(&mapping),
             &logged,
         );
@@ -139,7 +140,7 @@ fn push(app: &AppHandle, decision: Decision) {
 fn report(
     app: &AppHandle,
     outcome: Outcome<Applied>,
-    described: &str,
+    logged_as: &str,
     call: Option<&SlackStatus>,
     logged: &Logged,
 ) {
@@ -150,7 +151,7 @@ fn report(
     }
     match outcome {
         Outcome::Sent(applied) => {
-            log::info!("Slack status set: {described}");
+            log::info!("Slack status set: {logged_as}");
             logged.update(ActionState::Done, applied.problem.map(String::from));
             if let Some(problem) = applied.problem {
                 log::info!("{problem}");
@@ -161,14 +162,14 @@ fn report(
             }
         }
         Outcome::Replaced => {
-            log::info!("Slack status {described}: replaced by a newer one");
+            log::info!("Slack status {logged_as}: replaced by a newer one");
             logged.update(
                 ActionState::Skipped,
                 Some("Replaced by a newer status".into()),
             );
         }
         Outcome::NotConnected => {
-            log::info!("Slack status {described}: Slack isn't connected");
+            log::info!("Slack status {logged_as}: Slack isn't connected");
             logged.update(ActionState::Skipped, Some(NOT_CONNECTED.into()));
         }
         Outcome::Failed(_) => {}
@@ -214,7 +215,7 @@ async fn apply_now(
         .apply(&token, mapping, note, expiration)
         .await;
     Some(logged_result(app, &logged, applied).map(|applied| {
-        log::info!("Slack status set: {described}");
+        log::info!("Slack status set: {}", logged_status(mapping, note));
         if let Some(problem) = applied.problem {
             logged.update(ActionState::Done, Some(problem.into()));
             log::info!("{problem}");

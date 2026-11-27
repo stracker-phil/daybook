@@ -234,7 +234,7 @@ pub async fn quick_notes_open(
     if create
         && let Err(e) = write_topic(&app, &topic, &topic.title, String::new(), String::new()).await
     {
-        log::info!("Didn't add the topic {}: {e}", topic.title);
+        log::info!("Didn't add a topic: {:?}", e.kind());
     }
     window::panel::close(&app, true);
     choose(&app, topic);

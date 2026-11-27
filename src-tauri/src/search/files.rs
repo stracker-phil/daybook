@@ -78,7 +78,11 @@ pub fn read_file(root: &Path, path: String) -> FileContent {
             FileContent::Note(Box::new(note::parse(&path, &text, modified_ms(&metadata))))
         }
         Err(e) => {
-            log::warn!("Couldn't read {}: {e}", file.display());
+            log::warn!(
+                "Couldn't read a note ({} bytes): {:?}",
+                metadata.len(),
+                e.kind()
+            );
             FileContent::Gone(path)
         }
     }

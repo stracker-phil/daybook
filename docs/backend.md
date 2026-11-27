@@ -581,8 +581,11 @@ folder instead, with the same rotation ([Action log](#action-log)). The level is
 passes it to `init_logging`); there is no setting. `open_log_folder` (Help → Open Log Folder) opens the
 folder. Text from `log_frontend_error` (target `frontend`) is cut to 4 KiB on a character boundary and its
 `\n`/`\r` escaped (`sanitize_log_text`), so the page cannot flood or forge log lines. Messages from other
-processes are logged by kind only; a deep link is logged without its URL. Vault content and note text are
-user data: log them at Debug at most.
+processes are logged by kind only; a deep link is logged without its URL, an unknown link action unnamed.
+The app log names things by kind, id, count and length, never by their text: no meeting titles, note text,
+project, context or Slack names, status texts or note paths (`NoteOp::kind`, `WriteError::kind`,
+`slack::decide::logged_status`, `ErrorKind` for errors whose message quotes such text). `Actions.log` is the
+record of what was sent and keeps its descriptions.
 
 ## Errors
 

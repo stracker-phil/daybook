@@ -60,10 +60,14 @@ fn spawn(app: &AppHandle, url: String) {
             }
             Err(message) => ("link".to_string(), Err(message)),
         };
+        let logged = logged_action(&action);
         match outcome {
-            Ok(_) => log::info!("Ran \"{action}\" from a link"),
+            Ok(_) => log::info!("Ran \"{logged}\" from a link"),
             Err(message) => {
-                log::warn!("A link's \"{action}\" failed: {message}");
+                log::warn!(
+                    "A link's \"{logged}\" failed ({} chars of message)",
+                    message.chars().count()
+                );
                 notify::show(&app, FAILED, &format!("{action}: {message}"));
             }
         }
@@ -71,6 +75,15 @@ fn spawn(app: &AppHandle, url: String) {
 }
 
 /// The action (the link's host; none: `show`) and the query's parameters, the last of a name winning.
+/// The action's name for the log: a known one as is, anything else from the link unnamed.
+fn logged_action(action: &str) -> &str {
+    if action == "link" || automation::Action::parse(action).is_ok() {
+        action
+    } else {
+        "unknown action"
+    }
+}
+
 pub fn parse_link(url: &str) -> Result<(String, Params), String> {
     let url = Url::parse(url).map_err(|e| e.to_string())?;
     if !url.path().trim_end_matches('/').is_empty() {

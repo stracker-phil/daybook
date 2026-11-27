@@ -61,9 +61,13 @@ async fn suggestion_of(
 
 fn not_sent(app: &AppHandle, error: &AppError, note: &str) {
     if error.kind() == ErrorKind::TimetrackerNotRunning {
-        not_running(app, &format!("The call “{note}” wasn't sent."));
+        not_running(
+            app,
+            "A call wasn't sent.",
+            &format!("The call “{note}” wasn't sent."),
+        );
     } else {
-        log::info!("Call → TimeTracker: \"{note}\" not sent: {error}");
+        log::info!("Call → TimeTracker: not sent: {:?}", error.kind());
     }
 }
 
@@ -85,10 +89,14 @@ async fn record(app: &AppHandle, suggestion: CallSuggestion) -> Option<String> {
         Ok(id) => {
             let id = id.unwrap_or_else(|| DRY_RUN_ID.into());
             log::info!(
-                "Call → TimeTracker: suggested {} {}–{} \"{note}\" ({id})",
-                project.as_deref().unwrap_or("without a project"),
+                "Call → TimeTracker: suggested {}–{} {} ({id})",
                 start.format("%H:%M"),
                 end.format("%H:%M"),
+                if project.is_some() {
+                    "with a project"
+                } else {
+                    "without a project"
+                },
             );
             Some(id)
         }
@@ -103,7 +111,10 @@ async fn record(app: &AppHandle, suggestion: CallSuggestion) -> Option<String> {
 async fn extend(app: &AppHandle, id: &str, call: &ActiveCall, end: NaiveDateTime) {
     let (id, times) = (id.to_string(), (call.since, same_day_end(call.since, end)));
     if let Err(e) = blocking(app, move |tool| client::extend(tool, &id, times)).await {
-        log::info!("Call → TimeTracker: the suggestion didn't grow: {e}");
+        log::info!(
+            "Call → TimeTracker: the suggestion didn't grow: {:?}",
+            e.kind()
+        );
     }
 }
 
@@ -128,7 +139,7 @@ async fn grow(app: &AppHandle, calls: &mut CallState) {
 }
 
 async fn update(app: &AppHandle, id: String, suggestion: CallSuggestion) {
-    let note = suggestion.note.clone();
+    let (note, logged_id) = (suggestion.note.clone(), id.clone());
     let updated = blocking(app, move |tool| {
         client::update(
             tool,
@@ -140,7 +151,7 @@ async fn update(app: &AppHandle, id: String, suggestion: CallSuggestion) {
     })
     .await;
     match updated {
-        Ok(()) => log::info!("Call → TimeTracker: \"{note}\" final"),
+        Ok(()) => log::info!("Call → TimeTracker: {logged_id} final"),
         Err(e) => not_sent(app, &e, &note),
     }
 }
@@ -151,7 +162,10 @@ async fn dismiss(app: &AppHandle, id: String, call_app: &str, skip: Skip) {
         skip.reason()
     );
     if let Err(e) = blocking(app, move |tool| client::dismiss(tool, &id)).await {
-        log::info!("Call → TimeTracker: the suggestion wasn't dismissed: {e}");
+        log::info!(
+            "Call → TimeTracker: the suggestion wasn't dismissed: {:?}",
+            e.kind()
+        );
     }
 }
 
@@ -170,9 +184,8 @@ async fn finish(app: &AppHandle, ended: EndedCall) {
         Settle::Update { id, suggestion } => update(app, id, suggestion).await,
         Settle::Dismiss { id, skip } => dismiss(app, id, &call.app, skip).await,
         Settle::Skip(skip) => log::info!(
-            "Call → TimeTracker: {} - {} not sent: {}",
+            "Call → TimeTracker: {} not sent: {}",
             call.app,
-            call.title,
             skip.reason()
         ),
     }
@@ -196,7 +209,7 @@ async fn pause(app: &AppHandle, calls: &mut CallState) {
     };
     match blocking(app, |tool| client::stop(tool)).await {
         Ok(()) => {
-            log::info!("Call → timer: paused {}", paused.project);
+            log::info!("Call → timer: paused project {}", paused.project_id);
             calls.paused = Some(paused);
         }
         Err(e) => timer_failed(app, &e, NOT_STOPPED),
@@ -211,19 +224,20 @@ async fn resume(app: &AppHandle, calls: &mut CallState) {
     let running = tracking(app).timer.is_some();
     let Some(PausedTimer {
         project_id,
-        project,
         note,
         tag,
+        ..
     }) = resume_after_call(paused, status, running)
     else {
         return log::info!("Call → timer: not resumed (not Working, or another timer runs)");
     };
+    let logged_id = project_id.clone();
     let started = blocking(app, move |tool| {
         client::start(tool, &project_id, &note, tag.as_deref())
     })
     .await;
     match started {
-        Ok(()) => log::info!("Call → timer: resumed {project}"),
+        Ok(()) => log::info!("Call → timer: resumed project {logged_id}"),
         Err(e) => timer_failed(app, &e, NOT_STARTED),
     }
 }

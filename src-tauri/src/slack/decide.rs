@@ -60,6 +60,19 @@ pub fn describe_status(mapping: &SlackStatus, note: &str) -> String {
     format!("{text} · {}", presence_name(mapping.presence))
 }
 
+/// A status for the log: its emoji, the length of its text and the presence.
+pub fn logged_status(mapping: &SlackStatus, note: &str) -> String {
+    let text = if mapping.keep_status {
+        "Status unchanged".to_string()
+    } else {
+        let chars = status_text(mapping, note).chars().count();
+        format!("{} with {chars} chars of text", mapping.emoji)
+            .trim_start()
+            .to_string()
+    };
+    format!("{text} · {}", presence_name(mapping.presence))
+}
+
 pub fn changes_nothing(mapping: &SlackStatus) -> bool {
     mapping.keep_status && mapping.presence == Presence::Keep
 }
@@ -348,6 +361,33 @@ mod tests {
             ),
         ] {
             assert_eq!(describe_status(&mapping, note), expected, "{mapping:?}");
+        }
+    }
+
+    #[test]
+    fn a_status_for_the_log_has_its_emoji_and_text_length_but_not_its_text() {
+        let keeping = SlackStatus {
+            keep_status: true,
+            presence: Presence::Keep,
+            ..working()
+        };
+        let text_only = SlackStatus::new("", "Away", Presence::Away);
+        let noted = SlackStatus::new(":speech_balloon:", "Busy: {note}", Presence::Keep);
+        for (mapping, note, expected) in [
+            (
+                working(),
+                "",
+                ":white_check_mark: with 12 chars of text · active",
+            ),
+            (keeping, "", "Status unchanged · presence unchanged"),
+            (text_only, "", "with 4 chars of text · away"),
+            (
+                noted,
+                "writing",
+                ":speech_balloon: with 13 chars of text · presence unchanged",
+            ),
+        ] {
+            assert_eq!(logged_status(&mapping, note), expected, "{mapping:?}");
         }
     }
 

@@ -177,7 +177,7 @@ fn switch(app: &AppHandle, id: &str) -> AppResult<Option<(Option<Context>, Conte
         return Ok(None);
     }
     state.contexts.set(id)?;
-    log::info!("Context changed to {}", next.name);
+    log::info!("Context changed to {id}");
     if let Err(e) = app.emit(CONTEXT_CHANGED_EVENT, ContextChanged { id: id.to_string() }) {
         log::warn!("Couldn't announce the context change: {e}");
     }

@@ -196,20 +196,27 @@ pub async fn first_check(app: &AppHandle) {
 fn traced(change: &CallEvent) -> Option<action_log::Trigger> {
     match change {
         CallEvent::Started(call) => {
-            log::info!("In a {} call: {}", call.app, call.title);
+            log::info!(
+                "In a {} call ({} chars of title)",
+                call.app,
+                call.title.chars().count()
+            );
             Some(action_log::begin(&format!("Call started: {}", call.app)))
         }
         CallEvent::Changed(call) => {
-            log::info!("The {} call is now: {}", call.app, call.title);
+            log::info!(
+                "The {} call's title changed ({} chars)",
+                call.app,
+                call.title.chars().count()
+            );
             None
         }
         CallEvent::Switched { from, to, end } => {
             log::info!(
-                "The call moved from {} (ended {}) to {}: {}",
+                "The call moved from {} (ended {}) to {}",
                 from.app,
                 end.format("%H:%M:%S"),
-                to.app,
-                to.title
+                to.app
             );
             Some(action_log::begin(&format!(
                 "Call moved: {} → {}",

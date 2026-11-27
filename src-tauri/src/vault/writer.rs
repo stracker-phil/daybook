@@ -29,6 +29,18 @@ pub enum WriteError {
     Io { path: PathBuf, source: io::Error },
 }
 
+impl WriteError {
+    /// The error's kind for the log, without the paths and text its message names.
+    pub fn kind(&self) -> String {
+        match self {
+            Self::OutsideVault(_) => "outside the vault".into(),
+            Self::Conflict(_) => "kept changing".into(),
+            Self::Edit(_) => "edit doesn't apply".into(),
+            Self::Io { source, .. } => format!("{:?}", source.kind()),
+        }
+    }
+}
+
 /// An edit of a note's text: the new text, `None` for no change.
 pub type NoteEdit<'a> = dyn FnMut(&str) -> Result<Option<String>, String> + 'a;
 
@@ -339,7 +351,22 @@ mod tests {
 
         fs::set_permissions(&folder, fs::Permissions::from_mode(0o700)).unwrap();
         assert!(matches!(result, Err(WriteError::Io { .. })));
+        assert_eq!(result.unwrap_err().kind(), "PermissionDenied");
         assert_eq!(fs::read_to_string(&file).unwrap(), "start\n");
         assert_eq!(names_in(&folder), ["a.md"]);
+    }
+
+    #[test]
+    fn the_kind_of_a_write_error_names_neither_the_note_nor_its_text() {
+        let errors = [
+            WriteError::OutsideVault(PathBuf::from("/notes/Secret plan.md")),
+            WriteError::Conflict("Secret plan.md".into()),
+            WriteError::Edit("No todo “Secret plan” on line 3".into()),
+        ];
+        let kinds: Vec<String> = errors.iter().map(WriteError::kind).collect();
+        assert_eq!(
+            kinds,
+            ["outside the vault", "kept changing", "edit doesn't apply"]
+        );
     }
 }

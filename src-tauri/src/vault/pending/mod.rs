@@ -142,14 +142,21 @@ impl Pending {
                 Err(e @ (WriteError::Edit(_) | WriteError::OutsideVault(_))) => {
                     let reason = e.to_string();
                     log::warn!(
-                        "Dropped the waiting change “{}”: {reason}",
-                        entry.description
+                        "Dropped a waiting {} change from {}: {}",
+                        entry.op.kind(),
+                        entry.created_at,
+                        e.kind()
                     );
                     entry.report(ActionState::Failed, Some(reason.clone()));
                     drained.dropped.push((entry.description.clone(), reason));
                 }
                 Err(e @ (WriteError::Conflict(_) | WriteError::Io { .. })) => {
-                    log::warn!("“{}” waits: {e}", entry.description);
+                    log::warn!(
+                        "A waiting {} change from {} waits: {}",
+                        entry.op.kind(),
+                        entry.created_at,
+                        e.kind()
+                    );
                     entry.report(ActionState::Waiting, Some(format!("{e} Retried later.")));
                     blocked.insert(entry.file.clone());
                     continue;

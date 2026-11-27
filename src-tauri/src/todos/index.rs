@@ -85,7 +85,7 @@ impl Inner {
             return Some(scanned.clone());
         }
         let text = fs::read_to_string(file)
-            .map_err(|e| log::warn!("Couldn't read {}: {e}", file.display()))
+            .map_err(|e| log::warn!("Couldn't read a daily note for todos: {:?}", e.kind()))
             .ok()?;
         let scanned = scan_open_todos(&text, skip_heading);
         self.todos.insert(file.to_path_buf(), scanned.clone());

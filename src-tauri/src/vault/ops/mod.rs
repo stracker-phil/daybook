@@ -79,6 +79,18 @@ fn count(n: usize, one: &str, many: &str) -> String {
 }
 
 impl NoteOp {
+    /// The op's kind for the log, without the text it writes.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::JournalGroup { .. } => "journal group",
+            Self::PlanStep { .. } => "plan step",
+            Self::PlanList { .. } => "plan list",
+            Self::Focus { .. } => "focus",
+            Self::NoteSection { .. } => "note section",
+            Self::TodoDone { .. } => "todo done",
+        }
+    }
+
     /// One line for the action log: what the op writes.
     pub fn describe(&self) -> String {
         match self {
@@ -305,6 +317,22 @@ mod tests {
                 "{shape}"
             );
         }
+    }
+
+    #[test]
+    fn the_kind_of_an_op_leaves_out_the_text_it_writes() {
+        let ops = [
+            plan_step("Call the dentist", true),
+            NoteOp::TodoDone {
+                line: 3,
+                text: "Call the dentist".into(),
+            },
+            NoteOp::Focus {
+                body: "Call the dentist".into(),
+            },
+        ];
+        let kinds: Vec<&str> = ops.iter().map(NoteOp::kind).collect();
+        assert_eq!(kinds, ["plan step", "todo done", "focus"]);
     }
 
     #[test]

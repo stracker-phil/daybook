@@ -48,7 +48,11 @@ impl ObsidianCli {
         }
         let failed = format!("obsidian {} failed", args.join(" "));
         let stderr = output.stderr.trim();
-        log::warn!("{failed}: {stderr}");
+        log::warn!(
+            "obsidian {} failed ({} bytes of stderr)",
+            args.first().copied().unwrap_or_default(),
+            stderr.len()
+        );
         Err(if stderr.is_empty() {
             failed
         } else {

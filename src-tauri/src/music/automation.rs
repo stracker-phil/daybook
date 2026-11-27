@@ -114,7 +114,7 @@ async fn run_steps(app: &AppHandle, title: &str, steps: Vec<Step>) {
     for step in steps {
         match run(app, &step).await {
             Ok(Some(text)) => {
-                log::info!("{title}: {text}");
+                log::info!("{title}: {step:?} done");
                 action_log::log_titled(
                     Some(title),
                     ActionTarget::Daybook,

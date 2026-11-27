@@ -74,7 +74,7 @@ impl Search {
                 .is_ok_and(|relative| !is_hidden(relative))
         };
         FolderWatch::start(root, true, accept, move |paths| index.update(&paths))
-            .map_err(|e| log::warn!("Can't watch {} for search: {e}", root.display()))
+            .map_err(|e| log::warn!("Can't watch the vault for search: {:?}", e.kind))
             .ok()
     }
 }

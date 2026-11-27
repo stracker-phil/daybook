@@ -238,7 +238,7 @@ impl DailyNotes {
         match self.write_now(settings, &vault, &file, &op, &logged) {
             Ok(outcome) => Ok(outcome),
             Err(e @ WriteError::Conflict(_)) => {
-                log::warn!("{e} The change waits.");
+                log::warn!("A {} change waits: {}", op.kind(), e.kind());
                 logged.update(ActionState::Waiting, Some(format!("{e} Retried later.")));
                 self.queue(&file, op, logged)?;
                 Ok(WriteOutcome::Queued)
@@ -294,7 +294,7 @@ impl DailyNotes {
         let settings = settings.clone();
         thread::spawn(action_log::carry_sync(move || {
             if let Err(e) = this.create_today(&settings) {
-                log::warn!("Couldn't create today's note: {e}");
+                log::warn!("Couldn't create today's note: {:?}", e.kind());
             }
         }));
     }
@@ -355,7 +355,7 @@ impl DailyNotes {
         });
         match started {
             Ok(started) => *watch = Some(started),
-            Err(e) => log::warn!("Can't watch {}: {e}", folder.display()),
+            Err(e) => log::warn!("Can't watch the daily notes folder: {:?}", e.kind),
         }
     }
 }

@@ -7,11 +7,7 @@ use tauri_plugin_notification::{Action, ActionType, NotificationExt};
 use crate::bus;
 
 pub fn show(app: &AppHandle, title: &str, body: &str) {
-    report(
-        title,
-        body,
-        app.notification().builder().title(title).body(body).show(),
-    );
+    report(app.notification().builder().title(title).body(body).show());
 }
 
 /// A notification with a button that runs `command`.
@@ -41,12 +37,12 @@ pub fn show_with_actions(app: &AppHandle, title: &str, body: &str, buttons: &[(&
         .body(body)
         .action_type_id(&type_id)
         .show();
-    report(title, body, shown);
+    report(shown);
 }
 
-fn report(title: &str, body: &str, shown: tauri_plugin_notification::Result<()>) {
+fn report(shown: tauri_plugin_notification::Result<()>) {
     if let Err(e) = shown {
-        log::warn!("Couldn't show a notification ({title}: {body}): {e}");
+        log::warn!("Couldn't show a notification: {e}");
     }
 }
 

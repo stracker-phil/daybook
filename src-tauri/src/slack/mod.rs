@@ -189,7 +189,7 @@ fn post_message(app: &AppHandle, channel: &str, text: String, change: &StatusCha
         .lock_unpoisoned()
         .admit(&change.message)
     {
-        log::info!("Not posted to {channel}: the same message as the last one");
+        log::info!("Status message not posted: the same message as the last one");
         action_log::log(
             ActionTarget::SlackMessage,
             &described,
@@ -203,14 +203,14 @@ fn post_message(app: &AppHandle, channel: &str, text: String, change: &StatusCha
     let app = app.clone();
     action_log::spawn(async move {
         let Some(token) = token(&app).await else {
-            log::info!("Not posted to {channel}: Slack isn't connected");
+            log::info!("Status message not posted: Slack isn't connected");
             logged.update(ActionState::Skipped, Some(NOT_CONNECTED.into()));
             return;
         };
         let posted = slack(&app).api.post_message(&token, &channel, &text).await;
         match logged_result(&app, &logged, posted) {
             Ok(posted) => {
-                log::info!("Posted to {channel}");
+                log::info!("Status message posted ({} chars)", text.chars().count());
                 if first {
                     remember_day_message(&app, &posted, &text);
                 }
