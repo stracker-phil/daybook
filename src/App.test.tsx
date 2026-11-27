@@ -1,6 +1,6 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./api", async (orig) => ({ ...(await orig<object>()), api: (await import("./test/apiMock")).createApiMock() }));
 
@@ -149,6 +149,37 @@ describe("App", () => {
       mocked.hubView.mockResolvedValueOnce(hub({ title: "Good evening" }));
       await emit(mocked.onSettingsChanged, settings({ accent: "blue" }));
       expect(await screen.findByText("Good evening")).toBeInTheDocument();
+    });
+
+    describe("while the window is hidden", () => {
+      let visibility: { mockReturnValue: (state: "visible" | "hidden") => unknown; mockRestore: () => void } | undefined;
+      const setVisibility = (state: "visible" | "hidden") => {
+        visibility ??= vi.spyOn(document, "visibilityState", "get");
+        visibility.mockReturnValue(state);
+        document.dispatchEvent(new Event("visibilitychange"));
+      };
+      afterEach(() => {
+        visibility?.mockRestore();
+        visibility = undefined;
+      });
+
+      it("does not read the hub on a backend event", async () => {
+        await renderApp();
+        await screen.findByText("Good morning");
+        setVisibility("hidden");
+        mocked.hubView.mockClear();
+        await emit(mocked.onStatusChanged, { previous: "working", next: "break", first: false, since: "12:05", message: "", endOfDay: null });
+        expect(mocked.hubView).not.toHaveBeenCalled();
+      });
+
+      it("reads the hub when the window shows again", async () => {
+        await renderApp();
+        await screen.findByText("Good morning");
+        setVisibility("hidden");
+        mocked.hubView.mockResolvedValueOnce(hub({ title: "Good evening" }));
+        setVisibility("visible");
+        expect(await screen.findByText("Good evening")).toBeInTheDocument();
+      });
     });
 
     it("reloads the hub every minute", async () => {

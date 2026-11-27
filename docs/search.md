@@ -60,7 +60,7 @@ for `all`).
 - `markdown.rs` (pure, links through the `Links` trait that `SearchIndex` implements): a callout becomes a quote
   with a bold title; `[[Note|alias]]` and `[text](relative.md)` become `#note=<path>` links (or `#missing=<target>`
   when nothing resolves); `![[image.png]]` and local Markdown images become `#asset=<path>` images (`*name*` when
-  missing); `![[Note]]` becomes a plain link. Code fences and inline code stay as they are. Hrefs are encoded
+  missing; a web image shows nothing, as the page loads nothing from the network); `![[Note]]` becomes a plain link. Code fences and inline code stay as they are. Hrefs are encoded
   like `encodeURIComponent`, plus `(` and `)`.
 - `asset_data_url` returns an image as a `data:` URL (at most 15 MiB; `Not an image.`, `The image is too large
   to preview.`).
@@ -73,9 +73,9 @@ for `all`).
 | `search_scopes` | – | `SearchScopes`: the resolved `names` (settings order, then `all`) and the `problems` |
 | `search_note` | `path` | `NotePreview`: `path`, `name`, `folder`, `markdown` |
 | `search_asset` | `path` | a `data:` URL |
-| `search_open` | `path` | –; closes the overlay, handing focus on, and opens the note in Obsidian |
+| `search_open` | `path` | –; closes the overlay, handing focus on, and opens the note in Obsidian (`vault::commands::open_note`: a vault path, never a URL) |
 | `search_link` | `path` | the wikilink: `[[Name]]`, or `[[folder/Name]]` when another note has the same name |
-| `search_open_url` | `url` | –; opens `http`, `https`, `mailto` and `obsidian` links, anything else is `invalid_input` |
+| `search_open_url` | `url` | –; opens `http` and `https` links without credentials, `mailto` and `obsidian` links, anything else is `invalid_input` |
 
 Bus commands: `search:open` (Search Vault…, ⌘F in the app; the default scope of the context) and the family
 `search:scope:<scope>` (one scope; the menus, the palette and the tools list the resolved names).

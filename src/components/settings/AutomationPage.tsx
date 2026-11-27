@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, type AutomationInfo } from "../../api";
 import { copyText } from "../../lib/clipboard";
 import { useApiResult } from "../../lib/useApiResult";
+import { isVisible, onShown } from "../../lib/visible";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { fail } from "../../state/requests";
 import { Group, NumberField, Row, Switch } from "./controls";
@@ -17,13 +18,17 @@ const TOKEN_PLACEHOLDER = "<token>";
 /** The server starts and stops in the background, so its state is read again every few seconds. */
 const POLL_MS = 3000;
 
-/** Read again when a switch or the port changes, and every few seconds. */
+/** Read again when a switch or the port changes, and every few seconds while Settings shows (closing only hides it). */
 function useAutomationInfo({ enabled, port, presentations }: { enabled: boolean; port: number; presentations: boolean }) {
   const result = useApiResult(`${enabled}:${port}:${presentations}`, api.automationInfo, { keepData: true });
   const { reload } = result;
   useEffect(() => {
-    const timer = setInterval(reload, POLL_MS);
-    return () => clearInterval(timer);
+    const timer = setInterval(() => isVisible() && reload(), POLL_MS);
+    const stopWatchingShown = onShown(reload);
+    return () => {
+      clearInterval(timer);
+      stopWatchingShown();
+    };
   }, [reload]);
   return result;
 }

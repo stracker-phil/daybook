@@ -93,7 +93,20 @@ export function SearchView({ scope }: { scope: string | null }) {
   const items = suggesting ? chips.suggestions : results.map((result) => result.path);
   const active = suggesting ? (items.find((item) => item === highlighted) ?? items[0]) : (selected?.path ?? "");
 
+  // Enter while the results for the text still load opens the first of them once they are there, never one
+  // of the results before.
+  const openWhenLoaded = useRef(false);
+  const { state } = search;
+  const loading = state === "loading";
+  const firstPath = selected?.path;
+  useEffect(() => {
+    if (loading || !openWhenLoaded.current) return;
+    openWhenLoaded.current = false;
+    if (state === "loaded" && firstPath) open(firstPath);
+  }, [loading, state, firstPath, open]);
+
   const changeText = (value: string) => {
+    openWhenLoaded.current = false;
     setStatus(null);
     if (!chips.consumeTypedScope(value)) setText(value);
   };
@@ -108,6 +121,7 @@ export function SearchView({ scope }: { scope: string | null }) {
     } else if (e.key === "Enter" && !e.metaKey) {
       e.preventDefault();
       if (suggesting) chips.addChip(active);
+      else if (loading) openWhenLoaded.current = true;
       else if (selected) open(selected.path);
     } else if (e.key === "Enter" && e.metaKey) {
       e.preventDefault();

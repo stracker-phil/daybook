@@ -266,5 +266,29 @@ describe("AutomationPage", () => {
         vi.useRealTimers();
       }
     });
+
+    it("does not poll while the window is hidden and reads again when it shows", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const visibility = vi.spyOn(document, "visibilityState", "get");
+      try {
+        await renderPage();
+        expect(screen.getByText("Off")).toBeInTheDocument();
+        visibility.mockReturnValue("hidden");
+        mocked.automationInfo.mockResolvedValue(info({ api: { running: true } }));
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(9000);
+        });
+        expect(screen.getByText("Off")).toBeInTheDocument();
+
+        visibility.mockReturnValue("visible");
+        await act(async () => {
+          document.dispatchEvent(new Event("visibilitychange"));
+        });
+        expect(await screen.findByText("Listening")).toBeInTheDocument();
+      } finally {
+        visibility.mockRestore();
+        vi.useRealTimers();
+      }
+    });
   });
 });

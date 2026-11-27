@@ -25,7 +25,9 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
       `loadUiState()` loads the window layout.
    2. `loadHub()` loads the Daybook window's view model, again every minute and on `settings_changed`,
       `context_changed`, `status_changed`, `note_changed`, `calendar_changed`, `call_changed`, `slack_changed`,
-      `timer_changed`, `music_changed` and `window_opened`.
+      `timer_changed`, `music_changed` and `window_opened`. A hidden window loads nothing and catches up when
+      it shows again (`lib/visible.ts`: `isVisible`, `onShown`); `useActivityDay` and Settings → Automation's
+      poll skip their ticks the same way.
    3. It subscribes to `launch` (drain again), `remote` (to `answerRemote`), `settings_changed`,
       `keybindings_changed` (`applyKeybindings`), `toggle_inspector` (`toggleInspector`) and `show_activity_tab`
       (`showActivityTab`).
@@ -106,7 +108,7 @@ The store re-exports `fail` with `flushUiState` and the `Dialog` and `Toast` typ
 | `viewState` | `uiState` (`UiState` from Rust: `sidebarHidden`, `inspectorHidden`, `hidePastEvents`, `collapsedTodoGroups`, `inspectorTab`; `EMPTY_UI_STATE` until it loads), `loadUiState`, `toggleSidebar`, `toggleInspector`, `toggleHidePastEvents`, `toggleTodoGroup(label)`, `setInspectorTab(tab)`, `showActivityTab` |
 | `menu` | `menu` (the open menu: entries, where it opens, its label, the opener to refocus, an optional search placeholder, or `null`), `openMenu(entries, at, label?, options?)` (opening it again on the same element closes it), `closeMenu` |
 | `confirm` | `confirmation` (a question or `null`), `confirm({ title, text, action, danger? })` (resolves `true` on the action, `false` on Cancel or Escape; a newer question answers the older one `false`) |
-| `hub` | `hub` (the `HubView`, `null` until loaded), `shownDay` (`null`: today, so the window follows midnight), `loadHub` (`api.hubView(shownDay)`; a stale answer for a day no longer shown is dropped, and an answer that is today resets `shownDay`), `showDay(day)` |
+| `hub` | `hub` (the `HubView`, `null` until loaded), `shownDay` (`null`: today, so the window follows midnight), `loadHub` (`api.hubView(shownDay)`; one load at a time, with one more after it when something asked meanwhile; a stale answer for a day no longer shown is dropped, and an answer that is today resets `shownDay`), `showDay(day)` |
 
 Every `viewState` change is written through `api.setUiState` 500 ms after the last one; `flushUiState` writes a pending change at once.
 

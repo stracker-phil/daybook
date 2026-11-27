@@ -219,6 +219,53 @@ describe("SearchView", () => {
       expect(mocked.searchOpen).toHaveBeenCalledWith("Home.md");
     });
 
+    describe("Enter while the results for the typed text still load", () => {
+      /** Answers the empty query with the Plan note and holds every other query until `answer(text)`. */
+      function holdQueries() {
+        const held = new Map<string, (paths: string[]) => void>();
+        mocked.searchQuery.mockImplementation((text: string) => {
+          if (text === "") return Promise.resolve(searchResponse([PLAN]));
+          return new Promise((resolve) => held.set(text, (paths) => resolve(searchResponse(paths.map((path) => searchResult(path))))));
+        });
+        return (text: string, ...paths: string[]) => held.get(text)!(paths);
+      }
+
+      it("opens the first new result once it arrives, never one of the old query", async () => {
+        const answer = holdQueries();
+        await renderView();
+        await screen.findByRole("option", { name: /Plan/ });
+        await user.type(field(), "h");
+        await user.keyboard("{Enter}");
+        expect(mocked.searchOpen).not.toHaveBeenCalled();
+
+        await act(async () => answer("h", HOME.path, LOG.path));
+        await waitFor(() => expect(mocked.searchOpen).toHaveBeenCalledWith("Home.md"));
+        expect(mocked.searchOpen).toHaveBeenCalledTimes(1);
+      });
+
+      it("drops the pending open when the text changes again before the results arrive", async () => {
+        const answer = holdQueries();
+        await renderView();
+        await screen.findByRole("option", { name: /Plan/ });
+        await user.type(field(), "h");
+        await user.keyboard("{Enter}");
+        await user.type(field(), "o");
+
+        await act(async () => {
+          answer("h", HOME.path);
+          answer("ho", HOME.path);
+        });
+        await screen.findByRole("option", { name: /Home/ });
+        expect(mocked.searchOpen).not.toHaveBeenCalled();
+      });
+
+      it("opens at once when the results are settled", async () => {
+        await showResults(PLAN.path, HOME.path);
+        await user.keyboard("{Enter}");
+        expect(mocked.searchOpen).toHaveBeenCalledWith("2-Work/Plan.md");
+      });
+    });
+
     it("shows a hint to type before any search and a message when nothing matches", async () => {
       await renderView();
       expect(await screen.findByText("Type to search.")).toBeInTheDocument();

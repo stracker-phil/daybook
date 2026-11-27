@@ -9,6 +9,7 @@ import { handleKeydown, installCommands } from "./commands";
 import { answerRemote } from "./commands/remote";
 import { applyAppearance, useSystemDark } from "./lib/theme";
 import { useContextColor } from "./lib/useContextColor";
+import { isVisible, onShown } from "./lib/visible";
 import { trackWindowFocus } from "./lib/windowFocus";
 import { flushUiState, useStore } from "./state/store";
 import "./styles";
@@ -30,7 +31,11 @@ function useBackendEvents() {
     void loadSettings().then(() => (installCommands("main"), drainLaunches()));
     void loadUiState();
     void loadHub();
-    const reloadHub = () => void loadHub();
+    // A hidden window reads nothing: it sits in the menu bar most of the day and reloads when it shows.
+    const reloadHub = () => {
+      if (isVisible()) void loadHub();
+    };
+    const stopWatchingShown = onShown(reloadHub);
     // The greeting and the day follow the clock.
     const everyMinute = window.setInterval(reloadHub, 60_000);
     const unlisten = [
@@ -59,6 +64,7 @@ function useBackendEvents() {
     window.addEventListener("beforeunload", flushUiState);
     return () => {
       window.clearInterval(everyMinute);
+      stopWatchingShown();
       unlisten.forEach((p) => void p.then((fn) => fn()).catch(() => {}));
       window.removeEventListener("keydown", handleKeydown, true);
       window.removeEventListener("error", onError);

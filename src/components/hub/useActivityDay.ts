@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from "react";
 import { api } from "../../api";
 import { useApiResult } from "../../lib/useApiResult";
+import { isVisible } from "../../lib/visible";
 import { fail } from "../../state/requests";
 
 /** TimeTracker's day for the Activity tab; re-reads while shown so a running span and the total stay current. */
@@ -10,7 +11,7 @@ export function useActivityDay(day: string) {
   const { reload } = result;
 
   useEffect(() => {
-    const everyMinute = window.setInterval(reload, 60_000);
+    const everyMinute = window.setInterval(() => isVisible() && reload(), 60_000);
     window.addEventListener("focus", reload);
     const unlisten = api.onActivityChanged(reload);
     return () => {

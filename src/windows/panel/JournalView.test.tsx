@@ -267,6 +267,33 @@ describe("JournalView", () => {
       expect(screen.getByRole("button", { name: "Evening" })).toBeInTheDocument();
     });
 
+    describe("when the shown group gets fully answered", () => {
+      const first = (answered: number) => group("Morning", [question("A", "list"), question("B", "list")], { answered, total: 2 });
+      const second = group("Evening", [question("Highlight", "text")], { answered: 0, total: 1 });
+
+      it("keeps showing the group opened without one instead of jumping to the next", async () => {
+        await renderView([first(1), second]);
+        expect(pressed("Morning")).toBe(true);
+        await reread(info([first(2), second]));
+        expect(pressed("Morning")).toBe(true);
+        expect(pressed("Evening")).toBe(false);
+      });
+
+      it("still switches when another group's segment is clicked", async () => {
+        await renderView([first(1), second]);
+        await reread(info([first(2), second]));
+        await userEvent.click(screen.getByRole("button", { name: "Evening" }));
+        expect(pressed("Evening")).toBe(true);
+      });
+
+      it("still switches on ⌘2", async () => {
+        await renderView([first(1), second]);
+        await reread(info([first(2), second]));
+        cmdDigit(2);
+        await waitFor(() => expect(pressed("Evening")).toBe(true));
+      });
+    });
+
     it("keeps the field as typed when the note only echoes our own save", async () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
       try {

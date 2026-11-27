@@ -86,17 +86,28 @@ describe("NotePreview in the search overlay", () => {
       expect(view.queryByRole("img")).not.toBeInTheDocument();
     });
 
-    it("renders an https image directly", async () => {
-      const view = await previewOf("![Remote](https://example.com/a.png)");
-      expect(await view.findByRole("img", { name: "Remote" })).toHaveAttribute("src", "https://example.com/a.png");
+    it("renders nothing for a web or local image, as the page loads none", async () => {
+      const view = await previewOf("Loaded\n\n![Secure](https://example.com/a.png)\n\n![Plain](http://example.com/a.png)\n\n![Local](file:///etc/hosts)");
+      await view.findByText("Loaded");
+      expect(view.queryByRole("img")).not.toBeInTheDocument();
       expect(mocked.searchAsset).not.toHaveBeenCalled();
     });
 
-    it("renders nothing for any other image source", async () => {
-      const view = await previewOf("Loaded\n\n![Plain](http://example.com/a.png)\n\n![Local](file:///etc/hosts)");
-      await view.findByText("Loaded");
+    it("renders the rest of the note without an image when the #asset= path is not valid percent-encoding", async () => {
+      const view = await previewOf("Before\n\n![x](#asset=%E0)\n\nAfter");
+      expect(await view.findByText("Before")).toBeInTheDocument();
+      expect(view.getByText("After")).toBeInTheDocument();
       expect(view.queryByRole("img")).not.toBeInTheDocument();
+      expect(mocked.searchAsset).not.toHaveBeenCalled();
     });
+  });
+
+  it("does nothing when a #note= link is not valid percent-encoding", async () => {
+    const view = await previewOf("[x](#note=%E0)");
+    await userEvent.click(await view.findByRole("link", { name: "x" }));
+    expect(view.getByRole("link", { name: "x" })).toBeInTheDocument();
+    expect(view.queryByText(/^Body of/)).not.toBeInTheDocument();
+    expect(mocked.searchOpenUrl).not.toHaveBeenCalled();
   });
 
   it("keeps the previous note visible while the next one loads", async () => {

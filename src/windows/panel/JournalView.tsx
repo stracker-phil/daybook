@@ -36,6 +36,8 @@ export function JournalView({ group: asked }: { group: string | null }) {
   const [error, setError] = useState<string | null>(null);
   const groups = info?.groups;
   const active = pick(groups ?? [], selected);
+  // Pinned once shown: the answer that completes a group must not move you to the next one mid-sentence.
+  if (active && selected !== active.title) setSelected(active.title);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
