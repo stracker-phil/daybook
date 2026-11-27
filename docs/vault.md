@@ -117,12 +117,13 @@ with `1/3` or `Done`) and the reminder rule of each group (due while its `timing
 
 1. It refuses a path outside the vault: lexically, and any `..` component is refused.
 2. Edits of one file run one at a time (a lock per path).
-3. It reads the file fresh, runs the edit, and before writing checks that the modification time and size
-   are still those it read. If not, it starts over once; a file that keeps changing is a
+3. It reads the file fresh, runs the edit, and before replacing the note checks that the modification time
+   and size are still those it read (step 4). If not, it starts over once; a file that keeps changing is a
    `WriteError::Conflict`.
-4. It writes the text to `.<name>.<pid>.<nanos>.tmp` in the same folder with the original mode, syncs it and
-   renames it over the note. A crash before the rename leaves the note as it was; a failed write removes the
-   temp file.
+4. It writes the text to `.<name>.<pid>.<nanos>.tmp` in the same folder with the original mode, syncs it,
+   checks that the note is as it was read (after the sync, the slow part, so another app's save is seen up
+   to the rename) and renames it over the note. A crash before the rename leaves the note as it
+   was; a failed write removes the temp file.
 
 It returns whether the file changed. `WriteError::Edit` (the op can't apply) and `OutsideVault` become
 `invalid_input` for the page, `Io` becomes `io`.
@@ -166,7 +167,7 @@ message ("Obsidian CLI not found. Turn it on in â€¦", "Obsidian didn't create â€
 ## Watcher
 
 `watch.rs` wraps a `notify` watcher (FSEvents) on one folder and reports the `.md` files that changed, in one
-batch once the folder has been quiet for 300 ms. `DailyNotes::watch_daily_notes` follows the daily-notes
+batch once the folder has been quiet for 300 ms, or after 2 s when it never is (a file that keeps changing). `DailyNotes::watch_daily_notes` follows the daily-notes
 folder and everything below it (`recursive: true`, so year archives and month folders count): it starts at
 startup and is re-pointed after a settings save and on every `edit_today` (so a folder is picked up once it
 exists). Every batch also reaches the [open-todo index](#open-todos) (`NotesIndex::changed`).

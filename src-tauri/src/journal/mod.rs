@@ -49,6 +49,15 @@ pub fn read_day(
     Ok((groups, text.is_some()))
 }
 
+/// The progress per group in a note's text; nothing answered without one.
+pub fn progress_in(settings: &Settings, note: Option<&str>) -> Vec<JournalProgress> {
+    let heading = NoteLayout::from_settings(settings).journal;
+    journal_groups(note, &settings.journal, &heading)
+        .iter()
+        .map(JournalGroupView::progress)
+        .collect()
+}
+
 /// `day`'s progress per group; nothing answered without a vault or when the note can't be read.
 pub fn progress_of(app: &AppHandle, settings: &Settings, day: NaiveDate) -> Vec<JournalProgress> {
     let unanswered = || journal_groups(None, &settings.journal, "");
@@ -170,4 +179,60 @@ pub fn register(bus: &mut CommandBus<AppHandle>) {
                 Ok(())
             }),
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::store::settings::{AnswerKind, JournalGroup, JournalQuestion, Timing};
+
+    fn settings_with_groups() -> Settings {
+        let group = |title: &str, callout: &str, questions: Vec<JournalQuestion>| JournalGroup {
+            title: title.into(),
+            callout: callout.into(),
+            folded: false,
+            questions,
+            timing: Timing::default(),
+        };
+        Settings {
+            journal: vec![
+                group(
+                    "Dawn",
+                    "NOTE",
+                    vec![JournalQuestion::new("Grateful?", "", AnswerKind::List)],
+                ),
+                group("Health", "HEART", Vec::new()),
+            ],
+            ..Settings::default()
+        }
+    }
+
+    #[test]
+    fn progress_is_read_from_the_given_note_text() {
+        let note = "## Journal\n\n> [!NOTE]+ Dawn\n> **Grateful?**\n> 1. Sunshine\n\n> [!HEART]- Health\n> Slept well.\n";
+        assert_eq!(
+            progress_in(&settings_with_groups(), Some(note)),
+            vec![
+                JournalProgress {
+                    title: "Dawn".into(),
+                    answered: 1,
+                    total: 1,
+                    has_note: false,
+                },
+                JournalProgress {
+                    title: "Health".into(),
+                    answered: 0,
+                    total: 0,
+                    has_note: true,
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn nothing_is_answered_without_a_note() {
+        let progress = progress_in(&settings_with_groups(), None);
+        assert_eq!(overall(&progress), (0, 1));
+        assert!(progress.iter().all(|group| !group.has_note));
+    }
 }

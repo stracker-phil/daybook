@@ -76,6 +76,17 @@ fn overlap(a: Rect, b: Rect) -> f64 {
     width.max(0.0) * height.max(0.0)
 }
 
+/// Whether a window's title bar (its top `TITLE_BAR` points) can be reached on one of the screens;
+/// a frame remembered on a screen that is gone can't. Top-left coordinates: `frame.y` is the top edge.
+pub fn title_bar_reachable(screens: &[Rect], frame: Rect) -> bool {
+    const TITLE_BAR: f64 = 28.0;
+    const MIN_WIDTH: f64 = 60.0;
+    let bar = Rect::new(frame.x, frame.y, frame.width, TITLE_BAR);
+    screens
+        .iter()
+        .any(|screen| overlap(*screen, bar) >= TITLE_BAR * MIN_WIDTH)
+}
+
 /// The screen a window is on, as AppKit's `NSWindow.screen`: the one it overlaps most, else the one at
 /// its centre, else the first.
 pub fn screen_holding(screens: &[Screen], frame: Rect) -> Option<Screen> {
@@ -428,6 +439,39 @@ mod tests {
     fn a_refit_without_screens_ends_with_nothing() {
         let presentation = presenting_on(LEFT, Rect::new(100.0, 100.0, 600.0, 400.0));
         assert_eq!(refit(&presentation, &[], LEFT), None);
+    }
+
+    #[test]
+    fn a_title_bar_is_reachable_only_when_enough_of_it_is_on_a_screen() {
+        let screens = [
+            Rect::new(0.0, 0.0, 1440.0, 900.0),
+            Rect::new(-1280.0, 0.0, 1280.0, 1024.0),
+        ];
+        for (frame, expected, why) in [
+            (Rect::new(100.0, 100.0, 600.0, 400.0), true, "on a screen"),
+            (
+                Rect::new(-1000.0, 100.0, 600.0, 400.0),
+                true,
+                "on the second screen",
+            ),
+            (
+                Rect::new(5000.0, 5000.0, 600.0, 400.0),
+                false,
+                "off every screen",
+            ),
+            (
+                Rect::new(1400.0, 100.0, 600.0, 400.0),
+                false,
+                "a sliver of the title bar",
+            ),
+            (
+                Rect::new(100.0, -300.0, 600.0, 400.0),
+                false,
+                "only the bottom of the window",
+            ),
+        ] {
+            assert_eq!(title_bar_reachable(&screens, frame), expected, "{why}");
+        }
     }
 
     #[test]

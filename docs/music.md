@@ -28,7 +28,7 @@ answer. Try again in a moment." (kind `network`).
 `music::Music` (managed state) keeps the last reading (`state.rs`: `PlayerState` playing, paused, stopped or
 closed; the track, the volume) and which entry plays. `tracking.rs` (pure) follows the player: an entry Daybook
 started counts as playing until Music shows another playlist or stops for good. Music is read every 30 s once
-entries exist (not while away), right after each action and again 2.5 s later; a change emits `music_changed`
+entries exist (not while away; while Music is closed without a script, `script::is_running`), right after each action and again 2.5 s later; a change emits `music_changed`
 (`MusicState`) and refreshes the tray.
 
 ## Automation

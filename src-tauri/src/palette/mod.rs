@@ -11,6 +11,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::bus;
 use crate::error::{AppError, AppResult};
+use crate::vault::commands::blocking;
 use crate::window::panel;
 use crate::{shortcuts, tools};
 
@@ -39,9 +40,10 @@ pub fn query(app: &AppHandle, typed: &str) -> PaletteResults {
     search(&entries, typed)
 }
 
+/// Off the main thread: the entries read today's note.
 #[tauri::command]
-pub fn palette_query(app: AppHandle, query: String) -> PaletteResults {
-    self::query(&app, &query)
+pub async fn palette_query(app: AppHandle, query: String) -> AppResult<PaletteResults> {
+    blocking(move || Ok(self::query(&app, &query))).await
 }
 
 /// A pick that opens another overlay replaces the palette; for anything else the palette closes and

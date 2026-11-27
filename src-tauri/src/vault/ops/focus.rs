@@ -65,7 +65,12 @@ pub fn focus_to_slack(markdown: &str) -> String {
                     .trim_end()
                     .to_string()
             } else if indent(&line) > 0 {
-                line[level.min(indent(&line))..].to_string()
+                // Indents may differ in their bytes per character (a no-break space).
+                let mut cut = level.min(indent(&line));
+                while !line.is_char_boundary(cut) {
+                    cut -= 1;
+                }
+                line[cut..].to_string()
             } else {
                 line.into_owned()
             }
@@ -174,6 +179,15 @@ mod tests {
         ] {
             assert_eq!(focus_to_slack(list), expected, "{list:?}");
         }
+    }
+
+    #[test]
+    fn slack_copes_with_sub_items_indented_by_a_no_break_space_and_by_a_space() {
+        let list = "- `[x]` Test\n\u{a0}- Nbsp item\n - Space item";
+        assert_eq!(
+            focus_to_slack(list),
+            "`[x]` Test\n\u{a0}- Nbsp item\n- Space item"
+        );
     }
 
     #[test]

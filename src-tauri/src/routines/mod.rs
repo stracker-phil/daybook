@@ -68,10 +68,34 @@ pub fn views_of(app: &AppHandle, settings: &Settings, day: NaiveDate) -> Vec<Rou
             Vec::new()
         })
     };
+    views_in(routines, settings, &lines, day)
+}
+
+fn views_in(
+    routines: Vec<&Routine>,
+    settings: &Settings,
+    lines: &[String],
+    day: NaiveDate,
+) -> Vec<RoutineView> {
     let heading = NoteLayout::from_settings(settings).plan;
     routines
         .into_iter()
-        .map(|routine| routine_view(routine, &lines, &heading, weekday(day)))
+        .map(|routine| routine_view(routine, lines, &heading, weekday(day)))
+        .collect()
+}
+
+/// The current context's progress on `day`, from that day's note as `lines`.
+pub fn progress_in(
+    app: &AppHandle,
+    settings: &Settings,
+    lines: &[String],
+    day: NaiveDate,
+) -> Vec<RoutineProgress> {
+    let context = app.state::<AppState>().contexts.current(settings);
+    let routines = active_routines(&settings.routines, context);
+    views_in(routines, settings, lines, day)
+        .iter()
+        .map(RoutineView::progress)
         .collect()
 }
 

@@ -5,12 +5,14 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use notify::{RecommendedWatcher, RecursiveMode, Watcher};
 
 /// Obsidian and sync tools write a note in several steps; one report covers them all.
 const DEBOUNCE: Duration = Duration::from_millis(300);
+/// The longest a batch waits for its changes to settle.
+const MAX_WAIT: Duration = Duration::from_secs(2);
 
 /// Stops watching when dropped.
 pub struct FolderWatch {
@@ -54,7 +56,11 @@ impl FolderWatch {
         thread::spawn(move || {
             while let Ok(first) = rx.recv() {
                 let mut batch = BTreeSet::from([first]);
-                while let Ok(path) = rx.recv_timeout(DEBOUNCE) {
+                let started = Instant::now();
+                // A file that keeps changing must not hold the batch back forever.
+                while started.elapsed() < MAX_WAIT
+                    && let Ok(path) = rx.recv_timeout(DEBOUNCE)
+                {
                     batch.insert(path);
                 }
                 on_change(batch.into_iter().collect());

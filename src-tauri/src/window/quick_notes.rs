@@ -6,6 +6,7 @@ use tauri::{
     AppHandle, Emitter, LogicalPosition, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
 };
 
+use super::display::{Rect, title_bar_reachable};
 use super::{native, presentation};
 use crate::events::QUICK_NOTE_TARGET_EVENT;
 use crate::quick_notes::Frame;
@@ -31,12 +32,34 @@ fn build(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .maximizable(false)
         .visible(false);
     let builder = match app.state::<AppState>().quick_notes.frame() {
-        Some(frame) => builder
+        Some(frame) if on_a_screen(app, frame) => builder
             .inner_size(frame.width, frame.height)
             .position(frame.x, frame.y),
+        // Remembered on a screen that is gone: the size stays, the place is the system's.
+        Some(frame) => builder.inner_size(frame.width, frame.height),
         None => builder.inner_size(WIDTH, HEIGHT),
     };
     builder.build()
+}
+
+/// Whether the remembered frame can still be reached; yes when the screens can't be read.
+fn on_a_screen(app: &AppHandle, frame: Frame) -> bool {
+    let Ok(monitors) = app.available_monitors() else {
+        return true;
+    };
+    let screens: Vec<Rect> = monitors
+        .iter()
+        .map(|monitor| {
+            let scale = monitor.scale_factor();
+            let position = monitor.position().to_logical::<f64>(scale);
+            let size = monitor.size().to_logical::<f64>(scale);
+            Rect::new(position.x, position.y, size.width, size.height)
+        })
+        .collect();
+    title_bar_reachable(
+        &screens,
+        Rect::new(frame.x, frame.y, frame.width, frame.height),
+    )
 }
 
 fn current_frame(window: &WebviewWindow) -> Option<Frame> {

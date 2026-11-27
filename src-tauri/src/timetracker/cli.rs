@@ -138,8 +138,15 @@ struct CliWatch {
 }
 
 impl Watch for CliWatch {
+    /// A line that isn't UTF-8 is skipped; only the end of the output ends the watch.
     fn next_line(&mut self) -> Option<String> {
-        self.lines.next()?.ok()
+        loop {
+            match self.lines.next()? {
+                Ok(line) => return Some(line),
+                Err(e) if e.kind() == std::io::ErrorKind::InvalidData => {}
+                Err(_) => return None,
+            }
+        }
     }
 
     fn end(self: Box<Self>) -> RawReply {

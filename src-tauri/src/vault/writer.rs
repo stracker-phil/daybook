@@ -97,18 +97,25 @@ fn apply_edit(file: &Path, edit: &mut NoteEdit<'_>) -> Result<bool, WriteError> 
             Some(next) if next != text => next,
             _ => return Ok(false),
         };
-        if Stamp::of(&fs::metadata(file).map_err(io_error)?) != Stamp::of(&meta) {
-            continue;
+        // Checked after the slow part (the sync), so another app's save is seen up to the rename.
+        let unchanged = || Ok(Stamp::of(&fs::metadata(file)?) == Stamp::of(&meta));
+        let mode = meta.permissions().mode() & 0o7777;
+        if write_atomically(file, &next, mode, unchanged).map_err(io_error)? {
+            return Ok(true);
         }
-        write_atomically(file, &next, meta.permissions().mode() & 0o7777).map_err(io_error)?;
-        return Ok(true);
     }
     let name = file.file_name().unwrap_or_default().to_string_lossy();
     Err(WriteError::Conflict(name.into_owned()))
 }
 
 /// A crash before the rename leaves the original as it was; a failed rename removes the temp file.
-fn write_atomically(file: &Path, text: &str, mode: u32) -> io::Result<()> {
+/// Nothing is replaced, and the answer is false, when `unchanged` says no right before the rename.
+fn write_atomically(
+    file: &Path,
+    text: &str,
+    mode: u32,
+    unchanged: impl Fn() -> io::Result<bool>,
+) -> io::Result<bool> {
     let dir = file.parent().unwrap_or(Path::new("."));
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -121,9 +128,13 @@ fn write_atomically(file: &Path, text: &str, mode: u32) -> io::Result<()> {
         out.set_permissions(fs::Permissions::from_mode(mode))?;
         out.write_all(text.as_bytes())?;
         out.sync_all()?;
-        fs::rename(&tmp, file)
+        if !unchanged()? {
+            return Ok(false);
+        }
+        fs::rename(&tmp, file)?;
+        Ok(true)
     })();
-    if written.is_err() {
+    if !matches!(written, Ok(true)) {
         let _ = fs::remove_file(&tmp);
     }
     written

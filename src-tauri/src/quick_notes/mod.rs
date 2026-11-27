@@ -133,6 +133,11 @@ fn today_lines(app: &AppHandle, settings: &Settings) -> AppResult<Option<Vec<Str
     Ok(text.map(|text| Note::parse(&text).lines))
 }
 
+/// The topics below the notes heading of a note given as `lines`.
+pub fn topics_in(settings: &Settings, lines: &[String]) -> Vec<NoteSectionRef> {
+    list_note_sections(lines, &notes_heading(settings))
+}
+
 /// The topics below the notes heading of today's note; none before it exists.
 pub fn today_topics(app: &AppHandle, settings: &Settings) -> AppResult<Vec<NoteSectionRef>> {
     let heading = notes_heading(settings);
@@ -366,6 +371,28 @@ mod tests {
                 "nested": true,
             })
         );
+    }
+
+    #[test]
+    fn topics_are_the_sections_below_the_notes_heading_of_the_given_lines() {
+        let lines: Vec<String> = "## Journal\n\n### Not a topic\n\n## Notes\n\n### Standup\n- one\n\n#### Retro\n\n## Activity\n\n### Elsewhere\n"
+            .lines()
+            .map(String::from)
+            .collect();
+        assert_eq!(
+            topics_in(&Settings::default(), &lines),
+            vec![
+                NoteSectionRef {
+                    title: "Standup".into(),
+                    level: 3
+                },
+                NoteSectionRef {
+                    title: "Retro".into(),
+                    level: 4
+                },
+            ]
+        );
+        assert_eq!(topics_in(&Settings::default(), &[]), Vec::new());
     }
 
     #[test]

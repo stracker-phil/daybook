@@ -6,11 +6,27 @@ use super::state::{
     ContextItem, GroupProgress, LinkItem, Progress, RoutineProgress, TodayNote, ToolState, Topic,
 };
 use crate::state::AppState;
+use crate::store::settings::Settings;
+use crate::vault::note::Note;
 use crate::{
     activity, calls, jira, journal, links, music, projects, quick_notes, routines, search, status,
     timetracker,
 };
 
+/// Today's note, read once for every feature that shows something of it; none without a vault, before
+/// the note exists or when it can't be read.
+fn today_text(state: &AppState, settings: &Settings) -> Option<String> {
+    settings.vault.path.as_ref()?;
+    state
+        .notes
+        .read_note(settings, state.notes.today())
+        .unwrap_or_else(|e| {
+            log::warn!("Couldn't read today's note: {e}");
+            None
+        })
+}
+
+/// Reads today's note, so it blocks briefly: off the main thread wherever a caller can.
 pub fn snapshot(app: &AppHandle) -> ToolState {
     let state = app.state::<AppState>();
     let settings = state.settings.get();
@@ -20,13 +36,16 @@ pub fn snapshot(app: &AppHandle) -> ToolState {
     let offered = projects::current_projects(&settings.projects, context_id);
     let today_status = status::today(app);
     let call = calls::active(app);
-    let journal_groups = journal::progress_of(app, &settings, state.notes.today());
+    let day = state.notes.today();
+    let note = today_text(&state, &settings);
+    let lines = note
+        .as_deref()
+        .map(|text| Note::parse(text).lines)
+        .unwrap_or_default();
+    let journal_groups = journal::progress_in(&settings, note.as_deref());
     let (answered, total) = journal::overall(&journal_groups);
-    let routines = routines::progress_of(app, &settings, state.notes.today());
-    let note_topics = quick_notes::today_topics(app, &settings).unwrap_or_else(|e| {
-        log::warn!("Couldn't list today's note topics: {e}");
-        Vec::new()
-    });
+    let routines = routines::progress_in(app, &settings, &lines, day);
+    let note_topics = quick_notes::topics_in(&settings, &lines);
     let quick_access = links::current(app);
     let tracking = timetracker::tracking(app);
     let (tt, timer) = timetracker::tool_state(&tracking, &settings);

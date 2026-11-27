@@ -118,14 +118,15 @@ pub fn find_heading(lines: &[String], heading: &str) -> Option<usize> {
 }
 
 /// The next heading of the same or a higher level after `heading_index`, or the end of the note.
+/// Headings count indented too, as they do where a heading is looked up.
 pub fn section_end(lines: &[String], heading_index: usize) -> usize {
-    let level = heading_level(&lines[heading_index]);
+    let level = heading_level(lines[heading_index].trim());
     let mut in_fence = false;
     for (i, line) in lines.iter().enumerate().skip(heading_index + 1) {
         if is_fence(line.trim()) {
             in_fence = !in_fence;
         } else if !in_fence {
-            let other = heading_level(line);
+            let other = heading_level(line.trim());
             if other > 0 && other <= level {
                 return i;
             }
@@ -439,6 +440,49 @@ mod tests {
             assert_eq!(section_end(&lines, 0), 4);
             assert_eq!(section_end(&lines, 2), 4);
             assert_eq!(section_end(&lines, 4), 5);
+        }
+
+        #[test]
+        fn an_indented_heading_ends_at_the_next_heading_of_its_level() {
+            for heading in [" ## Focus", "\t## Focus"] {
+                let lines = v(&[heading, "x", "## Next", "y"]);
+                assert_eq!(section_end(&lines, 0), 2, "{heading:?}");
+                assert_eq!(body_end(&lines, 0), 2, "{heading:?}");
+            }
+        }
+
+        #[test]
+        fn a_section_ends_at_an_indented_heading_after_it() {
+            let lines = v(&["## Focus", "x", " ## Plan", "y"]);
+            assert_eq!(section_end(&lines, 0), 2);
+        }
+
+        #[test]
+        fn replacing_an_indented_section_keeps_the_sections_after_it() {
+            assert_eq!(
+                replace(
+                    &[
+                        " ## Focus",
+                        "",
+                        "- old",
+                        "",
+                        "## Activity",
+                        "",
+                        "- 09:00 _work_"
+                    ],
+                    "## Focus",
+                    &["- new"]
+                ),
+                v(&[
+                    " ## Focus",
+                    "",
+                    "- new",
+                    "",
+                    "## Activity",
+                    "",
+                    "- 09:00 _work_"
+                ])
+            );
         }
 
         #[test]

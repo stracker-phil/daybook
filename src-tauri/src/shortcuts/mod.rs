@@ -76,8 +76,16 @@ pub fn shown(app: &AppHandle) -> Hotkeys {
     }
 }
 
-/// Registers the shortcuts from Settings whose commands exist, replacing the ones before.
+/// Registers the shortcuts from Settings whose commands exist, replacing the ones before. Always on
+/// the main thread, one after the other: two that interleave would leave a replaced key registered.
 pub fn apply(app: &AppHandle) {
+    let handle = app.clone();
+    if let Err(e) = app.run_on_main_thread(move || apply_now(&handle)) {
+        log::warn!("Couldn't update the global shortcuts: {e}");
+    }
+}
+
+fn apply_now(app: &AppHandle) {
     let shortcuts = app.global_shortcut();
     if let Err(e) = shortcuts.unregister_all() {
         log::warn!("Couldn't remove the global shortcuts: {e}");

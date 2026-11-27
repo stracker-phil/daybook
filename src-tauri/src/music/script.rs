@@ -4,6 +4,9 @@
 use std::path::Path;
 use std::time::Duration;
 
+use objc2::rc::autoreleasepool;
+use objc2_app_kit::NSRunningApplication;
+use objc2_foundation::NSString;
 use serde_json::Value;
 
 use super::state::{Player, PlayerState};
@@ -16,6 +19,8 @@ pub const READ_TIMEOUT: Duration = Duration::from_secs(8);
 /// Playing may have to launch Music first.
 pub const PLAY_TIMEOUT: Duration = Duration::from_secs(25);
 const OPEN_TIMEOUT: Duration = Duration::from_secs(10);
+
+const MUSIC_BUNDLE: &str = "com.apple.Music";
 
 pub const AUTOMATION_HINT: &str =
     "Allow Daybook to control Music in System Settings → Privacy & Security → Automation.";
@@ -84,14 +89,24 @@ fn run(program: &str, args: Vec<String>, timeout: Duration, subject: &str) -> Ap
 
 /// Runs a JXA script with `args`; its trimmed output. Blocking.
 pub fn tell(script: &str, args: &[&str], timeout: Duration) -> AppResult<String> {
+    // `--` keeps an argument that starts with `-` (a playlist's name) from being read as an option.
     let mut all = vec![
         "-l".to_string(),
         "JavaScript".into(),
         "-e".into(),
         script.into(),
+        "--".into(),
     ];
     all.extend(args.iter().map(|arg| arg.to_string()));
     run("/usr/bin/osascript", all, timeout, "Talking to Music")
+}
+
+/// Whether Music runs, asked without a script: the regular read costs nothing while it is closed.
+pub fn is_running() -> bool {
+    autoreleasepool(|_| {
+        let bundle = NSString::from_str(MUSIC_BUNDLE);
+        NSRunningApplication::runningApplicationsWithBundleIdentifier(&bundle).count() > 0
+    })
 }
 
 /// Opens a `music:` link in the background, so the app in front stays in front. Blocking.

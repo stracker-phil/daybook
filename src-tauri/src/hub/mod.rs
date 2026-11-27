@@ -142,7 +142,8 @@ pub async fn hub_view(app: AppHandle, day: Option<String>) -> AppResult<HubView>
     let events = calendar::events_on(&app, shown, now.date()).await;
     let app_state = app.state::<AppState>();
     let settings = app_state.settings.get();
-    let state = tool_state::snapshot(&app);
+    let handle = app.clone();
+    let state = blocking(move || Ok(tool_state::snapshot(&handle))).await?;
     let hotkeys = shortcuts::shown(&app);
     let commands = app.state::<bus::Commands>();
     let tools = hub_tools(HubInput {

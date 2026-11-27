@@ -314,6 +314,8 @@ pub fn start(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
         let mut ticks = tokio::time::interval(TICK);
+        // After a slow round the missed ticks must not fire back to back.
+        ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         loop {
             ticks.tick().await;
             tick(&app).await;

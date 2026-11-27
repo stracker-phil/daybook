@@ -127,7 +127,11 @@ fn announce(app: &AppHandle) {
 
 /// Asks Music where it stands; the pages follow through `music_changed`.
 pub async fn read(app: &AppHandle) -> AppResult<Player> {
-    let output = tell(READ_JXA, Vec::new(), READ_TIMEOUT).await?;
+    let output = if blocking(|| Ok(script::is_running())).await? {
+        tell(READ_JXA, Vec::new(), READ_TIMEOUT).await?
+    } else {
+        String::new()
+    };
     let reading = script::parse_reading(&output).ok_or_else(|| script::failure(""))?;
     let changed = {
         let mut live = music(app).live.lock_unpoisoned();
