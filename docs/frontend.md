@@ -241,7 +241,8 @@ logged.
 The palette is an overlay view (`windows/panel/PaletteView.tsx`, view `palette`): a search field, the groups
 Rust returns for what is typed (`api.paletteQuery` on every change; [commands.md](commands.md#palette)), a
 footer with one button per prefix. ↑ ↓ move (wrapping), ↵ or a click runs `api.paletteRun(command)`; a failed
-run shows its message in the footer. Rows carry the kind's icon, the label, the detail and the shortcut as a
+run shows its message in the footer. ↵ while the results for the typed text still load runs their first entry
+once they are there, never an entry of the text before; a held ↵ runs once. Rows carry the kind's icon, the label, the detail and the shortcut as a
 key cap (`shortcutKeys`).
 
 ## Dialogs and toasts

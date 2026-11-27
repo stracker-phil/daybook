@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { CircleCheck, Coffee, Moon, type LucideIcon } from "lucide-react";
 import { api, toAppError, type EndOfDayAnswer, type Status, type StatusMap, type StatusRequest } from "../../api";
 import { EndOfDayStep } from "./EndOfDayStep";
@@ -36,9 +36,18 @@ export function StatusView({ request }: { request: StatusRequest }) {
   const [step, setStep] = useState<"pick" | "list" | "check">("pick");
   const [list, setList] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const sending = useRef(false);
 
+  /** One status at a time: a second ↵ or click while one is on its way sets nothing. */
   const send = (status: Status, answer?: EndOfDayAnswer, endOfDayList?: string) => {
-    api.statusSet(status, messageFor(status), answer, endOfDayList).catch((e) => setError(toAppError(e).message));
+    if (sending.current) return;
+    sending.current = true;
+    api
+      .statusSet(status, messageFor(status), answer, endOfDayList)
+      .catch((e) => setError(toAppError(e).message))
+      .finally(() => {
+        sending.current = false;
+      });
   };
   const submit = (status: Status) => {
     if (status !== "off") send(status);
@@ -76,7 +85,7 @@ export function StatusView({ request }: { request: StatusRequest }) {
       pick(OPTIONS[numbered].status);
     } else if (e.key === "Enter") {
       e.preventDefault();
-      submit(picked);
+      if (!e.repeat) submit(picked);
     }
   };
 

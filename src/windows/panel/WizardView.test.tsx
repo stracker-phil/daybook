@@ -103,6 +103,15 @@ describe("WizardView", () => {
       expect(isTicked("Plan")).toBe(false);
     });
 
+    it("ticks once while the key is held", async () => {
+      await renderWizard([step(0, "Plan"), step(1, "Review")]);
+      press(" ");
+      press(" ", { repeat: true });
+      press(" ", { repeat: true });
+      expect(mocked.routineStep.mock.calls).toEqual([["morning", 0, true]]);
+      expect(isTicked("Plan")).toBe(true);
+    });
+
     it("unticks a ticked item", async () => {
       await renderWizard([step(0, "Plan", { done: true }), step(1, "Review")]);
       press("ArrowUp");

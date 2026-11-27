@@ -55,7 +55,8 @@ function useRoutine(id: string) {
 /** The letter that opens the selected item's link with ⌘. */
 const OPEN_LINK_KEY = "o";
 
-/** ↑↓ cycle through every item, ticked ones too; space or ↵ ticks; ⌘O opens the link. */
+/** ↑↓ cycle through every item, ticked ones too; space or ↵ ticks; ⌘O opens the link. A held key ticks or opens
+ *  once. */
 function useWizardKeys(steps: RoutineStepView[], current: RoutineStepView | undefined, actions: {
   select: (index: number) => void;
   toggle: (step: RoutineStepView) => void;
@@ -76,10 +77,10 @@ function useWizardKeys(steps: RoutineStepView[], current: RoutineStepView | unde
         actions.select(steps[next].index);
       } else if ((e.key === " " || e.key === "Enter") && !(e.target instanceof HTMLButtonElement)) {
         e.preventDefault();
-        actions.toggle(steps[position]);
+        if (!e.repeat) actions.toggle(steps[position]);
       } else if (e.metaKey && e.key.toLowerCase() === OPEN_LINK_KEY) {
         e.preventDefault();
-        actions.openLink(steps[position]);
+        if (!e.repeat) actions.openLink(steps[position]);
       }
     };
     window.addEventListener("keydown", onKey);

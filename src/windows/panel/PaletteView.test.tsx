@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -116,6 +116,37 @@ describe("PaletteView", () => {
       await renderPalette();
       await userEvent.keyboard("{Enter}");
       expect(mocked.paletteRun).toHaveBeenCalledWith("app:settings");
+    });
+
+    it("runs once while Enter is held", async () => {
+      await renderPalette();
+      fireEvent.keyDown(search(), { key: "Enter" });
+      fireEvent.keyDown(search(), { key: "Enter", repeat: true });
+      expect(mocked.paletteRun.mock.calls).toEqual([["app:settings"]]);
+    });
+
+    it("runs the first result of the typed text once it is there, never a result of the text before", async () => {
+      let answer: (results: PaletteResults) => void = () => {};
+      await renderPalette();
+      mocked.paletteQuery.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+      await userEvent.type(search(), "w");
+      await userEvent.keyboard("{Enter}");
+      expect(mocked.paletteRun).not.toHaveBeenCalled();
+      answer({ ...ALL, groups: [ALL.groups[1]] });
+      await vi.waitFor(() => expect(mocked.paletteRun.mock.calls).toEqual([["link:wiki"]]));
+    });
+
+    it("runs nothing for an Enter whose text changed before the results came", async () => {
+      const answers: ((results: PaletteResults) => void)[] = [];
+      await renderPalette();
+      mocked.paletteQuery.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+      await userEvent.type(search(), "w");
+      await userEvent.keyboard("{Enter}");
+      await userEvent.type(search(), "i");
+      answers.forEach((answer) => answer({ ...ALL, groups: [ALL.groups[1]] }));
+      await screen.findByRole("option", { name: /Team wiki/ });
+      await vi.waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(1));
+      expect(mocked.paletteRun).not.toHaveBeenCalled();
     });
 
     it("runs nothing on Enter without results", async () => {

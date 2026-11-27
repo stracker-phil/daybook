@@ -71,7 +71,7 @@ to fire one again.
 
 The `wizard` view (`WizardView`): the routine's name with "2 of 4" or "All done", then its items as a list. ↑↓
 select (cycling through all items, ticked ones too), Space or ↵ (or a click) ticks or unticks the selected item
-at once and writes it, ⌘O or the row's link button opens its link. It opens on the first unticked item. When the
+at once and writes it, ⌘O or the row's link button opens its link; a held key ticks or opens once. It opens on the first unticked item. When the
 last open item is ticked here it shows "All done" and closes 0.7 s later; a routine opened when already done
 stays open. There is no skip: an item is ticked or still open. The view reads again on `note_changed` and
 `settings_changed`, so ticks made in Obsidian show.

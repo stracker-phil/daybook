@@ -60,7 +60,7 @@ Working, else Working. The same request again closes it. The args are a `StatusR
 - `endOfDayList`: going Off asks for the end-of-day list first.
 
 The page (`src/windows/panel/StatusView.tsx`) keeps the keyboard in the message field: ↑↓ or ⌘1–3 pick, ↵ or
-a click sets. The suggested message follows the pick; typed text stays. Going Off first shows the end-of-day list
+a click sets; a held ↵ sets once, and nothing else is set while a status is on its way. The suggested message follows the pick; typed text stays. Going Off first shows the end-of-day list
 (`EndOfDayListStep`, when `endOfDayList`: the focus list goes to Slack and today's reply hasn't gone out) with
 the focus list to tick and extend: ⌘↵ continues with the list, ⇧⌘↵ without it. Then, with a check,
 `EndOfDayStep`: the reminder and the question (numbered when both exist), Open for the link, Yes (Y) and Not

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -135,6 +135,29 @@ describe("StatusView", () => {
       render(<StatusView request={request()} />);
       await userEvent.keyboard("{Meta>}3{/Meta}{Enter}");
       expect(mocked.statusSet).toHaveBeenCalledWith("off", "bye", undefined, undefined);
+    });
+
+    it("sets the status once while Enter is held", async () => {
+      render(<StatusView request={request()} />);
+      fireEvent.keyDown(message(), { key: "Enter" });
+      fireEvent.keyDown(message(), { key: "Enter", repeat: true });
+      expect(mocked.statusSet.mock.calls).toEqual([["working", "re", undefined, undefined]]);
+    });
+
+    it("sets nothing more while a set is on its way, and again once it failed", async () => {
+      let fail: (reason: unknown) => void = () => {};
+      mocked.statusSet.mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
+      render(<StatusView request={request()} />);
+      await userEvent.keyboard("{Enter}");
+      await userEvent.click(option(/Taking a break/));
+      expect(mocked.statusSet.mock.calls).toEqual([["working", "re", undefined, undefined]]);
+      fail({ kind: "io", message: "Slack is unreachable", code: null });
+      await screen.findByText("Slack is unreachable");
+      await userEvent.click(option(/Taking a break/));
+      expect(mocked.statusSet.mock.calls).toEqual([
+        ["working", "re", undefined, undefined],
+        ["break", "afk", undefined, undefined],
+      ]);
     });
 
     it("shows the message of a rejected set", async () => {

@@ -69,6 +69,7 @@ function PrefixFooter({ prefixes, active, onPick }: { prefixes: PalettePrefix[];
 export function PaletteView() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PaletteResults | null>(null);
+  const [answered, setAnswered] = useState<string | null>(null);
   const [active, setActive] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const activeRef = useRef<HTMLLIElement>(null);
@@ -79,6 +80,7 @@ export function PaletteView() {
       (next) => {
         if (!current) return;
         setResults(next);
+        setAnswered(query);
         setActive(0);
       },
       (e) => {
@@ -104,6 +106,22 @@ export function PaletteView() {
     if (entry) api.paletteRun(entry.command).catch((e) => setError(toAppError(e).message));
   };
 
+  // ↵ while the results for the text still load runs the first of them once they are there, never one of the
+  // results before.
+  const loading = answered !== query;
+  const runWhenLoaded = useRef(false);
+  const first = entries[0];
+  useEffect(() => {
+    if (loading || !runWhenLoaded.current) return;
+    runWhenLoaded.current = false;
+    run(first);
+  });
+
+  const changeQuery = (value: string) => {
+    runWhenLoaded.current = false;
+    setQuery(value);
+  };
+
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     const step = STEPS[e.key];
     if (step && entries.length > 0) {
@@ -111,7 +129,9 @@ export function PaletteView() {
       setActive((i) => (i + step + entries.length) % entries.length);
     } else if (e.key === "Enter") {
       e.preventDefault();
-      run(entries[active]);
+      if (e.repeat) return;
+      if (loading) runWhenLoaded.current = true;
+      else run(entries[active]);
     }
   };
 
@@ -124,7 +144,7 @@ export function PaletteView() {
         aria-label="Search"
         placeholder={prefix ? `Search ${prefix.label.toLowerCase()}…` : "Search commands, links, projects, music and contexts…"}
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={(e) => changeQuery(e.target.value)}
         onKeyDown={onKeyDown}
       />
       <PanelList selection="tint" className="palette-results" aria-label="Results" data-stage-list="palette:results">
@@ -149,7 +169,7 @@ export function PaletteView() {
         ))}
         {results && entries.length === 0 && <li className="panel-empty">No results.</li>}
       </PanelList>
-      <PanelFooter error={error}>{!error && <PrefixFooter prefixes={results?.prefixes ?? []} active={prefix} onPick={setQuery} />}</PanelFooter>
+      <PanelFooter error={error}>{!error && <PrefixFooter prefixes={results?.prefixes ?? []} active={prefix} onPick={changeQuery} />}</PanelFooter>
     </div>
   );
 }
