@@ -129,7 +129,7 @@ impl Probe for MacProbe {
     }
 
     fn browser_tabs(&self, bundle_id: &str) -> Result<(Vec<String>, Vec<String>), ProbeError> {
-        let args = ["-l", "JavaScript", "-e", TABS_JXA, bundle_id];
+        let args = ["-l", "JavaScript", "-e", TABS_JXA, "--", bundle_id];
         let output =
             run("/usr/bin/osascript", &args, SCRIPT_TIMEOUT).map_err(ProbeError::Failed)?;
         if !output.success {

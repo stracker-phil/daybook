@@ -103,17 +103,21 @@ fn obsidian_url(settings: &Settings, file: &Path, heading: Option<&str>) -> AppR
         .ok_or_else(|| AppError::InvalidInput(format!("{} is outside the vault", file.display())))
 }
 
-/// Opens a URL as it is and a vault path (`3-Personal/Work-Log`) in Obsidian.
+/// Opens a URL as it is and a vault path (`3-Personal/Work-Log`) in Obsidian; only for targets the
+/// owner configured.
 pub fn open_target(app: &AppHandle, target: &str) -> AppResult<()> {
-    let url = if obsidian::is_url(target) {
-        target.to_string()
-    } else {
-        let settings = app.state::<AppState>().settings.get();
-        let file = obsidian::vault_file(&super::vault(&settings)?, target)
-            .ok_or_else(|| AppError::InvalidInput(format!("{target} is outside the vault")))?;
-        obsidian_url(&settings, &file, None)?
-    };
-    open_url(app, url)
+    if obsidian::is_url(target) {
+        return open_url(app, target.to_string());
+    }
+    open_note(app, target)
+}
+
+/// Opens a vault path in Obsidian, never a URL.
+pub fn open_note(app: &AppHandle, path: &str) -> AppResult<()> {
+    let settings = app.state::<AppState>().settings.get();
+    let file = obsidian::vault_file(&super::vault(&settings)?, path)
+        .ok_or_else(|| AppError::InvalidInput(format!("{path} is outside the vault")))?;
+    open_url(app, obsidian_url(&settings, &file, None)?)
 }
 
 fn open_url(app: &AppHandle, url: String) -> AppResult<()> {

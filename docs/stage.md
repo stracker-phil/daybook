@@ -14,7 +14,8 @@ and Settings → Automation → Presentations is on (`settings.api.presentations
 **Discovery.** While Presentations is on and the server runs, Daybook writes
 `~/Library/Application Support/glaze-stage/apps/<identifier>.json` (atomic, mode 0600): `protocol`, `name`, `id`,
 `url`, `token`, `pid`, `updatedAt`. Stage lists the app from it. The file is rewritten after New Token and removed
-when the server stops, Presentations goes off, or Daybook quits. Settings also shows `stage register <url>
+when the server stops, Presentations goes off, or Daybook quits (by its path, so a file left by a run that
+crashed goes at the next start too). Settings also shows `stage register <url>
 --token <token>` with Copy, for registering by hand. The debug build shows up as "Daybook (Debug)".
 
 ```sh

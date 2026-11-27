@@ -40,8 +40,11 @@ pub struct Http {
 
 impl Http {
     pub fn new(hosts: &'static [&'static str]) -> Self {
+        // A redirect would leave the listed hosts unchecked, so none is followed.
         let client = reqwest::Client::builder()
             .timeout(TIMEOUT)
+            .redirect(reqwest::redirect::Policy::none())
+            .https_only(!cfg!(test))
             .user_agent(concat!("Daybook/", env!("CARGO_PKG_VERSION")))
             .build()
             .unwrap_or_else(|e| {

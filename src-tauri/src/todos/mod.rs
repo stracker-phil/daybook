@@ -20,7 +20,7 @@ use crate::error::{AppError, AppResult};
 use crate::locale::{self, DateLocale};
 use crate::state::AppState;
 use crate::store::settings::{DailySection, Settings};
-use crate::vault::commands::{blocking, open_target};
+use crate::vault::commands::{blocking, open_note};
 use crate::vault::location::DailyNoteFormat;
 use crate::vault::ops::NoteOp;
 use scan::todo_key;
@@ -146,5 +146,5 @@ pub async fn todo_complete(app: AppHandle, file: String, line: u32, text: String
 /// Opens a todo's note in Obsidian; `file` is relative to the vault.
 #[tauri::command]
 pub fn todo_open(app: AppHandle, file: String) -> AppResult<()> {
-    open_target(&app, &file)
+    open_note(&app, &file)
 }

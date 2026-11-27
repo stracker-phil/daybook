@@ -59,6 +59,8 @@ a JSON object or a form body; `/v1/stage/<verb>` serves Stage ([stage.md](stage.
 - the token: `Authorization: Bearer …`, `X-Daybook-Token`, or the prototype's `X-Companion-Token` and `?token=`
   (401 otherwise);
 - the body: at most 16 KiB (413), never chunked (411), valid JSON or form (400).
+At most 32 connections are served at once; more are dropped, so idle sockets can't use up the app's file
+descriptors before the token is checked.
 Answers are `{ "ok": true, …, "state": … }` or `{ "ok": false, "error": "…" }` with the status code.
 
 The token lives in the Keychain (`http_api/token.rs`, account `api-token`, 64 hex digits); a token imported

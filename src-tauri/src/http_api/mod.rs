@@ -5,13 +5,14 @@
 pub mod request;
 pub mod token;
 
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::Semaphore;
 use ts_rs::TS;
 
 use crate::automation::{self, Action, AutomationError, Outcome};
@@ -25,6 +26,9 @@ use token::ApiToken;
 
 const READ_TIMEOUT: Duration = Duration::from_secs(10);
 const ACCEPT_BACKOFF: Duration = Duration::from_millis(100);
+/// Connections served at once; more are dropped, so idle sockets can't use up the app's file
+/// descriptors before the token is checked.
+const MAX_CONNECTIONS: usize = 32;
 const BIND_RETRIES: u32 = 20;
 const BIND_RETRY_PAUSE: Duration = Duration::from_millis(25);
 
@@ -151,10 +155,18 @@ async fn serve(app: AppHandle, listener: std::net::TcpListener, port: u16) {
             return;
         }
     };
+    let free = Arc::new(Semaphore::new(MAX_CONNECTIONS));
     loop {
         match listener.accept().await {
             Ok((stream, _)) => {
-                tokio::spawn(handle(app.clone(), stream, port));
+                let Ok(permit) = Arc::clone(&free).try_acquire_owned() else {
+                    continue;
+                };
+                let app = app.clone();
+                tokio::spawn(async move {
+                    handle(app, stream, port).await;
+                    drop(permit);
+                });
             }
             Err(e) => {
                 log::warn!("HTTP API accept failed: {e}");

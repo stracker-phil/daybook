@@ -10,7 +10,7 @@ use super::rank::TextPart;
 use super::{run_query, scopes};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
-use crate::vault::commands::{blocking, open_target};
+use crate::vault::commands::{blocking, open_note};
 use crate::vault::vault;
 use crate::window;
 
@@ -98,7 +98,7 @@ pub async fn search_asset(app: AppHandle, path: String) -> AppResult<String> {
 pub fn search_open(app: AppHandle, path: String) -> AppResult<()> {
     guard(&path)?;
     window::panel::close(&app, true);
-    open_target(&app, &path)
+    open_note(&app, &path)
 }
 
 /// The note's wikilink, e.g. `[[Plan]]`.
@@ -108,12 +108,15 @@ pub fn search_link(app: AppHandle, path: String) -> AppResult<String> {
     Ok(app.state::<AppState>().search.index.wikilink_for(&path))
 }
 
-/// Whether the preview may open `url`: web, mail and Obsidian links.
+/// Whether the preview may open `url`: web links without credentials, mail and Obsidian links.
 fn is_openable(url: &str) -> bool {
     url.split_once(':').is_some_and(|(scheme, _)| {
-        ["http", "https", "mailto", "obsidian"]
-            .iter()
-            .any(|known| scheme.eq_ignore_ascii_case(known))
+        let is = |known: &str| scheme.eq_ignore_ascii_case(known);
+        if is("http") || is("https") {
+            crate::commands::is_web_url(url)
+        } else {
+            is("mailto") || is("obsidian")
+        }
     })
 }
 
@@ -139,6 +142,9 @@ mod tests {
             ("HTTPS://example.com", true),
             ("mailto:me@example.com", true),
             ("obsidian://open?vault=Vault", true),
+            ("https://user@example.com", false),
+            ("https://user:secret@example.com/path", false),
+            ("http://:secret@example.com", false),
             ("file:///etc/passwd", false),
             ("javascript:alert(1)", false),
             ("x-apple.systempreferences:com.apple", false),

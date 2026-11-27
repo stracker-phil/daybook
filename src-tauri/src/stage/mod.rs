@@ -127,9 +127,13 @@ pub fn unpublish(app: &AppHandle) {
     };
     let mut discovery = stage.discovery.lock_unpoisoned();
     discovery.generation += 1;
-    if let Some(file) = discovery.file.take()
-        && let Err(e) = discovery::remove(&file)
-    {
+    discovery.file = None;
+    // By its path, not by what this run wrote: a run that crashed left its file, with the token.
+    let Some(home) = std::env::home_dir() else {
+        return;
+    };
+    let file = discovery::file_in(&discovery::folder(&home), &stage.hub.app.id);
+    if let Err(e) = discovery::remove(&file) {
         log::warn!("Couldn't remove {}: {e}", file.display());
     }
 }

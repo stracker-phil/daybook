@@ -102,6 +102,10 @@ impl Launcher {
     pub fn open(&self, id: &str) -> AppResult<()> {
         let tool = process::find_tool(&self.folders, TOOL)
             .ok_or_else(|| AppError::NotFound(NOT_INSTALLED.into()))?;
+        // An id comes from a command's argument; one that starts with `-` would be an option.
+        if id.is_empty() || id.starts_with('-') {
+            return Err(AppError::InvalidInput(format!("“{id}” is not a project.")));
+        }
         Self::run(&tool, &["open", id])
             .map(|_| ())
             .map_err(AppError::Io)
@@ -267,6 +271,23 @@ mod tests {
         let launcher = Launcher::new(vec![dir.path().to_path_buf()]);
         launcher.open("proj-0001").unwrap();
         assert_eq!(fs::read_to_string(args).unwrap().trim(), "open proj-0001");
+    }
+
+    #[test]
+    fn an_empty_id_or_one_that_looks_like_an_option_is_refused_without_running_the_tool() {
+        let dir = tempfile::tempdir().unwrap();
+        let ran = dir.path().join("ran.txt");
+        install(
+            dir.path(),
+            &format!("echo \"$@\" > '{}'", ran.display()),
+            0o755,
+        );
+        let launcher = Launcher::new(vec![dir.path().to_path_buf()]);
+        for id in ["", "--help", "-x"] {
+            let err = launcher.open(id).unwrap_err();
+            assert!(matches!(err, AppError::InvalidInput(_)), "{id:?}");
+        }
+        assert!(!ran.exists());
     }
 
     #[test]

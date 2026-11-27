@@ -1,6 +1,6 @@
 # Remote endpoints and token scopes
 
-Every remote endpoint Daybook calls, with the token scope it needs. `net.rs` is the only HTTP client and
+Every remote endpoint Daybook calls, with the token scope it needs. `net.rs` is the only HTTP client, follows no redirects and
 talks only to `net::HOSTS` ([ADR 0020](adr/0020-network-only-to-listed-hosts.md)); `src-tauri/clippy.toml`
 keeps `reqwest` inside it. A new endpoint adds its row here in the same commit; a new host also adds what it
 receives to `net::HOST_USES`, which Settings → Privacy & Data shows.
