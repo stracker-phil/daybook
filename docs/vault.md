@@ -120,7 +120,7 @@ with `1/3` or `Done`) and the reminder rule of each group (due while its `timing
 3. It reads the file fresh, runs the edit, and before replacing the note checks that the modification time
    and size are still those it read (step 4). If not, it starts over once; a file that keeps changing is a
    `WriteError::Conflict`.
-4. It writes the text to `.<name>.<pid>.<nanos>.tmp` in the same folder with the original mode, syncs it,
+4. It writes the text to `.<name>.<random>.tmp` in the same folder, created new (`json_file::write_new`), with the original mode, syncs it,
    checks that the note is as it was read (after the sync, the slow part, so another app's save is seen up
    to the rename) and renames it over the note. A crash before the rename leaves the note as it
    was; a failed write removes the temp file.

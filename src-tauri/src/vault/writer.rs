@@ -4,13 +4,14 @@
 
 use std::collections::HashMap;
 use std::fs;
-use std::io::{self, Write};
+use std::io;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::SystemTime;
 
 use crate::lock::MutexExt;
+use crate::store::json_file::write_new;
 
 /// Reads before giving up on a file that keeps changing between the read and the write.
 const ATTEMPTS: usize = 2;
@@ -129,17 +130,10 @@ fn write_atomically(
     unchanged: impl Fn() -> io::Result<bool>,
 ) -> io::Result<bool> {
     let dir = file.parent().unwrap_or(Path::new("."));
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_nanos();
     let name = file.file_name().unwrap_or_default().to_string_lossy();
-    let tmp = dir.join(format!(".{name}.{}.{nanos}.tmp", std::process::id()));
+    let tmp = dir.join(format!(".{name}.{}.tmp", uuid::Uuid::new_v4().simple()));
     let written = (|| {
-        let mut out = fs::File::create(&tmp)?;
-        out.set_permissions(fs::Permissions::from_mode(mode))?;
-        out.write_all(text.as_bytes())?;
-        out.sync_all()?;
+        write_new(&tmp, text.as_bytes(), mode)?;
         if !unchanged()? {
             return Ok(false);
         }

@@ -2,11 +2,10 @@
 //! tells a presenter where the hook answers. It exists while the HTTP API runs with Presentations on.
 
 use std::fs;
-use std::io::Write;
-use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 
 use super::protocol::DiscoveryRecord;
+use crate::store::json_file::write_atomic;
 
 /// The folder Stage watches, under `home`.
 pub fn folder(home: &Path) -> PathBuf {
@@ -25,25 +24,7 @@ pub fn write(file: &Path, record: &DiscoveryRecord) -> std::io::Result<()> {
     }
     let mut text = serde_json::to_string_pretty(record)?;
     text.push('\n');
-    let temporary = file.with_extension(format!("json.{}.tmp", std::process::id()));
-    let written = write_aside(&temporary, file, &text);
-    if written.is_err() {
-        let _ = fs::remove_file(&temporary);
-    }
-    written
-}
-
-fn write_aside(temporary: &Path, file: &Path, text: &str) -> std::io::Result<()> {
-    let mut out = fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
-        .open(temporary)?;
-    out.write_all(text.as_bytes())?;
-    out.sync_all()?;
-    fs::set_permissions(temporary, fs::Permissions::from_mode(0o600))?;
-    fs::rename(temporary, file)
+    write_atomic(file, text.as_bytes(), 0o600)
 }
 
 /// Removes the file; a missing one is fine.
@@ -56,6 +37,8 @@ pub fn remove(file: &Path) -> std::io::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use std::os::unix::fs::PermissionsExt;
+
     use chrono::{TimeZone, Utc};
     use serde_json::Value;
 

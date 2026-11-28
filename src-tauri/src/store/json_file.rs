@@ -109,23 +109,33 @@ impl JsonFile {
             create_private_dir(dir)?;
         }
         let json = serde_json::to_vec_pretty(value).map_err(std::io::Error::other)?;
-        let tmp = self.sibling("tmp");
-        let written = write_synced(&tmp, &json).and_then(|()| fs::rename(&tmp, &self.path));
-        if written.is_err() {
-            let _ = fs::remove_file(&tmp);
-        }
-        written?;
+        write_atomic(&self.path, &json, 0o600)?;
         Ok(())
     }
 }
 
-fn write_synced(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+/// Writes a synced temp file beside `path` and renames it over `path`, so readers never see half a file
+/// and a crash leaves the old or the new one. The temp file has a random name and must be new: a link
+/// planted under a name that can be guessed would send the write somewhere else.
+pub fn write_atomic(path: &Path, bytes: &[u8], mode: u32) -> std::io::Result<()> {
+    let mut name = path.file_name().unwrap_or_default().to_os_string();
+    name.push(format!(".{}.tmp", uuid::Uuid::new_v4().simple()));
+    let tmp = path.with_file_name(name);
+    let written = write_new(&tmp, bytes, mode).and_then(|()| fs::rename(&tmp, path));
+    if written.is_err() {
+        let _ = fs::remove_file(&tmp);
+    }
+    written
+}
+
+/// Creates `path`, which must not exist yet, with `mode` and `bytes`, synced.
+pub fn write_new(path: &Path, bytes: &[u8], mode: u32) -> std::io::Result<()> {
     let mut file = fs::OpenOptions::new()
         .write(true)
-        .create(true)
-        .truncate(true)
-        .mode(0o600)
+        .create_new(true)
+        .mode(mode)
         .open(path)?;
+    file.set_permissions(fs::Permissions::from_mode(mode))?;
     file.write_all(bytes)?;
     file.sync_all()
 }
@@ -333,5 +343,39 @@ mod tests {
         create_private_dir(&open).unwrap();
 
         assert_eq!(mode_of(&open), 0o700);
+    }
+
+    #[test]
+    fn a_link_planted_at_the_old_fixed_temp_name_is_not_written_through() {
+        let dir = tempfile::tempdir().unwrap();
+        let other = dir.path().join("other.json");
+        fs::write(&other, "untouched").unwrap();
+        std::os::unix::fs::symlink(&other, dir.path().join("doc.json.tmp")).unwrap();
+        let file = JsonFile::new(dir.path().join("doc.json"));
+
+        file.save(&Doc {
+            items: vec!["a".into()],
+        })
+        .unwrap();
+
+        assert_eq!(fs::read_to_string(&other).unwrap(), "untouched");
+        assert_eq!(file.load::<Doc>().items, ["a"]);
+    }
+
+    #[test]
+    fn write_atomic_applies_the_mode_replaces_the_content_and_leaves_no_temp_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("record.json");
+
+        write_atomic(&path, b"one", 0o640).unwrap();
+        write_atomic(&path, b"two", 0o600).unwrap();
+
+        assert_eq!(fs::read_to_string(&path).unwrap(), "two");
+        assert_eq!(mode_of(&path), 0o600);
+        let names: Vec<_> = fs::read_dir(dir.path())
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        assert_eq!(names, ["record.json"]);
     }
 }

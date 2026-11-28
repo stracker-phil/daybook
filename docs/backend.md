@@ -424,7 +424,9 @@ failed save leaves memory unchanged. `JsonStore::open_with` normalizes the loade
 `Settings::sanitized`, keybindings `keybindings::sanitize`). The file itself is `JsonFile`
 (`store/json_file.rs`), which:
 
-- writes pretty-printed JSON to `<name>.tmp` (mode 0600), `sync_all`s it and renames it over the target;
+- writes pretty-printed JSON to `<name>.<random>.tmp` (mode 0600, created new, so a planted link is never
+  written through; `json_file::write_atomic`, also used by `stage/discovery.rs`), `sync_all`s it and renames it
+  over the target;
 - loads defaults when a file is missing;
 - moves a file it cannot read or parse aside to `<name>.<UTC yyyymmddTHHMMSS>.corrupt` (with a counter when
   taken) and logs a warning. If that rename fails, the file is poisoned: `save` refuses with `AppError::Io`
