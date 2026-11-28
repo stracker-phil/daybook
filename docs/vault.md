@@ -109,7 +109,7 @@ with `1/3` or `Done`) and the reminder rule of each group (due while its `timing
 
 | Command | Arguments | Returns |
 |---|---|---|
-| `journal_info` | – | `JournalInfo`: today's groups with their answers, `noteExists` |
+| `journal_info` | – | `JournalInfo`: today's groups with their answers, `noteExists` (`JournalView` reads it through `useApiResult` on open, `note_changed` and `settings_changed`; the latest read wins) |
 | `journal_save` | `group`, `answers` | –; writes `NoteOp::JournalGroup` through the writer (waits for the note when it doesn't exist); `not_found` for an unknown group, `invalid_input` past 50 answers or entries or 20,000 characters |
 
 ## The writer

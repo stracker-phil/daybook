@@ -207,6 +207,24 @@ describe("ActivityTab", () => {
       expect(await screen.findByText("New work")).toBeInTheDocument();
     });
 
+    it("reads a change reported while hidden only once the window shows again", async () => {
+      const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+      try {
+        await renderTab();
+        await screen.findByText("Recorded");
+        mocked.timetrackerDay.mockResolvedValue(day({ cards: [card({ title: "While hidden" })] }));
+        const onChange = mocked.onActivityChanged.mock.calls[0][0];
+        act(() => onChange());
+        await act(async () => {});
+        expect(screen.queryByText("While hidden")).not.toBeInTheDocument();
+        visibility.mockReturnValue("visible");
+        act(() => void document.dispatchEvent(new Event("visibilitychange")));
+        expect(await screen.findByText("While hidden")).toBeInTheDocument();
+      } finally {
+        visibility.mockRestore();
+      }
+    });
+
     it("reads the day again when the window gets focus", async () => {
       await renderTab();
       await screen.findByText("Recorded");

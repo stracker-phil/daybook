@@ -347,6 +347,26 @@ describe("JournalView", () => {
       expect(screen.getByText("No journal questions yet. Add them in Settings → Journal.")).toBeInTheDocument();
     });
 
+    it("drops the message once a later read works", async () => {
+      mocked.journalInfo.mockRejectedValueOnce({ kind: "io", message: "Note is unreadable", code: null });
+      render(<JournalView group={null} />);
+      await screen.findByText("Note is unreadable");
+      await reread(info([EVENING]));
+      expect(await screen.findByRole("textbox", { name: "Highlight" })).toBeInTheDocument();
+      expect(screen.queryByText("Note is unreadable")).not.toBeInTheDocument();
+    });
+
+    it("keeps the latest read when an earlier one answers after it", async () => {
+      let answerFirst: (value: JournalInfo) => void = () => {};
+      mocked.journalInfo.mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)));
+      render(<JournalView group={null} />);
+      await reread(info([EVENING]));
+      await screen.findByRole("textbox", { name: "Highlight" });
+      await act(async () => answerFirst(info([MORNING])));
+      expect(screen.getByRole("textbox", { name: "Highlight" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Morning" })).not.toBeInTheDocument();
+    });
+
     it("shows the message when the journal cannot be read", async () => {
       mocked.journalInfo.mockRejectedValue({ kind: "io", message: "Note is unreadable", code: null });
       render(<JournalView group={null} />);

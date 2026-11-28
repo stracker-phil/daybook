@@ -301,7 +301,7 @@ Shell components in `components/`:
   Todos | Activity switch only when `hub.activityTab`, else the todos show and the chosen tab is kept), then
   `hub/ActivityTab.tsx` on the Activity tab ([ADR 0043](adr/0043-the-activity-tab-shows-timetrackers-timesheet.md)):
   `useActivityDay(day)` reads `api.timetrackerDay` through `useApiResult` (again every minute, on focus and on
-  `activity_changed`); "TimeTracker isn't running" with Open TimeTracker, else the Recorded total, the empty
+  `activity_changed` while the window shows, and once when it shows again); "TimeTracker isn't running" with Open TimeTracker, else the Recorded total, the empty
   text and one `ActivityCard` per card (`hub/ActivityCard.tsx`: the timesheet card in the project's colour
   through `accentColor` and `AccentDot` from `Accent.tsx`, graphite for an unlisted project, striped while
   `suggestedBy`, a pulsing dot while `running`, taller by `durationMs`; the spans as its tooltip; a click or ↵

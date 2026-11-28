@@ -1,19 +1,19 @@
 import { useEffect, useState } from "react";
-import { api, toAppError, type JournalGroupView, type JournalInfo } from "../../api";
+import { api, type JournalGroupView, type JournalInfo } from "../../api";
+import { useApiResult } from "../../lib/useApiResult";
 import { JournalForm } from "./JournalForm";
 import { CLOSE_HINT, PanelFooter, PanelPrompt, PanelSegmented, type PanelHint } from "./parts";
 
-/** Read on open and again whenever the note or Settings change, so answers typed in Obsidian show. */
+/** Read on open and again whenever the note or Settings change, so answers typed in Obsidian show. Only the
+ *  latest read counts, and a read that works again clears the error. */
 function useJournalInfo(): { info: JournalInfo | null; error: string | null } {
-  const [info, setInfo] = useState<JournalInfo | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const journal = useApiResult("journal", () => api.journalInfo(), { keepData: true });
+  const { reload } = journal;
   useEffect(() => {
-    const load = () => void api.journalInfo().then(setInfo, (e) => setError(toAppError(e).message));
-    load();
-    const subscriptions = [api.onNoteChanged(load), api.onSettingsChanged(load)];
+    const subscriptions = [api.onNoteChanged(reload), api.onSettingsChanged(reload)];
     return () => subscriptions.forEach((subscription) => void subscription.then((unlisten) => unlisten()).catch(() => {}));
-  }, []);
-  return { info, error };
+  }, [reload]);
+  return { info: journal.data, error: journal.error?.message ?? null };
 }
 
 /** The group asked for, else the first with open questions, else the first. */
