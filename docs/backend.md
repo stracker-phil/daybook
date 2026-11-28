@@ -582,6 +582,12 @@ existing info functions: Vault, Slack (connected user, last error), TimeTracker 
 link: `timetracker::WatchLink`, linked projects), Permissions (Calendar, Accessibility), Automation (the
 `daybook` command, the HTTP API, the URL scheme). Each row has a tone and may offer a bus command as a button.
 
+## Timers
+
+Every repeating background timer (`scheduler.rs`, `calls/watch.rs`, `music/mod.rs`, `status/mod.rs`,
+`status_rules/mod.rs`) uses `MissedTickBehavior::Delay`: after a sleep or a slow round the missed ticks never
+fire back to back.
+
 ## Logging
 
 `tauri-plugin-log` writes to stdout and to Tauri's `app_log_dir`, `~/Library/Logs/com.philippstracker.daybook/`,
