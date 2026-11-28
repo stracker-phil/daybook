@@ -43,6 +43,7 @@ export function QuickNotesView() {
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing) return;
     const step = STEPS[e.key];
     if (step && rows.length > 0) {
       e.preventDefault();

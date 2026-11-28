@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -58,6 +58,13 @@ describe("SlackGroup", () => {
       await renderGroup({ connected: false, identity: null });
       await userEvent.type(screen.getByLabelText("User token"), "xoxp-2{Enter}");
       expect(mocked.slackConnect).toHaveBeenCalledWith("xoxp-2");
+    });
+
+    it("does not connect on the Enter that confirms an input method's text", async () => {
+      await renderGroup({ connected: false, identity: null });
+      await userEvent.type(screen.getByLabelText("User token"), "xoxp-3");
+      fireEvent.keyDown(screen.getByLabelText("User token"), { key: "Enter", isComposing: true });
+      expect(mocked.slackConnect).not.toHaveBeenCalled();
     });
 
     it("keeps the token and toasts the reason when connecting fails", async () => {

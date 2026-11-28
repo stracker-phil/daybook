@@ -118,6 +118,12 @@ describe("PaletteView", () => {
       expect(mocked.paletteRun).toHaveBeenCalledWith("app:settings");
     });
 
+    it("runs nothing on the Enter that confirms an input method's text", async () => {
+      await renderPalette();
+      fireEvent.keyDown(search(), { key: "Enter", isComposing: true });
+      expect(mocked.paletteRun).not.toHaveBeenCalled();
+    });
+
     it("runs once while Enter is held", async () => {
       await renderPalette();
       fireEvent.keyDown(search(), { key: "Enter" });

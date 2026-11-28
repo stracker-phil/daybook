@@ -39,6 +39,7 @@ export function ContextView() {
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLUListElement>) => {
+    if (e.nativeEvent.isComposing) return;
     const step = STEPS[e.key];
     const digit = digitOf(e);
     if (step && contexts.length > 0) {

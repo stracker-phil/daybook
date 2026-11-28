@@ -332,6 +332,10 @@ Shell components in `components/`:
 prototype's look ([ux.md](ux.md#overlays), [ADR 0028](adr/0028-overlays-follow-the-prototype.md)); their CSS is
 in `src/windows/panel/panel.css`. Views use these instead of their own markup.
 
+Every key handler of a text field ignores keys while an input method composes (`e.nativeEvent.isComposing`),
+so the Return that confirms composed text never runs, sets, opens or saves anything; the overlay views,
+Settings' search and fields, the menu's search and the link adder all follow this.
+
 - `PanelInput.tsx`: `PanelPrompt` (the small question above a view; a drag region) and `PanelInput` (the 48px
   field row: an icon, an optional `leading` part such as scope chips or the activity picker, the field, which
   takes the keyboard on open; `stage` and `stageLabel` name the row for Stage).

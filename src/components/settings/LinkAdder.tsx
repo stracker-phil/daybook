@@ -62,6 +62,7 @@ export function LinkAdder<T extends Named>({ candidates, label, noun, placeholde
     setActive(0);
   };
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing) return;
     const step = STEPS[e.key];
     if (step && found.length > 0) {
       e.preventDefault();

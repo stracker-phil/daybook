@@ -112,7 +112,7 @@ export function SearchView({ scope }: { scope: string | null }) {
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.defaultPrevented) return;
+    if (e.defaultPrevented || e.nativeEvent.isComposing) return;
     const index = Math.max(0, items.indexOf(active));
     const step = stepFor(e, index, items.length);
     if (step !== null && items.length > 0) {

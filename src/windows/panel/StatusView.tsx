@@ -75,6 +75,7 @@ export function StatusView({ request }: { request: StatusRequest }) {
   const current = OPTIONS.findIndex((option) => option.status === picked);
   const option = OPTIONS[current];
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing) return;
     const step = STEPS[e.key];
     const numbered = e.metaKey ? OPTIONS.findIndex((_, i) => e.code === `Digit${i + 1}`) : -1;
     if (step) {

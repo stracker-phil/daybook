@@ -85,7 +85,7 @@ function TimeInput({ label, value, onCommit, openEnd }: { label: string; value: 
       value={draft}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
-      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+      onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && e.currentTarget.blur()}
     />
   );
 }

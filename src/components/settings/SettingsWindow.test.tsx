@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { Workflow } from "lucide-react";
@@ -183,6 +183,13 @@ describe("SettingsWindow", () => {
         await userEvent.type(searchField(), "jira{Enter}");
         expect(heading("Connections")).toBeInTheDocument();
         expect(scrolledTo()).toBe("jira");
+      });
+
+      it("opens nothing on the Enter that confirms an input method's text", async () => {
+        renderWindow("general");
+        await userEvent.type(searchField(), "jira");
+        fireEvent.keyDown(searchField(), { key: "Enter", isComposing: true });
+        expect(heading("General")).toBeInTheDocument();
       });
 
       it("opens nothing on Enter without a hit", async () => {

@@ -137,6 +137,12 @@ describe("StatusView", () => {
       expect(mocked.statusSet).toHaveBeenCalledWith("off", "bye", undefined, undefined);
     });
 
+    it("sets nothing on the Enter that confirms an input method's text", () => {
+      render(<StatusView request={request()} />);
+      fireEvent.keyDown(message(), { key: "Enter", isComposing: true });
+      expect(mocked.statusSet).not.toHaveBeenCalled();
+    });
+
     it("sets the status once while Enter is held", async () => {
       render(<StatusView request={request()} />);
       fireEvent.keyDown(message(), { key: "Enter" });

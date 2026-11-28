@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -71,6 +71,13 @@ describe("QuickNotesView", () => {
       await screen.findByRole("option", { name: /Planning/ });
       await userEvent.type(input(), "{Enter}");
       expect(mocked.quickNotesOpen).toHaveBeenCalledWith({ title: "Planning", level: 3 }, false);
+    });
+
+    it("opens nothing on the Enter that confirms an input method's text", async () => {
+      await renderView();
+      await screen.findByRole("option", { name: /Planning/ });
+      fireEvent.keyDown(input(), { key: "Enter", isComposing: true });
+      expect(mocked.quickNotesOpen).not.toHaveBeenCalled();
     });
 
     it("opens the topic chosen with the arrow keys", async () => {

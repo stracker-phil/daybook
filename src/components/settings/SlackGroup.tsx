@@ -73,7 +73,7 @@ function Connect() {
         autoComplete="off"
         value={token}
         onChange={(e) => setToken(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && connect()}
+        onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && connect()}
       />
       <button type="button" className="btn btn-primary" disabled={!canConnect} onClick={connect}>
         Connect
