@@ -14,6 +14,7 @@ use ts_rs::TS;
 
 use crate::lock::MutexExt;
 use crate::store::settings::DailyNote;
+use crate::vault::read::read_text;
 
 const MONTHS: [&str; 12] = [
     "January",
@@ -106,12 +107,15 @@ fn clean_folder(folder: &str) -> String {
     folder.trim().trim_matches('/').to_string()
 }
 
+/// Obsidian's daily-notes settings are a few lines; anything bigger is not them.
+const MAX_SETTINGS_BYTES: u64 = 64 * 1024;
+
 fn obsidian_settings(vault: &Path) -> PathBuf {
     vault.join(".obsidian").join("daily-notes.json")
 }
 
 fn load_format(vault: &Path, fallback: &DailyNote) -> DailyNoteFormat {
-    let raw = fs::read_to_string(obsidian_settings(vault))
+    let raw = read_text(&obsidian_settings(vault), MAX_SETTINGS_BYTES)
         .ok()
         .and_then(|text| serde_json::from_str::<Value>(&text).ok())
         .filter(Value::is_object);

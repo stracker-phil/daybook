@@ -14,6 +14,7 @@ with `invalid_input` ("Choose your vault in Settings first.").
 | `ops/` | `NoteOp` and the pure writer of each kind: `plan.rs`, `focus.rs`, `journal/`, `notes.rs`, `todo.rs` |
 | `writer.rs` | `NoteWriter`: the one write path |
 | `pending/` | `Pending`: changes waiting in `pending-entries.json`; `report.rs` their action-log lines |
+| `read.rs` | `read_text`: regular files up to a cap only (`MAX_NOTE_BYTES`, 2 MiB, for notes read, edited and scanned for todos; 64 KiB for `.obsidian/daily-notes.json`) |
 | `create.rs` | `DailyNotes::create_today` through the Obsidian CLI, `Timings` |
 | `obsidian.rs` | `ObsidianCli` (lookup, run) and `open_url` (`obsidian://open`) |
 | `watch.rs` | `FolderWatch`: a debounced `notify` watcher |

@@ -12,6 +12,7 @@ use std::time::SystemTime;
 
 use crate::lock::MutexExt;
 use crate::store::json_file::write_new;
+use crate::vault::read::{MAX_NOTE_BYTES, read_text};
 
 /// Reads before giving up on a file that keeps changing between the read and the write.
 const ATTEMPTS: usize = 2;
@@ -105,7 +106,7 @@ fn apply_edit(file: &Path, edit: &mut NoteEdit<'_>) -> Result<bool, WriteError> 
     };
     for _ in 0..ATTEMPTS {
         let meta = fs::metadata(file).map_err(io_error)?;
-        let text = fs::read_to_string(file).map_err(io_error)?;
+        let text = read_text(file, MAX_NOTE_BYTES).map_err(io_error)?;
         let next = match edit(&text).map_err(WriteError::Edit)? {
             Some(next) if next != text => next,
             _ => return Ok(false),

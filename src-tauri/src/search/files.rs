@@ -9,8 +9,7 @@ use regex::Regex;
 
 use super::note::{self, IndexedNote};
 
-/// Larger notes aren't searched.
-pub const MAX_NOTE_BYTES: u64 = 2 * 1024 * 1024;
+pub use crate::vault::read::MAX_NOTE_BYTES;
 
 static IMAGE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)\.(png|jpe?g|gif|svg|webp|avif|bmp)$").unwrap());

@@ -222,7 +222,7 @@ src-tauri/
   src/menu/                  app menu (mod.rs), its keys (command_shortcuts.rs), the menu-bar menu model (model.rs)
   src/help.rs                Help menu targets outside the app (the README)
   src/autostart.rs           launch at login
-  src/vault/                 daily notes: location, note edits, ops, writer, pending changes, Obsidian CLI, watcher (vault.md)
+  src/vault/                 daily notes: location, note edits, ops, writer, bounded reads, pending changes, Obsidian CLI, watcher (vault.md)
   src/clock.rs process.rs    HH:MM, time windows, `iso_day`/`parse_day`; child processes with a timeout
   src/dev.rs                 debug builds only: window frame, background launch, eval, demo events
   src/demo/                  debug builds only: the demo seed and `dev seed` (ADR 0033)

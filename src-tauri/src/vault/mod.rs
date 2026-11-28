@@ -8,6 +8,7 @@ pub mod note;
 pub mod obsidian;
 pub mod ops;
 pub mod pending;
+pub mod read;
 pub mod watch;
 pub mod writer;
 
@@ -199,7 +200,7 @@ impl DailyNotes {
         let Some(file) = self.find_note(settings, day)? else {
             return Ok(None);
         };
-        std::fs::read_to_string(&file)
+        read::read_text(&file, read::MAX_NOTE_BYTES)
             .map(Some)
             .map_err(|e| AppError::Io(format!("Couldn't read {}: {e}", file.display())))
     }

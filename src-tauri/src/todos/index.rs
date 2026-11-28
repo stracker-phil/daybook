@@ -12,6 +12,7 @@ use regex::Regex;
 use super::scan::{ScannedTodo, scan_open_todos, todo_key};
 use crate::clock::parse_day;
 use crate::lock::MutexExt;
+use crate::vault::read::{MAX_NOTE_BYTES, read_text};
 
 static DATE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(\d{4}-\d{2}-\d{2})").unwrap());
 
@@ -84,7 +85,7 @@ impl Inner {
         if let Some(scanned) = self.todos.get(file) {
             return Some(scanned.clone());
         }
-        let text = fs::read_to_string(file)
+        let text = read_text(file, MAX_NOTE_BYTES)
             .map_err(|e| log::warn!("Couldn't read a daily note for todos: {:?}", e.kind()))
             .ok()?;
         let scanned = scan_open_todos(&text, skip_heading);
