@@ -34,7 +34,8 @@ real timers. Reads, `show` and `focus` run as usual. Every data-changing run is 
 current timer and tracker, then one line per change: `timer` (the `TimerState`), `data` (`projects` reloads the
 cached project list and rereads the timer), `tracker`. When the stream ends Daybook reconnects after a second when it had
 lines, else with backoff (2, 4, 8, 16, 30 s; a minute while the tool is missing); an older TimeTracker without `watch` is polled with `timer status`
-every 30 s instead. Changing the path reconnects at once.
+every 30 s instead. Changing the path reconnects at once. `cli.rs` keeps the first 64 KiB of the stream's stderr (the rest is drained) and
+gives an ended stream 5 s to exit, and its stderr 5 s to close, before it is killed (`CliWatch::end`).
 
 The state is `tt: available | notRunning | missing` and `timer: Option<TimerState>`, emitted as `timer_changed`
 (`Tracking { tt, timer }`, `TimerChanged` in TypeScript); the tray, the rail and the Daybook window follow it.

@@ -3,8 +3,10 @@
 use std::io::{BufRead, BufReader, Lines};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdout, Command, Stdio};
+use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex};
 use std::thread;
+use std::time::{Duration, Instant};
 
 use super::client::{RawReply, RunFailure, TIMEOUT, TimeTracker, Watch, changes_data};
 use super::logged;
@@ -114,14 +116,7 @@ impl TimeTracker for Cli {
             .spawn()
             .map_err(|_| RunFailure::Missing)?;
         let stdout = child.stdout.take().ok_or(RunFailure::Missing)?;
-        let stderr = child.stderr.take();
-        let stderr = thread::spawn(move || {
-            let mut text = String::new();
-            if let Some(mut pipe) = stderr {
-                let _ = std::io::Read::read_to_string(&mut pipe, &mut text);
-            }
-            text
-        });
+        let stderr = capped_stderr(child.stderr.take());
         *self.watching.lock_unpoisoned() = Some(child);
         Ok(Box::new(CliWatch {
             lines: BufReader::new(stdout).lines(),
@@ -131,9 +126,49 @@ impl TimeTracker for Cli {
     }
 }
 
+/// What `watch` says on stderr that is kept; the rest is read and dropped, so the pipe never fills.
+const MAX_STDERR_BYTES: u64 = 64 * 1024;
+/// How long an ended `watch` may take to exit, and its stderr to close, before it is killed.
+const END_WAIT: Duration = Duration::from_secs(5);
+const END_POLL: Duration = Duration::from_millis(20);
+
+/// Reads `pipe` on a thread: the first `MAX_STDERR_BYTES` arrive once it closes.
+fn capped_stderr(pipe: Option<std::process::ChildStderr>) -> Receiver<String> {
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        let mut text = String::new();
+        if let Some(mut pipe) = pipe {
+            let mut kept = Vec::new();
+            let _ = std::io::Read::read_to_end(
+                &mut std::io::Read::take(&mut pipe, MAX_STDERR_BYTES),
+                &mut kept,
+            );
+            let _ = std::io::copy(&mut pipe, &mut std::io::sink());
+            text = String::from_utf8_lossy(&kept).into_owned();
+        }
+        let _ = sender.send(text);
+    });
+    receiver
+}
+
+/// The exit code of `child`, killed when it hasn't exited within `END_WAIT`.
+fn exit_code(mut child: Child) -> Option<i32> {
+    let deadline = Instant::now() + END_WAIT;
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => return status.code(),
+            Ok(None) if Instant::now() < deadline => thread::sleep(END_POLL),
+            _ => {
+                let _ = child.kill();
+                return child.wait().ok().and_then(|status| status.code());
+            }
+        }
+    }
+}
+
 struct CliWatch {
     lines: Lines<BufReader<ChildStdout>>,
-    stderr: thread::JoinHandle<String>,
+    stderr: Receiver<String>,
     watching: Arc<Mutex<Option<Child>>>,
 }
 
@@ -151,13 +186,11 @@ impl Watch for CliWatch {
 
     fn end(self: Box<Self>) -> RawReply {
         let child = self.watching.lock_unpoisoned().take();
-        let code = child
-            .and_then(|mut child| child.wait().ok())
-            .and_then(|status| status.code());
+        let code = child.and_then(exit_code);
         RawReply {
             code,
             stdout: String::new(),
-            stderr: self.stderr.join().unwrap_or_default(),
+            stderr: self.stderr.recv_timeout(END_WAIT).unwrap_or_default(),
         }
     }
 }
@@ -252,5 +285,48 @@ mod tests {
                 stderr: String::new(),
             })
         );
+    }
+
+    /// A `timetracker` stand-in in a temp folder that runs `body`.
+    fn cli_running(body: &str) -> (tempfile::TempDir, Cli) {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let tool = dir.path().join("timetracker");
+        std::fs::write(&tool, format!("#!/bin/sh\n{body}\n")).unwrap();
+        std::fs::set_permissions(&tool, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let cli = Cli::new(tool, Arc::new(Mutex::new(None)));
+        (dir, cli)
+    }
+
+    fn lines_of(watch: &mut dyn Watch) -> Vec<String> {
+        std::iter::from_fn(|| watch.next_line()).collect()
+    }
+
+    #[test]
+    fn a_watch_ends_with_its_exit_code_and_at_most_64_kib_of_stderr() {
+        let (_dir, cli) = cli_running(
+            "echo '{\"kind\":\"timer\"}'; head -c 100000 /dev/zero | tr '\\0' e >&2; exit 3",
+        );
+        let mut watch = cli.watch().unwrap();
+
+        assert_eq!(lines_of(watch.as_mut()), ["{\"kind\":\"timer\"}"]);
+        let reply = watch.end();
+
+        assert_eq!(reply.code, Some(3));
+        assert_eq!(reply.stderr, "e".repeat(64 * 1024));
+    }
+
+    #[test]
+    #[ignore = "waits for the end limit"]
+    fn a_watch_that_closes_its_output_but_keeps_running_is_killed() {
+        let (_dir, cli) = cli_running("exec 1>&-; sleep 60");
+        let mut watch = cli.watch().unwrap();
+        let started = Instant::now();
+
+        assert!(lines_of(watch.as_mut()).is_empty());
+        let reply = watch.end();
+
+        assert_eq!(reply.code, None);
+        assert!(started.elapsed() < Duration::from_secs(15));
     }
 }
