@@ -21,6 +21,8 @@ pub const HOST_USES: &[(&str, &str)] = &[
     ),
 ];
 const TIMEOUT: Duration = Duration::from_secs(10);
+/// Slack's and the artist search's answers are small JSON; anything bigger fails.
+const MAX_ANSWER_BYTES: usize = 4 * 1024 * 1024;
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum NetError {
@@ -30,6 +32,8 @@ pub enum NetError {
     Request(String),
     #[error("HTTP {0}")]
     Status(u16),
+    #[error("The answer is larger than {} MiB", MAX_ANSWER_BYTES / 1024 / 1024)]
+    TooLarge,
 }
 
 #[derive(Clone)]
@@ -49,7 +53,11 @@ impl Http {
             .build()
             .unwrap_or_else(|e| {
                 log::warn!("The HTTP client fell back to its defaults: {e}");
-                reqwest::Client::new()
+                reqwest::Client::builder()
+                    .redirect(reqwest::redirect::Policy::none())
+                    .https_only(!cfg!(test))
+                    .build()
+                    .unwrap_or_default()
             });
         Self { client, hosts }
     }
@@ -98,13 +106,19 @@ impl Http {
 }
 
 async fn answer_body(sent: Result<reqwest::Response, reqwest::Error>) -> Result<Vec<u8>, NetError> {
-    let response = sent.map_err(transport_error)?;
+    let mut response = sent.map_err(transport_error)?;
     let status = response.status();
     if !status.is_success() {
         return Err(NetError::Status(status.as_u16()));
     }
-    let body = response.bytes().await.map_err(transport_error)?;
-    Ok(body.to_vec())
+    let mut body = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(transport_error)? {
+        if body.len() + chunk.len() > MAX_ANSWER_BYTES {
+            return Err(NetError::TooLarge);
+        }
+        body.extend_from_slice(&chunk);
+    }
+    Ok(body)
 }
 
 /// Without the URL, which may carry a token in a query.
@@ -168,6 +182,38 @@ mod tests {
             http.get(&url).await.unwrap_err(),
             NetError::NotAllowed("evil.example".into())
         );
+    }
+
+    /// Answers one request with a 200 and `body`; returns its URL.
+    async fn serve_once(body: Vec<u8>) -> Url {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut request = [0u8; 4096];
+            let _ = stream.read(&mut request).await;
+            let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n", body.len());
+            let _ = stream.write_all(head.as_bytes()).await;
+            let _ = stream.write_all(&body).await;
+        });
+        Url::parse(&format!("http://127.0.0.1:{port}/answer")).unwrap()
+    }
+
+    #[tokio::test]
+    async fn an_answer_up_to_the_cap_is_returned() {
+        let http = Http::new(&["127.0.0.1"]);
+        let url = serve_once(b"{\"ok\":true}".to_vec()).await;
+
+        assert_eq!(http.get(&url).await.unwrap(), b"{\"ok\":true}");
+    }
+
+    #[tokio::test]
+    async fn an_answer_over_the_cap_fails() {
+        let http = Http::new(&["127.0.0.1"]);
+        let url = serve_once(vec![b'x'; MAX_ANSWER_BYTES + 1]).await;
+
+        assert_eq!(http.get(&url).await.unwrap_err(), NetError::TooLarge);
     }
 
     #[test]
