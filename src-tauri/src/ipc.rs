@@ -146,6 +146,8 @@ enum Incoming {
     OneWay(IpcMessage),
 }
 
+/// Connections served at once; more are dropped, so idle clients can't use up the app's file descriptors.
+const MAX_CONNECTIONS: usize = 32;
 const ACK: &str = "ok";
 /// Longer lines get no answer.
 pub const MAX_MESSAGE_BYTES: u64 = 64 * 1024;
@@ -254,6 +256,7 @@ where
         }
     };
     let handler = Arc::new(handler);
+    let free = Arc::new(tokio::sync::Semaphore::new(MAX_CONNECTIONS));
     loop {
         let (stream, _) = match listener.accept().await {
             Ok(conn) => conn,
@@ -263,7 +266,14 @@ where
                 continue;
             }
         };
-        tokio::spawn(handle_connection(stream, handler.clone()));
+        let Ok(permit) = Arc::clone(&free).try_acquire_owned() else {
+            continue;
+        };
+        let handler = handler.clone();
+        tokio::spawn(async move {
+            handle_connection(stream, handler).await;
+            drop(permit);
+        });
     }
 }
 
@@ -609,6 +619,32 @@ mod tests {
         assert_eq!(raw_exchange(&socket, &huge).await, "");
 
         assert_eq!(forward(&socket, activate()).await, Forward::Delivered);
+        assert_eq!(rx.recv().await.unwrap(), activate());
+    }
+
+    #[tokio::test]
+    async fn connections_over_the_cap_are_dropped_until_a_slot_frees_up() {
+        let dir = temp_config_dir();
+        let socket = dir.path().join("tt.sock");
+        let mut rx = serve_into_channel(&socket);
+        let mut idle = Vec::new();
+        for _ in 0..MAX_CONNECTIONS {
+            idle.push(tokio::net::UnixStream::connect(&socket).await.unwrap());
+        }
+
+        let line = format!("{}\n", serde_json::to_string(&activate()).unwrap());
+        assert_eq!(raw_exchange(&socket, line.as_bytes()).await, "");
+
+        drop(idle);
+        let mut answer = String::new();
+        for _ in 0..50 {
+            answer = raw_exchange(&socket, line.as_bytes()).await;
+            if !answer.is_empty() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        assert_eq!(answer, "ok\n");
         assert_eq!(rx.recv().await.unwrap(), activate());
     }
 

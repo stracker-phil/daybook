@@ -270,7 +270,8 @@ could not be reached.
 `ipc.rs`:
 
 - **Socket:** a Unix domain socket at `<config dir>/daybook.sock`, mode 0600 in a 0700 dir. `serve` drops
-  peers with another uid (`same_user`, `libc::getuid`).
+  peers with another uid (`same_user`, `libc::getuid`) and serves at most 32 connections at once
+  (`MAX_CONNECTIONS`); more are dropped.
 - **Protocol:** one line of JSON per connection, at most 64 KiB (`MAX_MESSAGE_BYTES`), within 5 s
   (`CLIENT_TIMEOUT`). Any process of the same user may speak it:
   - one-way (a bare `IpcMessage`): answered with `ok\n` before it is handled (`try_forward`);
@@ -593,7 +594,8 @@ that panics or stops halfway never leaves them set.
 ## Logging
 
 `tauri-plugin-log` writes to stdout and to Tauri's `app_log_dir`, `~/Library/Logs/com.philippstracker.daybook/`,
-rotating 3 files of 5 MiB, local timestamps. Records with the target `actions` go to `Actions.log` in the same
+rotating 3 files of 5 MiB, local timestamps. `run` creates that folder 0700 (`create_private_dir`) before the
+plugin does. Records with the target `actions` go to `Actions.log` in the same
 folder instead, with the same rotation ([Action log](#action-log)). The level is Info, or `--log-level` for that run (`app::start`
 passes it to `init_logging`); there is no setting. `open_log_folder` (Help → Open Log Folder) opens the
 folder. Text from `log_frontend_error` (target `frontend`) is cut to 4 KiB on a character boundary and its

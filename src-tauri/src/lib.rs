@@ -103,6 +103,11 @@ fn config_dir() -> PathBuf {
     home().join("Library/Application Support").join(IDENTIFIER)
 }
 
+/// Tauri's `app_log_dir` for the identifier, known before the app is built.
+fn log_dir() -> PathBuf {
+    home().join("Library/Logs").join(IDENTIFIER)
+}
+
 fn home() -> PathBuf {
     std::env::home_dir()
         .unwrap_or_else(|| fail("Cannot locate the home directory for Daybook's settings"))
@@ -118,6 +123,11 @@ pub fn run() {
     let config_dir = config_dir();
     if let Err(e) = create_private_dir(&config_dir) {
         eprintln!("Cannot create {}: {e}", config_dir.display());
+    }
+    // Before the log plugin creates it with default modes: the log names what Daybook did.
+    let log_dir = log_dir();
+    if let Err(e) = create_private_dir(&log_dir) {
+        eprintln!("Cannot create {}: {e}", log_dir.display());
     }
     let socket = config_dir.join(SOCKET_NAME);
     #[cfg(debug_assertions)]
