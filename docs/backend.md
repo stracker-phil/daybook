@@ -586,7 +586,9 @@ link: `timetracker::WatchLink`, linked projects), Permissions (Calendar, Accessi
 
 Every repeating background timer (`scheduler.rs`, `calls/watch.rs`, `music/mod.rs`, `status/mod.rs`,
 `status_rules/mod.rs`) uses `MissedTickBehavior::Delay`: after a sleep or a slow round the missed ticks never
-fire back to back.
+fire back to back. Busy flags of background tasks (presence polling, the recent-timers fetch, the status rules'
+check) are cleared by `lock::ClearOnDrop`, the search index's `building` by its `Building` guard, so a task
+that panics or stops halfway never leaves them set.
 
 ## Logging
 

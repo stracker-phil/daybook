@@ -149,6 +149,20 @@ pub struct SearchIndex {
     generation: AtomicU64,
 }
 
+/// Ends a build when dropped, also one that panicked, unless a newer build or a clear took over.
+struct Building<'a> {
+    index: &'a SearchIndex,
+    generation: u64,
+}
+
+impl Drop for Building<'_> {
+    fn drop(&mut self) {
+        if self.index.is_current(self.generation) {
+            self.index.building.store(false, Ordering::SeqCst);
+        }
+    }
+}
+
 impl SearchIndex {
     /// Forgets everything; nothing is indexed until the next `build`.
     pub fn clear(&self) {
@@ -176,6 +190,10 @@ impl SearchIndex {
         let generation = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
         *self.inner.write_unpoisoned() = Inner::for_root(Some(root.to_path_buf()));
         self.building.store(true, Ordering::SeqCst);
+        let _building = Building {
+            index: self,
+            generation,
+        };
         let (mut notes, mut assets) = (Vec::new(), Vec::new());
         walk(root, Path::new(""), &mut notes, &mut assets);
         {
@@ -187,7 +205,6 @@ impl SearchIndex {
         }
         self.spawn_readers(root, &notes, generation);
         if self.is_current(generation) {
-            self.building.store(false, Ordering::SeqCst);
             log::info!(
                 "Indexed {} notes in {} ms",
                 self.count(),

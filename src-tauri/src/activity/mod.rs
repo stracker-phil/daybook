@@ -30,7 +30,7 @@ use crate::bus::{Command, CommandBus};
 use crate::clock::is_within_window;
 use crate::error::AppResult;
 use crate::events::{CONTEXT_CHANGED_EVENT, STATUS_CHANGED_EVENT};
-use crate::lock::MutexExt;
+use crate::lock::{ClearOnDrop, MutexExt};
 use crate::state::AppState;
 use crate::store::settings::{Feature, Project, Settings, Status};
 use crate::timetracker::reply::{RecentTimer, TimerState};
@@ -315,8 +315,10 @@ pub fn tool_activities(app: &AppHandle, offered: &[&Project]) -> Vec<RecentActiv
     if stale && !service.fetching.swap(true, Ordering::SeqCst) {
         let app = app.clone();
         tauri::async_runtime::spawn(async move {
-            let changed = fetch_recent(&app).await;
-            activity(&app).fetching.store(false, Ordering::SeqCst);
+            let changed = {
+                let _fetching = ClearOnDrop(&activity(&app).fetching);
+                fetch_recent(&app).await
+            };
             if changed {
                 tray::refresh(&app);
             }

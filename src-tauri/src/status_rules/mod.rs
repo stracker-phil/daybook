@@ -12,6 +12,7 @@ use tauri::{AppHandle, Listener, Manager};
 
 use crate::calendar;
 use crate::events::{CALENDAR_CHANGED_EVENT, CONTEXT_CHANGED_EVENT, SETTINGS_CHANGED_EVENT};
+use crate::lock::ClearOnDrop;
 use crate::slack::{self, HeadsUp};
 use crate::state::AppState;
 
@@ -20,15 +21,6 @@ const TICK: Duration = Duration::from_secs(60);
 /// A check runs at a time; one asked for meanwhile is dropped.
 #[derive(Default)]
 struct Checking(AtomicBool);
-
-/// Clears `Checking` even when the check stops halfway.
-struct Running<'a>(&'a AtomicBool);
-
-impl Drop for Running<'_> {
-    fn drop(&mut self) {
-        self.0.store(false, Ordering::SeqCst);
-    }
-}
 
 /// The Mac's time zone abbreviation at `at` (`CEST`).
 fn zone_of(at: NaiveDateTime) -> String {
@@ -65,7 +57,7 @@ async fn refresh(app: &AppHandle) {
     if checking.swap(true, Ordering::SeqCst) {
         return;
     }
-    let _running = Running(checking);
+    let _running = ClearOnDrop(checking);
     let heads_up = current_heads_up(app).await;
     slack::set_heads_up(app, heads_up);
 }

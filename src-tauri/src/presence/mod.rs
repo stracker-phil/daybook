@@ -16,7 +16,7 @@ use checks::{
 };
 use native::SystemEvent;
 
-use crate::lock::MutexExt;
+use crate::lock::{ClearOnDrop, MutexExt};
 use crate::{calls, scheduler, tray, window};
 
 const LOCK_POLL: Duration = Duration::from_secs(2);
@@ -183,11 +183,11 @@ fn poll_while_locked(app: &AppHandle) {
     }
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
+        let _polling = ClearOnDrop(&presence(&app).polling);
         while away(&app).locked {
             tokio::time::sleep(LOCK_POLL).await;
             verify(&app).await;
         }
-        presence(&app).polling.store(false, Ordering::SeqCst);
     });
 }
 

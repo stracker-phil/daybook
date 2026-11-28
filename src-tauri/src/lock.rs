@@ -3,6 +3,7 @@
 //! into a broken app. The guarded data is caches and maps of pending requests, each updated in
 //! a single call, so it is still consistent after such a panic.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 pub trait MutexExt<T> {
@@ -27,6 +28,15 @@ impl<T> RwLockExt<T> for RwLock<T> {
 
     fn write_unpoisoned(&self) -> RwLockWriteGuard<'_, T> {
         self.write().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+/// Clears a busy flag when dropped, so a task that panics or stops halfway never leaves it set.
+pub struct ClearOnDrop<'a>(pub &'a AtomicBool);
+
+impl Drop for ClearOnDrop<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
     }
 }
 
@@ -86,5 +96,18 @@ mod tests {
         let m = Mutex::new(5);
         *m.lock_unpoisoned() += 1;
         assert_eq!(*m.lock_unpoisoned(), 6);
+    }
+
+    #[test]
+    fn a_busy_flag_is_cleared_when_its_task_panics() {
+        let busy = AtomicBool::new(true);
+
+        let result = std::panic::catch_unwind(|| {
+            let _busy = ClearOnDrop(&busy);
+            panic!("stopped halfway");
+        });
+
+        assert!(result.is_err());
+        assert!(!busy.load(Ordering::SeqCst));
     }
 }
