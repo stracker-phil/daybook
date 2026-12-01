@@ -8,6 +8,7 @@ function Page({ claimTab }: { claimTab?: boolean }) {
   return (
     <>
       <button onKeyDown={claimTab ? (e) => e.key === "Tab" && e.preventDefault() : undefined}>First</button>
+      <button tabIndex={-1}>Skipped</button>
       <button>Second</button>
     </>
   );
@@ -30,6 +31,15 @@ describe("useTabTrap", () => {
     expect(screen.getByRole("button", { name: "First" })).toHaveFocus();
     await userEvent.tab({ shift: true });
     expect(screen.getByRole("button", { name: "Second" })).toHaveFocus();
+  });
+
+  it("skips elements that take focus only from a click or a script (tabindex -1)", async () => {
+    render(<Page />);
+    screen.getByRole("button", { name: "First" }).focus();
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "Second" })).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(screen.getByRole("button", { name: "First" })).toHaveFocus();
   });
 
   it("leaves Tab to a view that prevents its default", async () => {

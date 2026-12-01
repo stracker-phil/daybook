@@ -909,7 +909,7 @@ mod tests {
     }
 
     #[test]
-    fn tools_that_dont_apply_are_left_out() {
+    fn tools_that_dont_apply_are_left_out_but_links_stay_without_links() {
         let setup = Setup::new(
             &[ToolId::Status, ToolId::Jira, ToolId::Links, ToolId::Hub],
             ToolState {
@@ -919,7 +919,7 @@ mod tests {
                 ..bare_state()
             },
         );
-        assert_eq!(setup.order(), vec![Some(ToolId::Hub)]);
+        assert_eq!(setup.order(), vec![Some(ToolId::Links), Some(ToolId::Hub)]);
     }
 
     #[test]

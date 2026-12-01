@@ -56,7 +56,7 @@ The Settings window is a page of its own, `src/windows/settings/` (a Vite input 
 settings, follows `settings_changed` and `keybindings_changed`, shows the page from `?page=` and then from
 `open_settings`, and renders `SettingsWindow`, `Dialogs` and `Toasts`.
 
-The `links`, `projects` and `jira` overlay views are `LinksView`, `ProjectsView` (both on `ShortcutListView`) and `JiraView` (`fuzzy.ts` filters its suggestions). The project card's Launcher projects are `LauncherProjectsField` (`useLauncherProjects`: the list from `api.launcherProjects`, renamed projects saved once per list).
+The links form is in `src/windows/panel/links/` (`LinkForm`, `LinkRuleRows`, `NoteSuggestions`, the pure `linkDraft.ts`); Settings → Links shares `src/lib/linkRules.ts`. The `links`, `projects` and `jira` overlay views are `LinksView`, `ProjectsView` (both on `ShortcutListView`) and `JiraView` (`fuzzy.ts` filters its suggestions). The project card's Launcher projects are `LauncherProjectsField` (`useLauncherProjects`: the list from `api.launcherProjects`, renamed projects saved once per list).
 
 The rail and its tooltip are pages of their own: `src/windows/rail/` (`RailApp`, `RailButton`, `useRailLayout`: the model, the shown state and the relayed pointer from Rust) and `src/windows/railtip/` (`RailTipApp`: one card, placed by Rust) ([windows.md](windows.md#the-rail)).
 
@@ -348,6 +348,7 @@ Settings' search and fields, the menu's search and the link adder all follow thi
   `PanelKey` (one outline key cap), `PanelHint` (`{ keys, label }`, one cap per key), `ESCAPE_HINT`
   (`esc Cancel`), `CLOSE_HINT` (`esc Close`) and `PanelHintItem` (one hint's caps and label).
 - `ProjectKeys.tsx`: `ProjectKeys` (the first nine names as ⌘1…⌘9 caps) and `MAX_PROJECT_KEYS`.
+- `PanelChoices.tsx`: `PanelChoices` (a form row of choices, one or several pressed; one Tab stop, ← → move).
 - `PanelSegmented.tsx`: `PanelSegmented` (`label`, `segments` with an optional tooltip `title`, `value` or
   `null`, `onPick`); clicks leave the keyboard in the field.
 

@@ -38,7 +38,7 @@ function View({ session }: { session: PanelSession }) {
     case "journal":
       return <JournalView group={(session.args as { group?: string } | null)?.group ?? null} />;
     case "links":
-      return <LinksView />;
+      return <LinksView adding={(session.args as { new?: boolean } | null)?.new === true} />;
     case "jira":
       return <JiraView />;
     case "music":

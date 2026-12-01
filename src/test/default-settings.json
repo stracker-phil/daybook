@@ -565,6 +565,7 @@
     "toggleRail": "ctrl+alt+cmd+r",
     "hub": "",
     "links": "ctrl+alt+cmd+l",
+    "newLink": "",
     "quickNotes": "ctrl+alt+cmd+m",
     "switchContext": "",
     "focus": "",

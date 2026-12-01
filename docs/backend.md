@@ -365,7 +365,7 @@ links bound to a project follow its rename in place, and a removed project is dr
 
 The three quick-access tools; each has a module, an overlay and a Settings page.
 
-**Links** (`links/`). `rules::quick_access(now, links, context, events, project)` (pure) splits
+**Links** (`links/`). `rules::placement(now, links, context, events, project)` (pure) splits
 `settings.links` into Now and More. A link is in Now when every rule it sets holds: its contexts include the
 current one, one of its projects is the current project (ignoring case; there is none until the TimeTracker
 timer is known, so project rules match nothing yet), its weekdays (0 = Sunday) include today, `from <= now < to`
@@ -377,6 +377,10 @@ Everything else is in More, in Settings order. `link_title` names a link without
 change and `links_view`) so the split is computed on demand: `ToolState.links_now`/`links_more` (menus, palette)
 and `links_view` (the overlay). `link:<target>` (the target percent-encoded, `tools::link_command`) opens only a
 target that some link has, after closing the overlay with focus handed on (`vault::commands::open_target`).
+
+The overlay edits the list (`links/commands.rs`, [ADR 0055](adr/0055-links-are-edited-in-their-overlay.md)): the
+pure edits are in `links/edit.rs`, `links/target.rs` `normalized` reads a typed target (`example.com/x` becomes
+`https://…` unless it exists in the vault), and everything saves through `change_settings`.
 
 **Jira** (`jira/`). `key::parse_issue_key(input, prefix)` (pure) reads `6805` (with the default prefix),
 `qrs-6805` or a link (`…/browse/QRS-6805?focus=1`) as `QRS-6805`; `issue_key` refuses an input that names no
@@ -397,7 +401,9 @@ cached for 60 s, only for Settings because it may start Project Launcher) and `o
 
 | Command | Args | Returns |
 |---|---|---|
-| `links_view` | – | `QuickAccess { now, more }`: `LinkItem { title, target, command }` |
+| `links_view` | – | `QuickAccess { now, more, context, project }`: `LinkItem { title, target, command, index, link }` |
+| `links_check` | `text` | `LinkCheck { target, problem, title, url, existing }`: what a typed target would be saved as |
+| `links_add`, `links_replace`, `links_remove`, `links_restore`, `links_move` | `link`; `index`, `original` and `link`; `index`, `original`; `index`, `link`; `index`, `original`, `step` | `LinkEdit { view, index }`; `invalid_input` when another link is at `index` now |
 | `projects_view` | – | `ProjectGroup[]`: a Daybook project and its `LauncherRow { id, name, command }` |
 | `jira_open` | `input` | the key; `invalid_input` for an unreadable input or without Taskboard and a Jira URL, `io` when Taskboard failed and there is no URL |
 | `jira_suggestions` | – | the keys of the last 7 days, today's first, newest first |

@@ -34,6 +34,9 @@ import type {
   PanelSession,
   ProjectGroup,
   QuickAccess,
+  QuickLink,
+  LinkCheck,
+  LinkEdit,
   QuickNote,
   QuickNotePresentation,
   QuickNoteSaved,
@@ -198,6 +201,14 @@ export const api = {
   searchOpenUrl: (url: string) => invoke<void>("search_open_url", { url }),
   /** The links that show now and every other link, in Settings order. */
   linksView: () => invoke<QuickAccess>("links_view"),
+  /** What a typed URL or vault path would be saved as. */
+  linksCheck: (text: string) => invoke<LinkCheck>("links_check", { text }),
+  linksAdd: (link: QuickLink) => invoke<LinkEdit>("links_add", { link }),
+  /** Edits name the link as it was loaded and are refused when another is at `index` now. */
+  linksReplace: (index: number, original: QuickLink, link: QuickLink) => invoke<LinkEdit>("links_replace", { index, original, link }),
+  linksRemove: (index: number, original: QuickLink) => invoke<LinkEdit>("links_remove", { index, original }),
+  linksRestore: (index: number, link: QuickLink) => invoke<LinkEdit>("links_restore", { index, link }),
+  linksMove: (index: number, original: QuickLink, step: 1 | -1) => invoke<LinkEdit>("links_move", { index, original, step }),
   /** The current projects with their linked Project Launcher projects. */
   projectsView: () => invoke<ProjectGroup[]>("projects_view"),
   /** Closes the overlay and opens the issue for a number, key or link; resolves its key, rejects when it can't. */

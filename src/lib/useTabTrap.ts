@@ -29,7 +29,7 @@ export function useTabTrap(root?: RefObject<HTMLElement | null>): void {
       if (event.key !== "Tab" || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
       event.preventDefault();
       const scope = root?.current ?? document.body;
-      const items = [...scope.querySelectorAll<HTMLElement>(TABBABLE)].filter(isVisible);
+      const items = [...scope.querySelectorAll<HTMLElement>(TABBABLE)].filter((element) => element.tabIndex >= 0 && isVisible(element));
       if (items.length === 0) return;
       const index = items.indexOf(document.activeElement as HTMLElement);
       items[nextStop(index, items.length, event.shiftKey)].focus();

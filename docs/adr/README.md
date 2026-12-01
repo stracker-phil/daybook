@@ -63,3 +63,4 @@ sibling record that implements it; they state the decision as it stands in Daybo
 | [0052](0052-no-status-bar.md) | No status bar | Accepted (2026-11-12) |
 | [0053](0053-undo-stays-in-the-editors.md) | Undo stays in the editors; outside writes are changed back | Accepted (2026-11-12) |
 | [0054](0054-settings-pages-by-topic.md) | Settings pages by topic | Accepted (2026-11-12), implemented |
+| [0055](0055-links-are-edited-in-their-overlay.md) | Links are edited in their overlay | Accepted (2026-12-01), implemented |

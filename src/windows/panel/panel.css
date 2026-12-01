@@ -152,6 +152,33 @@
 .shortcut-list { max-height: 472px; }
 .quick-topics > li.panel-empty, .shortcut-list > li.panel-empty { min-height: 0; padding: 8px 10px; color: var(--o3); }
 
+.shortcut-list .link-edit { flex: none; width: 24px; height: 24px; color: var(--o2); opacity: 0; transition: opacity var(--motion-fast) var(--ease-out); }
+.shortcut-list li:is(:hover, .active) .link-edit { opacity: 1; }
+
+/* The link form: labelled lines; what doesn't apply keeps its place, greyed or hidden. */
+.link-form { outline: none; }
+.link-form-body { display: flex; flex-direction: column; gap: 10px; max-height: 480px; padding: 4px 16px 16px; }
+.link-form-row { display: flex; align-items: flex-start; gap: 12px; font-size: 13px; line-height: 18px; }
+.link-form-label { flex: none; width: 56px; padding-top: 5px; color: var(--o2); }
+.link-form-controls { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.link-form-row input {
+  box-sizing: border-box; height: 28px; padding: 0 8px; border: none; border-radius: 8px; outline: none;
+  background: var(--control-subtle); color: var(--text); font: inherit;
+}
+.link-form-row input:focus-visible { box-shadow: var(--focus-ring); }
+.link-form-row input::placeholder { color: var(--o3); }
+.link-form-row :is(input, .segmented button):disabled { opacity: 0.4; }
+.palette-list.link-notes { flex: none; margin-left: 62px; padding: 0; border-top: none; }
+.palette-list.link-notes > li { min-height: 28px; }
+.link-form-text { flex: 1; min-width: 0; }
+.link-form-lead { display: flex; flex: none; align-items: center; gap: 6px; }
+.link-form-lead input { width: 60px; }
+.link-form-lead.slot-hidden { visibility: hidden; }
+.panel-card .segmented.panel-chips { flex-wrap: wrap; height: auto; }
+.panel-hint:is(button) { padding: 0; border: none; background: none; color: inherit; font: inherit; cursor: default; }
+.panel-hint:is(button):hover:not(:disabled) { color: var(--text); }
+.panel-hint:is(button):disabled { opacity: 0.4; }
+
 /* Jira: the prompt over the field, the last week's keys below it. */
 .jira-suggestions { max-height: 320px; }
 .jira-suggestions.palette-list > li.panel-empty, .music-list.palette-list > li.panel-empty { color: var(--o3); }

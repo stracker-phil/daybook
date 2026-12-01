@@ -126,7 +126,7 @@ impl PanelState {
 
     /// The open session behaves as a sticky view until it closes; `true` when that changed.
     pub fn keep_open(&mut self, keep: bool) -> bool {
-        if !self.open || self.keep_open == keep {
+        if self.session.is_none() || self.keep_open == keep {
             return false;
         }
         self.keep_open = keep;
@@ -606,6 +606,40 @@ mod tests {
         assert!(!state.keep_open(true));
         assert!(!state.is_sticky());
         assert_eq!(state.lost_focus(Instant::now()), FocusLoss::Ignore);
+    }
+
+    #[test]
+    fn keeping_a_panel_open_while_it_is_still_being_shown_survives_the_show() {
+        let now = Instant::now();
+        let mut state = PanelState::default();
+        let id = session_id(state.request("sample", Value::Null, now));
+        assert!(state.keep_open(true));
+        assert!(state.is_sticky());
+        assert!(!state.is_open());
+
+        state.show(id, Some(100.0), now).unwrap();
+
+        assert!(state.is_sticky());
+        for millis in [0, 5000] {
+            assert_eq!(
+                state.lost_focus(ms(now, millis)),
+                FocusLoss::StayOpen,
+                "{millis} ms"
+            );
+        }
+        assert!(!state.keep_open(true));
+        assert!(state.keep_open(false));
+        assert_eq!(state.lost_focus(ms(now, 5000)), FocusLoss::Close);
+    }
+
+    #[test]
+    fn a_panel_without_a_session_ignores_keeping_open_until_a_request_comes() {
+        let now = Instant::now();
+        let mut state = PanelState::default();
+        assert!(!state.keep_open(true));
+        let id = session_id(state.request("sample", Value::Null, now));
+        state.show(id, None, now).unwrap();
+        assert!(!state.is_sticky());
     }
 
     #[test]

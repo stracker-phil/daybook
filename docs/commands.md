@@ -64,6 +64,7 @@ adds the hidden Stage spellings `app:showWindow`, `app:toggleWindow`, `view:pale
 | `search:open` | Search Vault… | needs a vault; the `search` overlay with the context's default scope ([search.md](search.md)); with Settings in front it focuses Settings' own search instead (`settings_find`) |
 | `search:scope:<scope>` | Search Vault… in one scope | family; needs a vault; choices: the resolved scopes (`Search Vault: <scope>`) |
 | `links:open` | Links… | the `links` overlay |
+| `links:new` | New Link… | the `links` overlay with an empty form |
 | `link:<target>` | Open a link from Settings → Links | family; choices: Now then More links; opens only a configured target |
 | `jira:open` | Open Jira Issue… | the `jira` overlay |
 | `jira:issue:<key>` | Open a Jira issue | family; no choices |

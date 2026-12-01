@@ -235,6 +235,8 @@ mod tests {
                 Some(ToolId::Search),
                 Some(ToolId::Jira),
                 Some(ToolId::QuickNotes),
+                None,
+                Some(ToolId::Links),
             ]
         );
     }

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type PanelSession } from "../../api";
+import { linkItem, quickAccess } from "../../test/links";
 import { PanelApp } from "./PanelApp";
 
 const mocked = vi.mocked(api, true);
@@ -125,12 +126,20 @@ describe("PanelApp", () => {
     });
 
     it("renders the link picker for the links view", async () => {
-      mocked.linksView.mockResolvedValue({ now: [{ title: "Board", target: "https://example.com", command: "link:board" }], more: [] });
+      mocked.linksView.mockResolvedValue(quickAccess([linkItem("Board", 0)]));
       mocked.panelSession.mockResolvedValue(session("links"));
       render(<PanelApp />);
       expect(await screen.findByRole("option", { name: /Board/ })).toBeInTheDocument();
       expect(screen.getByRole("textbox", { name: "Link" })).toHaveFocus();
       expect(mocked.panelReady).toHaveBeenCalledWith(1, expect.any(Number));
+    });
+
+    it("opens the new link form for a links session asked to add", async () => {
+      mocked.panelSession.mockResolvedValue({ session: 1, view: "links", args: { new: true } });
+      render(<PanelApp />);
+      expect(await screen.findByText("New link")).toBeInTheDocument();
+      expect(screen.getByRole("textbox", { name: "URL" })).toHaveFocus();
+      expect(screen.queryByRole("textbox", { name: "Link" })).not.toBeInTheDocument();
     });
 
     it("renders the music picker with Music's state for the music view", async () => {

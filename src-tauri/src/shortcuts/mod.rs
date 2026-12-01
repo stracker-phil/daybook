@@ -38,7 +38,7 @@ const fn action(
 }
 
 /// Every global shortcut and the command it runs, in the Shortcuts page's order.
-pub const HOTKEY_ACTIONS: [HotkeyAction; 14] = [
+pub const HOTKEY_ACTIONS: [HotkeyAction; 15] = [
     action("palette", "palette:open", |h| &h.palette),
     action("switchActivity", "activity:switch", |h| &h.switch_activity),
     action("hub", "hub:toggle", |h| &h.hub),
@@ -50,12 +50,13 @@ pub const HOTKEY_ACTIONS: [HotkeyAction; 14] = [
     action("search", "search:open", |h| &h.search),
     action("quickNotes", "notes:quick", |h| &h.quick_notes),
     action("links", "links:open", |h| &h.links),
+    action("newLink", "links:new", |h| &h.new_link),
     action("projects", "projects:open", |h| &h.projects),
     action("music", "music:open", |h| &h.music),
     action("toggleRail", "rail:toggle", |h| &h.toggle_rail),
 ];
 
-pub fn hotkey_commands(hotkeys: &Hotkeys) -> [(&str, &'static str); 14] {
+pub fn hotkey_commands(hotkeys: &Hotkeys) -> [(&str, &'static str); 15] {
     HOTKEY_ACTIONS.map(|hotkey| ((hotkey.shortcut)(hotkeys).as_str(), hotkey.command))
 }
 
@@ -143,6 +144,7 @@ mod tests {
             music: "12".into(),
             palette: "13".into(),
             projects: "14".into(),
+            new_link: "15".into(),
         }
     }
 
@@ -184,22 +186,7 @@ mod tests {
 
     #[test]
     fn each_hotkey_runs_its_command() {
-        let hotkeys = Hotkeys {
-            switch_activity: "1".into(),
-            toggle_status: "2".into(),
-            jira_open: "3".into(),
-            journal: "4".into(),
-            search: "5".into(),
-            toggle_rail: "6".into(),
-            hub: "7".into(),
-            links: "8".into(),
-            quick_notes: "9".into(),
-            switch_context: "10".into(),
-            focus: "11".into(),
-            music: "12".into(),
-            palette: "13".into(),
-            projects: "14".into(),
-        };
+        let hotkeys = distinct_hotkeys();
         let mut pairs = hotkey_commands(&hotkeys).to_vec();
         pairs.sort_by_key(|(key, _)| key.parse::<u32>().unwrap());
         assert_eq!(
@@ -219,7 +206,21 @@ mod tests {
                 ("12", "music:open"),
                 ("13", "palette:open"),
                 ("14", "projects:open"),
+                ("15", "links:new"),
             ]
         );
+    }
+
+    #[test]
+    fn the_new_link_action_sits_between_links_and_projects() {
+        let actions: Vec<&str> = HOTKEY_ACTIONS.iter().map(|entry| entry.action).collect();
+        let at = actions.iter().position(|a| *a == "newLink").unwrap();
+        assert_eq!(&actions[at - 1..=at + 1], ["links", "newLink", "projects"]);
+    }
+
+    #[test]
+    fn the_new_link_hotkey_is_unbound_by_default() {
+        assert_eq!(Hotkeys::default().new_link, "");
+        assert_eq!(Hotkeys::none().new_link, "");
     }
 }

@@ -27,7 +27,8 @@ the rail, the quick notes editor, the Settings window, dialogs, toasts and the n
   switches Spaces or brings back the app it opened over. Inside the window, closing a dialog returns the focus to
   where it was.
 - **Tab never leaves a dialog** (`Modal`); clicking outside closes every overlay except the quick notes editor.
-- **All configuration lives in Settings**, never in vault files or frontmatter. A concept with several options
+- **All configuration lives in Settings**, never in vault files or frontmatter; only links are edited in their
+  overlay too ([ADR 0055](adr/0055-links-are-edited-in-their-overlay.md)). A concept with several options
   gets its own page with one card per item; multi-selects are an inline list with ✕ and a type-to-add field that
   keeps focus.
 - Fully keyboard-usable, light and dark. Every action is a command with a rebindable shortcut and a palette
@@ -486,6 +487,17 @@ rows show ⌘1…⌘9 and open directly, typing filters by every word, a click s
 opens; the footer has `↑ ↓ Link` (or `Project`), `↵ Open` (or `Show`) and `esc Close`. The Jira overlay (context
 tint) is an address bar: you type a number, key or link, ↓ and ↑ put the last 7 days' keys into the field
 (fuzzy-filtered, at most 8), ↵ opens what the field shows.
+
+**Adding and editing links.** A row ends in its rules (muted, matched by the filter) and a pencil whose slot is
+always kept; it shows on the selected and hovered row. Typed text that names no link adds `Add link “…”` below
+the matches: a URL fills the form's URL, anything else its title; a URL some link has selects that link. ⌘N adds,
+⌘E edits, ⌥↑ and ⌥↓ move a link within its list while the filter is empty; footer hints with an action are
+buttons. The form (`LinkForm`) takes the list's place: URL (or vault path; matching notes are offered below it),
+Title, Show (Always, When…, Only under More) and, under When…, Context, Project, Days, Time and Meeting, where
+what doesn't apply is greyed or hidden in place. Each row of choices (`PanelChoices`) is one Tab stop: ← → move,
+Space picks. ⌘↵ saves (↵ in URL and Title too), Esc returns to the list, with unsaved changes only the second
+time, ⌘⌫ outside a text field or Remove removes; the footer then offers Undo (⌘Z). The overlay stays open while
+the form shows. `links:new` opens the form directly.
 
 **Activity** (⌘F2, `activity:switch`, and the check-ins): sticky. The prompt on top ("What are you working on?" or
 "Still on Oscorp · QRS-6805?"), then two rows that separate what you work on from the timer

@@ -104,7 +104,7 @@ fn event_window_open(link: &QuickLink, word: &str, at: &Moment) -> bool {
 }
 
 /// The link's title, else one made from its target.
-fn shown(link: &QuickLink) -> Link {
+pub fn shown(link: &QuickLink) -> Link {
     let title = if link.title.is_empty() {
         link_title(&link.target)
     } else {
@@ -116,38 +116,66 @@ fn shown(link: &QuickLink) -> Link {
     }
 }
 
-/// Splits `links` into Now (event links with an open window first, then the others that match) and More.
-pub fn quick_access(
+/// The positions of `links` by the list they show in, each in Settings order.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Placement {
+    /// Now: links whose meeting's window is open; they come first.
+    pub around_events: Vec<usize>,
+    /// Now: the other links that match.
+    pub matching: Vec<usize>,
+    pub more: Vec<usize>,
+}
+
+impl Placement {
+    pub fn now(&self) -> impl Iterator<Item = usize> + '_ {
+        self.around_events.iter().chain(&self.matching).copied()
+    }
+
+    pub fn quick_access(&self, links: &[QuickLink]) -> QuickAccess {
+        QuickAccess {
+            now: self.now().map(|i| shown(&links[i])).collect(),
+            more: self.more.iter().map(|i| shown(&links[*i])).collect(),
+        }
+    }
+
+    /// The link `step` (±1) away from `index` in the list that holds it.
+    pub fn neighbor(&self, index: usize, step: isize) -> Option<usize> {
+        [&self.around_events, &self.matching, &self.more]
+            .into_iter()
+            .find_map(|list| {
+                let at = list.iter().position(|i| *i == index)?;
+                list.get(at.checked_add_signed(step)?).copied()
+            })
+    }
+}
+
+/// Splits `links` into Now (event links with an open window, then the others that match) and More.
+pub fn placement(
     now: NaiveDateTime,
     links: &[QuickLink],
     context: Option<&str>,
     events: &[EventSpan],
     project: Option<&str>,
-) -> QuickAccess {
+) -> Placement {
     let at = Moment {
         now,
         context,
         project,
         events,
     };
-    let mut around_events = Vec::new();
-    let mut matching = Vec::new();
-    let mut more = Vec::new();
-    for link in links {
+    let mut placement = Placement::default();
+    for (index, link) in links.iter().enumerate() {
         let fits = rules_match(link, &at);
-        match &link.event {
+        let list = match &link.event {
             Some(word) if fits && event_window_open(link, word, &at) => {
-                around_events.push(shown(link));
+                &mut placement.around_events
             }
-            None if fits => matching.push(shown(link)),
-            _ => more.push(shown(link)),
-        }
+            None if fits => &mut placement.matching,
+            _ => &mut placement.more,
+        };
+        list.push(index);
     }
-    around_events.extend(matching);
-    QuickAccess {
-        now: around_events,
-        more,
-    }
+    placement
 }
 
 fn starts_with_ignoring_case(text: &str, prefix: &str) -> bool {
@@ -259,7 +287,7 @@ mod tests {
         events: &[EventSpan],
         project: Option<&str>,
     ) -> QuickAccess {
-        quick_access(now, links, Some("work"), events, project)
+        placement(now, links, Some("work"), events, project).quick_access(links)
     }
 
     #[test]
@@ -418,7 +446,8 @@ mod tests {
             contexts: Some(vec!["work".into()]),
             ..named("Work")
         };
-        let shown = quick_access(monday(10, 0), &[link], None, &[], None);
+        let shown = placement(monday(10, 0), std::slice::from_ref(&link), None, &[], None)
+            .quick_access(&[link]);
         assert!(shown.now.is_empty());
         assert_eq!(titles(&shown.more), ["Work"]);
     }
@@ -547,6 +576,68 @@ mod tests {
         let shown = build(monday(10, 0), &[link], &[weekly_planning()], None);
         assert!(shown.now.is_empty());
         assert_eq!(titles(&shown.more), ["Friday meeting"]);
+    }
+
+    /// Positions: 0 and 2 match, 1 is around the meeting, 3 and 4 are under More.
+    fn placed_links() -> (Vec<QuickLink>, Placement) {
+        let unpinned = |title| QuickLink {
+            pinned: false,
+            ..named(title)
+        };
+        let links = vec![
+            named("A"),
+            QuickLink {
+                event: Some("weekly".into()),
+                ..named("Meeting")
+            },
+            named("C"),
+            unpinned("D"),
+            unpinned("E"),
+        ];
+        let placed = placement(
+            monday(11, 30),
+            &links,
+            Some("work"),
+            &[weekly_planning()],
+            None,
+        );
+        (links, placed)
+    }
+
+    #[test]
+    fn now_lists_the_event_links_before_the_matching_ones() {
+        let (_, placed) = placed_links();
+        assert_eq!(placed.now().collect::<Vec<_>>(), [1, 0, 2]);
+        assert_eq!(placed.more, [3, 4]);
+    }
+
+    #[test]
+    fn a_neighbor_is_found_within_the_list_that_holds_the_link() {
+        let (_, placed) = placed_links();
+        for (index, step, expected) in [
+            (0, 1, Some(2)),
+            (2, -1, Some(0)),
+            (3, 1, Some(4)),
+            (4, -1, Some(3)),
+        ] {
+            assert_eq!(placed.neighbor(index, step), expected, "{index} by {step}");
+        }
+    }
+
+    #[test]
+    fn a_neighbor_never_crosses_into_another_list() {
+        let (_, placed) = placed_links();
+        for (index, step) in [(1, 1), (1, -1), (0, -1), (2, 1), (3, -1), (4, 1)] {
+            assert_eq!(placed.neighbor(index, step), None, "{index} by {step}");
+        }
+    }
+
+    #[test]
+    fn an_unknown_index_has_no_neighbor() {
+        let (_, placed) = placed_links();
+        assert_eq!(placed.neighbor(9, 1), None);
+        assert_eq!(placed.neighbor(9, -1), None);
+        assert_eq!(Placement::default().neighbor(0, 1), None);
     }
 
     #[test]

@@ -41,7 +41,6 @@ fn applies(id: ToolId, state: &ToolState) -> bool {
         ToolId::Activity => state.has_feature(Feature::Status),
         ToolId::Call => state.meeting_since.is_some(),
         ToolId::Jira => state.has_feature(Feature::Jira),
-        ToolId::Links => !state.links_now.is_empty() || !state.links_more.is_empty(),
         ToolId::Projects => !state.projects.is_empty(),
         ToolId::Music => !state.music.entries.is_empty(),
         _ => true,
@@ -79,7 +78,7 @@ mod tests {
             .collect()
     }
 
-    /// One context without a label, Status only, no call, nothing to link, play or open.
+    /// One context without a label, Status only, no call, no links, nothing to play or open.
     fn quiet() -> ToolState {
         ToolState {
             contexts: vec![ContextItem {
@@ -115,17 +114,6 @@ mod tests {
         );
         assert_eq!(
             visible_tools(&tools, &quiet(), Surface::Rail),
-            [ToolId::Status, ToolId::Separator1, ToolId::Search]
-        );
-        let with_links = ToolState {
-            links_now: vec![LinkItem::Link(Link {
-                title: "A".into(),
-                target: "https://a".into(),
-            })],
-            ..quiet()
-        };
-        assert_eq!(
-            visible_tools(&tools, &with_links, Surface::Rail),
             [
                 ToolId::Status,
                 ToolId::Separator1,
@@ -274,7 +262,7 @@ mod tests {
     }
 
     #[test]
-    fn links_show_when_either_list_has_a_link() {
+    fn links_always_show_so_the_first_link_can_be_added() {
         let link = || {
             LinkItem::Link(Link {
                 title: "A".into(),
@@ -291,7 +279,7 @@ mod tests {
         };
         assert_eq!(rail(&[ToolId::Links], &now), [ToolId::Links]);
         assert_eq!(rail(&[ToolId::Links], &more), [ToolId::Links]);
-        assert_eq!(rail(&[ToolId::Links], &quiet()), []);
+        assert_eq!(rail(&[ToolId::Links], &quiet()), [ToolId::Links]);
     }
 
     #[test]
@@ -321,9 +309,10 @@ mod tests {
     }
 
     #[test]
-    fn journal_hub_search_and_quick_notes_always_show() {
+    fn journal_links_hub_search_and_quick_notes_always_show() {
         let ids = [
             ToolId::Journal,
+            ToolId::Links,
             ToolId::Hub,
             ToolId::Search,
             ToolId::QuickNotes,

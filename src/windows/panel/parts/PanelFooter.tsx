@@ -5,6 +5,9 @@ export interface PanelHint {
   /** One cap per key: `["⌘", "L"]`, `["↑", "↓"]`, `["esc"]`. */
   keys: string[];
   label: string;
+  /** Makes the hint a button that does what the keys do. */
+  onClick?: () => void;
+  disabled?: boolean;
 }
 
 export const ESCAPE_HINT: PanelHint = { keys: ["esc"], label: "Cancel" };
@@ -16,14 +19,21 @@ export function PanelKey({ children }: { children: ReactNode }) {
 }
 
 /** A hint's key caps, then its label. */
-export function PanelHintItem({ keys, label }: PanelHint) {
-  return (
-    <span className="panel-hint">
+export function PanelHintItem({ keys, label, onClick, disabled }: PanelHint) {
+  const content = (
+    <>
       {keys.map((key, index) => (
         <PanelKey key={index}>{key}</PanelKey>
       ))}
       <span>{label}</span>
-    </span>
+    </>
+  );
+  if (!onClick) return <span className="panel-hint">{content}</span>;
+  return (
+    // A click leaves the keyboard in the field.
+    <button type="button" tabIndex={-1} className="panel-hint" aria-label={label} disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={onClick}>
+      {content}
+    </button>
   );
 }
 

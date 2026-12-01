@@ -549,7 +549,7 @@ sends: string, };
 /**
  * Global shortcuts in lowercase `ctrl+alt+cmd+a` notation; empty: no shortcut.
  */
-export type Hotkeys = { switchActivity: string, toggleStatus: string, jiraOpen: string, journal: string, search: string, toggleRail: string, hub: string, links: string, quickNotes: string, switchContext: string, focus: string, music: string, palette: string, projects: string, };
+export type Hotkeys = { switchActivity: string, toggleStatus: string, jiraOpen: string, journal: string, search: string, toggleRail: string, hub: string, links: string, newLink: string, quickNotes: string, switchContext: string, focus: string, music: string, palette: string, projects: string, };
 
 export type HubTool = { "kind": "tool" } & ToolRow | { "kind": "separator" };
 
@@ -723,9 +723,39 @@ export type LauncherProjects = { found: boolean, projects: Array<LauncherProject
 export type LauncherRow = { id: string, name: string, command: string, };
 
 /**
+ * What a typed link target means.
+ */
+export type LinkCheck = { 
+/**
+ * The target as it would be saved; `None` with the reason in `problem`.
+ */
+target: string | null, problem: string | null, 
+/**
+ * The title a link without one gets.
+ */
+title: string, 
+/**
+ * A web or Obsidian URL, not a vault path.
+ */
+url: boolean, 
+/**
+ * The position of a link that already has this target.
+ */
+existing: number | null, };
+
+/**
+ * The lists after an edit, and the position of the link it was about.
+ */
+export type LinkEdit = { view: QuickAccess, index: number | null, };
+
+/**
  * A link of the overlay; `command` opens it.
  */
-export type LinkItem = { title: string, target: string, command: string, };
+export type LinkItem = { title: string, target: string, command: string, 
+/**
+ * Its position in Settings order, and the link as stored; an edit names both.
+ */
+index: number, link: QuickLink, };
 
 /**
  * A Project Launcher or TimeTracker project: the id, and the name it had when linked.
@@ -951,7 +981,11 @@ export type ProjectGroup = { project: string, projects: Array<LauncherRow>, };
 /**
  * The `links` overlay's lists.
  */
-export type QuickAccess = { now: Array<LinkItem>, more: Array<LinkItem>, };
+export type QuickAccess = { now: Array<LinkItem>, more: Array<LinkItem>, 
+/**
+ * The current context's id and project, which a new rule starts with.
+ */
+context: string | null, project: string | null, };
 
 /**
  * A quick access link; every rule that is set must match.

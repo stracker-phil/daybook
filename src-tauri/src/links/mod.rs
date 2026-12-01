@@ -2,22 +2,26 @@
 //! Today's events come from the calendar, which is async, so they are kept here and the split itself
 //! is computed whenever someone asks.
 
+pub mod commands;
+pub mod edit;
 pub mod rules;
+pub mod target;
 
 use std::sync::Mutex;
 
 use chrono::{Local, NaiveDate};
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 use tauri::{AppHandle, Manager};
 use ts_rs::TS;
 
-use self::rules::{EventSpan, QuickAccess, quick_access};
+use self::rules::{EventSpan, Placement, QuickAccess, placement, shown};
 use crate::bus::{ArgChoice, Command, CommandBus};
 use crate::error::AppResult;
 use crate::lock::MutexExt;
 use crate::state::AppState;
-use crate::tools::{Link, link_argument, link_command, link_target};
+use crate::store::settings::{QuickLink, Settings};
+use crate::tools::{link_argument, link_command, link_target};
 use crate::{calendar, timetracker, vault, window};
 
 const VIEW: &str = "links";
@@ -51,19 +55,29 @@ pub fn refresh_soon(app: &AppHandle) {
     tauri::async_runtime::spawn(async move { refresh(&app).await });
 }
 
-/// The links that show now and the rest, with the events read last.
-pub fn current(app: &AppHandle) -> QuickAccess {
+fn current_context(app: &AppHandle, settings: &Settings) -> Option<String> {
+    let contexts = &app.state::<AppState>().contexts;
+    contexts.current(settings).map(|c| c.id.clone())
+}
+
+/// Where each of `settings`' links shows, with the events read last.
+fn placed(app: &AppHandle, settings: &Settings) -> Placement {
     let state = app.state::<AppState>();
-    let settings = state.settings.get();
-    let context = state.contexts.current(&settings).map(|c| c.id.clone());
+    let context = current_context(app, settings);
     let events = state.links.events_on(state.notes.today());
-    quick_access(
+    placement(
         Local::now().naive_local(),
         &settings.links,
         context.as_deref(),
         &events,
         timetracker::current_project(app).as_deref(),
     )
+}
+
+/// The links that show now and the rest.
+pub fn current(app: &AppHandle) -> QuickAccess {
+    let settings = app.state::<AppState>().settings.get();
+    placed(app, &settings).quick_access(&settings.links)
 }
 
 /// A link of the overlay; `command` opens it.
@@ -73,6 +87,9 @@ pub struct LinkRow {
     pub title: String,
     pub target: String,
     pub command: String,
+    /// Its position in Settings order, and the link as stored; an edit names both.
+    pub index: u32,
+    pub link: QuickLink,
 }
 
 /// The `links` overlay's lists.
@@ -81,26 +98,34 @@ pub struct LinkRow {
 pub struct LinksView {
     pub now: Vec<LinkRow>,
     pub more: Vec<LinkRow>,
+    /// The current context's id and project, which a new rule starts with.
+    pub context: Option<String>,
+    pub project: Option<String>,
 }
 
-fn rows(links: Vec<Link>) -> Vec<LinkRow> {
-    links
-        .into_iter()
-        .map(|link| LinkRow {
-            command: link_command(&link.target),
-            title: link.title,
-            target: link.target,
+fn rows(links: &[QuickLink], indices: impl Iterator<Item = usize>) -> Vec<LinkRow> {
+    indices
+        .map(|index| {
+            let link = shown(&links[index]);
+            LinkRow {
+                command: link_command(&link.target),
+                title: link.title,
+                target: link.target,
+                index: index as u32,
+                link: links[index].clone(),
+            }
         })
         .collect()
 }
 
-#[tauri::command]
-pub async fn links_view(app: AppHandle) -> LinksView {
-    refresh(&app).await;
-    let QuickAccess { now, more } = current(&app);
+/// The overlay's lists for `settings`, with the events read last.
+fn view(app: &AppHandle, settings: &Settings) -> LinksView {
+    let placement = placed(app, settings);
     LinksView {
-        now: rows(now),
-        more: rows(more),
+        now: rows(&settings.links, placement.now()),
+        more: rows(&settings.links, placement.more.iter().copied()),
+        context: current_context(app, settings),
+        project: timetracker::current_project(app),
     }
 }
 
@@ -135,6 +160,12 @@ pub fn register(bus: &mut CommandBus<AppHandle>) {
         window::panel::open(&app, VIEW, Value::Null).await;
         Ok(())
     }));
+    bus.add(
+        Command::new("links:new", "New Link…").run(|app| async move {
+            window::panel::open(&app, VIEW, json!({ "new": true })).await;
+            Ok(())
+        }),
+    );
     bus.add_family(
         Command::new(PREFIX, "Open a link from Settings → Links")
             .family("<link>")
