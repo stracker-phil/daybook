@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { QuickLink } from "../../api";
+import { orNull, ruleSummary } from "../../lib/linkRules";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { EntryFooter, Group, Row, Switch } from "./controls";
 import { CommitInput, DaysField, ItemActions, ToggleChips, contextChoices, type Choice } from "./fields";
 import { listEditor } from "./listEditor";
-import { clockTime, LinkMeetingFields, LinkTimeFields } from "./LinkRuleFields";
+import { LinkMeetingFields, LinkTimeFields } from "./LinkRuleFields";
 
 const NEW_LINK: QuickLink = {
   title: "New link",
@@ -20,25 +21,8 @@ const NEW_LINK: QuickLink = {
   pinned: true,
 };
 
-const DAY_NAMES = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
-
-const mondayFirst = (day: number) => (day + 6) % 7;
-
-/** An empty pick means the rule is unset. */
-const orNull = <T,>(list: T[]) => (list.length > 0 ? list : null);
-
-/** `Work | Oscorp | Mo, Fr | 09:00–12:00 | 🗓️ Weekly`: when the link shows, for its collapsed line. */
-function summary(link: QuickLink, contexts: Choice[]): string {
-  const parts = [
-    contexts.filter((context) => link.contexts?.includes(context.id)).map((context) => context.title).join(", "),
-    (link.projects ?? []).join(", "),
-    [...(link.days ?? [])].sort((a, b) => mondayFirst(a) - mondayFirst(b)).map((day) => DAY_NAMES[day]).join(", "),
-    link.time ? `${clockTime(link.time.from)}–${clockTime(link.time.to)}` : "",
-    link.event ? `🗓️ ${link.event}` : "",
-  ].filter(Boolean);
-  if (parts.length > 0) return parts.join(" | ");
-  return link.pinned ? "Always" : "Only under More";
-}
+/** When the link shows, for its collapsed line. */
+const summary = (link: QuickLink, contexts: Choice[]) => ruleSummary(link, contexts) || (link.pinned ? "Always" : "Only under More");
 
 interface LinkEntryProps {
   link: QuickLink;

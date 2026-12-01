@@ -1,24 +1,11 @@
 import { useRef } from "react";
-import type { EventWindow, MinuteRange, QuickLink } from "../../api";
+import type { MinuteRange, QuickLink } from "../../api";
+import { clockTime, EVENT_WINDOWS, minutesOf } from "../../lib/linkRules";
 import { NumberField, Row, Switch } from "./controls";
 import { CommitInput, TimeRangeField } from "./fields";
 import { PopUpButton } from "../menu/PopUpButton";
 
 const NEW_TIME: MinuteRange = { from: 9 * 60, to: 17 * 60 };
-
-const WINDOWS: { value: EventWindow; label: string }[] = [
-  { value: "until_end", label: "Until the meeting ends" },
-  { value: "during", label: "During the meeting" },
-  { value: "before", label: "Before and during it" },
-];
-
-/** Minutes after midnight as `HH:MM`. */
-export const clockTime = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-
-function minutesOf(time: string): number | null {
-  const match = /^(\d{1,2}):(\d{2})$/.exec(time);
-  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
-}
 
 /** A time window, set as a whole: both ends or none. A range that ends before it starts isn't saved. */
 export function LinkTimeFields({ time, onChange }: { time: MinuteRange | null; onChange: (time: MinuteRange | null) => void }) {
@@ -57,7 +44,7 @@ export function LinkMeetingFields({ link, onChange }: { link: QuickLink; onChang
       </Row>
       {link.event && (
         <Row anchor="link-rule-fields.shows" label="Shows" nested>
-          <PopUpButton label="Shows" value={link.eventWindow} options={WINDOWS} onChange={(eventWindow) => onChange({ eventWindow })} />
+          <PopUpButton label="Shows" value={link.eventWindow} options={EVENT_WINDOWS} onChange={(eventWindow) => onChange({ eventWindow })} />
         </Row>
       )}
       {link.event && link.eventWindow === "before" && (
