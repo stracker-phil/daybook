@@ -1,6 +1,7 @@
 //! The real `timetracker` command line tool behind the `TimeTracker` trait, and its running `watch`.
 
 use std::io::{BufRead, BufReader, Lines};
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdout, Command, Stdio};
 use std::sync::mpsc::{self, Receiver};
@@ -106,8 +107,11 @@ impl TimeTracker for Cli {
         reply
     }
 
+    /// `watch` streams until it is stopped, which `process::run` can't do; like it, the child gets its
+    /// own process group, so stopping it stops what it started.
     fn watch(&self) -> Result<Box<dyn Watch>, RunFailure> {
         let mut child = Command::new(&self.path)
+            .process_group(0)
             .args(["watch", "--json"])
             .env("PATH", process::path_with_tools())
             .stdin(Stdio::null())
@@ -159,7 +163,7 @@ fn exit_code(mut child: Child) -> Option<i32> {
             Ok(Some(status)) => return status.code(),
             Ok(None) if Instant::now() < deadline => thread::sleep(END_POLL),
             _ => {
-                let _ = child.kill();
+                kill_group(&mut child);
                 return child.wait().ok().and_then(|status| status.code());
             }
         }
@@ -195,10 +199,19 @@ impl Watch for CliWatch {
     }
 }
 
+/// The child leads its own group (`watch`), so the group id is its pid.
+fn kill_group(child: &mut Child) {
+    if let Ok(group) = i32::try_from(child.id()) {
+        // SAFETY: killpg takes plain integers; a group that is already gone answers ESRCH.
+        unsafe { libc::killpg(group, libc::SIGKILL) };
+    }
+    let _ = child.kill();
+}
+
 /// Ends a running `watch` (Daybook quits).
 pub fn stop_watching(watching: &Mutex<Option<Child>>) {
     if let Some(mut child) = watching.lock_unpoisoned().take() {
-        let _ = child.kill();
+        kill_group(&mut child);
         let _ = child.wait();
     }
 }
@@ -328,5 +341,38 @@ mod tests {
 
         assert_eq!(reply.code, None);
         assert!(started.elapsed() < Duration::from_secs(15));
+    }
+
+    #[test]
+    #[ignore = "waits for the end limit"]
+    fn stopping_a_watch_also_stops_the_processes_it_started() {
+        let pids = tempfile::tempdir().unwrap();
+        let pid_file = pids.path().join("grandchild.pid");
+        let (_dir, cli) = cli_running(&format!(
+            "exec 1>&-; sleep 60 & echo $! > '{}'; wait",
+            pid_file.display()
+        ));
+        let mut watch = cli.watch().unwrap();
+
+        assert!(lines_of(watch.as_mut()).is_empty());
+        watch.end();
+
+        let pid = std::fs::read_to_string(&pid_file)
+            .unwrap()
+            .trim()
+            .to_string();
+        let is_running = || {
+            std::process::Command::new("/bin/kill")
+                .args(["-0", &pid])
+                .stderr(std::process::Stdio::null())
+                .status()
+                .unwrap()
+                .success()
+        };
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while is_running() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        assert!(!is_running(), "grandchild {pid} is still running");
     }
 }

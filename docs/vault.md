@@ -20,8 +20,8 @@ with `invalid_input` ("Choose your vault in Settings first.").
 | `watch.rs` | `FolderWatch`: a debounced `notify` watcher |
 | `commands.rs` | the Tauri commands, the `note_changed` event and `install` (startup) |
 
-Child processes run through `process.rs` (`run` with a timeout and the Homebrew folders on the `PATH`,
-`run_in_login_shell`; output that isn't UTF-8 keeps its valid text, as `pmset` prints device names in Mac Roman), wall-clock helpers are in `clock.rs` (`iso_day` and `parse_day` write and read `YYYY-MM-DD`).
+Child processes run through `process.rs` over `burrow_core::process::Run` (`run` with a timeout, the Homebrew
+folders on the `PATH`, capped output and the process group stopped on a timeout; `run_in_login_shell`; output that isn't UTF-8 keeps its valid text, as `pmset` prints device names in Mac Roman), wall-clock helpers are in `clock.rs` (`iso_day` and `parse_day` write and read `YYYY-MM-DD`).
 
 ## Location
 

@@ -1,150 +1,28 @@
-//! Runs other programs with a time limit and the usual tool folders on the `PATH`.
+//! Runs other programs through `burrow_core::process`: a time limit, the usual tool folders on the `PATH`,
+//! capped output, and the whole process group stopped on a timeout.
 
-use std::io::{self, Read};
-use std::path::{Path, PathBuf};
-use std::process::{Child, Command, ExitStatus, Stdio};
-use std::thread;
-use std::time::{Duration, Instant};
+use std::path::Path;
+use std::time::Duration;
 
-/// An app started from Finder has a bare `PATH`; tools installed by Homebrew live here.
-const EXTRA_PATH: &[&str] = &[
-    "/opt/homebrew/bin",
-    "/usr/local/bin",
-    "/usr/bin",
-    "/bin",
-    "/usr/sbin",
-    "/sbin",
-];
-/// `lsappinfo list` and `pmset -g assertions` grow with every running app.
-const MAX_OUTPUT: u64 = 4 * 1024 * 1024;
-const POLL: Duration = Duration::from_millis(20);
+use burrow_core::process::Run;
+pub use burrow_core::process::{
+    Output, RunError, find_tool, is_executable, path_with_tools, user_tool_folders,
+};
 
-#[derive(Debug, Clone, PartialEq)]
-pub struct Output {
-    pub success: bool,
-    /// `None` when a signal ended it.
-    pub code: Option<i32>,
-    pub stdout: String,
-    pub stderr: String,
-}
-
-#[derive(Debug, thiserror::Error)]
-pub enum RunError {
-    #[error("Couldn't start {program}: {source}")]
-    Spawn { program: String, source: io::Error },
-    #[error("Couldn't wait for {program}: {source}")]
-    Wait { program: String, source: io::Error },
-    #[error("{program} didn't finish within {} seconds", .timeout.as_secs())]
-    TimedOut { program: String, timeout: Duration },
-}
-
-pub(crate) fn path_with_tools() -> String {
-    let mut path = EXTRA_PATH.join(":");
-    if let Ok(existing) = std::env::var("PATH") {
-        path.push(':');
-        path.push_str(&existing);
-    }
-    path
-}
-
-fn read_capped(pipe: Option<impl Read + Send + 'static>) -> thread::JoinHandle<String> {
-    thread::spawn(move || {
-        let mut bytes = Vec::new();
-        if let Some(mut pipe) = pipe {
-            let _ = (&mut pipe).take(MAX_OUTPUT).read_to_end(&mut bytes);
-            // The rest is drained, so a chatty program never blocks on a full pipe.
-            let _ = io::copy(&mut pipe, &mut io::sink());
-        }
-        // Not all output is UTF-8: pmset prints device names in Mac Roman.
-        String::from_utf8_lossy(&bytes).into_owned()
-    })
-}
-
-/// The exit status, or `None` once `deadline` passed.
-fn wait_until(child: &mut Child, deadline: Instant) -> io::Result<Option<ExitStatus>> {
-    loop {
-        if let Some(status) = child.try_wait()? {
-            return Ok(Some(status));
-        }
-        if Instant::now() >= deadline {
-            return Ok(None);
-        }
-        thread::sleep(POLL);
-    }
-}
-
-/// Runs `program` without a shell and kills it after `timeout`.
 pub fn run(program: &Path, args: &[String], timeout: Duration) -> Result<Output, RunError> {
-    let name = program.display().to_string();
-    let mut child = Command::new(program)
-        .args(args)
-        .env("PATH", path_with_tools())
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|source| RunError::Spawn {
-            program: name.clone(),
-            source,
-        })?;
-    let stdout = read_capped(child.stdout.take());
-    let stderr = read_capped(child.stderr.take());
-    let status = match wait_until(&mut child, Instant::now() + timeout) {
-        Ok(Some(status)) => status,
-        finished => {
-            let _ = child.kill();
-            let _ = child.wait();
-            return Err(match finished {
-                Err(source) => RunError::Wait {
-                    program: name,
-                    source,
-                },
-                _ => RunError::TimedOut {
-                    program: name,
-                    timeout,
-                },
-            });
-        }
-    };
-    Ok(Output {
-        success: status.success(),
-        code: status.code(),
-        stdout: stdout.join().unwrap_or_default(),
-        stderr: stderr.join().unwrap_or_default(),
-    })
+    Run::program(program).args(args).timeout(timeout).run()
 }
 
-/// Runs `command` in a login zsh, so the owner's own `PATH` and shell setup apply.
+/// Through `zsh -l -c`, for the user's own `PATH`.
 pub fn run_in_login_shell(command: &str, timeout: Duration) -> Result<Output, RunError> {
-    let args = ["-l".to_string(), "-c".to_string(), command.to_string()];
-    run(Path::new("/bin/zsh"), &args, timeout)
-}
-
-/// Where command line tools of the owner's own apps live; an app doesn't get the login `PATH`.
-pub fn user_tool_folders() -> Vec<PathBuf> {
-    std::env::home_dir()
-        .map(|home| home.join(".local/bin"))
-        .into_iter()
-        .chain(["/usr/local/bin", "/opt/homebrew/bin"].map(PathBuf::from))
-        .collect()
-}
-
-pub fn find_tool(folders: &[PathBuf], name: &str) -> Option<PathBuf> {
-    folders
-        .iter()
-        .map(|folder| folder.join(name))
-        .find(|tool| is_executable(tool))
-}
-
-/// A regular file with an execute bit.
-pub fn is_executable(file: &Path) -> bool {
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::metadata(file)
-        .is_ok_and(|meta| meta.is_file() && meta.permissions().mode() & 0o111 != 0)
+    Run::login_shell(command).timeout(timeout).run()
 }
 
 #[cfg(test)]
 mod tests {
+    use std::path::PathBuf;
+    use std::time::Instant;
+
     use super::*;
 
     fn sh(script: &str, timeout: Duration) -> Result<Output, RunError> {
@@ -216,6 +94,27 @@ mod tests {
             result,
             Err(RunError::TimedOut { timeout, .. }) if timeout == Duration::from_millis(100)
         ));
+        assert!(started.elapsed() < Duration::from_secs(5));
+    }
+
+    #[test]
+    fn a_background_child_holding_the_output_open_does_not_delay_the_result() {
+        let started = Instant::now();
+
+        let output = sh("sleep 30 & echo started", Duration::from_secs(2)).unwrap();
+
+        assert_eq!(output.stdout, "started\n");
+        assert!(output.success);
+        assert!(started.elapsed() < Duration::from_secs(5));
+    }
+
+    #[test]
+    fn a_command_past_its_timeout_with_a_child_of_its_own_is_stopped_quickly() {
+        let started = Instant::now();
+
+        let result = sh("sleep 30 & sleep 30", Duration::from_millis(200));
+
+        assert!(matches!(result, Err(RunError::TimedOut { .. })));
         assert!(started.elapsed() < Duration::from_secs(5));
     }
 
