@@ -1,6 +1,5 @@
-//! What a launch or a deep link leaves for the page: queued until the page listens.
-
-use std::sync::Mutex;
+//! What a launch or a deep link leaves for the page, held in Burrow's `LaunchQueue` until the page
+//! listens (`useLaunchEvents` calls `launch_listen`); a page that loads again holds it once more.
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
@@ -8,7 +7,6 @@ use ts_rs::TS;
 
 use crate::events::LAUNCH_EVENT;
 use crate::ipc::IpcMessage;
-use crate::lock::MutexExt;
 use crate::state::AppState;
 use crate::window;
 
@@ -28,47 +26,60 @@ pub enum LaunchEvent {
     Activate,
 }
 
-/// `LaunchEvent`s waiting for the page to take them (`take_launch_events`).
-#[derive(Default)]
-pub struct LaunchQueue {
-    events: Mutex<Vec<LaunchEvent>>,
+impl LaunchEvent {
+    /// What a launch message asks of the page; `None` for a hidden activation and the CLI's requests.
+    pub fn from_message(message: IpcMessage) -> Option<Self> {
+        match message {
+            IpcMessage::Error { message } => Some(Self::Error { message }),
+            IpcMessage::Activate { hidden: false } | IpcMessage::Show { .. } => {
+                Some(Self::Activate)
+            }
+            _ => None,
+        }
+    }
 }
 
-impl LaunchQueue {
-    /// Returns true when the message produced an event for the page.
-    pub fn push(&self, message: IpcMessage) -> bool {
-        let event = match message {
-            IpcMessage::Error { message } => LaunchEvent::Error { message },
-            IpcMessage::Activate { hidden: false } | IpcMessage::Show { .. } => {
-                LaunchEvent::Activate
-            }
-            _ => return false,
-        };
-        self.events.lock_unpoisoned().push(event);
-        true
-    }
+pub type LaunchQueue = burrow_core::launch::LaunchQueue<LaunchEvent>;
 
-    pub fn notice(&self, message: String) {
-        self.events
-            .lock_unpoisoned()
-            .push(LaunchEvent::Notice { message });
-    }
-
-    pub fn take_events(&self) -> Vec<LaunchEvent> {
-        std::mem::take(&mut *self.events.lock_unpoisoned())
-    }
+/// Holds `event` for the page while the app is still being built: no page listens yet, so nothing is
+/// delivered here.
+pub fn hold_for_page(queue: &LaunchQueue, event: LaunchEvent) {
+    queue.send(event, |_| {});
 }
 
 /// Also shows the window, except for a hidden activation.
 pub fn queue(handle: &AppHandle, message: IpcMessage) {
     let show = !matches!(message, IpcMessage::Activate { hidden: true });
-    if handle.state::<AppState>().launches.push(message)
-        && let Err(e) = handle.emit(LAUNCH_EVENT, ())
-    {
-        log::warn!("Couldn't notify the page of a launch: {e}");
+    if let Some(event) = LaunchEvent::from_message(message) {
+        send(handle, event);
     }
     if show {
         window::show_main(handle);
+    }
+}
+
+/// Hands the page an event without touching the window.
+pub fn send(handle: &AppHandle, event: LaunchEvent) {
+    launches(handle).send(event, |event| deliver(handle, event));
+}
+
+/// The page listens: what was held reaches it in order.
+pub fn listen(handle: &AppHandle) {
+    launches(handle).listen(|event| deliver(handle, event));
+}
+
+/// The main window's page is loading again: events wait for its next `listen`.
+pub fn hold(handle: &AppHandle) {
+    launches(handle).hold();
+}
+
+fn launches(handle: &AppHandle) -> &LaunchQueue {
+    &handle.state::<AppState>().inner().launches
+}
+
+fn deliver(handle: &AppHandle, event: LaunchEvent) {
+    if let Err(e) = handle.emit_to(window::MAIN, LAUNCH_EVENT, event) {
+        log::warn!("Couldn't hand the page a launch event: {e}");
     }
 }
 
@@ -77,85 +88,60 @@ mod tests {
     use super::*;
 
     #[test]
-    fn error_message_becomes_an_error_event() {
-        let queue = LaunchQueue::default();
-        assert!(queue.push(IpcMessage::Error {
-            message: "boom".into()
-        }));
-        assert_eq!(
-            queue.take_events(),
-            vec![LaunchEvent::Error {
-                message: "boom".into()
-            }]
-        );
-    }
-
-    #[test]
-    fn visible_activation_becomes_an_activate_event() {
-        let queue = LaunchQueue::default();
-        assert!(queue.push(IpcMessage::Activate { hidden: false }));
-        assert_eq!(queue.take_events(), vec![LaunchEvent::Activate]);
-    }
-
-    #[test]
-    fn hidden_activation_produces_no_event() {
-        let queue = LaunchQueue::default();
-        assert!(!queue.push(IpcMessage::Activate { hidden: true }));
-        assert_eq!(queue.take_events(), vec![]);
-    }
-
-    #[test]
-    fn show_becomes_an_activate_event_whether_or_not_it_focuses() {
-        for focus in [true, false] {
-            let queue = LaunchQueue::default();
-            assert!(queue.push(IpcMessage::Show { focus }), "focus {focus}");
+    fn a_launch_message_maps_to_what_the_page_does() {
+        let mut cases = vec![
+            (
+                IpcMessage::Error {
+                    message: "boom".into(),
+                },
+                Some(LaunchEvent::Error {
+                    message: "boom".into(),
+                }),
+            ),
+            (
+                IpcMessage::Activate { hidden: false },
+                Some(LaunchEvent::Activate),
+            ),
+            (
+                IpcMessage::Show { focus: true },
+                Some(LaunchEvent::Activate),
+            ),
+            (
+                IpcMessage::Show { focus: false },
+                Some(LaunchEvent::Activate),
+            ),
+            (IpcMessage::Activate { hidden: true }, None),
+            (IpcMessage::Hide, None),
+            (IpcMessage::Quit, None),
+            (IpcMessage::Status, None),
+            (
+                IpcMessage::Cli {
+                    words: vec!["status".into()],
+                    json: false,
+                },
+                None,
+            ),
+        ];
+        #[cfg(debug_assertions)]
+        cases.push((IpcMessage::Eval { js: "1 + 1".into() }, None));
+        for (message, expected) in cases {
             assert_eq!(
-                queue.take_events(),
-                vec![LaunchEvent::Activate],
-                "focus {focus}"
+                LaunchEvent::from_message(message.clone()),
+                expected,
+                "{message:?}"
             );
         }
     }
 
     #[test]
-    fn messages_for_the_cli_only_produce_no_event() {
-        let messages = [IpcMessage::Hide, IpcMessage::Quit, IpcMessage::Status];
-        for message in messages {
-            let queue = LaunchQueue::default();
-            assert!(!queue.push(message.clone()), "{message:?}");
-            assert_eq!(queue.take_events(), vec![], "{message:?}");
-        }
-    }
-
-    #[cfg(debug_assertions)]
-    #[test]
-    fn eval_produces_no_event() {
-        let queue = LaunchQueue::default();
-        assert!(!queue.push(IpcMessage::Eval { js: "1".into() }));
-        assert_eq!(queue.take_events(), vec![]);
-    }
-
-    #[test]
-    fn events_are_taken_once_in_order() {
-        let queue = LaunchQueue::default();
-        queue.push(IpcMessage::Error {
-            message: "first".into(),
-        });
-        queue.push(IpcMessage::Activate { hidden: false });
-        assert_eq!(
-            queue.take_events(),
-            vec![
-                LaunchEvent::Error {
-                    message: "first".into()
-                },
-                LaunchEvent::Activate
-            ]
-        );
-        assert_eq!(queue.take_events(), vec![]);
-    }
-
-    #[test]
     fn launch_events_serialize_with_a_type_tag() {
+        assert_eq!(
+            serde_json::to_value(LaunchEvent::Notice {
+                message: "Moved your data".into()
+            })
+            .unwrap(),
+            serde_json::json!({ "type": "notice", "message": "Moved your data" })
+        );
         assert_eq!(
             serde_json::to_value(LaunchEvent::Error {
                 message: "boom".into()
@@ -166,29 +152,6 @@ mod tests {
         assert_eq!(
             serde_json::to_value(LaunchEvent::Activate).unwrap(),
             serde_json::json!({ "type": "activate" })
-        );
-    }
-
-    #[test]
-    fn a_notice_is_queued_in_order_and_serializes_with_a_type_tag() {
-        let queue = LaunchQueue::default();
-        queue.push(IpcMessage::Activate { hidden: false });
-        queue.notice("Moved".into());
-
-        let events = queue.take_events();
-
-        assert_eq!(
-            events,
-            vec![
-                LaunchEvent::Activate,
-                LaunchEvent::Notice {
-                    message: "Moved".into()
-                }
-            ]
-        );
-        assert_eq!(
-            serde_json::to_value(&events[1]).unwrap(),
-            serde_json::json!({ "type": "notice", "message": "Moved" })
         );
     }
 }

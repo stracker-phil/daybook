@@ -1,32 +1,42 @@
 //! The Tauri app: managed state, plugins, window and menu events, setup and the run loop.
 
+use std::io;
+use std::os::unix::net::UnixListener;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use burrow_core::instance::InstanceLock;
+use tauri::webview::PageLoadEvent;
 use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
 
 use crate::cli::LogLevel;
 use crate::handlers::handlers;
-use crate::ipc::IpcMessage;
+use crate::ipc::{IpcMessage, TIMEOUT};
+use crate::launch::{self, LaunchEvent};
 use crate::state::AppState;
 use crate::store::import::Import;
 use crate::{
     action_log, activity, bus, calendar, calls, commands, contexts, deep_link, focus, http_api,
-    ipc, jira, journal, launcher, links, menu, music, notify, presence, quick_notes, rail, remote,
+    jira, journal, launcher, links, menu, music, notify, presence, quick_notes, rail, remote,
     routines, scheduler, search, shortcuts, slack, stage, status, status_rules, timetracker, tray,
     vault, window, wizard,
 };
 
 const EXIT_RESTORE: Duration = Duration::from_secs(3);
 
+/// The instance lock stays held until the app ends, so no second app binds the socket.
 pub fn start(
     config_dir: PathBuf,
-    socket: PathBuf,
+    socket: &Path,
+    instance_lock: InstanceLock,
     initial: IpcMessage,
     log_level: LogLevel,
     hidden: bool,
 ) {
+    // Bound before the app is built, so a client connecting meanwhile waits instead of finding no
+    // instance; logged once the logger runs.
+    let listener = burrow_core::ipc::bind(socket, &instance_lock);
     tauri::Builder::default()
         .manage(remote::Bridge::default())
         .manage(window::panel::Panel::default())
@@ -65,6 +75,11 @@ pub fn start(
             MacosLauncher::LaunchAgent,
             Some(vec!["--hidden"]),
         ))
+        .on_page_load(|webview, payload| {
+            if payload.event() == PageLoadEvent::Started && webview.label() == window::MAIN {
+                launch::hold(webview.app_handle());
+            }
+        })
         .on_menu_event(|app, event| menu::clicked(app, event.id().as_ref()))
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event
@@ -77,7 +92,9 @@ pub fn start(
             log::info!("Daybook {} started", env!("CARGO_PKG_VERSION"));
             let state = app.state::<AppState>();
             app.set_menu(menu::build(app.handle())?)?;
-            state.launches.push(initial);
+            if let Some(event) = LaunchEvent::from_message(initial) {
+                launch::send(app.handle(), event);
+            }
             action_log::install(app.handle());
             commands::apply_settings(app.handle(), None, &state.settings.get());
             vault::commands::install(app.handle());
@@ -102,7 +119,7 @@ pub fn start(
             rail::install(app.handle());
             #[cfg(debug_assertions)]
             apply_dev_frame(app);
-            start_ipc(app.handle().clone(), &socket);
+            serve_ipc(app.handle(), listener);
             deep_link::listen(app.handle());
             stage::install(app.handle());
             http_api::install(app.handle());
@@ -143,7 +160,7 @@ fn restore_after_call(app: &AppHandle) {
 }
 
 fn commands_bus() -> bus::Commands {
-    let mut commands = bus::CommandBus::default();
+    let mut commands = bus::Commands::default();
     bus::register(&mut commands);
     contexts::register(&mut commands);
     status::register(&mut commands);
@@ -161,7 +178,7 @@ fn commands_bus() -> bus::Commands {
     activity::register(&mut commands);
     rail::register(&mut commands);
     bus::register_aliases(&mut commands);
-    bus::Commands(commands)
+    commands
 }
 
 /// The debug build starts on the demo seed and never sees the owner's data, the prototype's included
@@ -185,7 +202,8 @@ fn open_state(config_dir: &Path) -> AppState {
     match import {
         Some(Import::Imported(report)) => {
             log::info!("{}", report.log_text());
-            state.launches.notice(report.notice());
+            let message = report.notice();
+            launch::hold_for_page(&state.launches, LaunchEvent::Notice { message });
         }
         Some(Import::Failed(e)) => log::warn!("Importing the prototype's settings failed: {e}"),
         None => {}
@@ -206,15 +224,90 @@ fn apply_dev_frame(app: &tauri::App) {
 }
 
 /// Without the socket the app still runs, only without single-instance handoff.
-fn start_ipc(handle: AppHandle, socket: &Path) {
-    let listener = match ipc::bind(socket) {
-        Ok(listener) => listener,
-        Err(e) => {
-            log::warn!("Cannot listen on the socket ({:?})", e.kind());
-            return;
+fn serve_ipc(app: &AppHandle, listener: io::Result<UnixListener>) {
+    match listener {
+        Ok(listener) => {
+            let handler = remote::Remote(app.clone());
+            tauri::async_runtime::spawn(burrow_core::ipc::serve(listener, handler, TIMEOUT));
         }
-    };
-    tauri::async_runtime::spawn(ipc::serve(listener, move |message| {
-        remote::handle(handle.clone(), message)
-    }));
+        Err(e) => log::warn!("Cannot listen on the socket ({:?})", e.kind()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::bus::Flags;
+
+    fn flags_of(commands: &bus::Commands, id: &str) -> Flags {
+        Flags::of(
+            commands
+                .info(id)
+                .unwrap_or_else(|| panic!("{id} is registered")),
+        )
+    }
+
+    #[test]
+    fn every_command_and_family_is_registered_once() {
+        let commands = commands_bus();
+        let mut ids: Vec<&str> = commands.infos().map(|(id, _)| id).collect();
+        let count = ids.len();
+
+        ids.sort_unstable();
+        ids.dedup();
+
+        assert_eq!(ids.len(), count);
+    }
+
+    #[test]
+    fn the_commands_a_link_may_run_navigate() {
+        let commands = commands_bus();
+
+        for id in [
+            "app:settings",
+            "settings:",
+            "app:data",
+            "app:logs",
+            "app:readme",
+            "palette:open",
+            "activity:switch",
+            "context:switch",
+            "focus:open",
+            "jira:open",
+            "journal:open",
+            "journal:open:",
+            "links:open",
+            "links:new",
+            "music:open",
+            "notes:quick",
+            "projects:open",
+            "search:open",
+            "search:scope:",
+            "timetracker:show",
+        ] {
+            assert!(flags_of(&commands, id).navigates, "{id}");
+        }
+    }
+
+    #[test]
+    fn nothing_that_writes_or_quits_navigates() {
+        let commands = commands_bus();
+
+        for id in [
+            "app:quit",
+            "daily:create",
+            "status:working",
+            "status:break",
+            "status:off",
+            "status:toggle",
+            "mode:",
+            "notes:topic:",
+            "routine:",
+            "rail:toggle",
+            "music:pause",
+            "checkin:pause",
+        ] {
+            assert!(!flags_of(&commands, id).navigates, "{id}");
+        }
+    }
 }

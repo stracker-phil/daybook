@@ -23,3 +23,6 @@ every other subcommand exits 2 with "Daybook is not running". `--json` prints th
 - One implementation of every action; the CLI is a thin table of mappings.
 - The CLI needs the app running for anything but starting it.
 - Any process that speaks the line protocol can integrate without the CLI binary.
+- Since the Burrow upgrade the socket, the instance lock and the line protocol are Burrow's `instance` and
+  `ipc` (`instance.rs` and `ipc.rs` keep Daybook's messages and words; `remote::Remote` is the handler). A
+  line the running app does not know is now answered with an error instead of nothing.

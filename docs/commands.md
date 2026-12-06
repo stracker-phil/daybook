@@ -7,28 +7,36 @@ inside one window ([frontend.md](frontend.md#commands)).
 
 ## The bus
 
-`bus/mod.rs`: `CommandBus<H: Host>`, generic over its host so it is tested without Tauri. The app is the
-host (`bus/app.rs`): `has_vault` reads the settings, `choose_vault` opens Settings, `report_failure` shows a
-notification (`notify.rs`). The managed `bus::Commands` holds the app's bus, filled once at startup
-(`app.rs` `commands_bus`).
+`bus/mod.rs`: Burrow's bus (`burrow_core::bus`, `docs/crates.md` in Burrow) with Daybook's error, generic over
+its host so it is tested without Tauri. `bus::CommandBus<H: Host>` wraps it with Daybook's report and vault guard
+(`Default`); `Command<H>`, `Family<H>` and `Info<H>` are Burrow's types with `AppError` and `&'static str`
+titles. The app is the host (`bus/app.rs`): `has_vault` reads the settings, `choose_vault` opens Settings,
+`report_failure` logs the command (`command_name`: a family by its prefix, never its argument) and the error's
+kind and shows a notification (`notify.rs`). The managed `bus::Commands` (`CommandBus<AppHandle>`) holds the
+app's bus, filled once at startup (`app.rs` `commands_bus`). `From<BusError>` maps an unknown id to `not_found`
+and a disabled command to `invalid_input`.
 
 - **Commands.** `Command::new(id, title)` gives a `Spec`: `.help(line)` (defaults to the title), `.hidden()`
-  (left out of help and lists), `.needs_vault()`, `.quits()` (the app is gone afterwards, so a caller answers
-  first), `.navigates()` (only opens a window, page, form or folder: a `daybook://` link may run it, ADR
-  0056), `.enabled_when(check)`; then `.run(async fn)` or `.run_now(fn)` makes the `Command`. `bus.add`
-  registers it; the same id again replaces it.
+  (left out of help and lists), `.quits()` (the app is gone afterwards, so a caller answers first),
+  `.enabled_when(check)`, and `.with(Flags::…)` for Daybook's two facts: `NEEDS_VAULT`, `NAVIGATES` (only
+  opens a window, page, form or folder: a `daybook://` link may run it, ADR 0056), or both
+  (`Flags::NAVIGATES.needs_vault()`); then `.run(async fn)` or `.run_now(fn)` makes the `Command`. `bus.add`
+  registers it; the same id again replaces it. `Flags::of(info)` reads them back (none when not set).
 - **Families.** `Command::new(prefix, title).family("<arg>")` with `.choices(fn)` (what the argument can be
   now, for the command line) and `.argument_from_words(fn)` (the argument from typed words), then `.run(async fn(host,
   argument))`; `bus.add_family`. An id runs the exact command if there is one, else the family with the
   longest matching prefix, with the rest of the id as its argument.
 - **Running.** `start(host, id)` refuses an unknown id (`NotFound`) or a disabled command (`InvalidInput`);
-  a command that needs a vault opens Settings instead when there is none. `run_or_err` awaits it for callers
-  that report failures themselves; `run` logs an unknown id and reports a failure to the host.
+  then the bus's guard asks the flags: a command that needs a vault opens Settings instead when there is none
+  (`Guard::Handled`, the run counts as done). `run_or_err` awaits it for callers that report failures
+  themselves; `run` logs an unknown id and reports a failure to the host.
   `bus::spawn(app, id)` runs one without waiting (menu clicks, global shortcuts); the page calls the Tauri
   command `run_command(id)`, which returns the failure.
-- **Reading.** `knows(id)`, `info(id)` (`Info`: title, help, hidden, needs_vault, quits, navigates; `daybook help <group>`
-  groups by the id's first word), `is_enabled(host, id)`, `family(prefix)`, `list()` in registration order, and
-  `available(host)`, the `CommandStatus` menus and the palette filter by.
+- **Reading.** `knows(id)`, `info(id)` (`Info`: title, `help()`, hidden, quits, and the flags through
+  `Flags::of`; `daybook help <group>` groups by the id's first word), `is_enabled(host, id)`, `family(prefix)`,
+  `infos()` (every id and family prefix with its `Info` in registration order, without a host: the command
+  line's listing and Stage's catalog), and `available(host)`, the `CommandStatus` menus and the palette
+  filter by.
 
 ### The commands so far
 
@@ -132,7 +140,7 @@ and `enabled`, `Radio`, `Info`, `Submenu`, `Separator`); `menu/choices.rs` turns
 ⌘Q), File (Command Palette… ⌘K, Search Vault… ⌘F, Journal… ⌘J, Daybook ⌘0, Close Window ⌘W), Edit, Window
 and Help (Show Data Folder, Open Log Folder, README; the sample overlays in debug builds). Items run bus commands and are left
 out while their command is unknown, greyed while it is disabled. Their keys come from `MENU_ITEMS` in
-`menu/command_shortcuts.rs` (with the menu that holds each), in Settings notation, through `shortcuts::accelerator`. ⌘Q only closes the
+`menu/command_shortcuts.rs` (with the menu that holds each), in Settings notation, through `shortcuts::accelerator` (Burrow's `keys::Chord`). ⌘Q only closes the
 window in front; quitting is in the menu-bar menu. While a shortcut is recorded (`shortcuts_pause`) the menu
 is only Daybook → Settings…, without keys, since native items always carry theirs. `menu::clicked` runs any
 menu item's command.
@@ -140,7 +148,8 @@ menu item's command.
 ## Global shortcuts
 
 `shortcuts/`: the hotkeys in Settings (`Hotkeys`, `ctrl+alt+cmd+a` notation) mapped to commands by
-`hotkey_commands`, converted by `accelerator` (`shift+cmd+k` → `Shift+Command+K`), registered through
+`hotkey_commands`, converted by `accelerator` (`keys::Chord::parse(..).accelerator()`: `shift+cmd+k` →
+`CmdOrCtrl+Shift+K`; `None` for a shortcut without a single key or a key Tauri can't name), registered through
 `tauri-plugin-global-shortcut` by `apply` (again after a save that changed them); a shortcut whose command no
 feature registered is skipped. `shortcuts_pause(paused)` takes them away while Settings records one.
 The debug build registers none, so the installed app keeps its keys (`REGISTERED`,

@@ -166,7 +166,8 @@ export const api = {
   /** http(s) links only; Rust refuses anything else. */
   openUrl: (url: string) => invoke<void>("open_url", { url }),
   logError: (message: string) => invoke<void>("log_frontend_error", { message }),
-  takeLaunchEvents: () => invoke<LaunchEvent[]>("take_launch_events"),
+  /** The page listens: what a launch or a link left for it arrives through `onLaunch`, in order. */
+  launchListen: () => invoke<void>("launch_listen"),
   /** Answers a `remote` event; a non-null `error` fails the request. */
   remoteReply: (id: string, result: unknown, error: string | null) => invoke<void>("remote_reply", { id, result, error }),
   /** The native folder panel; `null` when the user cancels. */
@@ -274,7 +275,7 @@ export const api = {
   /** Runs a choice of the tooltip card; Rust runs only the choices on show. */
   railTipRun: (command: string) => invoke<void>("rail_tip_run", { command }),
 
-  onLaunch: (handler: () => void): Promise<UnlistenFn> => listen("launch", handler),
+  onLaunch: (handler: (event: LaunchEvent) => void) => onPayload("launch", handler),
   /** The hidden main window was shown again (the Dock icon came back). */
   onWindowOpened: (handler: () => void): Promise<UnlistenFn> => listen("window_opened", handler),
   /** To the Settings window: show this page. */

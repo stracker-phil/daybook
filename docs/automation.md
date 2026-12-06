@@ -19,7 +19,7 @@ current `state` to every answer.
 
 Errors: an unknown action is 404 (`Unknown action “x”. Actions: state, show, status, slack, command.`), an action
 that needs a vault without one is 409 (`Choose your vault in the app’s Settings first.`; a command's own
-`needs_vault` is checked here so Settings never opens), an unknown command is 404, a bad parameter or a disabled
+`Flags::NEEDS_VAULT` is checked here so Settings never opens), an unknown command is 404, a bad parameter or a disabled
 command is 400, anything that fails while running is 422. Every action but `state` is a line in the action log
 (`Automation: <action>`).
 

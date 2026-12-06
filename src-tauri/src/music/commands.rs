@@ -6,7 +6,7 @@ use tauri::AppHandle;
 
 use super::catalog::{self, ArtistSearch};
 use super::state::MusicState;
-use crate::bus::{ArgChoice, Command, CommandBus};
+use crate::bus::{ArgChoice, Command, CommandBus, Flags};
 use crate::error::{AppError, AppResult};
 use crate::window;
 
@@ -91,7 +91,7 @@ fn entry_choices(app: &AppHandle) -> Vec<ArgChoice> {
 pub fn register(bus: &mut CommandBus<AppHandle>) {
     bus.add(
         Command::new("music:open", "Music…")
-            .navigates()
+            .with(Flags::NAVIGATES)
             .run(|app| async move {
                 window::panel::open(&app, VIEW, Value::Null).await;
                 Ok(())

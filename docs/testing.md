@@ -41,9 +41,10 @@ launch and commit at the end of every step.
   `test-util`, so integration tests in `src-tauri/tests/` (none yet) would see them.
 - **Prototype oracles:** when a step ports a prototype module, its Vitest tests (`P/tests/`) become Rust tests
   of the ported module and are its acceptance test.
-- **Socket tests** (`ipc.rs`) bind a socket in a temp dir, serve it with a handler that answers or records
-  messages, and check the wire shape, acknowledgements, replies, oversized and malformed lines and concurrent
-  clients.
+- **Socket tests** (`ipc.rs`) bind Burrow's socket in a temp dir with an instance lock, serve it with a
+  handler over Daybook's messages that answers or records them, and check the wire shape, replies and the
+  answer to a malformed line; the socket's own rules (size cap, connection cap, stale files, permissions) are
+  Burrow's tests.
 - **Generated types:** each `#[ts(export)]` type gets an `export_bindings_*` test that writes
   `src/api/types.gen.ts` (`bun run types`).
 - **Settings and import:** the repair rules of `Settings::from_json` are tested in `store/settings/rules/`, one
@@ -55,8 +56,9 @@ launch and commit at the end of every step.
 - **Contracts:** `identifier_matches_the_tauri_config` (`lib.rs`) compares `IDENTIFIER` with
   `tauri.conf.json`; `accents_match_the_frontend_list` (`store/settings/mod.rs`) compares `ACCENTS` with
   `src/api/types.ts`.
-- **Ported oracles:** the prototype's menu, palette, tool-choice, tool-visibility and accelerator tests live
-  as Rust tests next to `menu/model.rs`, `palette/`, `tools/` and `shortcuts/accelerator.rs`;
+- **Ported oracles:** the prototype's menu, palette, tool-choice and tool-visibility tests live as Rust tests
+  next to `menu/model.rs`, `palette/` and `tools/`; the accelerator's are Burrow's (`keys`), and
+  `shortcuts/mod.rs` checks that every menu key converts;
   `lib/shortcuts.test.ts` ports its shortcut recorder tests.
 
 ## Frontend

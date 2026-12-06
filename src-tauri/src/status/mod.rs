@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 use ts_rs::TS;
 
-use crate::bus::{Command, CommandBus};
+use crate::bus::{Command, CommandBus, Flags};
 use crate::error::AppResult;
 use crate::events::STATUS_CHANGED_EVENT;
 use crate::state::AppState;
@@ -225,14 +225,14 @@ pub fn register(bus: &mut CommandBus<AppHandle>) {
         bus.add(
             Command::new(id, title)
                 .help(help)
-                .needs_vault()
+                .with(Flags::NEEDS_VAULT)
                 .run(move |app| async move { open(&app, status).await }),
         );
     }
     bus.add(
         Command::new("status:toggle", "Change Status…")
             .help("Change Status… (Working ↔ Break)")
-            .needs_vault()
+            .with(Flags::NEEDS_VAULT)
             .run(|app| async move { open(&app, toggled(today(&app).status)).await }),
     );
 }

@@ -17,7 +17,7 @@ use ts_rs::TS;
 pub use request::{Action, AutomationError, Params, Request, required, trimmed};
 pub use state::AutomationState;
 
-use crate::bus::{self, Host};
+use crate::bus::{self, Flags, Host};
 use crate::error::AppResult;
 use crate::http_api::{self, ApiStatus};
 use crate::state::AppState;
@@ -100,7 +100,7 @@ pub(crate) async fn command(app: &AppHandle, id: &str) -> Result<(), AutomationE
     let info = commands
         .info(id)
         .ok_or_else(|| AutomationError::new(404, format!("Unknown command “{id}”.")))?;
-    if info.needs_vault && !app.has_vault() {
+    if Flags::of(info).needs_vault && !app.has_vault() {
         return Err(AutomationError::no_vault());
     }
     if !commands.is_enabled(app, id) {

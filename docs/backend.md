@@ -28,12 +28,13 @@ the binary `daybook`. There is no database: the data is small JSON files in the 
    - `Words { words, json }`: anything else, for the running app ([Command tree](#command-tree)).
    - an error: printed to stderr. With `in_app` it is turned into `IpcMessage::Error`, the exit code after
      forwarding is 2, and a newly started app shows it; without (a subcommand's error) the process exits 2.
-3. **Single-instance handoff.** `instance::forward_or_lock` (`instance.rs`) sends the message with
-   `ipc::try_forward`. `Delivered` exits; `NoInstance` continues. Then it takes `daybook.lock` in the config
-   dir (`File::try_lock`), held for the app's lifetime; if another process holds it, it retries the socket
-   25 × 200 ms while that process starts up, then fails with `Another Daybook is starting but does not
-   answer`. When the lock can't be taken at all (an I/O error), the launch fails (exit 2): without it a
-   second process could open and repair the data beside the running app.
+3. **Single-instance handoff.** `instance::forward_or_lock` (`instance.rs`, on Burrow's
+   `instance::forward_or_lock`) hands the message to a running app (exit 0, 2 for a CLI error) or takes
+   `daybook.lock` in the config dir, held for the app's lifetime (`InstanceLock`); while another process
+   holds the lock without listening, both are tried again for up to 5 s (`ipc::TIMEOUT`), then it fails with
+   `Another Daybook is starting but does not answer`. When the lock can't be taken at all (an I/O error), the
+   launch fails (exit 2): without it a second process could open and repair the data beside the running app.
+   The lock goes on to `app::start`, which needs it to bind the socket.
 4. **`app::start`** (`app.rs`) builds Tauri with `remote::Bridge`, the overlay's
    `Panel`, the feature services (`calls::Calls`, `wizard::Wizard`, `presence::Presence`, `slack::Slack`,
    `music::Music`, `timetracker::TimeTrackerService`, `activity::Activity`, `rail::RailState`), the command bus
@@ -44,19 +45,25 @@ the binary `daybook`. There is no database: the data is small JSON files in the 
      then `AppState::open`) and manages `AppState`, so whatever they log reaches the log; then opener, the
      navigation guard (`window::navigation::guard`, [Content security policy](#content-security-policy)),
      dialog, deep-link, global shortcut, notification, autostart (`MacosLauncher::LaunchAgent` with `--hidden`);
+   - `on_page_load`: when the main window's page starts loading, `launch::hold` holds launch events until it
+     listens again ([Launch queue](#launch-queue));
    - `on_menu_event` → `menu::clicked` (every item's id is a command id, [commands.md](commands.md));
    - `on_window_event`: `CloseRequested` asks `window::close_requested`, which hides the window instead of
      closing it.
 
-   Then `setup` runs: it logs the version, sets the app menu (`menu::build`), queues the initial launch
-   message (`LaunchQueue::push`), reports the prototype import (`report_import`: the log and a launch notice,
+   Before the builder, `app::start` binds the socket (`burrow_core::ipc::bind` with the instance lock), so a
+   client connecting while the app builds waits instead of finding no instance.
+
+   Then `setup` runs: it logs the version, sets the app menu (`menu::build`), sends the initial launch
+   message's event (`launch::send`), reports the prototype import (`report_import`: the log and a launch notice,
    see [Prototype import](#prototype-import)), installs the action log, calls
    `commands::apply_settings(app, None, &settings)`, installs the vault service, search, the tray
    (`tray::install`) and the global shortcuts (`shortcuts::apply`), then each feature (calendar, presence, the
    scheduler, the wizard, status, Slack, music, TimeTracker, activity; calls after every follower subscribed;
    status rules, notifications), builds the overlay, installs the quick-notes presentation and the rail,
-   applies `DAYBOOK_WINDOW_FRAME` in debug builds (`apply_dev_frame`), binds and serves the socket
-   (`start_ipc`; a bind error is logged and the app runs without handoff), registers `deep_link::listen`,
+   applies `DAYBOOK_WINDOW_FRAME` in debug builds (`apply_dev_frame`), serves the socket
+   (`serve_ipc`: Burrow's `ipc::serve` with `remote::Remote`; a bind error is logged and the app runs without
+   handoff), registers `deep_link::listen`,
    installs Stage and the HTTP API, and shows the window in front (`window::show_main`) unless started with
    `--hidden`, which hides the Dock icon instead (`window::hide_main`). The window is declared
    `"visible": false`, so a hidden start never flashes it.
@@ -124,7 +131,7 @@ itself. Panics unwind ([ADR 0005](adr/0005-panic-unwind.md)), so code takes `std
 | `settings` | `SettingsStore` | `settings.json` |
 | `keybindings` | `KeybindingsStore` | `keybindings.json`, the page's key overrides |
 | `ui_state` | `UiStateStore` | `ui_state.json` |
-| `launches` | `LaunchQueue` | launch events the page has not taken yet |
+| `launches` | `LaunchQueue` | launch events held until the page listens (Burrow's `launch::LaunchQueue<LaunchEvent>`) |
 | `notes` | `Arc<DailyNotes>` | the vault service: `pending-entries.json`, the writer, the watcher ([vault.md](vault.md)) |
 | `contexts` | `Contexts` | `context.json`, the current context, the work-hours check |
 | `statuses` | `Statuses` | `status-memory.json`, today's status ([status.md](status.md)) |
@@ -162,14 +169,14 @@ the vault ([vault.md](vault.md#commands)), routines ([routines.md](routines.md))
 |---|---|---|---|
 | `get_settings` | – | `Settings` | – |
 | `update_settings` | `patch`: the top-level parts of `Settings` that changed, merged into the stored ones (`Settings::patched`); `launchAtLogin` is ignored (only `autostart_set` changes it) | `Settings` (repaired by `from_json`); emits `settings_changed` | `io`; `invalid_input` for a bad Jira URL or prefix |
-| `get_keybindings` / `set_keybindings` | – / `bindings: Keybindings` | `Keybindings` (sanitized); `set_keybindings` emits `keybindings_changed` | `io` |
+| `get_keybindings` / `set_keybindings` | – / `bindings: Keybindings` | `Keybindings` (as stored); `set_keybindings` emits `keybindings_changed` | `io` |
 | `get_ui_state` / `set_ui_state` | – / `ui: UiState` | `UiState` | `io` |
 | `autostart_set` (`autostart.rs`) | `enabled: bool` | `bool`: whether the LaunchAgent is installed now; also saves `settings.launchAtLogin` | `io` |
 | `autostart_status` (`autostart.rs`) | – | `bool`: whether the LaunchAgent is installed | – |
 | `open_log_folder` | – | – | `io` |
 | `open_url` | `url: String` | – | `invalid_input` unless `http(s)` without credentials (`is_web_url`) |
 | `log_frontend_error` | `message: String` | – | – |
-| `take_launch_events` | – | `LaunchEvent[]` (`error`, `notice`, `activate`) | – |
+| `launch_listen` | – | – (the page listens: held launch events arrive as `launch` events, waiting links run) | – |
 | `choose_folder` | – | `string \| null` (the folder panel, which can create a folder; `null` when cancelled) | `io` |
 | `context_state` (`contexts/mod.rs`) | – | `ContextState` | – |
 | `hub_view` (`hub/mod.rs`) | `day: string \| null` (`YYYY-MM-DD`, today when null) | `HubView`: the day, its weekday and date, the board's title (a greeting today), the closest days with a note (`hub/days.rs` `adjacent_days`; today always counts), the sidebar's tool rows, today's status, the reminder (today only), the day's events ([calendar.md](calendar.md#the-day-model)), focus, routines and journal, the note's topics and every open todo ([vault.md](vault.md#open-todos); `hub/index.rs`) | `invalid_input` for a malformed day |
@@ -201,7 +208,7 @@ the vault ([vault.md](vault.md#commands)), routines ([routines.md](routines.md))
 
 | Constant | Name | Payload |
 |---|---|---|
-| `LAUNCH_EVENT` | `launch` | none; the page calls `take_launch_events` |
+| `LAUNCH_EVENT` | `launch` | one `LaunchEvent`, to the main window once its page listens (`launch_listen`) |
 | `REMOTE_EVENT` | `remote` | `RemoteEvent { id, request }`, answered with `remote_reply` |
 | `WINDOW_OPENED_EVENT` | `window_opened` | none; `window::show_main_in_background` showed the hidden window |
 | `PANEL_SESSION_EVENT` | `panel_session` | to the overlay window: the `PanelSession` to render, `null` once it closed ([windows.md](windows.md#the-overlay)) |
@@ -225,16 +232,19 @@ the vault ([vault.md](vault.md#commands)), routines ([routines.md](routines.md))
 
 ## Launch queue
 
-`launch.rs`. A launch message may arrive before the page listens (the launch that starts the app, a deep
-link that starts it), so it becomes a `LaunchEvent` in `AppState.launches` and the page takes them with
-`take_launch_events` once it has loaded, and again on every `launch` event.
+`launch.rs`, on Burrow's `launch::LaunchQueue`. A launch message may arrive before the page listens (the
+launch that starts the app, a deep link that starts it), so its `LaunchEvent` waits in `AppState.launches`
+until the page calls `launch_listen` (`useLaunchEvents`, [frontend.md](frontend.md)); then held events reach
+the main window as `launch` events in the order sent, and later ones go straight through. When the main
+window's page starts loading again, `on_page_load` calls `launch::hold`, so a reload misses nothing.
 
 - `LaunchEvent` (tagged by `type`): `error { message }`, `notice { message }` (something that went fine and
-  the user should know; `LaunchQueue::notice`, used for the prototype import's report) and `activate`.
-- `LaunchQueue::push(message)`: `Error` becomes `error`; `Activate { hidden: false }` and `Show { .. }`
-  become `activate`; anything else, a hidden activation included, produces no event (`false`).
-- `launch::queue(app, message)` pushes, emits `launch` when an event was queued, and shows the window
-  (`window::show_main`) unless the message is `Activate { hidden: true }`.
+  the user should know: the prototype import's report, a settings file moved aside) and `activate`.
+- `LaunchEvent::from_message(message)`: `Error` becomes `error`; `Activate { hidden: false }` and
+  `Show { .. }` become `activate`; anything else, a hidden activation included, is `None`.
+- `launch::queue(app, message)` sends the message's event (`launch::send`) and shows the window
+  (`window::show_main`) unless the message is `Activate { hidden: true }`. `launch::hold_for_page(queue,
+  event)` holds a notice while the state opens, before any page exists.
 
 ## CLI and single-instance handoff
 
@@ -267,33 +277,35 @@ could not be reached.
 
 ### Socket and protocol
 
-`ipc.rs`:
+The socket is Burrow's `ipc` (`docs/crates.md` in Burrow); `ipc.rs` holds Daybook's side of the wire: the
+messages, `IpcError` and the timeouts. `remote::Remote` is the `ipc::Handler`.
 
-- **Socket:** a Unix domain socket at `<config dir>/daybook.sock`, mode 0600 in a 0700 dir. `serve` drops
-  peers with another uid (`same_user`, `libc::getuid`) and serves at most 32 connections at once
-  (`MAX_CONNECTIONS`); more are dropped.
-- **Protocol:** one line of JSON per connection, at most 64 KiB (`MAX_MESSAGE_BYTES`), within 5 s
-  (`CLIENT_TIMEOUT`). Any process of the same user may speak it:
-  - one-way (a bare `IpcMessage`): answered with `ok\n` before it is handled (`try_forward`);
-  - request (`IpcRequest { id, message }`, sent by `ipc::request` with a fresh uuid): answered once handled
-    with one `IpcReply { id, ok, result, error }` line, `error` being `IpcError { kind, message }` (`kind` as
-    in [Errors](#errors)); `IpcReply::into_result` turns it into a `HandlerResult`. A reply with another id
-    is an error (the running app may be older than the command).
+- **Socket:** a Unix domain socket at `<config dir>/daybook.sock`, mode 0600 in a 0700 dir, bound only by the
+  holder of the instance lock. Peers with another uid are refused; at most 32 connections are served at once,
+  more are closed unanswered.
+- **Protocol:** one line of JSON per connection, at most 64 KiB, within 5 s (`ipc::TIMEOUT`). Any process
+  of the same user may speak it:
+  - one-way (a bare `IpcMessage`): answered with `ok\n` before it is handled (`ipc::try_forward`);
+  - request (`{ id, message }`, sent by `ipc::request` with a fresh uuid; `instance::ask` and `ask_words`):
+    answered once handled with one `{ id, ok, result, error }` line, `error` being `IpcError { kind, message }`
+    (`kind` as in [Errors](#errors)). An answer that is no reply to the request (`ipc::is_unusable_reply`)
+    prints that the running app may be older than the command.
 
   ```
   → {"id":"7f0c…","message":{"type":"status"}}
   ← {"id":"7f0c…","ok":true,"result":{"version":"0.1.0","windowVisible":false},"error":null}
   ```
 
-  Malformed, oversized or incomplete lines get no answer.
-- **`Forward` outcomes** of `try_forward`: `Delivered` (exit 0, 2 for a CLI error), `NoInstance` (socket
-  missing or refused: start the app), `Rejected` (no `ok`) or an error such as a timeout (print and exit 2,
-  so a hung instance never leads to a second one).
+  A line that is no message this build knows is answered with `IpcError::unknown_request` (`invalid_input`,
+  under the request's id when it has one); oversized, incomplete or late lines get no answer.
+- **Launch outcomes** of `forward_or_lock`: forwarded (exit 0, 2 for a CLI error), owner (start the app), the
+  running app refused the message or could not be asked, such as a timeout (print and exit 2, so a hung
+  instance never leads to a second one).
 - **Messages** (`IpcMessage`, tagged by `type`, camelCase): `activate { hidden }`, `error { message }`,
-  `show { focus }`, `hide`, `quit`, `status`, `cli { words, json }` (30 s), and `eval { js }` (debug builds only, sent by
-  `scripts/dev/js.sh`). `IpcMessage::kind` names each for the log.
-- **Stale sockets:** `bind` removes a leftover socket only when connecting to it is refused; it refuses to
-  bind while a listener is alive.
+  `show { focus }`, `hide`, `quit`, `status`, `cli { words, json }` (30 s, `IpcMessage::reply_timeout`), and
+  `eval { js }` (debug builds only, sent by `scripts/dev/js.sh`). `IpcMessage::kind` names each for the log.
+- **Stale sockets:** `bind` removes a leftover socket file only when connecting to it is refused; it refuses
+  to bind while a listener is alive.
 
 ### Dispatch
 
@@ -310,8 +322,8 @@ Every message is logged by type (`IpcMessage::kind`, never the contents).
 | `cli { words, json }` | `automation::cli::answer`: parses the words and runs the action or command | `CliReply` |
 | `eval { js }` | `dev::eval` ([Dev hooks](#dev-hooks)) | `null` |
 
-A message that starts the app is pushed to `LaunchQueue` in `setup` instead, so `show` and `focus` reach the
-page as `activate` once it has loaded.
+A message that starts the app is sent to the launch queue in `setup` instead, so `show` and `focus` reach
+the page as `activate` once it listens.
 
 ### Requests the page answers
 
@@ -331,7 +343,7 @@ hands `send` the id and waits; `answer(id, reply)` is `false` when nothing waits
 `daybook-debug://` in `tauri.debug.conf.json`, so the two builds never take each other's links). `parse_link(url)`
 (pure) reads `daybook://<action>?<params>` (no host means `show`; a path is an error; a repeated parameter's last
 value wins) and runs `automation::run`. Links wait in `PendingLinks` until the page has loaded
-(`page_ready`, called from `take_launch_events`). A failure shows a notification ("Daybook couldn’t do that",
+(`page_ready`, called from `launch_listen`). A failure shows a notification ("Daybook couldn’t do that",
 `<action>: <message>`); a link never opens a window to report an error ([automation.md](automation.md#links)).
 
 ## Contexts and projects
@@ -537,13 +549,16 @@ again, since the prototype's `slack-token.bin` is encrypted for it alone); `Impo
 
 ### Key bindings
 
-`store/keybindings.rs`: the user's overrides of the page's keys (`src/commands`).
+`store/keybindings.rs`: the user's overrides of the page's keys (`src/commands`), a wrapper over Burrow's
+`keybindings::KeybindingsStore`.
 
-- `Keybindings` is a `BTreeMap<String, Option<String>>`. `KeybindingsStore::update` replaces all overrides.
-- `sanitize` drops (and logs) entries whose id is not `[A-Za-z0-9.]+` or whose binding is malformed. Ids are
-  not checked against the page's registry, which Rust does not know.
-- A binding is modifiers from `Mod`, `Ctrl`, `Alt`, `Shift` and one key (one character or a name such as
-  `Enter`), joined by `+`; a trailing `++` (or a bare `+`) is the `+` key (`split`).
+- `Keybindings` is Burrow's `KeyOverrides` (`BTreeMap<String, Option<String>>`, `None` for a command left
+  without a key). `KeybindingsStore::update` replaces all overrides (`KeyEdit::replace` with an empty
+  `KeyDefaults`: the defaults live in the page, so every override is kept, `null` included) and returns them
+  as saved.
+- Bindings are kept in Burrow's stored form (`Mod+Ctrl+Alt+Shift+Key`), read from any spelling; an entry
+  without a command or a single key is dropped and counted in the log. Ids are not checked against the page's
+  registry, which Rust does not know.
 
 ## Native menu
 
@@ -611,7 +626,7 @@ setting. Nothing opens before them: the stores open in `after_logging`. A `setti
 had to be moved aside (`AppState::open`) adds a launch notice, since it held the vault path. `open_log_folder` (Help → Open Log Folder) opens the
 folder. Text from `log_frontend_error` (target `frontend`) is cut to 4 KiB on a character boundary and its
 `\n`/`\r` escaped (`sanitize_log_text`), so the page cannot flood or forge log lines. Messages from other
-processes are logged by kind only (a malformed line by serde's error category and column, a handler's error
+processes are logged by kind only (a malformed line by serde's error category and its length, a handler's error
 message through `sanitize_log_text`); a deep link is logged without its URL, an unknown link action unnamed.
 The app log names things by kind, id, count and length, never by their text: no meeting titles, note text,
 project, context or Slack names, status texts, note paths or paths under the home folder (a store's file by

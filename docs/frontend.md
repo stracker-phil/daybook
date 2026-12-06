@@ -22,10 +22,13 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
    the crash screen's Open Log Folder runs `api.openLogFolder`. The windows without toasts (the panel, the
    quick-notes editor, the rail and its tooltip) mount `LogWindowErrors` next to it, which logs what nothing
    caught through Burrow's `useWindowErrors` as `<window>: <message>`.
-6. `App.tsx` imports the stylesheets (`styles/index.ts`) and runs `useBackendEvents()` once:
-   1. `loadSettings()` loads settings and keybindings; then `installCommands()` runs again to apply the
-      user's bindings, and `drainLaunches()` pulls the queued launch events (`api.takeLaunchEvents`): `error`
-      shows an error toast (`toastError`), `notice` an info toast; `activate` is Rust's and needs nothing from the page.
+6. `App.tsx` imports the stylesheets (`styles/index.ts`) and runs `useBackendEvents()` and
+   `useLaunchRequests()` once:
+   1. `useLaunchRequests` is Burrow's `useLaunchEvents`: it subscribes to `onLaunch`, then `loadSettings()`
+      loads settings and keybindings, `installCommands()` runs again to apply the user's bindings, and only
+      then `api.launchListen()` tells Rust the page listens, so the held launch events arrive in order, none
+      twice: `error` shows an error toast (`toastError`), `notice` an info toast; `activate` is Rust's and
+      needs nothing from the page. A failed subscription or `launchListen` toasts "Launch request failed".
       `loadUiState()` loads the window layout. `api.shortcutOverview` gives the app menu's keys to Burrow's
       `setMenuKeys` once, so a `data-command` tooltip names them (`Settings (⌘,)`).
    2. `loadHub()` loads the Daybook window's view model, again every minute and on `settings_changed`,
@@ -138,12 +141,12 @@ it. `src/api/index.ts` exports `api`, a flat object of thin `invoke` wrappers fo
   `Settings::from_json`), `getKeybindings`, `setKeybindings`, `getUiState`, `setUiState`;
 - launch at login: `autostartSet`, `autostartStatus` (whether the LaunchAgent is installed, the truth that
   `settings.launchAtLogin` mirrors);
-- the app: `runCommand(id)` (a Rust command, [commands.md](commands.md)), `takeLaunchEvents`,
+- the app: `runCommand(id)` (a Rust command, [commands.md](commands.md)), `launchListen`,
   `remoteReply(id, result, error)`, `openLogFolder`, `openUrl` (http(s) only), `chooseFolder` (`null` on
   cancel), `logError`, `shortcutsPause(paused)`;
 - the palette: `paletteQuery(query)`, `paletteRun(command)`; the vault's and the overlay's calls
   ([vault.md](vault.md#commands), [windows.md](windows.md#commands-and-events));
-- the subscriptions, one `on<Event>` per Rust event, each resolving to its unlisten function: `onLaunch`,
+- the subscriptions, one `on<Event>` per Rust event, each resolving to its unlisten function: `onLaunch` (one `LaunchEvent`),
   `onWindowOpened`, `onOpenSettings`, `onRemote`, `onToggleInspector`, `onShowActivityTab`, `onSettingsChanged`
   (the saved settings, from any window; `App` hands them to `applySettings`), `onKeybindingsChanged`, the
   `*_changed` events (`onContextChanged`, `onStatusChanged`, `onNoteChanged`, `onCalendarChanged`,

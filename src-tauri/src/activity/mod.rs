@@ -26,7 +26,7 @@ use self::current::{KeptActivity, current_view, follow_timer};
 use self::pick::{ActivityPick, Plan};
 use self::prefill::Prefill;
 use self::session::{ActivityMode, ActivitySession, SessionInput, build_session, tt_projects};
-use crate::bus::{Command, CommandBus};
+use crate::bus::{Command, CommandBus, Flags};
 use crate::clock::is_within_window;
 use crate::error::AppResult;
 use crate::events::{CONTEXT_CHANGED_EVENT, STATUS_CHANGED_EVENT};
@@ -347,7 +347,7 @@ pub fn register(bus: &mut CommandBus<AppHandle>) {
     );
     bus.add(
         Command::new("activity:switch", "Log Activity…")
-            .navigates()
+            .with(Flags::NAVIGATES)
             .help("Start TimeTracker's timer on what you work on")
             .run(|app| async move { open(&app, ActivityMode::Switch, None).await }),
     );

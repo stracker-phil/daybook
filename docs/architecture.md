@@ -116,10 +116,10 @@ Changing the accent, the main write path today:
 `daybook status`:
 
 1. `lib.rs` `run` parses argv (`cli::parse`) into `CliOutcome::Remote { message: IpcMessage::Status, … }`.
-2. `instance::ask` sends it as an `IpcRequest` line to `daybook.sock` (`ipc::request`) and waits for the
-   `IpcReply` with the same id.
-3. In the running app, `ipc::serve` checks the peer's uid and calls `remote::handle`, which answers `Status`
-   with a `StatusReport { version, windowVisible }`.
+2. `instance::ask` sends it as a request line to `daybook.sock` (Burrow's `ipc::request`) and waits for the
+   reply with the same id.
+3. In the running app, Burrow's `ipc::serve` checks the peer's uid and hands the message to `remote::Remote`
+   (the `ipc::Handler`), whose `remote::handle` answers `Status` with a `StatusReport { version, windowVisible }`.
 4. The CLI prints it through `cli::reply::render`, or as JSON with `--json`, and exits 0. With no app running
    it exits 2 with "Daybook is not running"; `show`, `focus` and a bare `daybook` start the app instead.
 
@@ -170,9 +170,10 @@ Changing the accent, the main write path today:
   which other features listen to ([status.md](status.md)).
 - **Launch at login** through `tauri-plugin-autostart` (a LaunchAgent) with `--hidden`, so the app starts
   without showing the window.
-- **Launch requests are pulled, not pushed.** Rust queues `LaunchEvent`s (`Error`, `Notice`, `Activate`) and
-  emits a bare `launch` event; the page calls `take_launch_events`, so it can't miss the request that started
-  the app. Deep links (`deep_link.rs`) go through the same queue; what a link may do is `automation/link.rs`
+- **Launch requests wait until the page listens.** Rust holds `LaunchEvent`s (`Error`, `Notice`, `Activate`)
+  in Burrow's `LaunchQueue` until the page calls `launch_listen` (Burrow's `useLaunchEvents`), then emits each
+  as a `launch` event, so the page can't miss the request that started the app; a page that loads again holds
+  them once more (`on_page_load`). Deep links (`deep_link.rs`) go through the same queue; what a link may do is `automation/link.rs`
   ([ADR 0056](adr/0056-links-navigate-and-prefill.md)).
 - **Commands live in Rust.** Menus, global shortcuts and the palette run commands of one Rust bus by id;
   the page runs window-level commands through `run_command` and keeps its registry for keys inside a window
@@ -189,15 +190,15 @@ src-tauri/
   Info.plist entitlements.plist capabilities/   usage strings; hardened-runtime entitlements (ADR 0037); window permissions
   src/main.rs lib.rs         startup: config dir, CLI parse, socket handoff, AppState, then app::start
   src/app.rs handlers.rs     Tauri builder (plugins, setup, run loop); every registered command
-  src/instance.rs            socket handoff to the running app, instance lock, subcommand replies
+  src/instance.rs            socket handoff to the running app, instance lock, subcommand replies (Burrow's instance and ipc)
   src/cli/                   CLI: flags and outcomes (mod.rs), the words the app parses (grammar.rs), help (help.rs), human replies (reply.rs)
-  src/ipc.rs remote.rs launch.rs   socket, dispatch and requests the page answers (Burrow's `pending`), launch queue
+  src/ipc.rs remote.rs launch.rs   the socket's messages; dispatch (Burrow's ipc Handler) and requests the page answers (Burrow's `pending`); launch events on Burrow's LaunchQueue
   src/events.rs              every event name the backend emits
   src/state.rs               AppState
   src/error.rs lock.rs       AppError (+ ErrorKind, Burrow's errors mapped), Burrow's lock helpers + ClearOnDrop
-  src/store/                 Burrow's JsonFile and JsonStore re-exported, settings/ (repair rules tested in settings/rules/), keybindings.rs, ui_state.rs, import/ (the one-time prototype import)
+  src/store/                 Burrow's JsonFile and JsonStore re-exported, settings/ (repair rules tested in settings/rules/), keybindings.rs (on Burrow's keybindings), ui_state.rs, import/ (the one-time prototype import)
   src/commands.rs            settings and their effects, keybindings, ui state, launch events, links, folders, logs
-  src/bus/                   the command bus and the app's commands (commands.md)
+  src/bus/                   Burrow's command bus with Daybook's flags and vault guard, and the app's commands (commands.md)
   src/contexts/ projects/    the current context and switching it; the projects gate
   src/status/                Working, Break, Off: memory, the change rule, status_changed (status.md)
   src/calendar/ reminders/   EventKit, the day's events and meeting links; the reminder rules (calendar.md)
@@ -218,7 +219,7 @@ src-tauri/
   src/hub/                   the Daybook window's view model (hub_view) and its sidebar rows
   src/locale.rs              `DateLocale`: dates and times formatted by macOS (`NSDateFormatter`, `system`)
   src/palette/               palette entries, ranking, running a pick
-  src/shortcuts/             global shortcuts, accelerator names, the Shortcuts page's overview
+  src/shortcuts/             global shortcuts, accelerator names (Burrow's keys::Chord), the Shortcuts page's overview
   src/tray.rs notify.rs      menu-bar item, notifications
   src/deep_link.rs           daybook:// links
   src/window/                the Daybook window, Settings (settings.rs), the overlay panel (panel/), the quick-notes editor and its presentation, screens, focus hand-back, the navigation guard (navigation.rs) (windows.md)

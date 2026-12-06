@@ -6,7 +6,7 @@ use super::controller::RailShown;
 use super::geometry::Frame;
 use super::model::RailModel;
 use super::tip_window;
-use crate::bus::{Command, CommandBus};
+use crate::bus::{Command, CommandBus, Flags};
 use crate::store::settings::ToolId;
 
 /// The buttons to draw; later changes come as `rail_model`.
@@ -61,7 +61,7 @@ pub fn register(bus: &mut CommandBus<AppHandle>) {
     bus.add(
         Command::new("rail:toggle", "Show or Hide the Rail")
             .help("Show or hide the rail")
-            .needs_vault()
+            .with(Flags::NEEDS_VAULT)
             .run(|app| async move {
                 super::toggle(&app).await;
                 Ok(())

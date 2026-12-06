@@ -13,7 +13,7 @@ use ts_rs::TS;
 
 pub use board::{FocusLine, focus_lines};
 
-use crate::bus::{Command, CommandBus};
+use crate::bus::{Command, CommandBus, Flags};
 use crate::error::{AppError, AppResult};
 use crate::slack::day::{focus_channel, focus_target, post_day_reply, update_day_message};
 use crate::slack::day_message::{FocusTarget, paragraphs};
@@ -157,9 +157,8 @@ pub async fn send_end_of_day_list(app: &AppHandle, body: &str, closing: &str) ->
 pub fn register(bus: &mut CommandBus<AppHandle>) {
     bus.add(
         Command::new("focus:open", "Today's Focus…")
-            .navigates()
+            .with(Flags::NAVIGATES.needs_vault())
             .help("Edit today's focus list")
-            .needs_vault()
             .run(|app| async move {
                 window::panel::open(&app, OVERLAY, serde_json::Value::Null).await;
                 Ok(())

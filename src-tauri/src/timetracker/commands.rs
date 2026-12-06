@@ -8,7 +8,7 @@ use ts_rs::TS;
 use super::day::TimeTrackerDay;
 use super::reply::TtProject;
 use super::{Tracking, TtState, blocking, client, tracking};
-use crate::bus::{Command, CommandBus};
+use crate::bus::{Command, CommandBus, Flags};
 use crate::clock::{iso_day, parse_day};
 use crate::error::AppResult;
 use crate::locale::DateLocale;
@@ -101,7 +101,7 @@ async fn show(app: AppHandle, day: Option<NaiveDate>) -> AppResult<()> {
 pub fn register(bus: &mut CommandBus<AppHandle>) {
     bus.add(
         Command::new("timetracker:show", "Open in TimeTracker")
-            .navigates()
+            .with(Flags::NAVIGATES)
             .help("Show today in TimeTracker")
             .run(|app| show(app, None)),
     );

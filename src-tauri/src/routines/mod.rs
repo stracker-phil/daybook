@@ -13,7 +13,7 @@ use tauri::{AppHandle, Manager};
 pub use fired::Fired;
 pub use progress::{RoutineProgress, RoutineView, active_routines, routine_view};
 
-use crate::bus::{ArgChoice, Command, CommandBus};
+use crate::bus::{ArgChoice, Command, CommandBus, Flags};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 use crate::store::settings::{Routine, Settings};
@@ -190,7 +190,7 @@ fn routine_choices(app: &AppHandle) -> Vec<ArgChoice> {
 pub fn register(bus: &mut CommandBus<AppHandle>) {
     bus.add_family(
         Command::new("routine:", "Open a routine")
-            .needs_vault()
+            .with(Flags::NEEDS_VAULT)
             .family("<routine>")
             .choices(routine_choices)
             .run(|app, id| async move { open(&app, &id).await }),

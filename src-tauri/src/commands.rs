@@ -8,7 +8,6 @@ use tauri_plugin_opener::OpenerExt;
 use crate::autostart;
 use crate::error::{AppError, AppResult};
 use crate::events::{KEYBINDINGS_CHANGED_EVENT, SETTINGS_CHANGED_EVENT};
-use crate::launch::LaunchEvent;
 use crate::state::AppState;
 use crate::store::keybindings::Keybindings;
 use crate::store::settings::{Jira, Settings};
@@ -194,11 +193,11 @@ pub async fn choose_folder(app: AppHandle) -> AppResult<Option<String>> {
     Ok(Some(path.to_string_lossy().into_owned()))
 }
 
-/// The page listens: it takes what waited for it, and links waiting for it run.
+/// The page listens: what waited for it arrives as `LAUNCH_EVENT`s, and links waiting for it run.
 #[tauri::command]
-pub fn take_launch_events(app: AppHandle, state: State<'_, AppState>) -> Vec<LaunchEvent> {
+pub fn launch_listen(app: AppHandle) {
     crate::deep_link::page_ready(&app);
-    state.launches.take_events()
+    crate::launch::listen(&app);
 }
 
 #[tauri::command]

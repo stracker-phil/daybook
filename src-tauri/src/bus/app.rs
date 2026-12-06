@@ -9,15 +9,7 @@ use crate::state::AppState;
 use crate::{notify, window};
 
 /// The app's commands, registered once at startup.
-pub struct Commands(pub CommandBus<AppHandle>);
-
-impl std::ops::Deref for Commands {
-    type Target = CommandBus<AppHandle>;
-
-    fn deref(&self) -> &Self::Target {
-        &self.0
-    }
-}
+pub type Commands = CommandBus<AppHandle>;
 
 impl Host for AppHandle {
     fn has_vault(&self) -> bool {
@@ -28,7 +20,9 @@ impl Host for AppHandle {
         window::open_settings(self, Some("vault"));
     }
 
-    fn report_failure(&self, _id: &str, error: &AppError) {
+    fn report_failure(&self, id: &str, error: &AppError) {
+        let command = self.state::<Commands>().command_name(id);
+        log::error!("{command} failed ({:?})", error.kind());
         notify::show(self, crate::APP_NAME, &error.to_string());
     }
 }

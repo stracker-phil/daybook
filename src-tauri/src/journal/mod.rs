@@ -15,7 +15,7 @@ use ts_rs::TS;
 pub use progress::{JournalGroupView, JournalProgress, journal_groups, overall};
 pub use rename::follow_renamed_groups;
 
-use crate::bus::{ArgChoice, Command, CommandBus};
+use crate::bus::{ArgChoice, Command, CommandBus, Flags};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 use crate::store::settings::Settings;
@@ -161,9 +161,8 @@ fn group_choices(app: &AppHandle) -> Vec<ArgChoice> {
 pub fn register(bus: &mut CommandBus<AppHandle>) {
     bus.add(
         Command::new("journal:open", "Journal…")
-            .navigates()
+            .with(Flags::NAVIGATES.needs_vault())
             .help("Answer today's journal questions")
-            .needs_vault()
             .run(|app| async move {
                 window::panel::open(&app, OVERLAY, serde_json::Value::Null).await;
                 Ok(())
@@ -171,8 +170,7 @@ pub fn register(bus: &mut CommandBus<AppHandle>) {
     );
     bus.add_family(
         Command::new("journal:open:", "Open a journal group")
-            .navigates()
-            .needs_vault()
+            .with(Flags::NAVIGATES.needs_vault())
             .family("<group>")
             .choices(group_choices)
             .run(|app, group| async move {

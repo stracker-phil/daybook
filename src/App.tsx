@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { confirm, ConfirmHost, installPageKeys, isDocumentVisible, runPageCommand, setMenuKeys, toast, Toasts, trackWindowFocus, useWindowErrors } from "@burrow/ui";
+import { confirm, ConfirmHost, installPageKeys, isDocumentVisible, runPageCommand, setMenuKeys, toast, Toasts, trackWindowFocus, useLaunchEvents, useWindowErrors } from "@burrow/ui";
 import { api, toAppError, type LaunchEvent, type LinkQuestion } from "./api";
 import { Board } from "./components/hub/Board";
 import { Inspector } from "./components/hub/Inspector";
@@ -14,11 +14,9 @@ import { onShown } from "./lib/visible";
 import { flushUiState, useStore } from "./state/store";
 import "./styles";
 
-function handleLaunchEvents(events: LaunchEvent[]) {
-  for (const event of events) {
-    if (event.type === "error") toastError(event.message);
-    if (event.type === "notice") toast("info", event.message);
-  }
+function handleLaunchEvent(event: LaunchEvent) {
+  if (event.type === "error") toastError(event.message);
+  if (event.type === "notice") toast("info", event.message);
 }
 
 const LINK_STAGE = { "data-stage": "sheet:link-question", "data-stage-label": "Confirm the link's change", "data-stage-role": "region" } as const;
@@ -36,11 +34,8 @@ async function answerLink(question: LinkQuestion) {
 
 function useBackendEvents() {
   useEffect(() => {
-    const { loadSettings, loadUiState, loadHub, applySettings, applyKeybindings, showActivityTab } = useStore.getState();
-    const drainLaunches = () => api.takeLaunchEvents().then(handleLaunchEvents, (e) => toastError(`Launch request failed: ${toAppError(e).message}`));
+    const { loadUiState, loadHub, applySettings, applyKeybindings, showActivityTab } = useStore.getState();
 
-    // Re-installing applies the user's keybinding overrides, which arrive with the settings.
-    void loadSettings().then(() => (installCommands("main"), drainLaunches()));
     void loadUiState();
     // The app menu's keys, for tooltips that name them (`Settings (⌘,)`); they never change while the app runs.
     void api.shortcutOverview().then(({ menu }) => setMenuKeys(Object.fromEntries(menu.map((key) => [key.command, key.key]))), () => {});
@@ -53,7 +48,6 @@ function useBackendEvents() {
     // The greeting and the day follow the clock.
     const everyMinute = window.setInterval(reloadHub, 60_000);
     const unlisten = [
-      api.onLaunch(() => void drainLaunches()),
       api.onRemote((e) => void answerRemote(e)),
       api.onSettingsChanged((settings) => (applySettings(settings), reloadHub())),
       api.onKeybindingsChanged(applyKeybindings),
@@ -84,6 +78,24 @@ function useBackendEvents() {
   }, []);
 }
 
+/** Re-installing applies the user's keybinding overrides, which arrive with the settings; launch events wait
+ *  for the commands. A failed settings load toasts on its own, and launch events still get through. */
+const installCommandsThenListen = () =>
+  useStore
+    .getState()
+    .loadSettings()
+    .then(() => installCommands("main"))
+    .then(() => api.launchListen());
+
+function useLaunchRequests() {
+  useLaunchEvents<LaunchEvent>({
+    listen: api.onLaunch,
+    ready: installCommandsThenListen,
+    handle: handleLaunchEvent,
+    onError: (e) => toastError(`Launch request failed: ${toAppError(e).message}`),
+  });
+}
+
 /** Hiding the sidebar or the inspector removes it; `main` keeps its tree position so the board keeps its state. */
 function Workspace() {
   const sidebarHidden = useStore((s) => s.uiState.sidebarHidden);
@@ -104,6 +116,7 @@ export default function App() {
   const settings = useStore((s) => s.settings);
   useSettingsLook(settings);
   useBackendEvents();
+  useLaunchRequests();
   useWindowErrors(toastUnexpected);
   useContextColor();
   useEffect(trackWindowFocus, []);

@@ -3,7 +3,7 @@
 use serde_json::Value;
 use tauri::{AppHandle, Manager};
 
-use super::{ArgChoice, Command, CommandBus};
+use super::{ArgChoice, Command, CommandBus, Flags};
 use crate::error::AppResult;
 use crate::state::AppState;
 use crate::{commands, help, vault, window};
@@ -39,13 +39,13 @@ fn creating_today(app: &AppHandle) -> bool {
 pub fn register(bus: &mut Bus) {
     bus.add(
         Command::new("app:settings", "Settings…")
-            .navigates()
+            .with(Flags::NAVIGATES)
             .help("Open Settings")
             .run_now(|app: &AppHandle| window::open_settings(app, None)),
     );
     bus.add_family(
         Command::new("settings:", "Open a Settings page")
-            .navigates()
+            .with(Flags::NAVIGATES)
             .family("<page>")
             .choices(settings_pages)
             .run(|app, page| async move { window::settings::open_page(&app, &page) }),
@@ -53,7 +53,7 @@ pub fn register(bus: &mut Bus) {
     // The prototype's spelling, kept for Stage scripts.
     bus.add_family(
         Command::new("settings:open:", "Open a Settings page")
-            .navigates()
+            .with(Flags::NAVIGATES)
             .hidden()
             .family("<page>")
             .choices(settings_pages)
@@ -66,18 +66,18 @@ pub fn register(bus: &mut Bus) {
     );
     bus.add(
         Command::new("app:data", "Show Data Folder")
-            .navigates()
+            .with(Flags::NAVIGATES)
             .help("Show Daybook's settings and state files in Finder")
             .run(|app| async move { commands::show_data_folder(app) }),
     );
     bus.add(
         Command::new("app:logs", "Open Log Folder")
-            .navigates()
+            .with(Flags::NAVIGATES)
             .run(|app| async move { commands::open_log_folder(app).await }),
     );
     bus.add(
         Command::new("app:readme", "README")
-            .navigates()
+            .with(Flags::NAVIGATES)
             .help("Open the README")
             .run(|app| async move { help::open_readme(app) }),
     );
@@ -104,20 +104,20 @@ pub fn register(bus: &mut Bus) {
     );
     bus.add(
         Command::new("palette:open", "Command Palette…")
-            .navigates()
+            .with(Flags::NAVIGATES)
             .help("Open the command palette; again closes it")
             .run(|app| open_panel(app, "palette")),
     );
     bus.add(
         Command::new("daily:open", "Open Today's Note")
             .help("Open today's note in Obsidian")
-            .needs_vault()
+            .with(Flags::NEEDS_VAULT)
             .run(|app| async move { vault::commands::open_day(&app, None, None).await }),
     );
     bus.add(
         Command::new("daily:create", "Create Today's Note")
             .help("Create today's note")
-            .needs_vault()
+            .with(Flags::NEEDS_VAULT)
             .enabled_when(|app| !creating_today(app))
             .run(|app| async move { vault::commands::create_today(&app).await.map(|_| ()) }),
     );
@@ -144,7 +144,7 @@ pub fn register_aliases(bus: &mut Bus) {
         let Some(info) = bus.info(target) else {
             continue;
         };
-        let (title, help) = (info.title, info.help);
+        let (title, help) = (info.title, *info.help());
         bus.add(Command::new(alias, title).help(help).hidden().run(
             move |app: AppHandle| async move {
                 let commands = app.state::<super::Commands>();

@@ -8,7 +8,7 @@ use crate::activity::current::CurrentActivity;
 use crate::activity::pause::CheckInPause;
 use crate::contexts::Contexts;
 use crate::jira::tickets::JiraTickets;
-use crate::launch::LaunchQueue;
+use crate::launch::{self, LaunchEvent, LaunchQueue};
 use crate::launcher::Launcher;
 use crate::links::Links;
 use crate::music::rules::Lowered;
@@ -79,7 +79,8 @@ impl AppState {
             action_log: ActionLog::open(),
         };
         if had_settings && !settings_file.exists() {
-            state.launches.notice(SETTINGS_MOVED_ASIDE.into());
+            let message = SETTINGS_MOVED_ASIDE.into();
+            launch::hold_for_page(&state.launches, LaunchEvent::Notice { message });
         }
         state
     }
@@ -92,9 +93,10 @@ mod tests {
     use crate::test_support::temp_config_dir;
 
     fn launch_notices(dir: &Path) -> Vec<String> {
-        AppState::open(dir)
-            .launches
-            .take_events()
+        let state = AppState::open(dir);
+        let mut events = Vec::new();
+        state.launches.listen(|event| events.push(event));
+        events
             .into_iter()
             .filter_map(|event| match event {
                 LaunchEvent::Notice { message } => Some(message),

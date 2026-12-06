@@ -9,7 +9,7 @@ use tauri::{AppHandle, Manager};
 use ts_rs::TS;
 
 use super::{Action, Params};
-use crate::bus::{self, Listed};
+use crate::bus;
 use crate::cli::grammar::{AppWord, CliCommand, Plan, parse_cli};
 use crate::cli::help::command_entries;
 use crate::cli::reply::{CliReply, action_reply, report_text};
@@ -19,21 +19,23 @@ use crate::{remote, window};
 pub fn catalog(app: &AppHandle) -> Vec<CliCommand> {
     let commands = app.state::<bus::Commands>();
     commands
-        .list()
-        .filter(|listed| !listed.info().hidden)
-        .map(|listed| match listed {
-            Listed::Command { id, info } => CliCommand {
+        .infos()
+        .filter(|(_, info)| !info.hidden)
+        .map(|(id, info)| {
+            let command = CliCommand {
                 id: id.to_string(),
-                help: info.help.to_string(),
+                help: info.help().to_string(),
                 ..CliCommand::default()
-            },
-            Listed::Family(family) => CliCommand {
-                id: listed.id().to_string(),
-                help: listed.info().help.to_string(),
-                arg: Some(family.arg.to_string()),
-                choices: family.choices(app),
-                from_words: family.from_words,
-            },
+            };
+            match commands.family(id) {
+                Some(family) => CliCommand {
+                    arg: Some(family.arg.to_string()),
+                    choices: family.choices(app),
+                    from_words: family.from_words,
+                    ..command
+                },
+                None => command,
+            }
         })
         .collect()
 }

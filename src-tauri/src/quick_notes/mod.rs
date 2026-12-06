@@ -12,7 +12,7 @@ use serde_json::Value;
 use tauri::{AppHandle, Manager};
 use ts_rs::TS;
 
-use crate::bus::{ArgChoice, Command, CommandBus};
+use crate::bus::{ArgChoice, Command, CommandBus, Flags};
 use crate::error::{AppError, AppResult};
 use crate::lock::MutexExt;
 use crate::state::AppState;
@@ -315,9 +315,8 @@ fn topic_choices(app: &AppHandle) -> Vec<ArgChoice> {
 pub fn register(bus: &mut CommandBus<AppHandle>) {
     bus.add(
         Command::new("notes:quick", "Quick Notes…")
-            .navigates()
+            .with(Flags::NAVIGATES.needs_vault())
             .help("Write a topic of today's notes; brings an open editor forward")
-            .needs_vault()
             .run(|app| async move {
                 if window::quick_notes::visible(&app) {
                     window::quick_notes::focus(&app);
@@ -330,7 +329,7 @@ pub fn register(bus: &mut CommandBus<AppHandle>) {
     presentation::register(bus);
     bus.add_family(
         Command::new("notes:topic:", "Write a topic of today's notes")
-            .needs_vault()
+            .with(Flags::NEEDS_VAULT)
             .family("<level>:<title>")
             .choices(topic_choices)
             .run(|app, argument| async move {

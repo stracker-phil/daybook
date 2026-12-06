@@ -1,6 +1,6 @@
 //! Every event the backend emits to the page, with its payload type.
 
-/// No payload; the page then calls `take_launch_events`.
+/// Payload: one `LaunchEvent`, sent to the main window once its page listens (`launch_listen`).
 pub const LAUNCH_EVENT: &str = "launch";
 /// Payload: a `RemoteEvent`.
 pub const REMOTE_EVENT: &str = "remote";

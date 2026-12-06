@@ -1,22 +1,10 @@
-//! Single-instance handoff: a second `daybook` process sends its request over a Unix socket
-//! (mode 0600, same user only) to the running app and exits.
-//!
-//! One JSON line per connection. A bare `IpcMessage` (the one-way form) is acknowledged with
-//! the line `ok` before it is handled; an `IpcRequest` is answered with an `IpcReply` line
-//! once it is handled.
+//! The messages a second `daybook` process sends the running app, and their answers.
 
-use std::io::{self, BufRead, BufReader, Write};
-use std::os::unix::fs::PermissionsExt;
-use std::os::unix::net::{UnixListener, UnixStream};
-use std::path::Path;
-use std::sync::Arc;
+use std::fmt;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
-use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt};
-use tokio::net::unix::OwnedWriteHalf;
 
-use crate::commands::sanitize_log_text;
 use crate::error::{AppError, ErrorKind};
 
 /// Every request another process can make. Each CLI subcommand is one message; `remote::handle`
@@ -68,48 +56,13 @@ impl IpcMessage {
             IpcMessage::Eval { .. } => "Eval",
         }
     }
-}
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
-pub struct IpcRequest {
-    pub id: String,
-    pub message: IpcMessage,
-}
-
-#[derive(Serialize, Deserialize, Clone, Debug)]
-#[cfg_attr(test, derive(PartialEq))]
-pub struct IpcReply {
-    pub id: String,
-    pub ok: bool,
-    pub result: serde_json::Value,
-    pub error: Option<IpcError>,
-}
-
-impl IpcReply {
-    fn new(id: String, outcome: HandlerResult) -> Self {
-        match outcome {
-            Ok(result) => Self {
-                id,
-                ok: true,
-                result,
-                error: None,
-            },
-            Err(error) => Self {
-                id,
-                ok: false,
-                result: serde_json::Value::Null,
-                error: Some(error),
-            },
-        }
-    }
-
-    pub fn into_result(self) -> HandlerResult {
-        if self.ok {
-            Ok(self.result)
-        } else {
-            Err(self
-                .error
-                .unwrap_or_else(|| IpcError::new(ErrorKind::Io, "The request failed")))
+    /// How long the sender waits for the answer: the command's words may wait for Slack or a command
+    /// that takes a while.
+    pub fn reply_timeout(&self) -> Duration {
+        match self {
+            IpcMessage::Cli { .. } => CLI_TIMEOUT,
+            _ => TIMEOUT,
         }
     }
 }
@@ -128,6 +81,20 @@ impl IpcError {
             message: message.into(),
         }
     }
+
+    /// The answer to a line that is no message this build knows.
+    pub fn unknown_request() -> Self {
+        Self::new(
+            ErrorKind::InvalidInput,
+            "The running Daybook does not know this request; it may be older than this command",
+        )
+    }
+}
+
+impl fmt::Display for IpcError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.message)
+    }
 }
 
 impl From<AppError> for IpcError {
@@ -139,316 +106,21 @@ impl From<AppError> for IpcError {
 /// What handling a message produced: a JSON result, or an error for the sender.
 pub type HandlerResult = Result<serde_json::Value, IpcError>;
 
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum Incoming {
-    Request(IpcRequest),
-    OneWay(IpcMessage),
-}
-
-/// Connections served at once; more are dropped, so idle clients can't use up the app's file descriptors.
-const MAX_CONNECTIONS: usize = 32;
-const ACK: &str = "ok";
-/// Longer lines get no answer.
-pub const MAX_MESSAGE_BYTES: u64 = 64 * 1024;
-const CLIENT_TIMEOUT: Duration = Duration::from_secs(5);
-/// The command's words may wait for Slack or a command that takes a while.
+/// How long either side waits for the other: a client to send its line, the running app to take a
+/// launch or answer a request, a starting app to listen.
+pub const TIMEOUT: Duration = Duration::from_secs(5);
 const CLI_TIMEOUT: Duration = Duration::from_secs(30);
-const ACCEPT_BACKOFF: Duration = Duration::from_millis(100);
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Forward {
-    Delivered,
-    /// Nothing listens on the socket; this process may become the app.
-    NoInstance,
-    /// An instance listens but did not acknowledge the message.
-    Rejected,
-}
-
-fn no_listener(e: &io::Error) -> bool {
-    matches!(
-        e.kind(),
-        io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused
-    )
-}
-
-/// Sends `value` as one line and reads the answer line; `None` when nothing listens.
-fn send_line(
-    socket: &Path,
-    value: &impl Serialize,
-    timeout: Duration,
-) -> io::Result<Option<String>> {
-    let mut stream = match UnixStream::connect(socket) {
-        Ok(s) => s,
-        Err(e) if no_listener(&e) => return Ok(None),
-        Err(e) => return Err(e),
-    };
-    stream.set_read_timeout(Some(timeout))?;
-    let mut line = serde_json::to_string(value).map_err(io::Error::other)?;
-    line.push('\n');
-    stream.write_all(line.as_bytes())?;
-    let mut answer = String::new();
-    BufReader::new(stream).read_line(&mut answer)?;
-    Ok(Some(answer))
-}
-
-/// A timeout or other socket error is an `Err`: an instance may be alive but hung.
-pub fn try_forward(socket: &Path, message: &IpcMessage) -> io::Result<Forward> {
-    Ok(match send_line(socket, message, CLIENT_TIMEOUT)? {
-        None => Forward::NoInstance,
-        Some(answer) if answer.trim() == ACK => Forward::Delivered,
-        Some(_) => Forward::Rejected,
-    })
-}
-
-/// Sends `message` as a request and waits for its reply; `None` when nothing listens.
-pub fn request(socket: &Path, message: IpcMessage) -> io::Result<Option<IpcReply>> {
-    let timeout = match message {
-        IpcMessage::Cli { .. } => CLI_TIMEOUT,
-        _ => CLIENT_TIMEOUT,
-    };
-    let request = IpcRequest {
-        id: uuid::Uuid::new_v4().to_string(),
-        message,
-    };
-    let Some(answer) = send_line(socket, &request, timeout)? else {
-        return Ok(None);
-    };
-    match serde_json::from_str::<IpcReply>(&answer) {
-        Ok(reply) if reply.id == request.id => Ok(Some(reply)),
-        _ => Err(io::Error::other(
-            "the running Daybook instance did not answer the request; it may be older than this command",
-        )),
-    }
-}
-
-/// Binds the socket, replacing a stale file but never a live listener. Blocking std
-/// listener, so it can be created outside the async runtime; `serve` converts it.
-pub fn bind(socket: &Path) -> io::Result<UnixListener> {
-    match UnixStream::connect(socket) {
-        Ok(_) => {
-            return Err(io::Error::new(
-                io::ErrorKind::AddrInUse,
-                "another Daybook instance is listening on the socket",
-            ));
-        }
-        Err(e) if e.kind() == io::ErrorKind::ConnectionRefused => std::fs::remove_file(socket)?,
-        Err(e) if e.kind() == io::ErrorKind::NotFound => {}
-        Err(e) => return Err(e),
-    }
-    let listener = UnixListener::bind(socket)?;
-    listener.set_nonblocking(true)?;
-    std::fs::set_permissions(socket, std::fs::Permissions::from_mode(0o600))?;
-    Ok(listener)
-}
-
-/// Calls `handler` for every message on the listener and writes each request's result back to its client.
-pub async fn serve<F, Fut>(listener: UnixListener, handler: F)
-where
-    F: Fn(IpcMessage) -> Fut + Send + Sync + 'static,
-    Fut: Future<Output = HandlerResult> + Send + 'static,
-{
-    let listener = match tokio::net::UnixListener::from_std(listener) {
-        Ok(l) => l,
-        Err(e) => {
-            log::error!("Cannot serve IPC socket: {e}");
-            return;
-        }
-    };
-    let handler = Arc::new(handler);
-    let free = Arc::new(tokio::sync::Semaphore::new(MAX_CONNECTIONS));
-    loop {
-        let (stream, _) = match listener.accept().await {
-            Ok(conn) => conn,
-            Err(e) => {
-                log::warn!("IPC accept failed: {e}");
-                tokio::time::sleep(ACCEPT_BACKOFF).await;
-                continue;
-            }
-        };
-        let Ok(permit) = Arc::clone(&free).try_acquire_owned() else {
-            continue;
-        };
-        let handler = handler.clone();
-        tokio::spawn(async move {
-            handle_connection(stream, handler).await;
-            drop(permit);
-        });
-    }
-}
-
-async fn handle_connection<F, Fut>(stream: tokio::net::UnixStream, handler: Arc<F>)
-where
-    F: Fn(IpcMessage) -> Fut,
-    Fut: Future<Output = HandlerResult>,
-{
-    let (incoming, mut write) = match tokio::time::timeout(CLIENT_TIMEOUT, receive(stream)).await {
-        Ok(Some(received)) => received,
-        Ok(None) => return,
-        Err(_) => {
-            log::warn!("IPC client timed out");
-            return;
-        }
-    };
-    match incoming {
-        Incoming::OneWay(message) => {
-            write_line(&mut write, ACK).await;
-            let kind = message.kind();
-            if let Err(e) = handler(message).await {
-                log::warn!(
-                    "Handling {kind} from another process failed: {}",
-                    sanitize_log_text(&e.message)
-                );
-            }
-        }
-        Incoming::Request(IpcRequest { id, message }) => {
-            let reply = IpcReply::new(id, handler(message).await);
-            match serde_json::to_string(&reply) {
-                Ok(line) => write_line(&mut write, &line).await,
-                Err(e) => log::warn!("IPC reply not serializable: {e}"),
-            }
-        }
-    }
-}
-
-async fn write_line(write: &mut OwnedWriteHalf, line: &str) {
-    if let Err(e) = write.write_all(format!("{line}\n").as_bytes()).await {
-        log::debug!("IPC reply failed: {e}");
-    }
-}
-
-/// Reads one message or request; `None` when the client is refused.
-async fn receive(stream: tokio::net::UnixStream) -> Option<(Incoming, OwnedWriteHalf)> {
-    if !same_user(&stream) {
-        log::warn!("Refusing IPC connection from another user");
-        return None;
-    }
-    let (read, write) = stream.into_split();
-    let mut line = String::new();
-    if let Err(e) = tokio::io::BufReader::new(read.take(MAX_MESSAGE_BYTES))
-        .read_line(&mut line)
-        .await
-    {
-        log::warn!("IPC read failed: {e}");
-        return None;
-    }
-    if !line.ends_with('\n') {
-        log::warn!("Ignoring incomplete or oversized IPC message");
-        return None;
-    }
-    match serde_json::from_str::<Incoming>(&line) {
-        Ok(incoming) => Some((incoming, write)),
-        Err(e) => {
-            // Not serde's own message: it quotes the line it stumbled over.
-            log::warn!(
-                "Ignoring malformed IPC message: {:?} at column {}",
-                e.classify(),
-                e.column()
-            );
-            None
-        }
-    }
-}
-
-fn same_user(stream: &tokio::net::UnixStream) -> bool {
-    // SAFETY: getuid has no preconditions and cannot fail.
-    let uid = unsafe { libc::getuid() };
-    stream.peer_cred().is_ok_and(|cred| cred.uid() == uid)
-}
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::test_support::temp_config_dir;
+    use std::path::{Path, PathBuf};
+
+    use burrow_core::instance::InstanceLock;
+    use burrow_core::ipc::Handler;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::sync::mpsc;
 
-    fn serve_into_channel(socket: &Path) -> mpsc::UnboundedReceiver<IpcMessage> {
-        let (tx, rx) = mpsc::unbounded_channel();
-        let listener = bind(socket).unwrap();
-        tokio::spawn(serve(listener, move |m| {
-            let _ = tx.send(m);
-            async { Ok(serde_json::Value::Null) }
-        }));
-        rx
-    }
-
-    fn serve_answering(socket: &Path) {
-        let listener = bind(socket).unwrap();
-        tokio::spawn(serve(listener, |m| async move {
-            match m {
-                IpcMessage::Error { message } => Err(IpcError::new(
-                    ErrorKind::InvalidInput,
-                    format!("failed: {message}"),
-                )),
-                other => Ok(serde_json::json!({ "handled": other.kind() })),
-            }
-        }));
-    }
-
-    async fn ask(socket: &Path, message: IpcMessage) -> io::Result<Option<IpcReply>> {
-        let socket = socket.to_path_buf();
-        tokio::task::spawn_blocking(move || request(&socket, message))
-            .await
-            .unwrap()
-    }
-
-    async fn forward(socket: &Path, message: IpcMessage) -> Forward {
-        let socket = socket.to_path_buf();
-        tokio::task::spawn_blocking(move || try_forward(&socket, &message))
-            .await
-            .unwrap()
-            .unwrap()
-    }
-
-    /// Sends raw bytes and returns whatever the server answers before closing.
-    async fn raw_exchange(socket: &Path, bytes: &[u8]) -> String {
-        let mut stream = tokio::net::UnixStream::connect(socket).await.unwrap();
-        let _ = stream.write_all(bytes).await;
-        let mut reply = String::new();
-        let _ = stream.read_to_string(&mut reply).await;
-        reply
-    }
-
-    fn activate() -> IpcMessage {
-        IpcMessage::Activate { hidden: false }
-    }
-
-    #[tokio::test]
-    async fn successful_request_is_answered_with_the_handler_result_under_its_id() {
-        let dir = temp_config_dir();
-        let socket = dir.path().join("tt.sock");
-        serve_answering(&socket);
-
-        let reply = ask(&socket, activate()).await.unwrap().unwrap();
-
-        assert!(reply.ok);
-        assert_eq!(reply.result, serde_json::json!({ "handled": "Activate" }));
-        assert_eq!(reply.error, None);
-        assert!(!reply.id.is_empty());
-    }
-
-    #[tokio::test]
-    async fn failing_request_is_answered_with_the_handler_error() {
-        let dir = temp_config_dir();
-        let socket = dir.path().join("tt.sock");
-        serve_answering(&socket);
-
-        let reply = ask(
-            &socket,
-            IpcMessage::Error {
-                message: "x".into(),
-            },
-        )
-        .await
-        .unwrap()
-        .unwrap();
-
-        assert!(!reply.ok);
-        assert_eq!(reply.result, serde_json::Value::Null);
-        let expected = IpcError::new(ErrorKind::InvalidInput, "failed: x");
-        assert_eq!(reply.error, Some(expected.clone()));
-        assert_eq!(reply.into_result(), Err(expected));
-    }
+    use super::*;
 
     #[test]
     fn messages_have_their_wire_shape() {
@@ -482,25 +154,6 @@ mod tests {
     }
 
     #[test]
-    fn replies_carry_the_error_kind_and_message_on_the_wire() {
-        let reply = IpcReply {
-            id: "7".into(),
-            ok: false,
-            result: serde_json::Value::Null,
-            error: Some(IpcError::new(ErrorKind::NotFound, "No such note")),
-        };
-        assert_eq!(
-            serde_json::to_value(&reply).unwrap(),
-            serde_json::json!({
-                "id": "7",
-                "ok": false,
-                "result": null,
-                "error": { "kind": "not_found", "message": "No such note" }
-            })
-        );
-    }
-
-    #[test]
     fn ipc_error_from_an_app_error_keeps_its_kind_and_display_text() {
         let cases = [
             (
@@ -520,222 +173,220 @@ mod tests {
         }
     }
 
-    #[test]
-    fn a_failed_reply_without_an_error_gets_a_generic_message() {
-        let reply = IpcReply {
-            id: "1".into(),
-            ok: false,
-            result: serde_json::Value::Null,
-            error: None,
-        };
-        assert_eq!(
-            reply.into_result(),
-            Err(IpcError::new(ErrorKind::Io, "The request failed"))
-        );
+    struct Answering {
+        seen: mpsc::UnboundedSender<IpcMessage>,
     }
 
-    #[test]
-    fn a_successful_reply_turns_into_its_result() {
-        let reply = IpcReply {
-            id: "1".into(),
-            ok: true,
-            result: serde_json::json!({ "ids": [1, 2] }),
-            error: None,
-        };
-        assert_eq!(
-            reply.into_result(),
-            Ok(serde_json::json!({ "ids": [1, 2] }))
-        );
-    }
+    impl Handler for Answering {
+        type Message = IpcMessage;
+        type Result = serde_json::Value;
+        type Error = IpcError;
 
-    #[tokio::test]
-    async fn request_over_64_kib_gets_no_reply_and_returns_an_error() {
-        let dir = temp_config_dir();
-        let socket = dir.path().join("tt.sock");
-        let mut rx = serve_into_channel(&socket);
-
-        let huge = IpcMessage::Error {
-            message: "a".repeat(MAX_MESSAGE_BYTES as usize + 1),
-        };
-        assert!(ask(&socket, huge).await.is_err());
-
-        assert_eq!(forward(&socket, activate()).await, Forward::Delivered);
-        assert_eq!(rx.recv().await.unwrap(), activate());
-    }
-
-    #[tokio::test]
-    async fn one_way_message_is_acknowledged_with_ok_and_reaches_the_handler() {
-        let dir = temp_config_dir();
-        let socket = dir.path().join("tt.sock");
-        let mut rx = serve_into_channel(&socket);
-
-        let line = format!("{}\n", serde_json::to_string(&activate()).unwrap());
-        assert_eq!(raw_exchange(&socket, line.as_bytes()).await, "ok\n");
-        assert_eq!(rx.recv().await.unwrap(), activate());
-
-        assert_eq!(forward(&socket, activate()).await, Forward::Delivered);
-        assert_eq!(rx.recv().await.unwrap(), activate());
-    }
-
-    #[tokio::test]
-    async fn messages_round_trip_through_the_socket() {
-        let dir = temp_config_dir();
-        let socket = dir.path().join("tt.sock");
-        let mut rx = serve_into_channel(&socket);
-
-        for message in [
-            IpcMessage::Error {
-                message: "boom".into(),
-            },
-            IpcMessage::Activate { hidden: true },
-            activate(),
-        ] {
-            assert_eq!(forward(&socket, message.clone()).await, Forward::Delivered);
-            assert_eq!(rx.recv().await.unwrap(), message);
-        }
-    }
-
-    #[tokio::test]
-    async fn malformed_line_gets_no_ack_and_reaches_no_handler() {
-        let dir = temp_config_dir();
-        let socket = dir.path().join("tt.sock");
-        let mut rx = serve_into_channel(&socket);
-
-        assert_eq!(raw_exchange(&socket, b"{\"type\": nope\n").await, "");
-
-        assert_eq!(forward(&socket, activate()).await, Forward::Delivered);
-        assert_eq!(rx.recv().await.unwrap(), activate());
-    }
-
-    #[tokio::test]
-    async fn line_over_64_kib_is_refused() {
-        let dir = temp_config_dir();
-        let socket = dir.path().join("tt.sock");
-        let mut rx = serve_into_channel(&socket);
-
-        let mut huge = br#"{"type":"error","message":""#.to_vec();
-        huge.extend(std::iter::repeat_n(b'a', 70 * 1024));
-        huge.extend_from_slice(b"\"}\n");
-        assert_eq!(raw_exchange(&socket, &huge).await, "");
-
-        assert_eq!(forward(&socket, activate()).await, Forward::Delivered);
-        assert_eq!(rx.recv().await.unwrap(), activate());
-    }
-
-    #[tokio::test]
-    async fn connections_over_the_cap_are_dropped_until_a_slot_frees_up() {
-        let dir = temp_config_dir();
-        let socket = dir.path().join("tt.sock");
-        let mut rx = serve_into_channel(&socket);
-        let mut idle = Vec::new();
-        for _ in 0..MAX_CONNECTIONS {
-            idle.push(tokio::net::UnixStream::connect(&socket).await.unwrap());
+        fn kind(message: &IpcMessage) -> &'static str {
+            message.kind()
         }
 
-        let line = format!("{}\n", serde_json::to_string(&activate()).unwrap());
-        assert_eq!(raw_exchange(&socket, line.as_bytes()).await, "");
-
-        drop(idle);
-        let mut answer = String::new();
-        for _ in 0..50 {
-            answer = raw_exchange(&socket, line.as_bytes()).await;
-            if !answer.is_empty() {
-                break;
+        async fn handle(&self, message: IpcMessage) -> HandlerResult {
+            let _ = self.seen.send(message.clone());
+            match message {
+                IpcMessage::Error { message } => Err(IpcError::new(
+                    ErrorKind::InvalidInput,
+                    format!("failed: {message}"),
+                )),
+                other => Ok(serde_json::json!({ "handled": other.kind() })),
             }
-            tokio::time::sleep(Duration::from_millis(20)).await;
         }
-        assert_eq!(answer, "ok\n");
-        assert_eq!(rx.recv().await.unwrap(), activate());
+
+        fn malformed(&self) -> IpcError {
+            IpcError::unknown_request()
+        }
+    }
+
+    struct Served {
+        socket: PathBuf,
+        seen: mpsc::UnboundedReceiver<IpcMessage>,
+        _lock: InstanceLock,
+    }
+
+    fn serve_answering(dir: &Path) -> Served {
+        let socket = dir.join("test.sock");
+        let lock = burrow_core::instance::lock(dir, "test.lock")
+            .unwrap()
+            .unwrap();
+        let listener = burrow_core::ipc::bind(&socket, &lock).unwrap();
+        let (seen_tx, seen) = mpsc::unbounded_channel();
+        tokio::spawn(burrow_core::ipc::serve(
+            listener,
+            Answering { seen: seen_tx },
+            TIMEOUT,
+        ));
+        Served {
+            socket,
+            seen,
+            _lock: lock,
+        }
+    }
+
+    async fn ask(socket: &Path, message: IpcMessage) -> Result<serde_json::Value, IpcError> {
+        let socket = socket.to_path_buf();
+        tokio::task::spawn_blocking(move || {
+            burrow_core::ipc::request::<_, serde_json::Value, IpcError>(&socket, &message, TIMEOUT)
+        })
+        .await
+        .unwrap()
+        .unwrap()
+        .expect("an instance is listening")
+    }
+
+    async fn raw_reply(socket: &Path, bytes: &[u8]) -> serde_json::Value {
+        let mut stream = tokio::net::UnixStream::connect(socket).await.unwrap();
+        stream.write_all(bytes).await.unwrap();
+        let mut reply = String::new();
+        stream.read_to_string(&mut reply).await.unwrap();
+        serde_json::from_str(reply.trim()).unwrap()
     }
 
     #[tokio::test]
-    async fn two_clients_at_once_are_both_served() {
-        let dir = temp_config_dir();
-        let socket = dir.path().join("tt.sock");
-        let mut rx = serve_into_channel(&socket);
+    async fn a_request_returns_the_handler_result() {
+        let dir = tempfile::tempdir().unwrap();
+        let served = serve_answering(dir.path());
 
-        let first = IpcMessage::Error {
-            message: "first".into(),
+        let result = ask(&served.socket, IpcMessage::Activate { hidden: false }).await;
+
+        assert_eq!(result, Ok(serde_json::json!({ "handled": "Activate" })));
+    }
+
+    #[tokio::test]
+    async fn a_cli_request_reaches_the_handler_with_its_words() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut served = serve_answering(dir.path());
+        let message = IpcMessage::Cli {
+            words: vec!["todos".into(), "list".into()],
+            json: true,
         };
-        let second = IpcMessage::Error {
-            message: "second".into(),
-        };
-        let (a, b) = tokio::join!(
-            forward(&socket, first.clone()),
-            forward(&socket, second.clone())
+
+        let result = ask(&served.socket, message.clone()).await;
+
+        assert_eq!(result, Ok(serde_json::json!({ "handled": "Cli" })));
+        assert_eq!(served.seen.recv().await, Some(message));
+    }
+
+    #[tokio::test]
+    async fn a_failing_request_returns_the_handler_error() {
+        let dir = tempfile::tempdir().unwrap();
+        let served = serve_answering(dir.path());
+
+        let result = ask(
+            &served.socket,
+            IpcMessage::Error {
+                message: "x".into(),
+            },
+        )
+        .await;
+
+        assert_eq!(
+            result,
+            Err(IpcError::new(ErrorKind::InvalidInput, "failed: x"))
         );
-        assert_eq!((a, b), (Forward::Delivered, Forward::Delivered));
+    }
 
-        let mut received = vec![rx.recv().await.unwrap(), rx.recv().await.unwrap()];
-        received.sort_by_key(|m| format!("{m:?}"));
-        assert_eq!(received, vec![first, second]);
+    #[tokio::test]
+    async fn a_failed_reply_carries_the_error_kind_and_message_on_the_wire() {
+        let dir = tempfile::tempdir().unwrap();
+        let served = serve_answering(dir.path());
+
+        let reply = raw_reply(
+            &served.socket,
+            b"{\"id\":\"7\",\"message\":{\"type\":\"error\",\"message\":\"x\"}}\n",
+        )
+        .await;
+
+        assert_eq!(
+            reply,
+            serde_json::json!({
+                "id": "7",
+                "ok": false,
+                "result": null,
+                "error": { "kind": "invalid_input", "message": "failed: x" }
+            })
+        );
+    }
+
+    #[tokio::test]
+    async fn a_malformed_line_gets_the_unknown_request_error_and_reaches_no_handler() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut served = serve_answering(dir.path());
+
+        let reply = raw_reply(&served.socket, b"{\"type\": nope\n").await;
+
+        assert_eq!(
+            reply,
+            serde_json::json!({
+                "id": "",
+                "ok": false,
+                "result": null,
+                "error": serde_json::to_value(IpcError::unknown_request()).unwrap()
+            })
+        );
+        assert_eq!(IpcError::unknown_request().kind, ErrorKind::InvalidInput);
+
+        ask(&served.socket, IpcMessage::Hide).await.unwrap();
+        assert_eq!(served.seen.recv().await, Some(IpcMessage::Hide));
+    }
+
+    #[tokio::test]
+    async fn a_request_with_an_unknown_message_type_gets_the_unknown_request_error_under_its_id() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut served = serve_answering(dir.path());
+
+        let reply = raw_reply(
+            &served.socket,
+            b"{\"id\":\"7\",\"message\":{\"type\":\"teleport\"}}\n",
+        )
+        .await;
+
+        assert_eq!(
+            reply,
+            serde_json::json!({
+                "id": "7",
+                "ok": false,
+                "result": null,
+                "error": { "kind": "invalid_input", "message": IpcError::unknown_request().message }
+            })
+        );
+
+        ask(&served.socket, IpcMessage::Hide).await.unwrap();
+        assert_eq!(served.seen.recv().await, Some(IpcMessage::Hide));
+    }
+
+    #[test]
+    fn only_the_cli_request_waits_thirty_seconds_for_its_reply() {
+        let cli = IpcMessage::Cli {
+            words: vec![],
+            json: false,
+        };
+        assert_eq!(cli.reply_timeout(), Duration::from_secs(30));
+        for message in [
+            IpcMessage::Activate { hidden: false },
+            IpcMessage::Error {
+                message: "x".into(),
+            },
+            IpcMessage::Show { focus: false },
+            IpcMessage::Hide,
+            IpcMessage::Quit,
+            IpcMessage::Status,
+        ] {
+            assert_eq!(
+                message.reply_timeout(),
+                Duration::from_secs(5),
+                "{message:?}"
+            );
+        }
     }
 
     #[test]
     fn activate_without_hidden_deserializes_as_not_hidden() {
         let message: IpcMessage = serde_json::from_str(r#"{"type":"activate"}"#).unwrap();
         assert_eq!(message, IpcMessage::Activate { hidden: false });
-    }
-
-    #[test]
-    fn forwarding_without_running_instance_reports_no_instance() {
-        let dir = temp_config_dir();
-        let forwarded = try_forward(&dir.path().join("none.sock"), &activate()).unwrap();
-        assert_eq!(forwarded, Forward::NoInstance);
-    }
-
-    #[test]
-    fn request_without_a_socket_returns_none() {
-        let dir = temp_config_dir();
-        let reply = request(&dir.path().join("none.sock"), activate()).unwrap();
-        assert_eq!(reply, None);
-    }
-
-    #[test]
-    fn stale_socket_file_means_no_instance_and_is_replaced_by_bind() {
-        let dir = temp_config_dir();
-        let socket = dir.path().join("tt.sock");
-        drop(UnixListener::bind(&socket).unwrap());
-        assert!(socket.exists());
-
-        assert_eq!(
-            try_forward(&socket, &activate()).unwrap(),
-            Forward::NoInstance
-        );
-        assert!(bind(&socket).is_ok());
-    }
-
-    #[test]
-    fn bind_refuses_while_a_listener_is_alive() {
-        let dir = temp_config_dir();
-        let socket = dir.path().join("tt.sock");
-        let _alive = bind(&socket).unwrap();
-        let err = bind(&socket).unwrap_err();
-        assert_eq!(err.kind(), io::ErrorKind::AddrInUse);
-    }
-
-    #[test]
-    fn instance_that_closes_without_ack_rejects_the_message() {
-        let dir = temp_config_dir();
-        let socket = dir.path().join("tt.sock");
-        let listener = UnixListener::bind(&socket).unwrap();
-        let server = std::thread::spawn(move || {
-            let (stream, _) = listener.accept().unwrap();
-            let mut line = String::new();
-            BufReader::new(stream).read_line(&mut line).unwrap();
-        });
-
-        let forwarded = try_forward(&socket, &activate()).unwrap();
-        server.join().unwrap();
-        assert_eq!(forwarded, Forward::Rejected);
-    }
-
-    #[test]
-    fn socket_is_private_to_the_user() {
-        let dir = temp_config_dir();
-        let socket = dir.path().join("tt.sock");
-        let _listener = bind(&socket).unwrap();
-        let mode = std::fs::metadata(&socket).unwrap().permissions().mode() & 0o777;
-        assert_eq!(mode, 0o600);
     }
 }

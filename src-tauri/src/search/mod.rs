@@ -23,7 +23,7 @@ use self::commands::{SearchResponse, SearchResult};
 use self::files::is_hidden;
 use self::index::SearchIndex;
 use self::rank::Highlighter;
-use crate::bus::{ArgChoice, Command, CommandBus};
+use crate::bus::{ArgChoice, Command, CommandBus, Flags};
 use crate::lock::MutexExt;
 use crate::state::AppState;
 use crate::vault::watch::FolderWatch;
@@ -163,9 +163,8 @@ fn scope_choices(app: &AppHandle) -> Vec<ArgChoice> {
 pub fn register(bus: &mut CommandBus<AppHandle>) {
     bus.add(
         Command::new("search:open", "Search Vault…")
-            .navigates()
+            .with(Flags::NAVIGATES.needs_vault())
             .help("Find notes and preview them")
-            .needs_vault()
             .run(|app| async move {
                 if crate::window::settings::find_in_page(&app) {
                     return Ok(());
@@ -177,8 +176,7 @@ pub fn register(bus: &mut CommandBus<AppHandle>) {
     );
     bus.add_family(
         Command::new("search:scope:", "Search Vault… in one scope")
-            .navigates()
-            .needs_vault()
+            .with(Flags::NAVIGATES.needs_vault())
             .family("<scope>")
             .choices(scope_choices)
             .run(|app, scope| async move {

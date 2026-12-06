@@ -22,7 +22,7 @@ pub fn handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         commands::open_log_folder,
         commands::open_url,
         commands::log_frontend_error,
-        commands::take_launch_events,
+        commands::launch_listen,
         commands::choose_folder,
         bus::app::run_command,
         diagnostics::diagnostics_get,

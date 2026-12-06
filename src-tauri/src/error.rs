@@ -1,7 +1,9 @@
 //! The app's error type and its JSON shape across the Tauri boundary (`{ kind, message, field? }`).
 
+use burrow_core::bus::BusError;
 use burrow_core::error::ErrorClass;
 use burrow_core::json_file::SaveError;
+use burrow_core::keybindings::KeyError;
 use burrow_core::process::RunError;
 use burrow_core::secrets::SecretError;
 use serde::{Deserialize, Serialize, Serializer};
@@ -124,7 +126,17 @@ fn from_burrow(class: ErrorClass, message: String) -> AppError {
     }
 }
 
-burrow_core::from_burrow_errors!(AppError, from_burrow; SaveError, SecretError, RunError);
+burrow_core::from_burrow_errors!(AppError, from_burrow; SaveError, SecretError, RunError, KeyError);
+
+/// By hand rather than by class: a disabled command is the caller's mistake to the page, not a file error.
+impl From<BusError> for AppError {
+    fn from(e: BusError) -> Self {
+        match e {
+            BusError::Unknown(_) => AppError::NotFound(e.to_string()),
+            BusError::Disabled(_) => AppError::InvalidInput(e.to_string()),
+        }
+    }
+}
 
 impl From<std::io::Error> for AppError {
     fn from(e: std::io::Error) -> Self {

@@ -45,7 +45,7 @@ async function renderApp(patch: Parameters<typeof resetStore>[0] = {}) {
   render(<App />);
   await vi.waitFor(() => expect(useStore.getState().settings).not.toBeNull());
   await screen.findByRole("main");
-  await vi.waitFor(() => expect(mocked.takeLaunchEvents).toHaveBeenCalled());
+  await vi.waitFor(() => expect(mocked.launchListen).toHaveBeenCalled());
 }
 
 /** Fires a backend event once the app listens to it, as Rust would. */
@@ -81,23 +81,37 @@ describe("App", () => {
     });
 
     it("shows a toast for an error launch event", async () => {
-      mocked.takeLaunchEvents.mockResolvedValueOnce([{ type: "error", message: "Could not open the link" }]);
       await renderApp();
+      await emit("launch", { type: "error", message: "Could not open the link" });
       expect(await screen.findByRole("alert")).toHaveTextContent("Could not open the link");
     });
 
     it("shows an info toast for a notice launch event", async () => {
-      mocked.takeLaunchEvents.mockResolvedValueOnce([{ type: "notice", message: "Opened the settings" }]);
       await renderApp();
+      await emit("launch", { type: "notice", message: "Opened the settings" });
       const message = await screen.findByText("Opened the settings");
       expect(message.closest('[role="status"]')).not.toBeNull();
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
 
     it("shows a toast when the launch events cannot be read", async () => {
-      mocked.takeLaunchEvents.mockRejectedValueOnce({ kind: "io", message: "Channel closed", code: null });
+      mocked.launchListen.mockRejectedValueOnce({ kind: "io", message: "Channel closed", code: null });
       await renderApp();
       expect(await screen.findByRole("alert")).toHaveTextContent("Launch request failed: Channel closed");
+    });
+
+    it("handles a launch event that arrives before the settings load exactly once", async () => {
+      let release: (value: ReturnType<typeof settings>) => void = () => {};
+      mocked.getSettings.mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+      resetStore();
+      render(<App />);
+      await emit("launch", { type: "notice", message: "Opened the settings" });
+      await screen.findByText("Opened the settings");
+      expect(mocked.launchListen).not.toHaveBeenCalled();
+      release(settings());
+      await vi.waitFor(() => expect(mocked.launchListen).toHaveBeenCalled());
+      await screen.findByRole("main");
+      expect(screen.getAllByText("Opened the settings")).toHaveLength(1);
     });
   });
 

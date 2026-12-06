@@ -71,7 +71,7 @@ pub fn run_cli(args: &[String], config_dir: &Path, home: &Path) -> Option<i32> {
     };
     let outcome = parse_seed(rest).and_then(|vault| {
         // Held while seeding, so an app starting meanwhile can't open the data half written.
-        let _lock = crate::instance::lock_instance(config_dir)
+        let _lock = crate::instance::lock(config_dir)
             .map_err(|e| format!("Couldn't lock the debug data: {e}"))?
             .ok_or_else(|| "Quit the debug app first: scripts/stop-app.sh".to_string())?;
         let what = match &vault {
@@ -381,10 +381,6 @@ mod tests {
     fn a_fresh_folder_has_no_running_instance() {
         let config = temp_config_dir();
 
-        assert!(
-            crate::instance::lock_instance(config.path())
-                .unwrap()
-                .is_some()
-        );
+        assert!(crate::instance::lock(config.path()).unwrap().is_some());
     }
 }

@@ -5,7 +5,7 @@
 use serde::Serialize;
 
 use super::keys::notation;
-use crate::bus::{CommandBus, Family, Host, Listed};
+use crate::bus::{CommandBus, Family, Flags, Host};
 use crate::menu::command_shortcuts::COMMAND_SHORTCUTS;
 use crate::shortcuts::HOTKEY_ACTIONS;
 use crate::store::settings::Hotkeys;
@@ -53,7 +53,7 @@ pub fn command_status<H: Host>(bus: &CommandBus<H>, host: &H, id: &str) -> Comma
     let Some(info) = bus.info(id) else {
         return CommandStatus::Unknown;
     };
-    if info.needs_vault && !host.has_vault() {
+    if Flags::of(info).needs_vault && !host.has_vault() {
         CommandStatus::NeedsVault
     } else if !bus.is_enabled(host, id) {
         CommandStatus::Disabled
@@ -81,19 +81,18 @@ pub fn stage_commands<H: Host>(
     host: &H,
     hotkeys: &Hotkeys,
 ) -> Vec<StageCommand> {
-    bus.list()
-        .filter(|listed| !listed.info().hidden)
-        .map(|listed| {
-            let id = listed.id();
+    bus.infos()
+        .filter(|(_, info)| !info.hidden)
+        .map(|(id, info)| {
             let mut command = StageCommand {
                 id: id.to_string(),
-                help: listed.info().help.to_string(),
+                help: info.help().to_string(),
                 shortcut: shortcut_of(id, hotkeys),
                 enabled: command_status(bus, host, id) == CommandStatus::Ready,
                 arg: None,
                 choices: None,
             };
-            if let Listed::Family(family) = listed {
+            if let Some(family) = bus.family(id) {
                 command.arg = Some(family.arg.to_string());
                 command.choices = Some(family_choices(family, id, host));
             }
@@ -227,7 +226,7 @@ mod tests {
     fn a_command_that_needs_a_vault_is_disabled_without_one() {
         let bus = bus_with(vec![
             Command::new("search:open", "Search")
-                .needs_vault()
+                .with(Flags::NEEDS_VAULT)
                 .run_now(|_| {}),
         ]);
 
@@ -257,7 +256,7 @@ mod tests {
         let bus = bus_with(vec![
             plain("hub:open", "Open"),
             Command::new("search:open", "Search")
-                .needs_vault()
+                .with(Flags::NEEDS_VAULT)
                 .run_now(|_| {}),
             Command::new("status:toggle", "Status")
                 .enabled_when(|host: &TestHost| host.enabled.load(Ordering::SeqCst))
@@ -288,7 +287,7 @@ mod tests {
     fn a_command_without_a_vault_is_reported_as_needing_one_before_it_is_disabled() {
         let bus = bus_with(vec![
             Command::new("search:open", "Search")
-                .needs_vault()
+                .with(Flags::NEEDS_VAULT)
                 .enabled_when(|_: &TestHost| false)
                 .run_now(|_| {}),
         ]);

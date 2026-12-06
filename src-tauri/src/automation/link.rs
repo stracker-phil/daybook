@@ -11,7 +11,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use ts_rs::TS;
 
 use super::{Action, AutomationError, Outcome, Params, Request};
-use crate::bus::{self, Host};
+use crate::bus::{self, Flags, Host};
 use crate::error::{AppError, AppResult};
 use crate::lock::MutexExt;
 use crate::store::settings::{Presence, Status};
@@ -135,7 +135,9 @@ pub async fn run_from_link(
     let request = Request::read(parsed, params)?;
     let plan = {
         let commands = app.state::<bus::Commands>();
-        plan(&request, |id| commands.info(id).map(|info| info.navigates))
+        plan(&request, |id| {
+            commands.info(id).map(|info| Flags::of(info).navigates)
+        })
     };
     match plan {
         LinkPlan::Run => super::run(app, action, params).await,

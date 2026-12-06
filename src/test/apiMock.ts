@@ -5,6 +5,7 @@ import {
   EMPTY_UI_STATE,
   type ContextChanged,
   type Keybindings,
+  type LaunchEvent,
   type LinkQuestion,
   type MusicState,
   type NoteChanged,
@@ -28,7 +29,7 @@ import { settings } from "./settings";
 
 /** The payload of every event Rust pushes, by event name; `void` for an event without one. */
 export interface EventPayloads {
-  launch: void;
+  launch: LaunchEvent;
   window_opened: void;
   open_settings: string;
   settings_find: void;
@@ -104,7 +105,7 @@ export function createApiMock(): MockedApi<typeof realApi> {
     shortcutsPause: async () => undefined,
     openUrl: async () => undefined,
     logError: async () => undefined,
-    takeLaunchEvents: async () => [],
+    launchListen: async () => undefined,
     remoteReply: async () => undefined,
     chooseFolder: async () => null,
     dailyNoteOpen: async () => undefined,

@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 use ts_rs::TS;
 
-use crate::bus::{ArgChoice, Command, CommandBus};
+use crate::bus::{ArgChoice, Command, CommandBus, Flags};
 use crate::error::{AppError, AppResult};
 use crate::events::CONTEXT_CHANGED_EVENT;
 use crate::lock::MutexExt;
@@ -285,9 +285,8 @@ pub fn register(bus: &mut CommandBus<AppHandle>) {
     undo::register(bus);
     bus.add(
         Command::new("context:switch", "Switch Context…")
-            .navigates()
+            .with(Flags::NAVIGATES.needs_vault())
             .help("Switch Context…: the switcher")
-            .needs_vault()
             .run(|app| async move {
                 window::panel::open(&app, "context", serde_json::Value::Null).await;
                 Ok(())
@@ -295,7 +294,7 @@ pub fn register(bus: &mut CommandBus<AppHandle>) {
     );
     bus.add_family(
         Command::new("mode:", "Switch to a context")
-            .needs_vault()
+            .with(Flags::NEEDS_VAULT)
             .family("<context>")
             .choices(|app: &AppHandle| {
                 app.state::<AppState>()

@@ -174,10 +174,11 @@ pub fn run() {
     };
 
     // Held while the app runs: the stores open later, inside the app (`app::open_state`).
-    let _instance_lock = instance::forward_or_lock(&config_dir, &socket, &message, exit_code);
+    let instance_lock = instance::forward_or_lock(&config_dir, &socket, &message, exit_code);
     app::start(
         config_dir,
-        socket,
+        &socket,
+        instance_lock,
         message,
         log_level.unwrap_or_default(),
         hidden,

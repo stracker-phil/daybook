@@ -16,7 +16,7 @@ The family lets an app be a Dock app or a menu-bar app; Daybook's pick had no re
   window or Settings is open (`window::set_dock_icon`).
 - **Closing hides.** The red button and ⌘W hide the window; only Quit Daybook (menu-bar menu, palette)
   ends the app. `RunEvent::ExitRequested` without a code is ignored; windows are declared `visible: false` and
-  shown by Rust, so `--hidden` never flashes them; launch requests wait in Rust (`take_launch_events`).
+  shown by Rust, so `--hidden` never flashes them; launch requests wait in Rust until the page listens (`launch_listen`).
 - **Launch at login** as a LaunchAgent with `--hidden` (`autostart.rs`).
 - Rejected: a Dock app (Daybook's job is mostly outside its window); quitting on the last closed window.
 

@@ -12,7 +12,7 @@ use tauri::{AppHandle, Manager};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::action_log::{self, ActionTarget};
-use crate::bus::{Command, CommandBus};
+use crate::bus::{Command, CommandBus, Flags};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 use crate::store::settings::Feature;
@@ -123,7 +123,7 @@ pub fn jira_suggestions(app: AppHandle) -> Vec<String> {
 pub fn register(bus: &mut CommandBus<AppHandle>) {
     bus.add(
         Command::new("jira:open", "Open Jira Issue…")
-            .navigates()
+            .with(Flags::NAVIGATES)
             .run(|app| async move {
                 window::panel::open(&app, VIEW, Value::Null).await;
                 Ok(())

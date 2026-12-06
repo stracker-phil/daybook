@@ -11,7 +11,7 @@ use serde_json::Value;
 use tauri::{AppHandle, Manager};
 use ts_rs::TS;
 
-use crate::bus::{ArgChoice, Command, CommandBus};
+use crate::bus::{ArgChoice, Command, CommandBus, Flags};
 use crate::error::AppResult;
 use crate::state::AppState;
 use crate::tools::ProjectGroup;
@@ -120,7 +120,7 @@ async fn show(app: AppHandle, id: String) -> AppResult<()> {
 pub fn register(bus: &mut CommandBus<AppHandle>) {
     bus.add(
         Command::new("projects:open", "Projects…")
-            .navigates()
+            .with(Flags::NAVIGATES)
             .help("Projects… (their Project Launcher projects)")
             .run(|app| async move {
                 window::panel::open(&app, VIEW, Value::Null).await;

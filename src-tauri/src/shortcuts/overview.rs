@@ -49,7 +49,7 @@ pub fn overview<H: Host>(bus: &CommandBus<H>, registered: bool) -> ShortcutOverv
                     action: hotkey.action.to_string(),
                     command: hotkey.command.to_string(),
                     title: info.title.to_string(),
-                    help: info.help.to_string(),
+                    help: info.help().to_string(),
                     default_shortcut: (hotkey.shortcut)(&defaults).clone(),
                 })
             })

@@ -1,19 +1,23 @@
 //! Global shortcuts (Settings → Shortcuts): system-wide keys that run commands, and the pause while
 //! Settings records a new one.
 
-mod accelerator;
 pub mod overview;
-
-pub use accelerator::accelerator;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use burrow_core::keys::Chord;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 use crate::state::AppState;
 use crate::store::settings::Hotkeys;
 use crate::{bus, menu};
+
+/// A shortcut in Settings notation (`shift+cmd+k`) as the accelerator menus and global shortcuts parse;
+/// `None` for an empty shortcut, one without a single key, or a key they cannot name.
+pub fn accelerator(shortcut: &str) -> Option<String> {
+    Chord::parse(shortcut)?.accelerator()
+}
 
 /// The debug build registers none, so the installed app keeps its keys (ADR 0030).
 pub const REGISTERED: bool = !cfg!(debug_assertions);
@@ -209,6 +213,13 @@ mod tests {
                 ("15", "links:new"),
             ]
         );
+    }
+
+    #[test]
+    fn every_menu_key_converts() {
+        for (_, key) in crate::menu::command_shortcuts::MENU_ITEMS {
+            assert!(accelerator(key.shortcut).is_some(), "{}", key.shortcut);
+        }
     }
 
     #[test]

@@ -16,7 +16,7 @@ use tauri::{AppHandle, Manager};
 use ts_rs::TS;
 
 use self::rules::{EventSpan, Placement, QuickAccess, placement, shown};
-use crate::bus::{ArgChoice, Command, CommandBus};
+use crate::bus::{ArgChoice, Command, CommandBus, Flags};
 use crate::error::AppResult;
 use crate::lock::MutexExt;
 use crate::state::AppState;
@@ -158,7 +158,7 @@ fn link_choices(app: &AppHandle) -> Vec<ArgChoice> {
 pub fn register(bus: &mut CommandBus<AppHandle>) {
     bus.add(
         Command::new("links:open", "Links…")
-            .navigates()
+            .with(Flags::NAVIGATES)
             .run(|app| async move {
                 window::panel::open(&app, VIEW, Value::Null).await;
                 Ok(())
@@ -166,7 +166,7 @@ pub fn register(bus: &mut CommandBus<AppHandle>) {
     );
     bus.add(
         Command::new("links:new", "New Link…")
-            .navigates()
+            .with(Flags::NAVIGATES)
             .run(|app| async move {
                 window::panel::open(&app, VIEW, json!({ "new": true })).await;
                 Ok(())

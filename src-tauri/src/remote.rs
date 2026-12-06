@@ -15,7 +15,7 @@ use crate::launch;
 use crate::pending::{NoReply, PendingReplies};
 use crate::window;
 
-/// Below the IPC client's timeout, so the sender still reads the reply.
+/// Below the IPC client's timeout (`ipc::TIMEOUT`), so the sender still reads the reply.
 const REPLY_TIMEOUT: Duration = Duration::from_secs(4);
 /// Lets the reply to `quit` reach the sender before the app exits.
 const QUIT_DELAY: Duration = Duration::from_millis(200);
@@ -105,6 +105,27 @@ pub fn quit_after_reply(app: AppHandle) {
         tokio::time::sleep(QUIT_DELAY).await;
         app.exit(0);
     });
+}
+
+/// The app's side of Burrow's socket: every message goes to `handle`.
+pub struct Remote(pub AppHandle);
+
+impl burrow_core::ipc::Handler for Remote {
+    type Message = IpcMessage;
+    type Result = serde_json::Value;
+    type Error = IpcError;
+
+    fn kind(message: &IpcMessage) -> &'static str {
+        message.kind()
+    }
+
+    fn handle(&self, message: IpcMessage) -> impl Future<Output = HandlerResult> + Send {
+        handle(self.0.clone(), message)
+    }
+
+    fn malformed(&self) -> IpcError {
+        IpcError::unknown_request()
+    }
 }
 
 /// Handles one message from another process and returns what its sender prints.

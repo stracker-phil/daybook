@@ -278,6 +278,10 @@ impl CommandStatus for CommandsStub {
     fn is_enabled(&self, id: &str) -> bool {
         !self.disabled.contains(&id)
     }
+
+    fn is_checked(&self, _: &str) -> bool {
+        false
+    }
 }
 
 #[cfg(test)]

@@ -29,3 +29,6 @@ window's webview to run it; and the same id must mean the same action everywhere
 - The app menu's keys come from one table (`menu/command_shortcuts.rs`); rebinding them comes with the
   Shortcuts page over the Rust commands.
 - A command that fails with nobody waiting (a menu click, a global shortcut) is reported as a notification.
+- Since the Burrow upgrade the bus is Burrow's (`burrow_core::bus`; `bus/command.rs` is gone). Daybook's own
+  facts (needs a vault, navigates) are `bus::Flags` attached with `.with`, and the vault check is the bus's
+  guard: without a vault such a command opens Settings instead (`Guard::Handled`).
