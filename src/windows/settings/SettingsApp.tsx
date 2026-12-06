@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { Toasts, useWindowErrors } from "@burrow/ui";
+import { installPageKeys, Toasts, useWindowErrors } from "@burrow/ui";
 import { api } from "../../api";
-import { Dialogs } from "../../components/Dialogs";
 import { SettingsWindow, type SettingsRequest } from "../../components/settings/SettingsWindow";
 import { toastUnexpected } from "../../lib/toast";
-import { handleKeydown, installCommands } from "../../commands";
+import { installCommands } from "../../commands";
 import { useSettingsLook } from "../../lib/theme";
 import { trackWindowFocus } from "../../lib/windowFocus";
 import { useContextColor } from "../../lib/useContextColor";
@@ -25,10 +24,10 @@ function useSettingsEvents(open: (id: string) => void) {
       api.onSettingsChanged(applySettings),
       api.onKeybindingsChanged(applyKeybindings),
     ];
-    window.addEventListener("keydown", handleKeydown, true);
+    const removePageKeys = installPageKeys();
     return () => {
       unlisten.forEach((p) => void p.then((fn) => fn()).catch(() => {}));
-      window.removeEventListener("keydown", handleKeydown, true);
+      removePageKeys();
     };
   }, [open]);
 }
@@ -46,7 +45,6 @@ export function SettingsApp() {
   return (
     <>
       <SettingsWindow request={request} onOpen={open} />
-      <Dialogs />
       <Toasts />
     </>
   );

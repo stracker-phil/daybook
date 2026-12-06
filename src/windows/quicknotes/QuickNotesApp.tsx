@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { handlePageKeydown } from "@burrow/ui";
 import { api, type Settings } from "../../api";
-import { handleKeydown, setQuickNoteLoaded } from "../../commands";
+import { installCommands, setQuickNoteLoaded } from "../../commands";
 import { useSettingsLook } from "../../lib/theme";
 import { useStore } from "../../state/store";
 import { MarkdownEditor, type MarkdownEditorHandle } from "./MarkdownEditor";
@@ -37,9 +38,10 @@ function StatusLine({ status, onLoadNote }: { status: SaveStatus; onLoadNote: ()
   );
 }
 
-/** Loads the user's keybindings and follows their changes. */
+/** Installs the window's commands, loads the user's keybindings and follows their changes. */
 function useKeybindings() {
   useEffect(() => {
+    installCommands("quicknotes");
     const { applyKeybindings } = useStore.getState();
     void api.getKeybindings().then(applyKeybindings, () => {});
     const unlisten = api.onKeybindingsChanged(applyKeybindings);
@@ -52,7 +54,7 @@ function useKeys(presenting: boolean, close: () => void) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") {
-        handleKeydown(e);
+        handlePageKeydown(e);
         return;
       }
       if (e.isComposing) return;

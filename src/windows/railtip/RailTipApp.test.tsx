@@ -73,12 +73,13 @@ describe("RailTipApp", () => {
       showTip({ tip: { label: "Quick Notes", detail: null, shortcut: "ctrl+cmd+m" } });
       const tip = screen.getByRole("tooltip");
       expect(["⌃", "⌘", "M"].map((key) => within(tip).getByText(key).tagName)).toEqual(["KBD", "KBD", "KBD"]);
+      expect(within(tip).getByRole("img", { name: "⌃⌘M" })).toBeInTheDocument();
     });
 
     it("draws no key caps without a shortcut", async () => {
       await renderTip();
       showTip();
-      expect(within(screen.getByRole("tooltip")).queryByText("⌘")).not.toBeInTheDocument();
+      expect(within(screen.getByRole("tooltip")).queryByRole("img")).not.toBeInTheDocument();
     });
 
     it("has no menu without choices", async () => {

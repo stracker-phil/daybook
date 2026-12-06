@@ -1,4 +1,4 @@
-/** Global shortcuts in Settings notation (`shift+cmd+k`): reading a key press, comparing, showing as glyphs. */
+/** Global shortcuts in Settings notation (`shift+cmd+k`): reading a key press and comparing. */
 
 interface ParsedShortcut {
   cmd: boolean;
@@ -114,41 +114,4 @@ export function findShortcutConflict(shortcut: string | undefined, taken: TakenS
   const wanted = canonicalShortcut(shortcut);
   if (!wanted) return undefined;
   return taken.find((entry) => canonicalShortcut(entry.shortcut) === wanted);
-}
-
-const KEY_LABELS: Record<string, string> = {
-  enter: "↩",
-  return: "↩",
-  backspace: "⌫",
-  delete: "⌦",
-  escape: "Esc",
-  space: "Space",
-  tab: "⇥",
-  arrowup: "↑",
-  arrowdown: "↓",
-  arrowleft: "←",
-  arrowright: "→",
-};
-
-/** `ctrl+alt+cmd+j` → `["⌃", "⌥", "⌘", "J"]`, in the usual order. */
-export function shortcutKeys(shortcut?: string | null): string[] | undefined {
-  const parsed = parseShortcut(shortcut);
-  if (!parsed) return undefined;
-  const keys: string[] = [];
-  if (parsed.ctrl) keys.push("⌃");
-  if (parsed.alt) keys.push("⌥");
-  if (parsed.shift) keys.push("⇧");
-  if (parsed.cmd) keys.push("⌘");
-  keys.push(KEY_LABELS[parsed.key] ?? parsed.key.toUpperCase());
-  return keys;
-}
-
-/** A tooltip ending with its key, `Hide Inspector (⌃⌘I)`; just the label without one. */
-export function withKey(label: string, keys: string | undefined): string {
-  return keys ? `${label} (${keys})` : label;
-}
-
-/** `cmd+,` → `⌘,`; "" without a shortcut. */
-export function shortcutLabel(shortcut?: string | null): string {
-  return shortcutKeys(shortcut)?.join("") ?? "";
 }

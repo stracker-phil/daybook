@@ -1,5 +1,5 @@
 import { shownToasts } from "@burrow/ui";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -29,12 +29,12 @@ describe("TodaysNotes", () => {
 
   it("shows the quick-notes shortcut as a key cap beside the title today", async () => {
     await renderNotes({ isToday: true, notesShortcut: "ctrl+alt+cmd+n" });
-    expect(screen.getByRole("heading", { name: /Today’s notes/ })).toHaveTextContent("⌃⌥⌘N");
+    expect(within(screen.getByRole("heading", { name: /Today’s notes/ })).getByRole("img", { name: "⌃⌥⌘N" })).toBeInTheDocument();
   });
 
   it("shows no key cap on another day", async () => {
     await renderNotes({ isToday: false, notesShortcut: "ctrl+alt+cmd+n" });
-    expect(screen.queryByText("⌃⌥⌘N")).not.toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "⌃⌥⌘N" })).not.toBeInTheDocument();
   });
 
   it("lists a row per topic of the note", async () => {

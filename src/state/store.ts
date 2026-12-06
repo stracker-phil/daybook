@@ -1,15 +1,13 @@
 import { create, type StoreApi } from "zustand";
 import { hubSlice, type HubSlice } from "./slices/hub";
 import { settingsSlice, type SettingsSlice } from "./slices/settings";
-import { uiSlice, type UiSlice } from "./slices/ui";
 import { viewStateSlice, type ViewStateSlice } from "./slices/viewState";
 
 export { fail } from "./requests";
 export { flushUiState } from "./slices/viewState";
-export type { Dialog } from "./slices/ui";
 
 /** Every slice's members; modules add theirs with `declare module "../state/store" { interface Store { … } }`. */
-export interface Store extends SettingsSlice, UiSlice, ViewStateSlice, HubSlice {}
+export interface Store extends SettingsSlice, ViewStateSlice, HubSlice {}
 
 type SetStore = StoreApi<Store>["setState"];
 type GetStore = StoreApi<Store>["getState"];
@@ -37,6 +35,5 @@ export function resetStore(patch: Partial<Store> = {}) {
 }
 
 registerSlice(settingsSlice);
-registerSlice(uiSlice);
 registerSlice(viewStateSlice);
 registerSlice(hubSlice);

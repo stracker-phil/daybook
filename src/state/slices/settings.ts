@@ -1,5 +1,4 @@
-import { toast } from "@burrow/ui";
-import { setOverrides } from "../../commands/registry";
+import { setBindingOverrides, toast } from "@burrow/ui";
 import { api, type Keybindings, type Settings } from "../../api";
 import { attempt, fail } from "../requests";
 import type { Slice } from "../store";
@@ -28,6 +27,7 @@ export const settingsSlice: Slice<SettingsSlice> = {
       try {
         const [settings, keybindings] = await Promise.all([api.getSettings(), api.getKeybindings().catch(() => ({}))]);
         set({ settings, keybindings });
+        setBindingOverrides(keybindings);
       } catch (e) {
         fail(e, "Could not load settings");
       }
@@ -55,14 +55,14 @@ export const settingsSlice: Slice<SettingsSlice> = {
 
     applyKeybindings(bindings) {
       set({ keybindings: bindings });
-      setOverrides(bindings);
+      setBindingOverrides(bindings);
     },
 
     async saveKeybindings(bindings) {
       try {
         const saved = await api.setKeybindings(bindings);
         set({ keybindings: saved });
-        setOverrides(saved);
+        setBindingOverrides(saved);
       } catch (e) {
         fail(e, "Could not save shortcuts");
       }

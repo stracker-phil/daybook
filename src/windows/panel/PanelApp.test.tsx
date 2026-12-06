@@ -1,3 +1,4 @@
+import { MenuHost, PopUpButton } from "@burrow/ui";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -241,6 +242,57 @@ describe("PanelApp", () => {
     it("closes the overlay while the text field has focus", async () => {
       await renderWith(session("sample"));
       await userEvent.type(field(), "abc{Escape}");
+      expect(mocked.panelClose).toHaveBeenCalled();
+    });
+
+    it("closes the overlay when pressed on a list row", async () => {
+      await renderWith(session("sample"));
+      fireEvent.keyDown(screen.getByRole("option", { name: "First item" }), { key: "Escape" });
+      expect(mocked.panelClose).toHaveBeenCalled();
+    });
+
+    it("keeps the overlay open while a view answers it itself", async () => {
+      mocked.panelSession.mockResolvedValue({ session: 1, view: "links", args: { new: true } });
+      render(<PanelApp />);
+      await userEvent.type(await screen.findByRole("textbox", { name: "URL" }), "https://example.com/draft{Escape}");
+      expect(await screen.findByText("Discard changes? esc again")).toBeInTheDocument();
+      expect(mocked.panelClose).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["the key is part of a composition", { isComposing: true }],
+      ["WebKit ends a composition with key code 229", { keyCode: 229 }],
+    ])("does not close the overlay when %s", async (_name, init) => {
+      await renderWith(session("sample"));
+      fireEvent.keyDown(field(), { key: "Escape", ...init });
+      expect(mocked.panelClose).not.toHaveBeenCalled();
+    });
+
+    it("closes an open menu instead of the overlay", async () => {
+      mocked.panelSession.mockResolvedValue(session("sample"));
+      render(
+        <>
+          <PanelApp />
+          <PopUpButton aria-label="Order" value="a" options={[{ value: "a", label: "Alpha" }, { value: "b", label: "Beta" }]} onChange={() => {}} />
+          <MenuHost />
+        </>,
+      );
+      await screen.findByRole("listbox", { name: "Items" });
+      await userEvent.click(screen.getByRole("button", { name: "Order" }));
+      expect(await screen.findByRole("menuitemradio", { name: "Beta" })).toBeInTheDocument();
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByRole("menuitemradio", { name: "Beta" })).not.toBeInTheDocument();
+      expect(mocked.panelClose).not.toHaveBeenCalled();
+    });
+
+    it("closes the overlay again after the page was unmounted and mounted anew", async () => {
+      mocked.panelSession.mockResolvedValue(session("sample"));
+      const first = render(<PanelApp />);
+      await screen.findByRole("listbox", { name: "Items" });
+      first.unmount();
+      render(<PanelApp />);
+      await screen.findByRole("listbox", { name: "Items" });
+      await userEvent.keyboard("{Escape}");
       expect(mocked.panelClose).toHaveBeenCalled();
     });
 

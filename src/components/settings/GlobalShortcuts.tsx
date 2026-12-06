@@ -1,14 +1,15 @@
 import { RotateCcw } from "lucide-react";
+import { chordLabel, KeyCaps } from "@burrow/ui";
 import type { GlobalShortcut, MenuShortcut, Settings, ShortcutOverview } from "../../api";
-import { findShortcutConflict, shortcutFromKeyEvent, shortcutKeys, SYSTEM_SHORTCUTS } from "../../lib/shortcuts";
+import { findShortcutConflict, shortcutFromKeyEvent, SYSTEM_SHORTCUTS } from "../../lib/shortcuts";
 import type { SettingsPageProps } from "../../registry/settingsPages";
-import { KeyCap } from "../Field";
 import { Group, Row } from "./controls";
 import { ShortcutRecorder } from "./ShortcutRecorder";
 import { confirmReassign, SlotButton } from "./shortcutControls";
 import { globalKeyChange } from "./shortcutRows";
 
-const glyphs = (shortcut: string) => shortcutKeys(shortcut)?.join("") ?? shortcut;
+/** `shift+cmd+k` → `⇧⌘K`; a shortcut Burrow can't read shows as stored. */
+const glyphs = (shortcut: string) => chordLabel(shortcut) || shortcut;
 
 /** The shortcut stored under `action`; `""` is none. */
 const stored = (hotkeys: Settings["hotkeys"], action: string) => (hotkeys as Record<string, string>)[action] ?? "";
@@ -62,7 +63,7 @@ export function MenuShortcuts({ menu }: { menu: MenuShortcut[] }) {
     <Group title="In every Daybook window" description="The app menu's keys; they can't be changed.">
       {menu.map((key) => (
         <Row key={`${key.command}:${key.shortcut}`} label={key.title}>
-          <KeyCap keys={glyphs(key.shortcut)} />
+          <KeyCaps binding={key.shortcut} />
         </Row>
       ))}
     </Group>

@@ -211,8 +211,8 @@ describe("ShortcutsPage", () => {
       await renderPage();
       const group = groupOf("In every Daybook window");
       expect(group.getByText("Command palette")).toBeInTheDocument();
-      expect(group.getByText("⌘K")).toBeInTheDocument();
-      expect(group.getByText("⌘W")).toBeInTheDocument();
+      expect(group.getByRole("img", { name: "⌘K" })).toBeInTheDocument();
+      expect(group.getByRole("img", { name: "⌘W" })).toBeInTheDocument();
       expect(group.queryByRole("button")).not.toBeInTheDocument();
     });
 

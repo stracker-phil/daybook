@@ -12,12 +12,12 @@
 .input { outline: none; font-size: inherit; }
 .input.mono { font-family: var(--font-mono); font-size: var(--data-font-size); }
 
-/* The search field: leading icon, the control, an optional key cap (`InsetField` in Field.tsx). */
+/* The search field: leading icon, the control, optional key caps (`InsetField` in Field.tsx). */
 .inset-field {
   display: flex; align-items: center; gap: var(--space-2); min-width: 0; height: var(--control-h); padding: 0 var(--space-2) 0 var(--space-2);
   border-radius: var(--radius-sm); background: var(--fill-hover); color: var(--text); cursor: text;
 }
-.inset-field:has(> .keycap) { padding-right: calc((var(--control-h) - var(--keycap-h)) / 2); }
+.inset-field:has(> .keycaps) { padding-right: calc((var(--control-h) - var(--keycap-h)) / 2); }
 .inset-field:focus-within { background: var(--field); box-shadow: inset 0 0 0 1px var(--field-line), var(--focus-ring); }
 .inset-field input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; outline: none; color: var(--text); }
 .inset-field input::placeholder { color: var(--text-muted); }

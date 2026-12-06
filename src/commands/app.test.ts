@@ -1,5 +1,5 @@
-import { confirm, ConfirmHost, shownToasts } from "@burrow/ui";
-import { act, render, screen } from "@testing-library/react";
+import { bindingOf, confirm, ConfirmHost, installPageKeys, listPageCommands, runPageCommand, shownToasts } from "@burrow/ui";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,47 +9,64 @@ vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await impo
 import { api, DEFAULT_TEXT_SIZE, type HubView } from "../api";
 import { resetStore, useStore } from "../state/store";
 import { settings } from "../test/settings";
-import { handleKeydown, installCommands, runCommand, runMenuCommand, setQuickNoteLoaded } from "./index";
-import { allCommands, bindingFor } from "./registry";
+import { installCommands, setQuickNoteLoaded, setShortcutsOpen } from "./index";
+import { shortcutsOpen } from "./shortcutsSheet";
 
 const mocked = vi.mocked(api, true);
 
-async function press(keys: string) {
-  window.addEventListener("keydown", handleKeydown, true);
-  try {
-    await userEvent.keyboard(keys);
-  } finally {
-    window.removeEventListener("keydown", handleKeydown, true);
-  }
+const press = (keys: string) => userEvent.keyboard(keys);
+
+/** A question that waits for its answer: a sheet is open over the page. */
+async function openSheet() {
+  render(createElement(ConfirmHost));
+  act(() => void confirm({ title: "Sure?", text: "Really?", action: "Yes" }));
+  await screen.findByRole("alertdialog", { name: "Sure?" });
 }
 
-const OPEN_DIALOG = { type: "shortcuts" as const, scopes: ["global"] };
+const textSize = () => useStore.getState().settings?.textSize;
 
 describe("app commands", () => {
+  let removePageKeys: () => void;
+
   beforeEach(() => {
     vi.clearAllMocks();
     resetStore({ settings: settings({ textSize: "medium" }) });
     installCommands("main");
+    removePageKeys = installPageKeys();
+  });
+
+  afterEach(() => {
+    removePageKeys();
+    setShortcutsOpen(false);
   });
 
   it("registers only the window's own commands", () => {
-    expect(allCommands().map((c) => c.id).sort()).toEqual(["day.next", "day.previous", "day.today", "inspector.toggle", "quickNotes.present", "shortcuts.show", "sidebar.toggle", "window.close", "zoom.in", "zoom.out", "zoom.reset"]);
+    expect(
+      listPageCommands()
+        .map((c) => c.id)
+        .sort(),
+    ).toEqual(["day.next", "day.previous", "day.today", "inspector.toggle", "quickNotes.present", "shortcuts.show", "sidebar.toggle", "window.close", "zoom.in", "zoom.out", "zoom.reset"]);
   });
 
   it.each(["app.settings", "palette.toggle", "app.background", "app.quit", "settings.toggle"])("has no %s command", (id) => {
-    expect(runCommand(id)).toBe(false);
+    expect(runPageCommand(id)).toBe(false);
   });
 
   describe("sidebar.toggle", () => {
     it("hides and shows the sidebar", () => {
-      expect(runCommand("sidebar.toggle")).toBe(true);
+      expect(runPageCommand("sidebar.toggle")).toBe(true);
       expect(useStore.getState().uiState.sidebarHidden).toBe(true);
-      runCommand("sidebar.toggle");
+      runPageCommand("sidebar.toggle");
       expect(useStore.getState().uiState.sidebarHidden).toBe(false);
     });
 
-    it("does not run on its keys while a dialog is open", async () => {
-      resetStore({ settings: settings(), dialog: OPEN_DIALOG });
+    it("toggles on ⌘⌃S", async () => {
+      await press("{Meta>}{Control>}s{/Control}{/Meta}");
+      expect(useStore.getState().uiState.sidebarHidden).toBe(true);
+    });
+
+    it("does not run on its keys while a sheet is open", async () => {
+      await openSheet();
       await press("{Meta>}{Control>}s{/Control}{/Meta}");
       expect(useStore.getState().uiState.sidebarHidden).toBe(false);
     });
@@ -63,9 +80,9 @@ describe("app commands", () => {
 
   describe("inspector.toggle", () => {
     it("hides and shows the inspector", () => {
-      expect(runCommand("inspector.toggle")).toBe(true);
+      expect(runPageCommand("inspector.toggle")).toBe(true);
       expect(useStore.getState().uiState.inspectorHidden).toBe(true);
-      runCommand("inspector.toggle");
+      runPageCommand("inspector.toggle");
       expect(useStore.getState().uiState.inspectorHidden).toBe(false);
     });
 
@@ -76,54 +93,51 @@ describe("app commands", () => {
 
     it("follows a rebinding from the keybindings", async () => {
       useStore.getState().applyKeybindings({ "inspector.toggle": "Mod+Shift+J" });
+      installCommands("main");
       await press("{Meta>}{Control>}i{/Control}{/Meta}");
       expect(useStore.getState().uiState.inspectorHidden).toBe(false);
       await press("{Meta>}{Shift>}j{/Shift}{/Meta}");
       expect(useStore.getState().uiState.inspectorHidden).toBe(true);
     });
 
-    it("does not toggle on its keys while a dialog is open", async () => {
-      resetStore({ settings: settings(), dialog: OPEN_DIALOG });
+    it("does not toggle on its keys while a sheet is open", async () => {
+      await openSheet();
       await press("{Meta>}{Control>}i{/Control}{/Meta}");
       expect(useStore.getState().uiState.inspectorHidden).toBe(false);
+    });
+
+    it("toggles once while its keys are held", () => {
+      fireEvent.keyDown(document.body, { key: "i", code: "KeyI", metaKey: true, ctrlKey: true });
+      fireEvent.keyDown(document.body, { key: "i", code: "KeyI", metaKey: true, ctrlKey: true, repeat: true });
+      expect(useStore.getState().uiState.inspectorHidden).toBe(true);
     });
   });
 
   describe("a key that picks an input method's candidate", () => {
-    it("runs no command", () => {
-      window.addEventListener("keydown", handleKeydown, true);
-      try {
-        window.dispatchEvent(new KeyboardEvent("keydown", { key: "i", code: "KeyI", metaKey: true, ctrlKey: true, isComposing: true }));
-      } finally {
-        window.removeEventListener("keydown", handleKeydown, true);
-      }
+    it.each([
+      ["is still composing", { isComposing: true }],
+      ["ends the composition with key code 229", { keyCode: 229 }],
+    ])("runs no command when it %s", (_name, init) => {
+      fireEvent.keyDown(document.body, { key: "i", code: "KeyI", metaKey: true, ctrlKey: true, ...init });
       expect(useStore.getState().uiState.inspectorHidden).toBe(false);
     });
   });
 
-  describe("runMenuCommand", () => {
-    it("runs the command when no dialog is open", () => {
-      runMenuCommand("inspector.toggle");
+  describe("a request from the native menu", () => {
+    it("runs the command when no sheet is open", () => {
+      runPageCommand("inspector.toggle");
       expect(useStore.getState().uiState.inspectorHidden).toBe(true);
     });
 
-    it("does nothing while a dialog is open", () => {
-      resetStore({ settings: settings(), dialog: OPEN_DIALOG });
-      runMenuCommand("inspector.toggle");
+    it("waits while a sheet is open", async () => {
+      await openSheet();
+      expect(runPageCommand("inspector.toggle")).toBe(false);
       expect(useStore.getState().uiState.inspectorHidden).toBe(false);
     });
 
-    it("does nothing while a question waits for its answer", async () => {
-      render(createElement(ConfirmHost));
-      act(() => void confirm({ title: "Sure?", text: "Really?", action: "Yes" }));
-      await screen.findByRole("alertdialog", { name: "Sure?" });
-      runMenuCommand("inspector.toggle");
-      expect(useStore.getState().uiState.inspectorHidden).toBe(false);
-    });
-
-    it("still runs the commands a dialog allows", () => {
-      resetStore({ settings: settings({ textSize: "medium" }), dialog: OPEN_DIALOG });
-      runMenuCommand("zoom.in");
+    it("still runs the commands a sheet allows", async () => {
+      await openSheet();
+      expect(runPageCommand("zoom.in")).toBe(true);
       expect(mocked.updateSettings).toHaveBeenLastCalledWith({ textSize: "large" });
     });
   });
@@ -173,19 +187,18 @@ describe("app commands", () => {
       input.remove();
       expect(mocked.hubView).not.toHaveBeenCalled();
     });
+
+    it("does not navigate while a sheet is open", async () => {
+      resetStore({ settings: settings(), hub: await hubOf({ previousDay: "2026-10-22" }) });
+      await openSheet();
+      await press("p");
+      expect(mocked.hubView).not.toHaveBeenCalled();
+    });
   });
 
   describe("quickNotes.present", () => {
     const PRESENT_KEYS = { key: "π", code: "KeyP", metaKey: true, altKey: true, bubbles: true };
-
-    function pressPresent() {
-      window.addEventListener("keydown", handleKeydown, true);
-      try {
-        window.dispatchEvent(new KeyboardEvent("keydown", PRESENT_KEYS));
-      } finally {
-        window.removeEventListener("keydown", handleKeydown, true);
-      }
-    }
+    const pressPresent = () => fireEvent.keyDown(document.body, PRESENT_KEYS);
 
     afterEach(() => {
       setQuickNoteLoaded(false);
@@ -193,7 +206,7 @@ describe("app commands", () => {
     });
 
     it("is bound to ⌘⌥P", () => {
-      expect(bindingFor("quickNotes.present")).toBe("Mod+Alt+P");
+      expect(bindingOf("quickNotes.present")).toBe("Mod+Alt+P");
     });
 
     it("asks Rust to present the note on ⌘⌥P in the quick-notes editor", () => {
@@ -236,19 +249,22 @@ describe("app commands", () => {
       expect(mocked.runCommand).toHaveBeenCalledWith("window:close");
     });
 
-    it("leaves Escape to a focused text input", async () => {
-      const input = document.createElement("input");
-      document.body.append(input);
-      input.focus();
+    it.each([
+      ["an input", "input"],
+      ["a text area", "textarea"],
+    ])("leaves Escape to %s while typing", async (_name, tag) => {
+      const field = document.createElement(tag);
+      document.body.append(field);
+      field.focus();
       await press("{Escape}");
-      input.remove();
+      field.remove();
       expect(mocked.runCommand).not.toHaveBeenCalled();
     });
 
-    it("leaves Escape to an open dialog", async () => {
-      resetStore({ settings: settings(), dialog: OPEN_DIALOG });
+    it("leaves Escape to an open sheet", async () => {
+      await openSheet();
       await press("{Escape}");
-      expect(mocked.runCommand).not.toHaveBeenCalled();
+      expect(mocked.runCommand).not.toHaveBeenCalledWith("window:close");
     });
 
     it("toasts when Rust cannot close the window", async () => {
@@ -259,15 +275,30 @@ describe("app commands", () => {
   });
 
   describe("shortcuts.show", () => {
-    it("opens the shortcuts dialog on ?", async () => {
+    it("opens the shortcuts sheet on ?", async () => {
       await press("{Shift>}?{/Shift}");
-      expect(useStore.getState().dialog).toMatchObject({ type: "shortcuts" });
+      expect(shortcutsOpen()).toBe(true);
     });
 
     it("closes it on ? again", async () => {
       await press("{Shift>}?{/Shift}");
       await press("{Shift>}?{/Shift}");
-      expect(useStore.getState().dialog).toBeNull();
+      expect(shortcutsOpen()).toBe(false);
+    });
+
+    it("does not open over a question that waits for its answer", async () => {
+      await openSheet();
+      await press("{Shift>}?{/Shift}");
+      expect(shortcutsOpen()).toBe(false);
+    });
+
+    it("does not open while typing in a text field", async () => {
+      const input = document.createElement("input");
+      document.body.append(input);
+      input.focus();
+      await press("{Shift>}?{/Shift}");
+      input.remove();
+      expect(shortcutsOpen()).toBe(false);
     });
   });
 
@@ -287,22 +318,31 @@ describe("app commands", () => {
       ["zoom.out", "small"],
     ])("saves nothing from %s at the %s end", (id, size) => {
       resetStore({ settings: settings({ textSize: size as "large" | "small" }) });
-      runCommand(id);
+      runPageCommand(id);
       expect(mocked.updateSettings).not.toHaveBeenCalled();
     });
 
     it("returns to the default size with zoom.reset", () => {
       resetStore({ settings: settings({ textSize: "large" }) });
-      runCommand("zoom.reset");
+      runPageCommand("zoom.reset");
       expect(mocked.updateSettings).toHaveBeenLastCalledWith({ textSize: DEFAULT_TEXT_SIZE });
     });
 
     it("has no key for zoom.reset, since Cmd+0 belongs to the native menu", () => {
-      expect(bindingFor("zoom.reset")).toBeNull();
+      expect(bindingOf("zoom.reset")).toBeNull();
     });
 
-    it("still zooms while a dialog is open", async () => {
-      resetStore({ settings: settings({ textSize: "medium" }), dialog: OPEN_DIALOG });
+    it("keeps zooming while Cmd+= is held", async () => {
+      resetStore({ settings: settings({ textSize: "small" }) });
+      const keys = { key: "=", code: "Equal", metaKey: true };
+      fireEvent.keyDown(document.body, keys);
+      await vi.waitFor(() => expect(textSize()).toBe("medium"));
+      fireEvent.keyDown(document.body, { ...keys, repeat: true });
+      await vi.waitFor(() => expect(textSize()).toBe("large"));
+    });
+
+    it("still zooms while a sheet is open", async () => {
+      await openSheet();
       await press("{Meta>}={/Meta}");
       expect(mocked.updateSettings).toHaveBeenLastCalledWith({ textSize: "large" });
     });

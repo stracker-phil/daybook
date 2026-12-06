@@ -1,3 +1,4 @@
+import { TooltipHost } from "@burrow/ui";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -330,6 +331,30 @@ describe("App", () => {
       await renderApp();
       await userEvent.click(within(sidebar()!).getByRole("button", { name: "Settings" }));
       expect(mocked.runCommand).toHaveBeenCalledWith("app:settings");
+    });
+  });
+
+  describe("tooltips naming keys", () => {
+    it("names the app menu's key on the Settings gear", async () => {
+      mocked.shortcutOverview.mockResolvedValueOnce({ registered: true, global: [], menu: [{ command: "app:settings", title: "Settings", shortcut: "cmd+," }] });
+      await renderApp();
+      render(<TooltipHost />);
+      await userEvent.hover(within(sidebar()!).getByRole("button", { name: "Settings" }));
+      expect(await screen.findByRole("tooltip")).toHaveTextContent("Settings (⌘,)");
+    });
+
+    it("names no key on the Settings gear when the menu has none", async () => {
+      await renderApp();
+      render(<TooltipHost />);
+      await userEvent.hover(within(sidebar()!).getByRole("button", { name: "Settings" }));
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(/^Settings$/);
+    });
+
+    it("names the inspector's key on its toolbar button", async () => {
+      await renderApp();
+      render(<TooltipHost />);
+      await userEvent.hover(screen.getByRole("button", { name: "Hide Inspector" }));
+      expect(await screen.findByRole("tooltip")).toHaveTextContent("Hide Inspector (⌃⌘I)");
     });
   });
 

@@ -1,5 +1,5 @@
-import { shownToasts } from "@burrow/ui";
-import { act, render, screen, within } from "@testing-library/react";
+import { setMenuKeys, shownToasts, TooltipHost } from "@burrow/ui";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -53,7 +53,18 @@ const hubView = (patch: Partial<HubView> = {}): HubView => ({
 
 function renderSidebar(patch: Partial<HubView> = {}) {
   resetStore({ settings: settings(), hub: hubView(patch) });
-  render(<Sidebar />);
+  render(
+    <>
+      <Sidebar />
+      <TooltipHost />
+    </>,
+  );
+}
+
+/** The tooltip the window shows once the pointer rests on `element`. */
+async function tooltipOf(element: HTMLElement) {
+  fireEvent.pointerOver(element);
+  return screen.findByRole("tooltip");
 }
 
 const tools = () => within(screen.getByRole("navigation", { name: "Tools" }));
@@ -62,6 +73,7 @@ const row = (title: string) => tools().getByRole("button", { name: new RegExp(`^
 describe("Sidebar", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    setMenuKeys({});
     installCommands("main");
   });
 
@@ -100,25 +112,32 @@ describe("Sidebar", () => {
   describe("day browsing", () => {
     const browsing = { day: "2026-10-20", isToday: false, weekday: "Tuesday", date: "20 October 2026", previousDay: "2026-10-18", nextDay: "2026-10-22" };
 
-    it("shows the default keys of the page commands in the titles", () => {
+    it("names the page commands on the arrows and Back to Today", () => {
       renderSidebar(browsing);
-      expect(screen.getByRole("button", { name: "Previous Day with a Note" })).toHaveAttribute("title", "Previous Day with a Note (P)");
-      expect(screen.getByRole("button", { name: "Next Day with a Note" })).toHaveAttribute("title", "Next Day with a Note (N)");
-      expect(screen.getByRole("button", { name: "Back to Today" })).toHaveAttribute("title", "Back to Today (O)");
+      expect(screen.getByRole("button", { name: "Previous Day with a Note" })).toHaveAttribute("data-command", "day.previous");
+      expect(screen.getByRole("button", { name: "Next Day with a Note" })).toHaveAttribute("data-command", "day.next");
+      expect(screen.getByRole("button", { name: "Back to Today" })).toHaveAttribute("data-command", "day.today");
     });
 
-    it("shows a rebound key in the titles", () => {
+    it.each([
+      ["Previous Day with a Note", "Previous Day with a Note (P)"],
+      ["Next Day with a Note", "Next Day with a Note (N)"],
+      ["Back to Today", "Back to Today (O)"],
+    ])("shows the default key in the tooltip of %s", async (name, text) => {
       renderSidebar(browsing);
-      act(() => useStore.setState({ keybindings: { "day.previous": "Mod+Shift+J", "day.next": "Mod+Shift+K", "day.today": "Mod+Shift+L" } }));
-      expect(screen.getByRole("button", { name: "Previous Day with a Note" })).toHaveAttribute("title", "Previous Day with a Note (⌘⇧J)");
-      expect(screen.getByRole("button", { name: "Next Day with a Note" })).toHaveAttribute("title", "Next Day with a Note (⌘⇧K)");
-      expect(screen.getByRole("button", { name: "Back to Today" })).toHaveAttribute("title", "Back to Today (⌘⇧L)");
+      expect(await tooltipOf(screen.getByRole("button", { name }))).toHaveTextContent(text);
     });
 
-    it("shows a plain title for an unbound command", () => {
+    it("shows a rebound key in the tooltip", async () => {
       renderSidebar(browsing);
-      act(() => useStore.setState({ keybindings: { "day.today": null } }));
-      expect(screen.getByRole("button", { name: "Back to Today" })).toHaveAttribute("title", "Back to Today");
+      act(() => useStore.getState().applyKeybindings({ "day.previous": "Mod+Shift+J" }));
+      expect(await tooltipOf(screen.getByRole("button", { name: "Previous Day with a Note" }))).toHaveTextContent("Previous Day with a Note (⇧⌘J)");
+    });
+
+    it("shows a plain tooltip for an unbound command", async () => {
+      renderSidebar(browsing);
+      act(() => useStore.getState().applyKeybindings({ "day.today": null }));
+      expect(await tooltipOf(screen.getByRole("button", { name: "Back to Today" }))).toHaveTextContent(/^Back to Today$/);
     });
 
     it("loads the previous day with a note", async () => {
@@ -166,12 +185,12 @@ describe("Sidebar", () => {
 
     it("shows a key cap from the row's global shortcut", () => {
       renderSidebar({ tools: [tool({ id: "search", title: "Search vault", shortcut: "ctrl+alt+cmd+f" })] });
-      expect(within(row("Search vault")).getByText("⌃⌥⌘F")).toBeInTheDocument();
+      expect(within(row("Search vault")).getByRole("img", { name: "⌃⌥⌘F" })).toBeInTheDocument();
     });
 
     it("shows no key cap for a row without a shortcut", () => {
       renderSidebar({ tools: [tool({ id: "status", title: "Status" })] });
-      expect(row("Status").querySelector("kbd")).toBeNull();
+      expect(within(row("Status")).queryByRole("img")).not.toBeInTheDocument();
     });
 
     it("draws separators between the rows", () => {
@@ -274,14 +293,15 @@ describe("Sidebar", () => {
       expect(mocked.runCommand).toHaveBeenCalledWith("app:settings");
     });
 
-    it("shows the Settings key in its title", () => {
-      renderSidebar({ settingsShortcut: "cmd+," });
-      expect(screen.getByRole("button", { name: "Settings" })).toHaveAttribute("title", "Settings (⌘,)");
+    it("shows the Settings key from the app menu in its tooltip", async () => {
+      setMenuKeys({ "app:settings": "cmd+," });
+      renderSidebar();
+      expect(await tooltipOf(screen.getByRole("button", { name: "Settings" }))).toHaveTextContent("Settings (⌘,)");
     });
 
-    it("has a plain title without a Settings key", () => {
-      renderSidebar({ settingsShortcut: "" });
-      expect(screen.getByRole("button", { name: "Settings" })).toHaveAttribute("title", "Settings");
+    it("has a plain tooltip without a Settings key", async () => {
+      renderSidebar();
+      expect(await tooltipOf(screen.getByRole("button", { name: "Settings" }))).toHaveTextContent(/^Settings$/);
     });
 
     it("opens no dialog by itself", async () => {

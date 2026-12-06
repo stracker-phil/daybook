@@ -87,9 +87,14 @@
 .sidebar__footer .slack-status.badge .presence-dot[data-presence="auto"] { background: var(--slack-active); }
 .sidebar__footer .slack-status.badge .presence-dot[data-presence="away"] { border-color: var(--slack-pill-empty); }
 
-/* Shortcut hints as the prototype's key chips: 16px, a hairline frame, mono, dimmed (also beside section titles). */
-.si .keycap, .board-section-title .keycap, .chip-row-title .keycap {
+/* Shortcut hints as the prototype's key chips: one 16px chip per shortcut (Burrow's KeyCaps draws a cap per key),
+   a hairline frame, mono, dimmed (also beside section titles). */
+.si .keycaps, .board-section-title .keycaps, .chip-row-title .keycaps {
   --keycap-h: 14px;
-  min-width: 16px; padding: 0 4px; box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--text) 10%, transparent); border-radius: 4px;
-  background: none; color: var(--text-muted); font-family: var(--font-mono); font-size: 11px; text-align: center; opacity: 0.6;
+  justify-content: center; gap: 0; min-width: 16px; padding: 0 4px; box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--text) 10%, transparent); border-radius: 4px;
+  color: var(--text-muted); font-family: var(--font-mono); font-size: 11px; opacity: 0.6;
+}
+.si .keycaps .keycap, .board-section-title .keycaps .keycap, .chip-row-title .keycaps .keycap {
+  min-width: 0; padding: 0; border-radius: 0; background: none; color: inherit; font: inherit; line-height: var(--keycap-h);
 }

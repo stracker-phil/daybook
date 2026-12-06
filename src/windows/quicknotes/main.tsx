@@ -1,6 +1,5 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { installCommands } from "../../commands";
 import { MenuHost, TooltipHost } from "@burrow/ui";
 import { ErrorBoundary, LogWindowErrors } from "../../components/ErrorBoundary";
 import { installNativeMenuGuard } from "../../lib/nativeMenu";
@@ -10,7 +9,6 @@ import "./quicknotes.css";
 import { QuickNotesApp } from "./QuickNotesApp";
 import { installStageHooks } from "../../stage/hooks";
 
-installCommands("quicknotes");
 applyInitialLook();
 void installStageHooks("quick-notes");
 installNativeMenuGuard();

@@ -19,7 +19,8 @@ window's webview to run it; and the same id must mean the same action everywhere
   (`mode:<context>`). Features register their commands; callers run them by id and never import a feature.
 - Menus are built from plain models whose items carry command ids; an item whose command no feature
   registered is left out, a disabled one is greyed. The palette lists the same model.
-- The page keeps TimeTracker's registry only for keys inside one window (Esc, list keys, zoom). A window-level
+- The page keeps a registry only for keys inside one window (Esc, list keys, zoom): Burrow's page commands
+  (`@burrow/ui`), since the Burrow upgrade in place of TimeTracker's registry copied into Daybook. A window-level
   action the page offers runs the Rust command through `run_command`; it is never written twice.
 
 ## Consequences

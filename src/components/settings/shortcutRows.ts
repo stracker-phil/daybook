@@ -1,44 +1,41 @@
 /** The windows' own keys in Settings → Shortcuts (`keybindings.json`): rows grouped by where the key works, and
  *  the overrides a change saves. Pure. */
+import { bindingHolders, bindingOf, type BindingOverrides, type PageCommand } from "@burrow/ui";
 import type { GlobalShortcut, Hotkeys } from "../../api";
-import { allCommands, bindingFor, scopeLabel, scopesOverlap, specificity, type Command, type Overrides } from "../../commands";
+import { scopeTitle } from "../../commands";
 
 export interface WindowShortcut {
-  command: Command;
+  command: PageCommand;
   key: string | null;
   defaultKey: string | null;
   /** The key differs from the default, so the row offers Reset. */
   overridden: boolean;
 }
 
-export function windowShortcut(command: Command, overrides: Overrides): WindowShortcut {
-  const key = bindingFor(command.id, overrides);
-  const defaultKey = command.defaultBinding ?? null;
+export function windowShortcut(command: PageCommand, overrides: BindingOverrides): WindowShortcut {
+  const key = bindingOf(command.id, overrides);
+  const defaultKey = bindingOf(command.id, {});
   return { command, key, defaultKey, overridden: key !== defaultKey };
 }
 
-/** The rows under the scope they work in, the widest scope first. */
-export function windowShortcutGroups(commands: Command[], overrides: Overrides): { title: string; rows: WindowShortcut[] }[] {
-  const scopes = [...new Set(commands.map((c) => c.scope))].sort((a, b) => specificity(a) - specificity(b));
+/** The rows under the scope they work in: the commands of every window first, then each scope in the order it came. */
+export function windowShortcutGroups(commands: readonly PageCommand[], overrides: BindingOverrides): { title: string; rows: WindowShortcut[] }[] {
+  const scoped = [...new Set(commands.map((c) => c.scope))].filter((scope) => scope !== undefined);
+  const scopes = commands.some((c) => c.scope === undefined) ? [undefined, ...scoped] : scoped;
   return scopes.map((scope) => ({
-    title: scopeLabel(scope),
+    title: scopeTitle(scope),
     rows: commands.filter((c) => c.scope === scope).map((c) => windowShortcut(c, overrides)),
   }));
 }
 
-/** The command that already has `key` where `row`'s command would use it. */
-function windowKeyHolder(row: WindowShortcut, key: string, overrides: Overrides): Command | undefined {
-  return allCommands().find((other) => other.id !== row.command.id && bindingFor(other.id, overrides) === key && scopesOverlap(other.scope, row.command.scope));
-}
-
 /** The overrides with `row` on `key`; its default key removes its override instead. */
-export function assigned(overrides: Overrides, row: WindowShortcut, key: string | null): Overrides {
+export function assigned(overrides: BindingOverrides, row: WindowShortcut, key: string | null): BindingOverrides {
   const { [row.command.id]: _previous, ...rest } = overrides;
   return key === row.defaultKey ? rest : { ...rest, [row.command.id]: key };
 }
 
 /** `assigned`, with `holder` left without a key. */
-export function reassigned(overrides: Overrides, row: WindowShortcut, key: string, holder: Command): Overrides {
+export function reassigned(overrides: BindingOverrides, row: WindowShortcut, key: string, holder: PageCommand): BindingOverrides {
   return { ...assigned(overrides, row, key), [holder.id]: null };
 }
 
@@ -49,9 +46,10 @@ export interface KeyChange<T> {
 }
 
 /** Recording `key` (null: removing it) on a window row; null when nothing changes. */
-export function windowKeyChange(row: WindowShortcut, key: string | null, overrides: Overrides): KeyChange<Overrides> | null {
+export function windowKeyChange(row: WindowShortcut, key: string | null, overrides: BindingOverrides): KeyChange<BindingOverrides> | null {
   if (key === row.key) return null;
-  const holder = key ? windowKeyHolder(row, key, overrides) : undefined;
+  // The command that already has `key` where `row`'s command would use it.
+  const holder = key ? bindingHolders(row.command.id, key, overrides)[0] : undefined;
   return holder && key ? { next: reassigned(overrides, row, key, holder), holder: holder.title } : { next: assigned(overrides, row, key) };
 }
 

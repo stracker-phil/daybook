@@ -1,7 +1,7 @@
+import { KeyCaps } from "@burrow/ui";
 import { NotebookText, PenLine } from "lucide-react";
 import { api, type HubView, type NoteSectionRef } from "../../api";
 import { fail, runBusCommand } from "../../state/requests";
-import { ShortcutCap } from "../Field";
 
 /** Today's topics open in the quick-notes editor; another day's open in Obsidian, as the editor only writes today. */
 export function TodaysNotes({ hub }: { hub: HubView }) {
@@ -15,7 +15,7 @@ export function TodaysNotes({ hub }: { hub: HubView }) {
       <header className="board-section-head">
         <h2 className="board-section-title">
           {title}
-          {hub.isToday && <ShortcutCap shortcut={hub.notesShortcut} />}
+          {hub.isToday && <KeyCaps binding={hub.notesShortcut} />}
         </h2>
         <button type="button" className="link-btn" onClick={() => openNote()}>
           Open in Obsidian

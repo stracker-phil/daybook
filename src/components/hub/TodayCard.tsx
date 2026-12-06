@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
+import { KeyCaps } from "@burrow/ui";
 import { Check, Minus, Plus, type LucideIcon } from "lucide-react";
 import { api, type FocusLine, type FocusMark, type ReminderAction, type ReminderLine } from "../../api";
 import { fail, runBusCommand } from "../../state/requests";
-import { ShortcutCap } from "../Field";
 
 function run(action: ReminderAction) {
   const done = action.kind === "join" ? api.calendarJoin(action.url) : api.runCommand(action.command);
@@ -69,7 +69,7 @@ function Focus({ lines, isToday, shortcut }: { lines: FocusLine[]; isToday: bool
       <header className="board-section-head">
         <h2 className="board-section-title">
           Focus
-          {isToday && <ShortcutCap shortcut={shortcut} />}
+          {isToday && <KeyCaps binding={shortcut} />}
         </h2>
       </header>
       <button type="button" className="focus-list" data-stage="hub:focus" disabled={!isToday} aria-label={empty ? "Set Today's Focus" : "Edit Today's Focus"} onClick={open}>

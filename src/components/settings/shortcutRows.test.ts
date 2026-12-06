@@ -1,23 +1,27 @@
+import { registerPageCommands, type PageCommand } from "@burrow/ui";
 import { beforeEach, describe, expect, it } from "vitest";
-import { clearCommands, registerCommands, registerCoreScopes, type Command } from "../../commands";
 import type { GlobalShortcut } from "../../api";
 import { settings } from "../../test/settings";
 import { assigned, globalKeyChange, reassigned, windowKeyChange, windowShortcut, windowShortcutGroups } from "./shortcutRows";
 
-const cmd = (id: string, scope: string, defaultBinding?: string): Command => ({ id, title: `Title of ${id}`, scope, defaultBinding, run: () => {} });
+const cmd = (id: string, scope: string | undefined, defaultBinding?: string): PageCommand => ({ id, title: `Title of ${id}`, scope, defaultBinding, run: () => {} });
 
-const everywhere = cmd("zoom", "global", "Mod+1");
+const everywhere = cmd("zoom", undefined, "Mod+1");
 const inHub = cmd("sidebar", "hub", "Mod+2");
 const inNotes = cmd("present", "quickNotes", "Mod+3");
 const unbound = cmd("inspector", "hub");
 
 beforeEach(() => {
-  clearCommands();
-  registerCoreScopes();
-  registerCommands([inNotes, inHub, everywhere, unbound]);
+  registerPageCommands([inNotes, inHub, everywhere, unbound]);
 });
 
 describe("windowShortcut", () => {
+  it("writes the default key in the stored spelling", () => {
+    const loose = cmd("loose", "hub", "shift+mod+k");
+    registerPageCommands([loose]);
+    expect(windowShortcut(loose, {})).toMatchObject({ key: "Mod+Shift+K", defaultKey: "Mod+Shift+K", overridden: false });
+  });
+
   it("is not overridden at the default key", () => {
     expect(windowShortcut(inHub, {})).toMatchObject({ key: "Mod+2", defaultKey: "Mod+2", overridden: false });
   });

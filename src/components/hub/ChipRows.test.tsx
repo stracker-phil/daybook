@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -128,17 +128,17 @@ describe("JournalRow", () => {
   describe("shortcut", () => {
     it("shows the journal's global shortcut as a key cap in the title", async () => {
       await renderRow([group()], { tools: journalTool("ctrl+alt+cmd+n") });
-      expect(screen.getByRole("heading", { name: /Journal/ }).querySelector("kbd")).toHaveTextContent("⌃⌥⌘N");
+      expect(within(screen.getByRole("heading", { name: /Journal/ })).getByRole("img", { name: "⌃⌥⌘N" })).toBeInTheDocument();
     });
 
     it("shows no key cap when the tool has no shortcut", async () => {
       await renderRow([group()], { tools: journalTool(null) });
-      expect(screen.getByRole("heading", { name: /Journal/ }).querySelector("kbd")).toBeNull();
+      expect(within(screen.getByRole("heading", { name: /Journal/ })).queryByRole("img")).not.toBeInTheDocument();
     });
 
     it("shows no key cap without a journal tool", async () => {
       await renderRow([group()], { tools: [] });
-      expect(screen.getByRole("heading", { name: /Journal/ }).querySelector("kbd")).toBeNull();
+      expect(within(screen.getByRole("heading", { name: /Journal/ })).queryByRole("img")).not.toBeInTheDocument();
     });
   });
 });

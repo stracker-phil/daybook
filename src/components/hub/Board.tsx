@@ -1,6 +1,4 @@
 import { PanelRight } from "lucide-react";
-import { useBindingLabel } from "../../commands";
-import { withKey } from "../../lib/shortcuts";
 import { useStageMeta } from "../../stage/meta";
 import { useStore } from "../../state/store";
 import { Toolbar } from "../Toolbar";
@@ -16,7 +14,6 @@ export function Board() {
   const title = hub?.title ?? "";
   const hidden = useStore((s) => s.uiState.inspectorHidden);
   const toggle = useStore((s) => s.toggleInspector);
-  const keys = useBindingLabel("inspector.toggle");
   const label = hidden ? "Show Inspector" : "Hide Inspector";
   useStageMeta({ view: hub ? (hub.isToday ? "today" : `day:${hub.day}`) : undefined, ui: { inspector: hidden ? "closed" : "open" } });
   return (
@@ -46,7 +43,7 @@ export function Board() {
         data-stage-label="Show or hide the inspector"
         data-stage-role="toggle"
         aria-label={label}
-        aria-pressed={!hidden} title={withKey(label, keys)} onClick={toggle}>
+        aria-pressed={!hidden} title={label} data-command="inspector.toggle" onClick={toggle}>
         <PanelRight size={16} aria-hidden="true" />
       </button>
     </div>

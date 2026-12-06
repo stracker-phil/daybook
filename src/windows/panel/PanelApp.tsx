@@ -21,8 +21,6 @@ import { SearchView } from "./search/SearchView";
 import { StatusView } from "./StatusView";
 import { WizardView } from "./WizardView";
 
-installPanelCommands();
-
 function View({ session }: { session: PanelSession }) {
   switch (session.view) {
     case "context":
@@ -72,9 +70,11 @@ export function PanelApp() {
     // A session sent before this page listened is asked for once.
     void api.panelSession().then((current) => setSession((known) => known ?? current), () => {});
     const unlisten = api.onPanelSession(setSession);
+    const removeCommands = installPanelCommands();
     window.addEventListener("keydown", handlePanelKeydown);
     return () => {
       window.removeEventListener("keydown", handlePanelKeydown);
+      removeCommands();
       void unlisten.then((fn) => fn()).catch(() => {});
     };
   }, []);

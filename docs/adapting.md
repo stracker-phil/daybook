@@ -119,7 +119,7 @@ Owner-specific: delete the module and its calls in `lib.rs` and `app.rs` (`repor
 | **Time zone label**: `localtime_r`'s `tm_zone` | `status_rules/mod.rs` `zone_of` | Works | No `tm_zone`: format the zone from the Windows API |
 | **Joining**: `open -b`, a Chrome web app through `--app-id` | `calls/join.rs` | `xdg-open`; Chrome's `--app-id` works the same | `start`; same for Chrome |
 | **Launch at login**: `MacosLauncher::LaunchAgent` with `--hidden` | `app.rs` (autostart plugin), `autostart.rs` | The plugin writes an XDG autostart entry | The plugin writes a registry key |
-| **Shortcuts**: `Mod` is ⌘, labels use ⌘⌥⇧ glyphs | `src/commands/registry.ts`, `store/keybindings.rs`, `src/lib/shortcuts.ts` `shortcutKeys`, `menu/mod.rs` | Map `Mod` to Ctrl | Same |
+| **Shortcuts**: `Mod` is ⌘, labels use ⌃⌥⇧⌘ glyphs | Burrow's page commands and `chordLabel` (`@burrow/ui`), `store/keybindings.rs`, `src/lib/shortcuts.ts`, `menu/mod.rs` | Map `Mod` to Ctrl | Same |
 | **Config dir** hard-coded to `~/Library/Application Support/<id>` | `lib.rs` `config_dir()`, `scripts/dev/js.sh` | `dirs::config_dir()`; it must resolve before Tauri starts, because the CLI and socket run first | `dirs::config_dir()` (`%APPDATA%\<id>`) |
 | **Unix socket** for the single-instance handoff and the CLI, with a peer-uid check (`libc::getuid`) | `ipc.rs` | Works as is; mind the ~108-byte path limit | A named pipe (`tokio::net::windows::named_pipe`) with the same line protocol |
 | **File permissions** (0600 files, 0700 dirs) | `ipc.rs`, `store/json_file.rs` | Works | Gate with `#[cfg(unix)]` |

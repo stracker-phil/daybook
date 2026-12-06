@@ -74,7 +74,7 @@ describe("PaletteView", () => {
         groups: [{ kind: "command", heading: "Commands", entries: [entry("Open Settings", "app:settings", { shortcut: "ctrl+alt+cmd+j" })] }],
       });
       render(<PaletteView />);
-      expect(await screen.findByText("⌃⌥⌘J")).toBeInTheDocument();
+      expect(await screen.findByRole("img", { name: "⌃⌥⌘J" })).toBeInTheDocument();
     });
 
     it("says so when nothing matches", async () => {

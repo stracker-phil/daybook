@@ -1,5 +1,5 @@
 import { EditorView } from "@codemirror/view";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -358,6 +358,26 @@ describe("QuickNotesApp", () => {
       });
       await vi.waitFor(() => expect(mocked.quickNotesClose).toHaveBeenCalled());
       expect(mocked.quickNoteSave).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("the window's keys after a re-mount", () => {
+    it("still start the presentation on ⌘⌥P", async () => {
+      await renderEditor();
+      cleanup();
+      await renderEditor();
+      fireEvent.keyDown(editor(), { key: "π", code: "KeyP", metaKey: true, altKey: true });
+      expect(mocked.runCommand).toHaveBeenCalledWith("notes:present");
+    });
+
+    it("still close the window on Escape", async () => {
+      await renderEditor();
+      cleanup();
+      await renderEditor();
+      await act(async () => {
+        await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).keyboard("{Escape}");
+      });
+      await vi.waitFor(() => expect(mocked.quickNotesClose).toHaveBeenCalled());
     });
   });
 

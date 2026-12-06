@@ -1,17 +1,15 @@
+import { handlePageKeydown, registerPageCommands } from "@burrow/ui";
 import { api } from "../../api";
-import { activeScopes, registerCommands, registerScope, resolveKeydown } from "../../commands";
 
-/** The overlay's own keys; the window has no other scope. Safe to call again. */
-export function installPanelCommands() {
-  registerScope({ id: "panel", parent: null, label: "Overlays", isActive: () => true });
-  registerCommands([{ id: "panel.close", title: "Close overlay", scope: "panel", defaultBinding: "Escape", run: () => void api.panelClose() }]);
+/** The overlay's own keys, the window's only commands; returns the function that takes them out again. */
+export function installPanelCommands(): () => void {
+  return registerPageCommands([{ id: "panel.close", title: "Close overlay", defaultBinding: "Escape", run: () => void api.panelClose() }]);
 }
 
-/** Keydown handler for the overlay window; a view that handles a key itself calls `preventDefault()`. */
+/**
+ * The overlay's keydown handler, in the bubble phase so the views answer first: a view that handles a key
+ * itself (Escape back to a list, ↵ to run) calls `preventDefault()`. Burrow's rules decide the rest.
+ */
 export function handlePanelKeydown(e: KeyboardEvent) {
-  if (e.defaultPrevented) return;
-  const command = resolveKeydown(e, activeScopes());
-  if (!command) return;
-  e.preventDefault();
-  void command.run();
+  if (!e.defaultPrevented) handlePageKeydown(e);
 }

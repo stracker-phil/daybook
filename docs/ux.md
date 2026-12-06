@@ -79,8 +79,9 @@ over as `data-tooltip` (an icon-only control keeps it as its `aria-label`) and s
 below the control (above when there's no room) after 450 ms, at once while moving between controls within
 600 ms, and on keyboard focus. A press, a key, the wheel or leaving hides it. Text cut off with an ellipsis
 shows its whole text the same way, before any `title` around it. The bubble is at most 420px wide and keeps
-line breaks. A control with a key ends its title with the current binding (`withKey` with `useBindingLabel`,
-or the menu's key from Rust), "Settings (⌘,)"; no title spells a key itself. The rail keeps its own tooltip
+line breaks. A control with a key ends its title with the current binding: it names its command in `data-command` and
+Burrow appends the key, a page command's or the app menu's (`setMenuKeys`), "Settings (⌘,)"; no title spells a
+key itself. Keys read in macOS order, `⌃⌥⇧⌘` then the key (`⇧⌘K`, `↩`, `⎋`, `Space`). The rail keeps its own tooltip
 card ([The rail](#the-rail)).
 
 ## Scrollbars
@@ -136,7 +137,7 @@ inspector each scroll below their titlebar row, with macOS's overlay scrollbars.
   the bottom, floating 10px from the edges (`.sidebar__footer`): the Slack status as Slack draws it (a 32px pill,
   8px radius, `#1a1d21` with a white 15% frame, 13px `#d1d2d3` text, the emoji at most 64px, "No status" italic
   at 50%, the presence dot `#59d499` while active), then the Settings gear, a borderless 28px `.icon-btn` in
-  white whose tooltip names its key (`Settings (⌘,)`). ⌘⌃S hides the sidebar and drops its column; the state is
+  white whose tooltip names its key (`Settings (⌘,)`). ⌃⌘S hides the sidebar and drops its column; the state is
   kept in `ui_state.json` (`sidebarHidden`).
 - **Board** (`.main` on `--panel-bg`, `Board`): the toolbar's title (15px, 500) is the greeting (Good morning, Good
   afternoon, Good evening) or, for another day, its name in the Mac's locale ("Dienstag, 27. Oktober"); below it
@@ -162,7 +163,7 @@ inspector each scroll below their titlebar row, with macOS's overlay scrollbars.
   project and client with a colour dot, the tag and the duration (`--fs-title`, 600) at the foot; taller for
   longer recordings; a suggestion on faded diagonal stripes with who suggested it; a running timer a pulsing
   accent dot in the corner. Hovering rings a card and lists its spans; a click or ↵ shows the day in TimeTracker,
-  as the toolbar's timer button (`TimeTrackerButton`, also in the board's toolbar) does. ⌘⌃I and the `PanelRight` button
+  as the toolbar's timer button (`TimeTrackerButton`, also in the board's toolbar) does. ⌃⌘I and the `PanelRight` button
   (`.inspector-toggle`, `aria-pressed`, fixed 8px from the window's lower right corner, transparent, `--text-muted`) show
   and hide it; the state is kept in `ui_state.json` (`inspectorHidden`).
 - **An inactive window** dims like the prototype's: while the window isn't key (`window-blurred` on `<html>`),
@@ -351,7 +352,7 @@ AppKit sizes and looks ([ADR 0026](adr/0026-the-daybook-window-follows-the-proto
 | Search field | `InsetField` (`.inset-field`) | a `--fill-hover` capsule with a leading icon and an optional key cap; on focus the field surface, frame and ring |
 | Segmented control | Burrow's `SegmentedControl` (`.segmented`) | a 22px `--fill-hover` track with 2px padding; segments in `--text`; the pressed one raised on `--raised` with `--shadow-raised`, its label `--text-strong`. The overlay panel has its own (`PanelSegmented`, see [Overlays](#overlays)) |
 | Switch | `.switch` | 32 by 18px, a `--fill-pressed` track, a white `--knob` thumb with `--shadow-raised`; on, the track is the accent |
-| Key cap | `KeyCap` (`.keycap`) | the UI font at `--fs-caption`, `--text-muted` on a `--fill-hover` rounded rect. The overlay panel uses outline caps (`PanelKey`, see [Overlays](#overlays)) |
+| Key cap | Burrow's `KeyCaps` (`.keycaps`, a `.keycap` per key) | the UI font at `--fs-caption`, `--text-muted` on a `--fill-hover` rounded rect; the sidebar and the board's section titles draw one hairline chip per shortcut, as the prototype does. The overlay panel uses outline caps (`PanelKey`, see [Overlays](#overlays)) |
 | Swatches | `AccentSwatches` (`.accent-swatches`) | 16px circles with a hairline; the chosen one ringed; `withSystem` adds the System swatch first |
 
 Buttons in a row end with the default button: Cancel, then Save.
@@ -361,7 +362,7 @@ Buttons in a row end with the default button: Cancel, then Save.
 | Component | Where | Look |
 |---|---|---|
 | `Toolbar` (`components/Toolbar.tsx`) | the first row of every view | see [Shell](#shell); props `title` and the actions as children |
-| Sheet | Burrow's `Modal` (`.sheet`): `ShortcutsDialog`, the `confirm()` sheet | `--pop`, `--radius-lg`, `--shadow-popover`, 20px padding, 440px wide (a question 420px), the title 13px bold, over `--scrim`; buttons in `.sheet__actions`, at least 76px wide |
+| Sheet | Burrow's `Modal` (`.sheet`): Burrow's `ShortcutsDialog`, the `confirm()` sheet | `--pop`, `--radius-lg`, `--shadow-popover`, 20px padding, 440px wide (a question 420px), the title 13px bold, over `--scrim`; buttons in `.sheet__actions`, at least 76px wide |
 | Toasts | Burrow's `Toasts` (`.toasts`, `.toast`) | bottom right, newest on top, on `--pop` with `--radius` and `--shadow-popover`; an icon in the kind's tint (`--danger-text`, `--positive-text`, `--accent-text`), the text selectable, an optional action (Undo) as a link; a dismissed toast keeps its slot while the pointer is over the stack |
 | Crash page | Burrow's `ErrorBoundary` (`.crash`) | the error in mono `--danger-text` |
 | Failed load | Burrow's `InlineAlert` (`.inline-alert`) | an icon in `--danger-text`, what failed in bold, the reason below, Try Again where a reload helps |
@@ -710,16 +711,18 @@ pop-up button, which mark focus their own way.
 
 App-level actions are Rust commands ([commands.md](commands.md)): the app menu gives them their keys in a
 Daybook window, global shortcuts (Settings notation, `ctrl+alt+cmd+f`) run them from anywhere. The page's
-registry (`APP_COMMANDS` in `src/commands/index.ts`) only has the keys inside a window, rebindable in
-Settings → Shortcuts (`keybindings.json`). `?` lists the bound page commands of the scopes active when it
-opens, most specific first, in a sheet: only the list scrolls, Close stays below it.
+commands (Burrow's page commands, `APP_COMMANDS` in `src/commands/index.ts`) only have the keys inside a window,
+rebindable in Settings → Shortcuts (`keybindings.json`). `?` opens Burrow's shortcuts sheet: the bound page
+commands of the scopes active when it opens, innermost first, "In every window" last; only the list scrolls,
+Close stays below it.
 
-Rules of the page's keys (`handleKeydown`):
+Rules of the page's keys (Burrow's `keyVerdict`):
 
+- No key acts while an input method composes text.
 - Bare keys never fire in text fields; there only ⌘ and ⌃ combinations and Escape do.
-- While a dialog is open, only `?` and the text size keys run (`MODAL_ALLOWED`); every other key belongs to
-  the dialog. A context menu keeps its own keys the same way.
-- ↵ and Space on a focused button or link activate it.
+- While a sheet, popover or menu is open, only `?` and the text size keys run (`aboveOverlays`); every other key
+  belongs to it.
+- ↩ and Space on a focused button, link or checkbox activate it.
 - A held key repeats only the text size steps.
 - A command has one binding.
 - `Tab` is never bound: it moves the keyboard focus, and dialogs keep it inside (see [Overlays](#overlays)).
@@ -727,11 +730,11 @@ Rules of the page's keys (`handleKeydown`):
 | Command | Label | Default key | Scope |
 |---|---|---|---|
 | `shortcuts.show` | Keyboard shortcuts | ? | Daybook window |
-| `sidebar.toggle` | Toggle sidebar | ⌘⌃S | Daybook window |
-| `inspector.toggle` | Toggle inspector | ⌘⌃I | Daybook window |
+| `sidebar.toggle` | Toggle sidebar | ⌃⌘S | Daybook window |
+| `inspector.toggle` | Toggle inspector | ⌃⌘I | Daybook window |
 | `day.previous` / `day.next` / `day.today` | Previous day with a note / Next day with a note / Back to today (not while typing) | P / N / O | Daybook window |
-| `quickNotes.present` | Present quick note (while a note is loaded) | ⌘⌥P | Quick notes editor |
-| `window.close` | Close window (not while editing text; a dialog takes Escape first) | Esc | every window |
+| `quickNotes.present` | Present quick note (while a note is loaded) | ⌥⌘P | Quick notes editor |
+| `window.close` | Close window (not while editing text; a sheet takes Escape first) | ⎋ | every window |
 | `zoom.in` / `zoom.out` / `zoom.reset` | Larger text / Smaller text / Default text size | ⌘= / ⌘- / – | every window |
 
 Keys of controls, not commands (they act on the focused control and are not rebindable):

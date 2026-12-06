@@ -113,9 +113,9 @@ describe("SettingsApp", () => {
     await renderSettings("?page=shortcuts");
     await userEvent.type(screen.getByRole("textbox", { name: "Search shortcuts" }), "Toggle inspector");
     const recorder = () => screen.findByRole("button", { name: "Record shortcut for Toggle inspector" });
-    expect(await recorder()).toHaveTextContent("⌘⌃I");
+    expect(await recorder()).toHaveTextContent("⌃⌘I");
     await vi.waitFor(() => expect(mocked.onKeybindingsChanged).toHaveBeenCalled());
     act(() => mocked.onKeybindingsChanged.mock.calls[0][0]({ "inspector.toggle": "Mod+Shift+J" }));
-    expect(await recorder()).toHaveTextContent("⌘⇧J");
+    expect(await recorder()).toHaveTextContent("⇧⌘J");
   });
 });

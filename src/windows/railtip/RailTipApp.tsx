@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type CSSProperties } from "react";
+import { KeyCaps } from "@burrow/ui";
 import { Check, Volume2 } from "lucide-react";
 import { api, type Choice, type RailTipContent } from "../../api";
-import { KeyCap } from "../../components/Field";
-import { shortcutKeys } from "../../lib/shortcuts";
 import { useSettings } from "../../lib/useSettings";
 import { useRailTheme } from "../rail/railLook";
 import { elementAt } from "../rail/useRailLayout";
@@ -145,7 +144,6 @@ export function RailTipApp() {
 
   if (!content) return null;
   const { tip } = content;
-  const keys = shortcutKeys(tip.shortcut) ?? [];
   const choices = content.choices.length > 0 ? content.choices : null;
   const drift = phase === "open" ? 0 : content.side === "right" ? DRIFT : -DRIFT;
   const style = {
@@ -166,13 +164,7 @@ export function RailTipApp() {
       <div ref={header} className="railtip-header">
         <div className="railtip-title">
           <span className="railtip-label">{tip.label}</span>
-          {keys.length > 0 && (
-            <span className="railtip-keys">
-              {keys.map((key) => (
-                <KeyCap key={key} keys={key} />
-              ))}
-            </span>
-          )}
+          <KeyCaps binding={tip.shortcut} className="railtip-keys" />
         </div>
         {tip.detail && <div className="railtip-detail">{tip.detail}</div>}
       </div>

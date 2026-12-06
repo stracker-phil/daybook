@@ -148,12 +148,12 @@ describe("TodayCard", () => {
 
     it("shows the focus shortcut as a key cap beside the title today", () => {
       renderCard({ focus: FOCUS, focusShortcut: "ctrl+alt+cmd+f" });
-      expect(within(screen.getByRole("heading", { name: /Focus/ })).getByText("⌃⌥⌘F")).toBeInTheDocument();
+      expect(within(screen.getByRole("heading", { name: /Focus/ })).getByRole("img", { name: "⌃⌥⌘F" })).toBeInTheDocument();
     });
 
     it("shows no key cap on another day", () => {
       renderCard({ focus: FOCUS, isToday: false, focusShortcut: "ctrl+alt+cmd+f" });
-      expect(screen.queryByText("⌃⌥⌘F")).not.toBeInTheDocument();
+      expect(screen.queryByRole("img", { name: "⌃⌥⌘F" })).not.toBeInTheDocument();
     });
 
     it("separates the reminder from the focus list", () => {

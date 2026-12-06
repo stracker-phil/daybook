@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
+import { KeyCaps } from "@burrow/ui";
 import { Command, FolderOpen, Layers, Link2, Music, type LucideIcon } from "lucide-react";
 import { api, toAppError, type PaletteEntry, type PaletteKind, type PalettePrefix, type PaletteResults } from "../../api";
-import { ShortcutCap } from "../../components/Field";
 import { PanelFooter, PanelInput, PanelKey, PanelList, PanelOption, SectionHeader } from "./parts";
 
 const ICONS: Record<PaletteKind, LucideIcon> = {
@@ -36,7 +36,7 @@ function PaletteRow({ entry, icon: Icon, active, activeRef, onHover, onRun }: Ro
     >
       <span className="grow-text">{entry.label}</span>
       {entry.detail && <span className="o3 palette-detail">{entry.detail}</span>}
-      <ShortcutCap shortcut={entry.shortcut} />
+      <KeyCaps binding={entry.shortcut} />
     </PanelOption>
   );
 }

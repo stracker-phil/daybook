@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
+import { KeyCaps } from "@burrow/ui";
 import { BookOpen, Check, ListChecks } from "lucide-react";
 import type { HubView, JournalProgress } from "../../api";
 import { runBusCommand } from "../../state/requests";
-import { ShortcutCap } from "../Field";
 
 /** One dot per question or item, filled when done; a check once all are. */
 function Progress({ done, total }: { done: number; total: number }) {
@@ -32,7 +32,7 @@ function ChipRow({ label, shortcut, children }: { label: string; shortcut?: stri
     <section className="chip-row" aria-label={label}>
       <h2 className="chip-row-title">
         {label}
-        <ShortcutCap shortcut={shortcut} />
+        <KeyCaps binding={shortcut} />
       </h2>
       <div className="chip-list">{children}</div>
     </section>

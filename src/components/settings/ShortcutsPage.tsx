@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { RotateCcw, Search, X } from "lucide-react";
+import { chordLabel, chordOfEvent, formatBinding, usePageCommands, type KeyLike, type PageCommand } from "@burrow/ui";
 import { api } from "../../api";
-import { allCommands, bindingFromEvent, bindingLabel, type Command } from "../../commands";
 import type { Keybindings } from "../../api";
 import { useApiResult } from "../../lib/useApiResult";
 import type { SettingsPageProps } from "../../registry/settingsPages";
@@ -13,12 +13,18 @@ import { ShortcutRecorder } from "./ShortcutRecorder";
 import { confirmReassign, SlotButton } from "./shortcutControls";
 import { windowKeyChange, windowShortcutGroups, type WindowShortcut } from "./shortcutRows";
 
+/** A key press in the stored form (`Mod+Shift+K`); null while only modifiers are held. */
+function bindingOfEvent(e: KeyLike): string | null {
+  const chord = chordOfEvent(e);
+  return chord ? formatBinding(chord) : null;
+}
+
 function WindowShortcutRow({ row, overrides, save }: { row: WindowShortcut; overrides: Keybindings; save: (overrides: Keybindings) => void }) {
   const { command } = row;
   const record = async (key: string | null) => {
     const change = windowKeyChange(row, key, overrides);
     if (!change) return;
-    if (change.holder && key && !(await confirmReassign(bindingLabel(key), command.title, change.holder))) return;
+    if (change.holder && key && !(await confirmReassign(chordLabel(key), command.title, change.holder))) return;
     save(change.next);
   };
   return (
@@ -30,22 +36,23 @@ function WindowShortcutRow({ row, overrides, save }: { row: WindowShortcut; over
         <SlotButton shown={row.key !== null} label={`Remove shortcut for ${command.title}`} title="Remove shortcut" onClick={() => void record(null)}>
           <X size="0.846rem" />
         </SlotButton>
-        <ShortcutRecorder value={row.key} parse={bindingFromEvent} label={bindingLabel} onChange={(key) => void record(key)} name={command.title} />
+        <ShortcutRecorder value={row.key} parse={bindingOfEvent} label={chordLabel} onChange={(key) => void record(key)} name={command.title} />
       </div>
     </Row>
   );
 }
 
-const matchesCommand = (c: Command, needle: string) => !needle || c.title.toLowerCase().includes(needle) || c.id.toLowerCase().includes(needle);
+const matchesCommand = (c: PageCommand, needle: string) => !needle || c.title.toLowerCase().includes(needle) || c.id.toLowerCase().includes(needle);
 
 /** The windows' own keys (`keybindings.json`), in page notation (`Mod+Shift+K`), grouped by where they work. */
 function WindowShortcuts() {
   const overrides = useStore((s) => s.keybindings);
   const saveKeybindings = useStore((s) => s.saveKeybindings);
+  const commands = usePageCommands();
   const save = (next: Keybindings) => void saveKeybindings(next);
   const [search, setSearch] = useState("");
   const needle = search.trim().toLowerCase();
-  const groups = windowShortcutGroups(allCommands().filter((c) => matchesCommand(c, needle)), overrides);
+  const groups = windowShortcutGroups(commands.filter((c) => matchesCommand(c, needle)), overrides);
   return (
     <>
       <InsetField icon={<Search size="1.077rem" />} className="settings-search">

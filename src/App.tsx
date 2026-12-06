@@ -1,12 +1,12 @@
 import { useEffect } from "react";
-import { confirm, ConfirmHost, toast, Toasts, useWindowErrors } from "@burrow/ui";
+import { confirm, ConfirmHost, installPageKeys, runPageCommand, setMenuKeys, toast, Toasts, useWindowErrors } from "@burrow/ui";
 import { api, toAppError, type LaunchEvent, type LinkQuestion } from "./api";
-import { Dialogs } from "./components/Dialogs";
 import { Board } from "./components/hub/Board";
 import { Inspector } from "./components/hub/Inspector";
+import { ShortcutsHost } from "./components/ShortcutsHost";
 import { Sidebar } from "./components/Sidebar";
 import { toastError, toastUnexpected } from "./lib/toast";
-import { handleKeydown, installCommands, runMenuCommand } from "./commands";
+import { installCommands } from "./commands";
 import { answerRemote } from "./commands/remote";
 import { useSettingsLook } from "./lib/theme";
 import { useContextColor } from "./lib/useContextColor";
@@ -43,6 +43,8 @@ function useBackendEvents() {
     // Re-installing applies the user's keybinding overrides, which arrive with the settings.
     void loadSettings().then(() => (installCommands("main"), drainLaunches()));
     void loadUiState();
+    // The app menu's keys, for tooltips that name them (`Settings (⌘,)`); they never change while the app runs.
+    void api.shortcutOverview().then(({ menu }) => setMenuKeys(Object.fromEntries(menu.map((key) => [key.command, key.shortcut]))), () => {});
     void loadHub();
     // A hidden window reads nothing: it sits in the menu bar most of the day and reloads when it shows.
     const reloadHub = () => {
@@ -56,7 +58,8 @@ function useBackendEvents() {
       api.onRemote((e) => void answerRemote(e)),
       api.onSettingsChanged((settings) => (applySettings(settings), reloadHub())),
       api.onKeybindingsChanged(applyKeybindings),
-      api.onToggleInspector(() => runMenuCommand("inspector.toggle")),
+      // Like its key, it waits while a sheet or popover is open.
+      api.onToggleInspector(() => runPageCommand("inspector.toggle")),
       api.onShowActivityTab(showActivityTab),
       api.onLinkQuestion((question) => void answerLink(question)),
       api.onContextChanged(reloadHub),
@@ -70,13 +73,13 @@ function useBackendEvents() {
       api.onWindowOpened(reloadHub),
     ];
 
-    window.addEventListener("keydown", handleKeydown, true);
+    const removePageKeys = installPageKeys();
     window.addEventListener("beforeunload", flushUiState);
     return () => {
       window.clearInterval(everyMinute);
       stopWatchingShown();
       unlisten.forEach((p) => void p.then((fn) => fn()).catch(() => {}));
-      window.removeEventListener("keydown", handleKeydown, true);
+      removePageKeys();
       window.removeEventListener("beforeunload", flushUiState);
     };
   }, []);
@@ -111,7 +114,7 @@ export default function App() {
       <div className="app">
         <Workspace />
       </div>
-      <Dialogs />
+      <ShortcutsHost />
       <ConfirmHost />
       <Toasts />
     </>

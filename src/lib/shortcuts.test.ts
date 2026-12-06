@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findShortcutConflict, shortcutFromKeyEvent, shortcutKeys, shortcutLabel, withKey } from "./shortcuts";
+import { findShortcutConflict, shortcutFromKeyEvent } from "./shortcuts";
 
 const press = (code: string, modifiers: Partial<Record<"metaKey" | "ctrlKey" | "altKey" | "shiftKey", boolean>> = {}) => ({
   code,
@@ -38,42 +38,5 @@ describe("findShortcutConflict", () => {
 
   it("finds nothing for no shortcut", () => {
     expect(findShortcutConflict(undefined, taken)).toBeUndefined();
-  });
-});
-
-describe("shortcutKeys", () => {
-  it.each([
-    ["all modifiers in the usual order", "ctrl+alt+cmd+j", ["⌃", "⌥", "⌘", "J"]],
-    ["a named key as a glyph", "cmd+enter", ["⌘", "↩"]],
-  ])("shows %s", (_name, shortcut, expected) => {
-    expect(shortcutKeys(shortcut)).toEqual(expected);
-  });
-
-  it("shows nothing for an empty or missing shortcut", () => {
-    expect(shortcutKeys("")).toBeUndefined();
-    expect(shortcutKeys(null)).toBeUndefined();
-  });
-});
-
-describe("shortcutLabel", () => {
-  it.each([
-    ["cmd+,", "⌘,"],
-    ["ctrl+alt+cmd+j", "⌃⌥⌘J"],
-  ])("writes %s as %s", (shortcut, label) => {
-    expect(shortcutLabel(shortcut)).toBe(label);
-  });
-
-  it.each([[undefined], [null], [""]])("is empty for %j", (shortcut) => {
-    expect(shortcutLabel(shortcut)).toBe("");
-  });
-});
-
-describe("withKey", () => {
-  it("appends the keys in parentheses", () => {
-    expect(withKey("Open Settings", "⌘K")).toBe("Open Settings (⌘K)");
-  });
-
-  it.each([[""], [undefined]])("is just the label for keys %j", (keys) => {
-    expect(withKey("Open Settings", keys)).toBe("Open Settings");
   });
 });

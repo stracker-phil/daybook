@@ -1,9 +1,10 @@
-import { shownToasts } from "@burrow/ui";
+import { bindingOf, setBindingOverrides, shownToasts } from "@burrow/ui";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api } from "../../api";
+import { installCommands } from "../../commands";
 import { settings } from "../../test/settings";
 import { resetStore, useStore } from "../store";
 
@@ -12,7 +13,19 @@ const mocked = vi.mocked(api, true);
 describe("settings slice", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    setBindingOverrides({});
     resetStore({ settings: settings({ launchAtLogin: false }) });
+  });
+
+  describe("loadSettings", () => {
+    it("gives the page commands the saved key overrides", async () => {
+      installCommands("main");
+      mocked.getKeybindings.mockResolvedValue({ "sidebar.toggle": "Mod+Shift+J" });
+
+      await useStore.getState().loadSettings();
+
+      expect(bindingOf("sidebar.toggle")).toBe("Mod+Shift+J");
+    });
   });
 
   describe("setLaunchAtLogin", () => {

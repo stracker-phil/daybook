@@ -8,7 +8,7 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
 1. `index.html` loads `main.tsx`.
 2. `main.tsx` calls `installModules("main")` (`src/modules.ts`) before the first render:
    `registerCoreSettingsPages()` (`components/settings/pages.tsx`), then `installCommands()` (the core scopes,
-   then the command registry).
+   then the page commands).
 3. `applyInitialLook()` (`lib/theme.ts`) sets the default look for the OS appearance (light mode Default, dark
    mode Dark) and the System accent, so the first paint has colors before settings load.
 4. `installStageHooks("hub")` ([stage.md](stage.md)), then `installNativeMenuGuard()` (`lib/nativeMenu.ts`): a
@@ -26,16 +26,17 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
    1. `loadSettings()` loads settings and keybindings; then `installCommands()` runs again to apply the
       user's bindings, and `drainLaunches()` pulls the queued launch events (`api.takeLaunchEvents`): `error`
       shows an error toast (`toastError`), `notice` an info toast; `activate` is Rust's and needs nothing from the page.
-      `loadUiState()` loads the window layout.
+      `loadUiState()` loads the window layout. `api.shortcutOverview` gives the app menu's keys to Burrow's
+      `setMenuKeys` once, so a `data-command` tooltip names them (`Settings (⌘,)`).
    2. `loadHub()` loads the Daybook window's view model, again every minute and on `settings_changed`,
       `context_changed`, `status_changed`, `note_changed`, `calendar_changed`, `call_changed`, `slack_changed`,
       `timer_changed`, `music_changed` and `window_opened`. A hidden window loads nothing and catches up when
       it shows again (`lib/visible.ts`: `isVisible`, `onShown`); `useActivityDay` and Settings → Automation's
       poll skip their ticks the same way.
    3. It subscribes to `launch` (drain again), `remote` (to `answerRemote`), `settings_changed`,
-      `keybindings_changed` (`applyKeybindings`), `toggle_inspector` (`runMenuCommand("inspector.toggle")`, which waits while a dialog is open) and `show_activity_tab`
+      `keybindings_changed` (`applyKeybindings`), `toggle_inspector` (Burrow's `runPageCommand("inspector.toggle")`, which waits while a sheet or popover is open, as its key does) and `show_activity_tab`
       (`showActivityTab`).
-   4. It adds a capture-phase `keydown` to `handleKeydown` and `beforeunload` to `flushUiState`; `App` (and
+   4. It routes the window's keys to the page commands with Burrow's `installPageKeys` and adds `beforeunload` to `flushUiState`; `App` (and
       `SettingsApp`) pass `toastUnexpected` to Burrow's `useWindowErrors`, so an uncaught error or rejection is
       an error toast "Unexpected error: …" that also goes to the log.
 7. `useSettingsLook(settings)` applies the appearance whenever the settings or the OS appearance change;
@@ -52,7 +53,7 @@ App
 │     ├─ Sidebar    the day (weekday, date, ‹ ›), the tool rows (the status with its dot and time), the Settings gear (not rendered while hidden)
 │     ├─ main       Board: the toolbar with the greeting, the board's column, the inspector toggle (fixed, lower right)
 │     └─ Inspector  the right column: the Todos toolbar (not rendered while hidden)
-├─ Dialogs          the shortcut overview
+├─ ShortcutsHost    Burrow's ShortcutsDialog while `?` has it open
 ├─ ConfirmHost      Burrow's, for confirm()
 └─ Toasts           Burrow's
 ```
@@ -60,7 +61,7 @@ App
 The Settings window is a page of its own, `src/windows/settings/` (a Vite input like the overlay):
 `main.tsx` runs `installModules("settings")` and the same look and guards, then `SettingsApp` loads the
 settings, follows `settings_changed` and `keybindings_changed`, shows the page from `?page=` and then from
-`open_settings`, and renders `SettingsWindow`, `Dialogs` and Burrow's `Toasts`; its `main.tsx` mounts Burrow's `ConfirmHost`.
+`open_settings`, routes its keys with `installPageKeys`, and renders `SettingsWindow` and Burrow's `Toasts`; its `main.tsx` mounts Burrow's `ConfirmHost`.
 
 The links form is in `src/windows/panel/links/` (`LinkForm`, `LinkRuleRows`, `NoteSuggestions`, the pure `linkDraft.ts`); Settings → Links shares `src/lib/linkRules.ts`. The `links`, `projects` and `jira` overlay views are `LinksView`, `ProjectsView` (both on `ShortcutListView`) and `JiraView` (`fuzzy.ts` filters its suggestions). The project card's Launcher projects are `LauncherProjectsField` (`useLauncherProjects`: the list from `api.launcherProjects`, renamed projects saved once per list).
 
@@ -107,13 +108,12 @@ its members with `declare module "../state/store" { interface Store { … } }`.
 shows the error toast `<failure>: <reason>` (which also logs it), `attempt(call, failure)` resolves to the value
 or `null` after that toast, `succeeded(call, failure)` to whether the call went through;
 `runBusCommand(id, failure)` runs a bus command and toasts `<failure>: <reason>` when it fails. The store
-re-exports `fail` with `flushUiState` and the `Dialog` type. Toasts and questions are Burrow's module state,
+re-exports `fail` with `flushUiState`. Toasts and questions are Burrow's module state,
 not the store's: `toast` and `confirm` from `@burrow/ui`.
 
 | Slice | Holds |
 |---|---|
-| `settings` | `settings` (`null` until loaded), `keybindings`, `loadSettings` (settings and keybindings in parallel; keybindings fall back to `{}`), `applySettings(settings)` (settings Rust saved elsewhere, from `settings_changed`), `saveSettings(patch, { quiet? })` (sends only the changed parts, stores the merged settings `api.updateSettings` returns, toasts "Settings saved" unless `quiet`), `saveKeybindings(bindings)` (stores Rust's answer and calls `setOverrides`), `applyKeybindings(bindings)` (the same for bindings saved in the other window), `setLaunchAtLogin(enabled)` (`api.autostartSet`, then patches `settings.launchAtLogin` so a later save keeps it; resolves whether it is on now, `null` on a toasted failure) |
-| `ui` | `dialog` (a `Dialog` or `null`), `openDialog`, `closeDialog` |
+| `settings` | `settings` (`null` until loaded), `keybindings`, `loadSettings` (settings and keybindings in parallel; keybindings fall back to `{}`), `applySettings(settings)` (settings Rust saved elsewhere, from `settings_changed`), `saveSettings(patch, { quiet? })` (sends only the changed parts, stores the merged settings `api.updateSettings` returns, toasts "Settings saved" unless `quiet`), `saveKeybindings(bindings)` (stores Rust's answer and calls Burrow's `setBindingOverrides`), `applyKeybindings(bindings)` (the same for bindings saved in the other window), `setLaunchAtLogin(enabled)` (`api.autostartSet`, then patches `settings.launchAtLogin` so a later save keeps it; resolves whether it is on now, `null` on a toasted failure) |
 | `viewState` | `uiState` (`UiState` from Rust: `sidebarHidden`, `inspectorHidden`, `hidePastEvents`, `collapsedTodoGroups`, `inspectorTab`; `EMPTY_UI_STATE` until it loads), `loadUiState`, `toggleSidebar`, `toggleInspector`, `toggleHidePastEvents`, `toggleTodoGroup(label)`, `setInspectorTab(tab)`, `showActivityTab` |
 | `hub` | `hub` (the `HubView`, `null` until loaded), `shownDay` (`null`: today, so the window follows midnight), `loadHub` (`api.hubView(shownDay)`; one load at a time, with one more after it when something asked meanwhile; a stale answer for a day no longer shown is dropped, and an answer that is today resets `shownDay`), `showDay(day)` |
 
@@ -163,8 +163,8 @@ frontend-only definitions: `TEXT_SIZES` (each `TextSize` with its `ui` and `data
 ## Modules
 
 `src/modules.ts` is the install list: the core first, then one line per module. A module is a folder of its
-own (`src/<module>/`) with an `api.ts`, its slice (`registerSlice`), its scopes and commands
-(`registerScope`, `registerCommands`) and its settings pages (`registerSettingsPage`), installed by one
+own (`src/<module>/`) with an `api.ts`, its slice (`registerSlice`), its scopes and page commands
+(Burrow's `registerPageScope`, `registerPageCommands`) and its settings pages (`registerSettingsPage`), installed by one
 function called from `installModules(window)`. Removing a module is deleting its folder and its line; the core
 never imports a module. Daybook has no module yet.
 
@@ -186,55 +186,54 @@ module may register after the window opened.
 ## Commands
 
 App-level actions are Rust commands ([commands.md](commands.md)); the page runs one with `api.runCommand(id)`.
-The page's registry (`commands/registry.ts`) only holds the keys inside one window: `Command` is `{ id,
-title, scope, defaultBinding?, when?, run }`; `when` false means the command does not fire.
+The keys inside one window are Burrow's page commands (`@burrow/ui`, its `docs/ui.md` → Page commands):
+`PageCommand` is `{ id, title, scope?, defaultBinding?, when?, repeatable?, aboveOverlays?, run }`; `when`
+false means the command does not fire and its key passes on.
 
 The core's are `APP_COMMANDS` (`commands/index.ts`). Every window registers all of them, so Settings can list
-them; the scope keeps a key to its window: `global` (label "Every window") is active everywhere, `hub`
-("Daybook window", a child of `global`) only in the Daybook window (`installCommands("main")`), `quickNotes`
-("Quick notes editor", a child of `global`) only in the editor (`installCommands("quicknotes")`).
+them; the scope keeps a key to its window: a command without a scope works in every window (heading "In every
+window", `EVERY_WINDOW`), `hub` ("In the Daybook window") only in the Daybook window (`installCommands("main")`),
+`quickNotes` ("In the quick notes editor") only in the editor (`installCommands("quicknotes")`, from
+`QuickNotesApp`). `scopeTitle(scope)` is a group's heading in Settings and the `?` sheet.
 
 | Id | Title | Scope | Default |
 |---|---|---|---|
-| `shortcuts.show` | Keyboard shortcuts (opens the overview of the active scopes; pressed again it closes it) | hub | ⇧? |
-| `sidebar.toggle` | Toggle sidebar (`toggleSidebar`) | hub | ⌘⌃S |
-| `inspector.toggle` | Toggle inspector (`toggleInspector`) | hub | ⌘⌃I |
-| `quickNotes.present` | Present quick note (runs `notes:present`; while a note is loaded, `setQuickNoteLoaded`) | quickNotes | ⌘⌥P |
+| `shortcuts.show` | Keyboard shortcuts (opens Burrow's `ShortcutsDialog`, not over another sheet; pressed again it closes it; `aboveOverlays`) | hub | ⇧? |
+| `sidebar.toggle` | Toggle sidebar (`toggleSidebar`) | hub | ⌃⌘S |
+| `inspector.toggle` | Toggle inspector (`toggleInspector`) | hub | ⌃⌘I |
+| `quickNotes.present` | Present quick note (runs `notes:present`; while a note is loaded, `setQuickNoteLoaded`) | quickNotes | ⌥⌘P |
 | `day.previous`, `day.next`, `day.today` | Previous / next day with a note, back to today (`showDay`; not while typing) | hub | P N O |
-| `window.close` | Close window (runs `window:close`; not while a text field has the focus) | global | Escape |
-| `zoom.in`, `zoom.out` | Larger text, Smaller text (step through `TEXT_SIZES`, saved quietly; past either end nothing changes) | global | ⌘= ⌘- |
-| `zoom.reset` | Default text size (`DEFAULT_TEXT_SIZE`) | global | – (⌘0 is the app menu's Daybook) |
+| `window.close` | Close window (runs `window:close`; not while a text field has the focus) | – | ⎋ |
+| `zoom.in`, `zoom.out` | Larger text, Smaller text (step through `TEXT_SIZES`, saved quietly; past either end nothing changes; `repeatable`, `aboveOverlays`) | – | ⌘= ⌘- |
+| `zoom.reset` | Default text size (`DEFAULT_TEXT_SIZE`; `aboveOverlays`) | – | – (⌘0 is the app menu's Daybook) |
 
-Settings ⌘,, the palette ⌘K, Close Window ⌘W and ⌘Q are app menu items running Rust commands; the native
-menu takes their keys before the page sees them.
+The zoom commands stay Daybook's: they step through its `TEXT_SIZES` and save the setting. Settings ⌘,, the
+palette ⌘K, Close Window ⌘W and ⌘Q are app menu items running Rust commands; the native menu takes their keys
+before the page sees them.
 
-`installCommands(window)` remembers the window, registers the core scopes, registers `APP_COMMANDS` when the registry is empty, and
-applies the store's keybindings with `setOverrides`; it is safe to call again. Module scopes must be
-registered before their commands: `registerCommands` throws on an unknown scope, which catches typos at
-install time. `runCommand(id)` runs a command whose `when` holds (tests use it).
+`installCommands(window)` remembers the window, registers the core scopes and `APP_COMMANDS` (an id that is
+registered already is replaced) and applies the store's keybindings with `setBindingOverrides`; it is safe to
+call again. Module scopes must be registered before their commands: `registerPageCommands` throws on an unknown
+scope, which catches typos at install time.
 
-- **Bindings** are strings like `Mod+Shift+K` (`Mod` is ⌘), normalized to the order `Mod, Ctrl, Alt, Shift`
-  (`cmd`, `meta` and `cmdorctrl` read as `Mod`; a trailing `++` is the `+` key) and shown as `⌘⇧K` by
-  `bindingLabel`. `bindingFor(id)` is the user's override (from `keybindings.json`), else the default, else
-  none. `bindingFromEvent` reads a keydown: with ⌥, a dead key or a non-Latin character it falls back to the
-  physical key (`e.code`), else it keeps `e.key`, so punctuation follows the layout. `useBindingLabel(id)`
-  gives a component the current key cap. `conflicts()` lists two commands with the same binding in
-  overlapping scopes.
-- **Scopes** (`commands/scopes.ts`) form a tree: `registerScope({ id, parent, label, isActive })` throws on an
-  unknown parent; `activeScopes()` are those whose `isActive()` holds; `specificity` is the depth. The core
-  registers `global` ("Every window", always active), `hub` and `quickNotes` (`registerCoreScopes`); the
-  overlay page adds `panel` ([windows.md](windows.md#page-side)). Of the commands bound to a key
-  in the active scopes, the most specific scope wins.
-- **Keys.** `handleKeydown` runs in the capture phase and resolves the key through `resolveKeydown`. Inside
-  text inputs only `Mod` and `Ctrl` combinations and Escape fire. A shortcut field that is recording
-  (`[data-recording]`) keeps every key. Bare ↵ and Space on a focused button, link or option stay with it
-  (`activatesControl`). While a dialog is open, and inside a context menu (`[role="menu"]`), only
-  `MODAL_ALLOWED` commands run (shortcuts and zoom). A matched key is prevented and stopped; auto-repeat is
-  swallowed unless the command is in `REPEATABLE` (`zoom.in`, `zoom.out`).
+- **Bindings** are Burrow's: stored as `Mod+Ctrl+Alt+Shift+Key` (`parseBinding`, `formatBinding`; `Mod` is ⌘)
+  and shown in macOS order, `⌃⌥⇧⌘` then the key (`chordLabel`: `⇧⌘K`, `↩`, `⎋`, `Space`). `bindingOf(id)` is the
+  user's override (from `keybindings.json`), else the default, else none. A control's tooltip names its key
+  with `data-command="<id>"` (Burrow's `TooltipHost` appends it when it shows, also for the app menu's keys
+  `setMenuKeys` gave); `useBindingLabel(id)` gives a component the current label. Key caps are Burrow's
+  `KeyCaps` (one cap per key, from a binding or a Settings-notation shortcut).
+- **Keys.** `installPageKeys` routes the Daybook window's and Settings' keys in the capture phase; Burrow's
+  `keyVerdict` decides: nothing during text composition (also WebKit's key code 229); in a text field only ⌘
+  and ⌃ combinations and a bare Escape; a recording shortcut field (`[data-recording]`) keeps every key; bare
+  ↩ and Space on a focused button, link, checkbox or option stay with it; while a sheet, popover or menu is
+  open (Burrow's overlay registry) only `aboveOverlays` commands run (`?` and zoom). A matched key is
+  prevented and stopped; a held key is swallowed unless the command is `repeatable` (`zoom.in`, `zoom.out`).
+  The quick-notes editor answers Escape itself and hands every other key to `handlePageKeydown`; the overlay
+  is in [windows.md](windows.md#page-side).
 - **Global shortcuts** in Settings notation (`shift+cmd+k`) have their helpers in `lib/shortcuts.ts`:
-  `shortcutFromKeyEvent` (a key press by physical key; needs ⌘, ⌃ or ⌥ except for function keys),
-  `findShortcutConflict` against `SYSTEM_SHORTCUTS` or other actions whatever the spelling, and
-  `shortcutKeys` (`["⌃", "⌥", "⌘", "J"]`).
+  `shortcutFromKeyEvent` (a key press by physical key; needs ⌘, ⌃ or ⌥ except for function keys) and
+  `findShortcutConflict` against `SYSTEM_SHORTCUTS` or other actions whatever the spelling; Burrow's
+  `chordLabel` and `KeyCaps` read them as they are.
 
 ### Remote
 
@@ -249,16 +248,14 @@ The palette is an overlay view (`windows/panel/PaletteView.tsx`, view `palette`)
 Rust returns for what is typed (`api.paletteQuery` on every change; [commands.md](commands.md#palette)), a
 footer with one button per prefix. ↑ ↓ move (wrapping), ↵ or a click runs `api.paletteRun(command)`; a failed
 run shows its message in the footer. ↵ while the results for the typed text still load runs their first entry
-once they are there, never an entry of the text before; a held ↵ runs once. Rows carry the kind's icon, the label, the detail and the shortcut as a
-key cap (`shortcutKeys`).
+once they are there, never an entry of the text before; a held ↵ runs once. Rows carry the kind's icon, the label, the detail and the shortcut as
+key caps (`KeyCaps`).
 
-## Dialogs and toasts
+## Sheets and toasts
 
-`dialog` in the `ui` slice is one `Dialog` at a time; `Dialogs` renders it:
-
-| Dialog | Renders |
-|---|---|
-| `shortcuts { scopes }` | `ShortcutsDialog`: the bound commands of the scopes active when it opened, most specific scope first, each with its `KeyCap`; only the list scrolls |
+`?` (`shortcuts.show`) opens Burrow's `ShortcutsDialog`, drawn by `components/ShortcutsHost.tsx` while
+`commands/shortcutsSheet.ts` says it is open: the bound page commands of the scopes active when it opened,
+innermost scope first and "In every window" last, each with its key caps; only the list scrolls.
 
 Every sheet is Burrow's `Modal` (`@burrow/ui`, its `docs/ui.md`): it
 focuses its first control unless a child took focus, keeps Tab inside, closes on Escape (only the topmost
@@ -300,9 +297,10 @@ Shell components in `components/`:
 - `Sidebar`: the drag strip under the window buttons (`data-tauri-drag-region`), the day header (weekday and
   date, a click runs `daily:open` today or opens that day's note; ‹ › step to the closest days with a note
   through `showDay`, disabled while `previousDay`/`nextDay` are null; "Back to Today" on another day), the "Tools" nav of `hub.tools` (a `.si` row per tool with
-  its `TOOL_INFO` icon, title and `ShortcutCap`, running its command; separators as hairlines), and the
+  its `TOOL_INFO` icon, title and `KeyCaps`, running its command; separators as hairlines), and the
   footer: what Slack shows (`SlackBadge` from `SlackStatus.tsx`, when `hub.slack` is set) and the Settings gear
-  (runs `app:settings`; its tooltip names ⌘,).
+  (runs `app:settings`; `data-command` names ⌘, in its tooltip); the ‹ › and Back to Today tooltips name their
+  keys the same way.
 - `hub/Board.tsx`: the toolbar titled `hub.title` with `TimeTrackerButton` (`hub/TimeTrackerButton.tsx`: runs
   `hub.timetracker.command` through `runBusCommand`, which shows the shown day in TimeTracker; its label comes
   from Rust), over the board, and the inspector toggle (`.inspector-toggle`,
@@ -327,9 +325,8 @@ Shell components in `components/`:
   (`api.dailyNoteOpen(day, heading)`).
 - `Toolbar`: the unified toolbar a view renders first: `title`, the actions as children;
   its empty space drags the window.
-- `Field.tsx`: `KeyCap` (renders nothing for an unbound command), `ShortcutCap` (a Settings-notation
-  shortcut as a key cap, through `shortcutKeys` in `lib/shortcuts.ts`), `InsetField` (the macOS field frame: icon,
-  control, optional key cap; a click anywhere focuses the input).
+- `Field.tsx`: `InsetField` (the macOS field frame: icon, control, optional key caps from a `binding`; a click
+  anywhere focuses the input).
 - `Accent.tsx`: `AccentSwatches` (one swatch per `ACCENTS` hue, after a System swatch with `withSystem`),
   `accentColor(accent, shade)` and `AccentDot` (a TimeTracker project's colour at one of its shades).
 - `ErrorBoundary.tsx`: `ErrorBoundary` (Burrow's crash screen with Try again and Open Log Folder; the crash and
@@ -344,7 +341,7 @@ in `src/windows/panel/panel.css`. Views use these instead of their own markup.
 
 Every key handler of a text field ignores keys while an input method composes (`e.nativeEvent.isComposing`),
 so the Return that confirms composed text never runs, sets, opens or saves anything; the overlay views,
-Settings' search and fields, the menu's search, the link adder and the app-wide `handleKeydown` all follow this.
+Settings' search and fields, the menu's search, the link adder and Burrow's page keys (`keyVerdict`) all follow this.
 
 - `PanelInput.tsx`: `PanelPrompt` (the small question above a view; a drag region) and `PanelInput` (the 48px
   field row: an icon, an optional `leading` part such as scope chips or the activity picker, the field, which
@@ -483,7 +480,8 @@ window's `--hairline`, `--wash` and `--wash-strong`), `sidebar.css`, `board.css`
   label, in order, or null when the footer shows none.
 - **Fixtures.** `src/test/settings.ts`: `settings(patch)`, Rust's `Settings::default()` (`src/test/default-settings.json`, kept exact by a Rust drift test; `UPDATE_FIXTURES=1` rewrites it) with the orange accent.
 - **Store and commands.** Reset with `resetStore(patch)` and `vi.clearAllMocks()` in `beforeEach`; a test of
-  keys or the palette calls `installCommands()` and attaches `handleKeydown` itself.
+  keys or the palette calls `installCommands()` and Burrow's `installPageKeys` itself; the setup resets
+  Burrow's page commands, scopes and overlays after each test (`resetPageCommands`, `resetOverlays`).
 - **Scans.** `test/boundary.test.ts` (Tauri imports only in `src/api/index.ts` and `src/<module>/api.ts`),
   `styles/colors.test.ts` (no color literals outside the palettes; exactly the four palette files; both
   content palettes and both sidebar palettes define the same custom properties), `styles/contrast.test.ts`

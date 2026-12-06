@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { chordLabel } from "@burrow/ui";
 import { Check, ExternalLink } from "lucide-react";
 import { api, toAppError, type RoutineStepView, type RoutineView } from "../../api";
-import { shortcutLabel, withKey } from "../../lib/shortcuts";
 import { CLOSE_HINT, PanelFooter, PanelList, PanelOption, PanelPrompt } from "./parts";
 
 /** Shows "All done" this long before the overlay closes by itself. */
@@ -107,7 +107,7 @@ function StepRow({ step, selected, onToggle, onSelect, onOpenLink }: {
           type="button"
           className="icon-btn"
           aria-label={`Open ${label}`}
-          title={withKey(`Open ${label}`, shortcutLabel(`cmd+${OPEN_LINK_KEY}`))}
+          title={`Open ${label} (${chordLabel(`Mod+${OPEN_LINK_KEY}`)})`}
           onClick={(e) => {
             e.stopPropagation();
             onOpenLink();
