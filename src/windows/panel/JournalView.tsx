@@ -1,13 +1,13 @@
+import { useApiResult } from "@burrow/ui";
 import { useEffect, useState } from "react";
-import { api, type JournalGroupView, type JournalInfo } from "../../api";
-import { useApiResult } from "../../lib/useApiResult";
+import { api, toAppError, type JournalGroupView, type JournalInfo } from "../../api";
 import { JournalForm } from "./JournalForm";
 import { CLOSE_HINT, PanelFooter, PanelPrompt, PanelSegmented, type PanelHint } from "./parts";
 
 /** Read on open and again whenever the note or Settings change, so answers typed in Obsidian show. Only the
  *  latest read counts, and a read that works again clears the error. */
 function useJournalInfo(): { info: JournalInfo | null; error: string | null } {
-  const journal = useApiResult("journal", () => api.journalInfo(), { keepData: true });
+  const journal = useApiResult("journal", () => api.journalInfo(), { keepData: true, toError: toAppError });
   const { reload } = journal;
   useEffect(() => {
     const subscriptions = [api.onNoteChanged(reload), api.onSettingsChanged(reload)];

@@ -62,7 +62,7 @@ small fades), `--motion-base` 150ms (fades, toggles, overlays, toast exit), `--m
 its tooltip sliding in), `--motion-idle` 500ms (the rail settling), `--motion-pulse` and `--motion-pulse-long`
 (the running activity, the current timeline block); easings `--ease-out`, `--ease-in`, `--ease-in-out` and
 `--ease-spring` (the rail), `--motion-highlight` 1200ms (a found row's accent wash, `data-found`). No
-literal durations elsewhere; `lib/motion.ts` `motionMs` reads a token for a timer that waits for a transition.
+literal durations elsewhere; Burrow's `motionMs` reads a token for a timer that waits for a transition.
 Under `prefers-reduced-motion` movement is instant, fades are short and the pulses and washes stop.
 
 A Settings row found by the search washes in the accent once (Burrow's `data-found`, restarted on every pick;
@@ -413,7 +413,7 @@ answered (a link's change). Tab cycles inside it in reading
 order: fields first, then Cancel and the default button; the first control, or the one a dialog marks with
 `autoFocus`, has the focus, and closing returns it to where it was.
 
-The native WebKit context menu is suppressed outside text fields (`lib/nativeMenu.ts`).
+The native WebKit context menu is suppressed outside text fields (Burrow's `installNativeMenuGuard`).
 
 Daybook's own overlay panel (a non-activating window over other apps), the rail and the quick notes editor are
 separate windows; the rail has [its own section](#the-rail).
@@ -616,7 +616,7 @@ Results are the overlay's rows with Glaze's command items' 8px radius; the activ
   what its label doesn't say, or is left out. No headline repeats the one above it: a group heading is not the
   page title, a row label is not its group's heading.
 - **Search finds every row** ([ADR 0046](adr/0046-the-settings-window-searches-every-row.md)). Typing replaces
-  the page list with one list of matching pages and rows, ranked like the palette (`lib/rank.ts`: the label
+  the page list with one list of matching pages and rows, ranked like the palette (Burrow's `searchSettings`: the label
   starts with the query, then a word of it, then every word, then the letters in order); keywords are synonyms,
   descriptions aren't searched. A row hit is two lines: the page as listed, the row's title below. ↵ opens the
   first hit; a click or ↵ opens the page scrolled to the row and washes it in the accent once (`data-found`), again
@@ -787,7 +787,7 @@ and run it again for the other mode. Each scheme is one look in either mode; the
 chrome and, where the sidebar's tone matches it, lets the sidebar material show through. Fixes live in
 `src/styles/palettes/` only.
 
-Targets, computed by `src/styles/contrast.ts` (WCAG contrast; OKLCH as the CSS computes it) and checked by
+Targets, computed by Burrow's `contrastRatio` (WCAG contrast) and `src/styles/oklch.ts` (OKLCH as the CSS computes it), checked by
 `src/styles/contrast.test.ts`:
 
 - `--text-secondary` at least 4.5:1 and `--text-muted` at least 3:1 on `--panel-bg`, in both content palettes.

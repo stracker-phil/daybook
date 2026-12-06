@@ -9,7 +9,7 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 import { api, type Api, type AutomationInfo, type Settings } from "../../api";
 import { resetStore } from "../../state/store";
 import { settings } from "../../test/settings";
-import { PresentationsGroup, ago } from "./PresentationsGroup";
+import { PresentationsGroup } from "./PresentationsGroup";
 
 const mocked = vi.mocked(api, true);
 const save = vi.fn<(patch: Partial<Settings>) => void>();
@@ -151,35 +151,7 @@ describe("PresentationsGroup", () => {
 
     it("tells how long ago the last request was", () => {
       renderGroup({}, { lastPresenterRequest: NOW - 5 * 60_000 });
-      expect(within(rowOf("Last presenter request")).getByText(new Intl.RelativeTimeFormat(undefined, { numeric: "auto" }).format(-5, "minute"))).toBeInTheDocument();
+      expect(within(rowOf("Last presenter request")).getByText("5 min ago")).toBeInTheDocument();
     });
-  });
-});
-
-describe("ago", () => {
-  const NOW = new Date("2026-10-27T12:00:00Z").getTime();
-  const MINUTE = 60_000;
-  const HOUR = 60 * MINUTE;
-
-  const relative = (value: number, unit: Intl.RelativeTimeFormatUnit) => new Intl.RelativeTimeFormat(undefined, { numeric: "auto" }).format(value, unit);
-
-  it.each([
-    [0, "just now"],
-    [MINUTE - 1, "just now"],
-    [MINUTE, relative(-1, "minute")],
-    [2 * MINUTE - 1, relative(-1, "minute")],
-    [2 * MINUTE, relative(-2, "minute")],
-    [HOUR - MINUTE, relative(-59, "minute")],
-    [HOUR, relative(-1, "hour")],
-    [2 * HOUR - 1, relative(-1, "hour")],
-    [2 * HOUR, relative(-2, "hour")],
-    [24 * HOUR - 1, relative(-23, "hour")],
-  ])("words %i ms as %s", (elapsed, words) => {
-    expect(ago(NOW - elapsed, NOW)).toBe(words);
-  });
-
-  it("gives a date and time after a day", () => {
-    const time = NOW - 24 * HOUR;
-    expect(ago(time, NOW)).toBe(new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(time));
   });
 });

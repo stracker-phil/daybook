@@ -1,6 +1,6 @@
+import { useApiResult } from "@burrow/ui";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { api, toAppError, type LinkEdit, type LinkItem, type QuickAccess } from "../../../api";
-import { useApiResult } from "../../../lib/useApiResult";
 import { useSettings } from "../../../lib/useSettings";
 import { PanelChoices, PanelFooter, PanelPrompt, type PanelChoice } from "../parts";
 import { FormRow } from "./FormRow";

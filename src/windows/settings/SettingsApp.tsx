@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { installPageKeys, Toasts, useWindowErrors } from "@burrow/ui";
+import { installPageKeys, Toasts, trackWindowFocus, useWindowErrors } from "@burrow/ui";
 import { api } from "../../api";
 import { SettingsWindow, type SettingsRequest } from "../../components/settings/SettingsWindow";
 import { toastUnexpected } from "../../lib/toast";
 import { installCommands } from "../../commands";
 import { useSettingsLook } from "../../lib/theme";
-import { trackWindowFocus } from "../../lib/windowFocus";
 import { useContextColor } from "../../lib/useContextColor";
 import { useStore } from "../../state/store";
 

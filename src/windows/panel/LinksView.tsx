@@ -1,8 +1,8 @@
+import { useApiResult } from "@burrow/ui";
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { Link2, Pencil, Plus } from "lucide-react";
 import { api, toAppError, type LinkEdit, type LinkItem, type QuickAccess } from "../../api";
 import { ruleSummary } from "../../lib/linkRules";
-import { useApiResult } from "../../lib/useApiResult";
 import { useSettings } from "../../lib/useSettings";
 import { LinkForm } from "./links/LinkForm";
 import type { LinkSeed } from "./links/linkDraft";
@@ -22,7 +22,7 @@ const keyOf = (index: number) => `link:${index}`;
 
 /** The list's data, read again when Settings change. An edit's answer replaces it until then. */
 function useLinks() {
-  const { data, error, reload } = useApiResult("links", api.linksView, { keepData: true });
+  const { data, error, reload } = useApiResult("links", api.linksView, { keepData: true, toError: toAppError });
   const [edited, setEdited] = useState<QuickAccess | null>(null);
   useEffect(() => {
     const unlisten = api.onSettingsChanged(reload);

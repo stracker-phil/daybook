@@ -1,22 +1,8 @@
-import { Group, Row, Switch } from "@burrow/ui";
+import { Group, Row, Switch, timeAgo } from "@burrow/ui";
 import { api, type AutomationInfo } from "../../api";
 import { copyText } from "../../lib/clipboard";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { fail } from "../../state/requests";
-
-const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
-const RELATIVE = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
-const DATE_TIME = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-
-/** How long ago `time` (epoch ms) was, in words; a date after a day. */
-export function ago(time: number, now = Date.now()): string {
-  const elapsed = now - time;
-  if (elapsed < MINUTE) return "just now";
-  if (elapsed < HOUR) return RELATIVE.format(-Math.floor(elapsed / MINUTE), "minute");
-  if (elapsed < 24 * HOUR) return RELATIVE.format(-Math.floor(elapsed / HOUR), "hour");
-  return DATE_TIME.format(time);
-}
 
 function PresentationsState({ info, on }: { info: AutomationInfo; on: boolean }) {
   if (info.stageFile) return <span className="settings-state found">Discoverable</span>;
@@ -60,7 +46,7 @@ export function PresentationsGroup({ s, set, info }: Pick<SettingsPageProps, "s"
         </Row>
       )}
       <Row anchor="presentations.last-presenter-request" label="Last presenter request">
-        <span className="o2">{info.lastPresenterRequest === null ? "None since Daybook started" : ago(info.lastPresenterRequest)}</span>
+        <span className="o2">{info.lastPresenterRequest === null ? "None since Daybook started" : timeAgo(new Date(info.lastPresenterRequest))}</span>
       </Row>
     </Group>
   );

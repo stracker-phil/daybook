@@ -40,7 +40,7 @@ Rules for new code. The failure behind each rule and the code to copy are in the
 - The key handler skips window keys under an overlay, ignores `e.repeat` for writes and Return during IME
   composition. The in-flight guard sits in the action, not on the button.
 - A view of one entity has `key={id}`; list state is keyed by id, never by index.
-- Reads go through `lib/useApiResult.ts` or a pushed event (`lib/usePushed.ts`, ADR 0042); nothing acts on
+- Reads go through Burrow's `useApiResult` or a pushed event (`lib/usePushed.ts`, ADR 0042); nothing acts on
   a value still loading.
 - A draft follows a value changed from outside; an error is stored with its subject; a selection is cleared
   with its rows.

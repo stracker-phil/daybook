@@ -1,7 +1,7 @@
+import { isDocumentVisible, useApiResult } from "@burrow/ui";
 import { useCallback, useEffect } from "react";
 import { api } from "../../api";
-import { useApiResult } from "../../lib/useApiResult";
-import { isVisible, onShown } from "../../lib/visible";
+import { onShown } from "../../lib/visible";
 import { fail } from "../../state/requests";
 
 /** TimeTracker's day for the Activity tab; re-reads while shown so a running span and the total stay current. A
@@ -12,7 +12,7 @@ export function useActivityDay(day: string) {
   const { reload } = result;
 
   useEffect(() => {
-    const whileShown = () => isVisible() && reload();
+    const whileShown = () => isDocumentVisible() && reload();
     const everyMinute = window.setInterval(whileShown, 60_000);
     window.addEventListener("focus", reload);
     const stopShown = onShown(reload);

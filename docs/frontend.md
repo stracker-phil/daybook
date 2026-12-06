@@ -11,7 +11,7 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
    then the page commands).
 3. `applyInitialLook()` (`lib/theme.ts`) sets the default look for the OS appearance (light mode Default, dark
    mode Dark) and the System accent, so the first paint has colors before settings load.
-4. `installStageHooks("hub")` ([stage.md](stage.md)), then `installNativeMenuGuard()` (`lib/nativeMenu.ts`): a
+4. `installStageHooks("hub")` ([stage.md](stage.md)), then Burrow's `installNativeMenuGuard()`: a
    right-click that no app menu handled shows nothing, so the WebView's Reload and Inspect Element never appear;
    text fields keep Cut, Copy and Paste.
 5. `main.tsx` assigns the store to `window.daybook` only when `import.meta.env.VITE_DEV_HOOKS` is `"1"` (the
@@ -31,7 +31,7 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
    2. `loadHub()` loads the Daybook window's view model, again every minute and on `settings_changed`,
       `context_changed`, `status_changed`, `note_changed`, `calendar_changed`, `call_changed`, `slack_changed`,
       `timer_changed`, `music_changed` and `window_opened`. A hidden window loads nothing and catches up when
-      it shows again (`lib/visible.ts`: `isVisible`, `onShown`); `useActivityDay` and Settings → Automation's
+      it shows again (Burrow's `isDocumentVisible`; `lib/visible.ts` `onShown`); `useActivityDay` and Settings → Automation's
       poll skip their ticks the same way.
    3. It subscribes to `launch` (drain again), `remote` (to `answerRemote`), `settings_changed`,
       `keybindings_changed` (`applyKeybindings`), `toggle_inspector` (Burrow's `runPageCommand("inspector.toggle")`, which waits while a sheet or popover is open, as its key does) and `show_activity_tab`
@@ -42,7 +42,7 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
 7. `useSettingsLook(settings)` applies the appearance whenever the settings or the OS appearance change;
    `useContextColor()` (`lib/useContextColor.ts`) puts the current context's colour on the root, as Settings
    and the overlay do ([ux.md](ux.md#contexts)).
-8. `trackWindowFocus()` (`lib/windowFocus.ts`) keeps `window-blurred` on `<html>` while the window isn't key;
+8. Burrow's `trackWindowFocus()` keeps `window-blurred` on `<html>` while the window isn't key;
    `shell.css` dims titles, toolbar buttons and the sidebar to 40% and turns accent fills grey then, as Glaze
    does.
 
@@ -67,7 +67,7 @@ The links form is in `src/windows/panel/links/` (`LinkForm`, `LinkRuleRows`, `No
 
 The rail and its tooltip are pages of their own: `src/windows/rail/` (`RailApp`, `RailButton`, `useRailLayout`: the model, the shown state and the relayed pointer from Rust) and `src/windows/railtip/` (`RailTipApp`: one card, placed by Rust) ([windows.md](windows.md#the-rail)).
 
-The `search` overlay view lives in `src/windows/panel/search/`: `SearchView` (field, chips, results, preview, keys), `useScopeChips` (the chip rules and `@` suggestions), `useResultActions` (open, copy link, the footer status), `ResultList`, `NotePreview` (react-markdown with remark-gfm; `#note=`, `#missing=` and `#asset=` hrefs from Rust) and `usePreviewHistory` (⌘[ and ⌘]) ([search.md](search.md#the-overlay)).
+The `search` overlay view lives in `src/windows/panel/search/`: `SearchView` (field, chips, results, preview, keys), `useScopeChips` (the chip rules and `@` suggestions), `useResultActions` (open, copy link, the footer status), `ResultList`, `NotePreview` (react-markdown with remark-gfm; `#note=`, `#missing=` and `#asset=` hrefs from Rust) and `usePreviewHistory` (⌘[ and ⌘], on Burrow's `visit`, `stepBack` and `stepForward`) ([search.md](search.md#the-overlay)).
 
 The quick-notes editor is one too, `src/windows/quicknotes/`: `QuickNotesApp` (title strip, editor, status
 line; Esc saves and closes) over `useQuickNote` (loads the topic on `quick_note_target`, autosaves through
@@ -122,9 +122,10 @@ Every `viewState` change is written through `api.setUiState` 500 ms after the la
 Components select narrowly (`useStore((s) => s.uiState.sidebarHidden)`), never the whole store.
 Reads outside the store stay on two hooks ([ADR 0042](adr/0042-reads-stay-on-useapiresult-and-pushes.md)):
 `lib/usePushed.ts` `usePushed(load, subscribe, initial)` reads a value Rust pushes once and then follows its
-event; `lib/useApiResult` loads a value from `api` for a key: `useApiResult(key, fetcher, { onError?, keepData?,
-delayMs? })` fetches whenever the key changes (`null` fetches nothing), drops a reply for a superseded key or
-after unmount, and returns `{ state, data, error, reload }`.
+event; Burrow's `useApiResult(key, fetcher, { toError?, onError?, keepData?, delayMs? })` loads a value from `api`
+for a key: it fetches whenever the key changes (`null` fetches nothing), drops a reply for a superseded key or
+after unmount, and returns `{ state, data, error, reload }`. A caller that shows `error` passes
+`toError: toAppError`, so it is an `AppError` with its `message`.
 
 ## API boundary
 
@@ -295,7 +296,7 @@ focused, `dismissOnScrim: false`, so it stays until the owner answers) and a sho
 
 Shell components in `components/`:
 
-- `Sidebar`: the drag strip under the window buttons (`data-tauri-drag-region`), the day header (weekday and
+- `Sidebar`: Burrow's `Sidebar` (the drag strip under the window buttons, the scrolling body, the footer) filled with the day header (weekday and
   date, a click runs `daily:open` today or opens that day's note; ‹ › step to the closest days with a note
   through `showDay`, disabled while `previousDay`/`nextDay` are null; "Back to Today" on another day), the "Tools" nav of `hub.tools` (a `.si` row per tool with
   its `TOOL_INFO` icon, title and `KeyCaps`, running its command; separators as hairlines), and the
@@ -424,7 +425,7 @@ text disabled while it is checked).
 | System | General (`general`) | `LaunchAtLoginSwitch` (Burrow's `LaunchAtLoginRow`): checked from `api.autostartStatus()` through `useApiResult` (the LaunchAgent, not the stored setting), changed through `setLaunchAtLogin` |
 | System | Appearance (`appearance`) | `AppearancePage`: Look: "Light mode scheme" and "Dark mode scheme", stacked rows of three tiles each (Burrow's `SchemePicker`, a miniature window per scheme carrying its `data-scheme`, checked for `lightScheme` or `darkScheme`), Accent (Burrow's `AccentRow` over `ACCENTS`, System first); Text: Text size (Burrow's `TextSizeRow`); Day timeline: Starts at and Ends at (`timeline.firstHour`, `lastHour`) |
 | System | Shortcuts (`shortcuts`) | `ShortcutsPage`: Burrow's `ShortcutsPage` (a filter field, a recorder per row with Reset and Remove in kept slots, the reassign question; shortcuts pause while one records, `api.shortcutsPause`) with the groups of `shortcutRows.ts`: "In every app" (`globalGroup`: the global shortcuts from `api.shortcutOverview()`, converted between Settings notation and the stored form, a key macOS or the menu holds named as "Also used by …", a note when this build registers none; saved into `settings.hotkeys` by `withHotkey`), "In every Daybook window" (`menuGroups`: the app menu's keys, fixed, through Burrow's `menuShortcutGroups` with `oneGroup`), then the page commands of every window by scope (`windowGroups`; saved through `saveKeybindings` by `withKeybinding`, the default key drops the override) |
-| System | Automation (`automation`) | `AutomationPage`: the `daybook` command (path, linked, a test command with Copy, examples), the HTTP API (switch, state, port, the token with Copy and New Token, curl examples), then `PresentationsGroup` (Allow presentations, its state, the discovery file with Show in Finder, the Stage register command with Copy, the last presenter request; [stage.md](stage.md)); `api.automationInfo()` through `useApiResult`, again when a switch or the port changes and every 3 s while open |
+| System | Automation (`automation`) | `AutomationPage`: the `daybook` command (path, linked, a test command with Copy, examples), the HTTP API (switch, state, port, the token with Copy and New Token, curl examples), then `PresentationsGroup` (Allow presentations, its state, the discovery file with Show in Finder, the Stage register command with Copy, the last presenter request in Burrow's `timeAgo`; [stage.md](stage.md)); `api.automationInfo()` through `useApiResult`, again when a switch or the port changes and every 3 s while open |
 | System | Privacy & Data (`privacy`) | `PrivacyPage`: from `api.aboutInfo()` (`about_info`): On this Mac (the config dir, the vault path, the Keychain service and accounts of the tokens), then Sent elsewhere (each host of `net::HOSTS` with what it receives, `Unindexed`; the sibling apps through their CLIs; the Action log row naming `Actions.log` with Open Log Folder, `app:logs`) |
 | System | Diagnostics (`diagnostics`; former `status`) | `DiagnosticsPage`: diagnostics from `api.diagnosticsGet()` on Burrow's `DiagnosticsGroups` (`settings/DiagnosticsGroups.tsx`: a card per group, each value with its tone icon copies on a click, a row's command becomes its button; reloaded on show and focus) |
 | System | About (`about`) | `AboutPage` (Burrow's `AboutPage`): name and version, the data folder with Show Data Folder (`DataFolderRow`, `app:data`) and the log folder with Open Log Folder (`LogFolderRow`, `app:logs`), each under its path, from `api.aboutInfo()` |
@@ -516,7 +517,7 @@ window's `--hairline`, `--wash` and `--wash-strong`), `sidebar.css`, `board.css`
 - **Scans.** `test/boundary.test.ts` (Tauri imports only in `src/api/index.ts` and `src/<module>/api.ts`),
   `styles/colors.test.ts` (no color literals outside the palettes; exactly the four palette files; both
   content palettes and both sidebar palettes define the same custom properties), `styles/contrast.test.ts`
-  (the math of `styles/contrast.ts`: OKLCH to sRGB, compositing, WCAG contrast; then each content palette's
+  (the OKLCH math of `styles/oklch.ts` with Burrow's `contrastRatio`, `hexToRgb` and `over`; then each content palette's
   `--text-secondary` at 4.5:1 and `--text-muted` at 3:1 on its background; each sidebar palette's `--sidebar-text` and
   `--sidebar-muted` at 4.5:1 and its tone's accent hues at 3:1 on `--sidebar-bg`).
 - **Style.** Query by role or text, drive the UI with `userEvent`, and assert what is visible or which `api`

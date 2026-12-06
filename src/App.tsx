@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { confirm, ConfirmHost, installPageKeys, runPageCommand, setMenuKeys, toast, Toasts, useWindowErrors } from "@burrow/ui";
+import { confirm, ConfirmHost, installPageKeys, isDocumentVisible, runPageCommand, setMenuKeys, toast, Toasts, trackWindowFocus, useWindowErrors } from "@burrow/ui";
 import { api, toAppError, type LaunchEvent, type LinkQuestion } from "./api";
 import { Board } from "./components/hub/Board";
 import { Inspector } from "./components/hub/Inspector";
@@ -10,8 +10,7 @@ import { installCommands } from "./commands";
 import { answerRemote } from "./commands/remote";
 import { useSettingsLook } from "./lib/theme";
 import { useContextColor } from "./lib/useContextColor";
-import { isVisible, onShown } from "./lib/visible";
-import { trackWindowFocus } from "./lib/windowFocus";
+import { onShown } from "./lib/visible";
 import { flushUiState, useStore } from "./state/store";
 import "./styles";
 
@@ -48,7 +47,7 @@ function useBackendEvents() {
     void loadHub();
     // A hidden window reads nothing: it sits in the menu bar most of the day and reloads when it shows.
     const reloadHub = () => {
-      if (isVisible()) void loadHub();
+      if (isDocumentVisible()) void loadHub();
     };
     const stopWatchingShown = onShown(reloadHub);
     // The greeting and the day follow the clock.

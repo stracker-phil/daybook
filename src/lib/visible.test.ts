@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isVisible, onShown } from "./visible";
+import { onShown } from "./visible";
 
 let visibility: { mockReturnValue: (state: "visible" | "hidden") => unknown; mockRestore: () => void } | undefined;
 
@@ -13,13 +13,6 @@ describe("visible", () => {
   afterEach(() => {
     visibility?.mockRestore();
     visibility = undefined;
-  });
-
-  it("reports whether the document shows", () => {
-    setVisibility("hidden");
-    expect(isVisible()).toBe(false);
-    setVisibility("visible");
-    expect(isVisible()).toBe(true);
   });
 
   describe("onShown", () => {

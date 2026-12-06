@@ -1,7 +1,6 @@
-import { Group, Row } from "@burrow/ui";
+import { Group, Row, useApiResult } from "@burrow/ui";
 import { useEffect, useState } from "react";
 import { api, type SlackInfo } from "../../api";
-import { useApiResult } from "../../lib/useApiResult";
 import { fail } from "../../state/requests";
 import { ControlRow } from "./controls";
 

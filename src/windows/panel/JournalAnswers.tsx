@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
+import { useAutoGrow } from "@burrow/ui";
+import { useRef, type KeyboardEvent } from "react";
 import type { JournalAnswer, JournalQuestionView, JournalTask } from "../../api";
 import { withTrailingRow, withoutTrailingRow } from "./journalDraft";
 
@@ -89,12 +90,7 @@ function TaskAnswer({ question, answer, onChange }: AnswerProps) {
 /** A text field that grows with its text. */
 export function GrowingText({ label, value, placeholder, onChange }: { label: string; value: string; placeholder: string; onChange: (value: string) => void }) {
   const field = useRef<HTMLTextAreaElement>(null);
-  useLayoutEffect(() => {
-    const element = field.current;
-    if (!element) return;
-    element.style.height = "auto";
-    element.style.height = `${element.scrollHeight}px`;
-  }, [value]);
+  useAutoGrow(field, value);
   return (
     <textarea
       ref={field}

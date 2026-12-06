@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { KeyCaps } from "@burrow/ui";
+import { KeyCaps, Sidebar as SidebarShell } from "@burrow/ui";
 import { ChevronLeft, ChevronRight, Settings } from "lucide-react";
 import { api, type HubTool, type HubView, type Status, type ToolRow } from "../api";
 import { fail, runBusCommand } from "../state/requests";
@@ -75,24 +75,26 @@ function SidebarRow({ tool, hub }: { tool: HubTool; hub: HubView }) {
   return <ToolButton row={tool} icon={tool.id === "status" ? <StatusDot status={hub.status} /> : undefined} />;
 }
 
+function SidebarFooter({ hub }: { hub: HubView | null }) {
+  return (
+    <>
+      {hub?.slack && <SlackBadge shown={hub.slack} />}
+      <button type="button" className="icon-btn" aria-label="Settings" title="Settings" data-command="app:settings" data-stage="hub:settings" onClick={() => run("app:settings")}>
+        <Settings size={16} aria-hidden="true" />
+      </button>
+    </>
+  );
+}
+
 /** Always dark in the Default scheme. */
 export function Sidebar() {
   const hub = useStore((s) => s.hub);
   return (
-    <aside className="sidebar" aria-label="Sidebar">
-      <div className="sidebar__strip" data-tauri-drag-region />
-      <div className="sidebar__body scroller">
-        {hub && <DayHeader hub={hub} />}
-        <nav className="sidebar__nav" aria-label="Tools" data-stage-list="tools">
-          {hub?.tools.map((tool, i) => <SidebarRow key={tool.kind === "separator" ? `separator-${i}` : tool.id} tool={tool} hub={hub} />)}
-        </nav>
-      </div>
-      <footer className="sidebar__footer">
-        {hub?.slack && <SlackBadge shown={hub.slack} />}
-        <button type="button" className="icon-btn" aria-label="Settings" title="Settings" data-command="app:settings" data-stage="hub:settings" onClick={() => run("app:settings")}>
-          <Settings size={16} aria-hidden="true" />
-        </button>
-      </footer>
-    </aside>
+    <SidebarShell footer={<SidebarFooter hub={hub} />}>
+      {hub && <DayHeader hub={hub} />}
+      <nav className="sidebar__nav" aria-label="Tools" data-stage-list="tools">
+        {hub?.tools.map((tool, i) => <SidebarRow key={tool.kind === "separator" ? `separator-${i}` : tool.id} tool={tool} hub={hub} />)}
+      </nav>
+    </SidebarShell>
   );
 }

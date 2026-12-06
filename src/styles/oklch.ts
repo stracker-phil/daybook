@@ -1,14 +1,7 @@
-/**
- * WCAG contrast of the palettes' color pairs, mirroring the CSS. For the scheme audit and its tests; the app
- * itself lets CSS compute the colors.
- */
+import type { Rgb } from "@burrow/ui";
 
-export type Rgb = [number, number, number];
-
-export function hexToRgb(hex: string): Rgb {
-  const h = hex.replace("#", "");
-  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255) as Rgb;
-}
+/** OKLCH conversions for the scheme audit's tests, which Burrow's contrast helpers (`contrastRatio`, `hexToRgb`,
+ *  `over`) lack. The app itself lets CSS compute the colors. */
 
 const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const fromLinear = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
@@ -39,20 +32,4 @@ export function oklchToRgb(L: number, C: number, H: number): Rgb {
     -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
   ];
   return linear.map((c) => fromLinear(clamp01(c))) as Rgb;
-}
-
-function luminance(rgb: Rgb): number {
-  const [r, g, b] = rgb.map(toLinear);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-/** The WCAG contrast ratio, 1 to 21. */
-export function contrastRatio(a: Rgb, b: Rgb): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
-}
-
-/** `color` at `alpha` over `bg`, as `color-mix(in srgb, color X%, transparent)` composites. */
-export function over(color: Rgb, alpha: number, bg: Rgb): Rgb {
-  return color.map((c, i) => c * alpha + bg[i] * (1 - alpha)) as Rgb;
 }

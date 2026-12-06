@@ -1,40 +1,40 @@
+import { emptyHistory, stepBack, stepForward, visit, type History } from "@burrow/ui";
 import { useCallback, useState } from "react";
 
-interface History {
+const RULES = { same: (a: string, b: string) => a === b };
+
+interface Trail {
   /** The result the links were followed from. */
   from: string | null;
-  /** Notes reached through links, oldest first. */
-  trail: string[];
-  /** Index into `trail` of the shown note; -1 shows `from`. */
-  index: number;
+  history: History<string>;
 }
 
-const fresh = (from: string | null): History => ({ from, trail: [], index: -1 });
+const fresh = (from: string | null): Trail => ({ from, history: from === null ? emptyHistory() : visit(emptyHistory(), from, 0, RULES) });
 
 /**
  * The preview follows links while the highlight stays on `result`, with back and forward through them.
  * Another result starts over.
  */
 export function usePreviewHistory(result: string | null) {
-  const [history, setHistory] = useState<History>(() => fresh(result));
-  const current = history.from === result ? history : fresh(result);
-  if (current !== history) setHistory(current);
+  const [trail, setTrail] = useState<Trail>(() => fresh(result));
+  const current = trail.from === result ? trail : fresh(result);
+  if (current !== trail) setTrail(current);
 
-  // Stable, so the preview's link renderers stay the same; by a click the history already belongs to `result`.
-  const navigate = useCallback((to: string) => setHistory((h) => ({ ...h, trail: [...h.trail.slice(0, h.index + 1), to], index: h.index + 1 })), []);
-  const canBack = current.index >= 0;
-  const canForward = current.index < current.trail.length - 1;
+  // Stable, so the preview's link renderers stay the same; by a click the trail already belongs to `result`.
+  const navigate = useCallback((to: string) => setTrail((t) => ({ ...t, history: visit(t.history, to, 0, RULES) })), []);
+  const back = stepBack(current.history);
+  const forward = stepForward(current.history);
 
   return {
-    shown: current.index >= 0 ? current.trail[current.index] : result,
+    shown: current.history.current,
     navigate,
-    canBack,
-    canForward,
+    canBack: back !== null,
+    canForward: forward !== null,
     back: () => {
-      if (canBack) setHistory({ ...current, index: current.index - 1 });
+      if (back) setTrail({ ...current, history: back });
     },
     forward: () => {
-      if (canForward) setHistory({ ...current, index: current.index + 1 });
+      if (forward) setTrail({ ...current, history: forward });
     },
   };
 }

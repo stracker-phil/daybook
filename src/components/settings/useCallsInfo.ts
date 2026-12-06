@@ -1,6 +1,6 @@
+import { useApiResult } from "@burrow/ui";
 import { useEffect } from "react";
 import { api } from "../../api";
-import { useApiResult } from "../../lib/useApiResult";
 
 /** Call detection's state, read again when a call changes and when the window comes back from System Settings. */
 export function useCallsInfo() {

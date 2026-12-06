@@ -1,6 +1,5 @@
-import { bindingHolders, ShortcutsPage as BurrowShortcutsPage, usePageCommands, type ShortcutItem } from "@burrow/ui";
+import { bindingHolders, ShortcutsPage as BurrowShortcutsPage, useApiResult, usePageCommands, type ShortcutItem } from "@burrow/ui";
 import { api } from "../../api";
-import { useApiResult } from "../../lib/useApiResult";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { useStore } from "../../state/store";
 import { globalAction, globalGroup, holdersIn, menuGroups, windowGroups, withHotkey, withKeybinding } from "./shortcutRows";

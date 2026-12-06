@@ -1,6 +1,5 @@
-import { Group, InlineAlert, Row } from "@burrow/ui";
+import { Group, InlineAlert, Row, useApiResult } from "@burrow/ui";
 import { api, type Search, type SearchScope } from "../../api";
-import { useApiResult } from "../../lib/useApiResult";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { ControlRow, EntryFooter } from "./controls";
 import { CommitInput, joinList, parseList } from "./fields";

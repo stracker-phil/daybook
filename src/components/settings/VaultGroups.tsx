@@ -1,6 +1,5 @@
-import { Group, Row, TextField } from "@burrow/ui";
+import { Group, Row, TextField, useApiResult } from "@burrow/ui";
 import { api } from "../../api";
-import { useApiResult } from "../../lib/useApiResult";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { fail } from "../../state/requests";
 import { PathText } from "./controls";

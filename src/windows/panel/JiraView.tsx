@@ -1,7 +1,7 @@
+import { useApiResult } from "@burrow/ui";
 import { useState, type KeyboardEvent } from "react";
 import { History, Ticket } from "lucide-react";
 import { api, toAppError } from "../../api";
-import { useApiResult } from "../../lib/useApiResult";
 import { fuzzyFilter } from "./fuzzy";
 import { cycle, useActiveScroll } from "./listKeys";
 import { ESCAPE_HINT, PanelFooter, PanelInput, PanelList, PanelOption, PanelPrompt, SectionHeader, type PanelHint } from "./parts";

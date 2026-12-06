@@ -13,7 +13,7 @@ and the few pulls (`useApiResult`) are one-shot reads of an overlay or a Setting
 
 ## Decision
 
-No TanStack Query. Reads keep `lib/useApiResult.ts` and pushed events through `lib/usePushed.ts`.
+No TanStack Query. Reads keep `useApiResult` (Burrow's since 2026-12-06, `lib/useApiResult.ts` before) and pushed events through `lib/usePushed.ts`.
 
 ## Alternatives
 

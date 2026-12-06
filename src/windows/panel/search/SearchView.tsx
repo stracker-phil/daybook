@@ -1,7 +1,7 @@
+import { useApiResult } from "@burrow/ui";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Search } from "lucide-react";
-import { api, type SearchResult } from "../../../api";
-import { useApiResult } from "../../../lib/useApiResult";
+import { api, toAppError, type SearchResult } from "../../../api";
 import { NotePreview } from "./NotePreview";
 import { ResultList } from "./ResultList";
 import { usePreviewHistory } from "./usePreviewHistory";
@@ -43,7 +43,7 @@ function hintsFor(canBack: boolean, canForward: boolean): PanelHint[] {
 
 /** Results for the text and chips; the last ones stay while the next load, and they refresh while indexing. */
 function useSearch(text: string, scopes: string[]) {
-  const search = useApiResult(JSON.stringify([text, scopes]), () => api.searchQuery(text, scopes), { keepData: true });
+  const search = useApiResult(JSON.stringify([text, scopes]), () => api.searchQuery(text, scopes), { keepData: true, toError: toAppError });
   const { data, reload } = search;
   useEffect(() => {
     if (!data?.indexing) return;

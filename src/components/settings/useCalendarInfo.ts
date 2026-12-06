@@ -1,6 +1,6 @@
+import { useApiResult } from "@burrow/ui";
 import { useEffect } from "react";
 import { api } from "../../api";
-import { useApiResult } from "../../lib/useApiResult";
 
 /** Calendar access and this Mac's event calendars, read again whenever a calendar or the access changes. */
 export function useCalendarInfo() {

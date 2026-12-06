@@ -1,6 +1,6 @@
+import { useApiResult } from "@burrow/ui";
 import { useCallback, useEffect, useRef } from "react";
-import { api, type TimeTrackerInfo, type TimeTrackerProjects } from "../../api";
-import { useApiResult } from "../../lib/useApiResult";
+import { api, toAppError } from "../../api";
 import { fail } from "../../state/requests";
 
 /** Brings TimeTracker to the front, starting it if needed; a failure toasts. */
@@ -16,7 +16,7 @@ function useReloadOnTimerChanged(reload: () => void) {
 
 /** Settings → Connections → TimeTracker's state; `path` is the setting, so a new path reads again. */
 export function useTimetrackerInfo(path: string) {
-  const result = useApiResult<TimeTrackerInfo>(`timetracker:${path}`, api.timetrackerInfo, { keepData: true });
+  const result = useApiResult(`timetracker:${path}`, api.timetrackerInfo, { keepData: true, toError: toAppError });
   useReloadOnTimerChanged(result.reload);
   return result;
 }
@@ -29,7 +29,7 @@ export function useTimetrackerProjects() {
     fresh.current = false;
     return api.timetrackerProjects(ask);
   }, []);
-  const result = useApiResult<TimeTrackerProjects>("timetracker-projects", fetcher, { keepData: true });
+  const result = useApiResult("timetracker-projects", fetcher, { keepData: true, toError: toAppError });
   const { reload } = result;
   useReloadOnTimerChanged(reload);
   const retry = useCallback(() => {

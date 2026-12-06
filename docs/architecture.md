@@ -235,7 +235,7 @@ src/
   api/index.ts types.gen.ts types.ts
   state/store.ts requests.ts slices/ (settings, ui, viewState, hub)
   commands/                  index (APP_COMMANDS: the windows' own keys as Burrow page commands; scopes `hub`, `quickNotes`), shortcutsSheet (the `?` sheet's open state), remote
-  components/                Sidebar, hub/ (Board, TodayCard, Events, DayTimeline, Inspector, TodoList, ActivityTab, ActivityCard), Toolbar, ShortcutsHost (Burrow's `?` sheet), Toasts (toastError), ErrorBoundary, settings/ (the pages on Burrow's SettingsWindow and blocks), …
+  components/                Sidebar (on Burrow's Sidebar), hub/ (Board, TodayCard, Events, DayTimeline, Inspector, TodoList, ActivityTab, ActivityCard), Toolbar, ShortcutsHost (Burrow's `?` sheet), Toasts (toastError), ErrorBoundary, settings/ (the pages on Burrow's SettingsWindow and blocks), …
   windows/panel/             the overlay page: PanelApp and a view per overlay (Palette, Context, Status, OfferOff, Focus, Journal, Wizard, QuickNotes, Links, Jira, Projects, Music, Activity, ShortcutList, Sample), parts/, search/
   windows/settings/          the Settings window's page: SettingsApp
   windows/quicknotes/        the quick-notes editor's page: QuickNotesApp, useQuickNote, MarkdownEditor, markdown

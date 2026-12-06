@@ -1,6 +1,6 @@
+import { useApiResult } from "@burrow/ui";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { api } from "../../../api";
-import { useApiResult } from "../../../lib/useApiResult";
 
 const TRAILING_SCOPE = /(^|\s)@\S*\s?$/;
 const TYPED_SCOPE = /(^|\s)@([\w-]+)\s$/;

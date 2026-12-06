@@ -1,7 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
+import { installNativeMenuGuard } from "@burrow/ui";
 import { ErrorBoundary, LogWindowErrors } from "../../components/ErrorBoundary";
-import { installNativeMenuGuard } from "../../lib/nativeMenu";
 import { applyInitialLook } from "../../lib/theme";
 import "../../styles";
 import "./rail.css";

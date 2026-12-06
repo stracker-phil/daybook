@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ACCENTS } from "../api";
-import { contrastRatio, hexToRgb, oklchToRgb, over, rgbToOklch, type Rgb } from "./contrast";
+import { contrastRatio, hexToRgb, over, type Rgb } from "@burrow/ui";
+import { oklchToRgb, rgbToOklch } from "./oklch";
 
 const read = (name: string) => readFileSync(resolve(process.cwd(), "src/styles/palettes", `${name}.css`), "utf8");
 

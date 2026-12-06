@@ -1,7 +1,7 @@
+import { useApiResult } from "@burrow/ui";
 import { useState, type KeyboardEvent } from "react";
 import { FileText } from "lucide-react";
 import { api, type SearchResult } from "../../../api";
-import { useApiResult } from "../../../lib/useApiResult";
 import { cycle } from "../listKeys";
 import { PanelOption } from "../parts";
 

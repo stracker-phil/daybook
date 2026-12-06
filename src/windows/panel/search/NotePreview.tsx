@@ -1,8 +1,8 @@
+import { useApiResult } from "@burrow/ui";
 import { useEffect, useMemo, useRef, type ComponentProps, type MouseEvent } from "react";
 import Markdown, { defaultUrlTransform, type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { api, toAppError } from "../../../api";
-import { useApiResult } from "../../../lib/useApiResult";
 
 // Rust's preview writes these hrefs (search/preview/markdown.rs).
 const NOTE_HREF_PREFIX = "#note=";

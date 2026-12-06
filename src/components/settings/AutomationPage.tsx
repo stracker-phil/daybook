@@ -1,9 +1,8 @@
-import { Group, NumberField, Row, Switch } from "@burrow/ui";
+import { Group, isDocumentVisible, NumberField, Row, Switch, useApiResult } from "@burrow/ui";
 import { useEffect, useState } from "react";
 import { api, type AutomationInfo } from "../../api";
 import { copyText } from "../../lib/clipboard";
-import { useApiResult } from "../../lib/useApiResult";
-import { isVisible, onShown } from "../../lib/visible";
+import { onShown } from "../../lib/visible";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { fail } from "../../state/requests";
 import { PresentationsGroup } from "./PresentationsGroup";
@@ -23,7 +22,7 @@ function useAutomationInfo({ enabled, port, presentations }: { enabled: boolean;
   const result = useApiResult(`${enabled}:${port}:${presentations}`, api.automationInfo, { keepData: true });
   const { reload } = result;
   useEffect(() => {
-    const timer = setInterval(() => isVisible() && reload(), POLL_MS);
+    const timer = setInterval(() => isDocumentVisible() && reload(), POLL_MS);
     const stopWatchingShown = onShown(reload);
     return () => {
       clearInterval(timer);

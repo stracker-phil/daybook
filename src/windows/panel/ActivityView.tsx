@@ -1,6 +1,6 @@
+import { useApiResult } from "@burrow/ui";
 import { useEffect, useRef, useState } from "react";
 import { api, toAppError, type ActivitySession, type ActivitySuggestion, type ErrorKind, type TimerChanged, type TtState } from "../../api";
-import { useApiResult } from "../../lib/useApiResult";
 import { ActivityIcon, GROUPS, ProjectPicker, SuggestionList, TimerRow, keepFocus, timerChoices } from "./ActivityParts";
 import { fuzzyFilter } from "./fuzzy";
 import { useActiveScroll } from "./listKeys";
@@ -49,7 +49,7 @@ export function ActivityView({ session }: { session: ActivitySession }) {
   const names = session.projects.map((project) => project.name);
   const { tt, timer, setTt } = useTracking(session.tt);
   // Fetched again when TimeTracker comes or goes: its recent timers are among them.
-  const suggestions = useApiResult(`activity\u0000${tt}`, api.activitySuggestions, { keepData: true });
+  const suggestions = useApiResult(`activity\u0000${tt}`, api.activitySuggestions, { keepData: true, toError: toAppError });
   const [typed, setTyped] = useState(session.note);
   const [own, setOwn] = useState<Pick>({ project: session.project ?? "", ttProjectId: session.ttProjectId });
   // The suggestion your input came from; its tag goes along.

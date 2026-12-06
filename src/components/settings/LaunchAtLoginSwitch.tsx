@@ -1,7 +1,6 @@
-import { LaunchAtLoginRow } from "@burrow/ui";
+import { LaunchAtLoginRow, useApiResult } from "@burrow/ui";
 import { useState } from "react";
 import { api } from "../../api";
-import { useApiResult } from "../../lib/useApiResult";
 import { useStore } from "../../state/store";
 
 /** Burrow's row, showing whether the LaunchAgent is installed (not the stored setting) and switching it. */

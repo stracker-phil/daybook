@@ -1,6 +1,6 @@
+import { useApiResult } from "@burrow/ui";
 import { FolderOpen } from "lucide-react";
-import { api, type ProjectGroup } from "../../api";
-import { useApiResult } from "../../lib/useApiResult";
+import { api, toAppError, type ProjectGroup } from "../../api";
 import { CLOSE_HINT } from "./parts";
 import { ShortcutListView, type CommandRow } from "./ShortcutListView";
 
@@ -19,7 +19,7 @@ const rowsOf = (groups: ProjectGroup[]): CommandRow[] =>
 
 /** The current projects' Project Launcher projects; opening one shows it in Project Launcher. */
 export function ProjectsView() {
-  const view = useApiResult("projects", api.projectsView);
+  const view = useApiResult("projects", api.projectsView, { toError: toAppError });
   return (
     <ShortcutListView
       icon={FolderOpen}
