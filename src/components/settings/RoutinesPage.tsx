@@ -3,7 +3,7 @@ import type { Routine, RoutineStep } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { AddButton, ControlRow, EntryFooter, Group, Row, TextField } from "./controls";
 import { CommitInput, DaysField, ToggleChips, contextChoices, type Choice } from "./fields";
-import { listEditor } from "./listEditor";
+import { useListEditor } from "./listEditor";
 import { TimingFields } from "./TimingFields";
 
 function StepRow({ step, actions, onChange }: { step: RoutineStep; actions: ReactNode; onChange: (patch: Partial<RoutineStep>) => void }) {
@@ -23,7 +23,7 @@ function StepRow({ step, actions, onChange }: { step: RoutineStep; actions: Reac
 
 function RoutineCard({ routine, contexts, actions, onChange }: { routine: Routine; contexts: Choice[]; actions: ReactNode; onChange: (patch: Partial<Routine>) => void }) {
   const steps = routine.steps;
-  const edit = listEditor(steps, (next) => onChange({ steps: next }));
+  const edit = useListEditor(steps, (next) => onChange({ steps: next }));
   return (
     <Group title={routine.name} description="Items are due every day unless you pick weekdays, e.g. only Fr for a weekly task.">
       <TextField anchor="routines.name" label="Name" required value={routine.name} onCommit={(name) => onChange({ name: name.trim() })} />
@@ -35,7 +35,7 @@ function RoutineCard({ routine, contexts, actions, onChange }: { routine: Routin
       <TimingFields timing={routine.timing} contextEvent="When switching to one of its contexts" onChange={(timing) => onChange({ timing })} />
       {steps.map((step, i) => (
         <StepRow
-          key={i}
+          key={edit.key(i)}
           step={step}
           actions={edit.actions(i, "Remove Item")}
           onChange={(patch) => edit.change(i, patch)}
@@ -58,12 +58,12 @@ const newRoutine = (): Routine => ({ id: "", name: "New routine", contexts: [], 
 export function RoutinesPage({ s, set }: SettingsPageProps) {
   const routines = s.routines;
   const contexts = contextChoices(s.contexts);
-  const edit = listEditor(routines, (next) => set({ routines: next }));
+  const edit = useListEditor(routines, (next) => set({ routines: next }));
   return (
     <>
       {routines.map((routine, i) => (
         <RoutineCard
-          key={i}
+          key={edit.key(i)}
           routine={routine}
           contexts={contexts}
           actions={edit.actions(i, "Remove Routine")}

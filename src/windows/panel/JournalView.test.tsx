@@ -205,6 +205,13 @@ describe("JournalView", () => {
       });
     });
 
+    it("saves during steady typing, before the typing stops", async () => {
+      await renderView([group("Evening", [])]);
+      await userEvent.setup({ advanceTimers: vi.advanceTimersByTime, delay: 300 }).type(screen.getByRole("textbox", { name: "Evening" }), "a calm evening with tea");
+      expect(mocked.journalSave).toHaveBeenCalledWith("Evening", expect.objectContaining({ note: expect.stringMatching(/^a calm/) }));
+      expect(saved().at(-1)![1].note).not.toBe("a calm evening with tea");
+    });
+
     it("saves a ticked task with its text", async () => {
       await renderView([group("Morning", [question("Plan", "task")])]);
       const user = typer();

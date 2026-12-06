@@ -6,7 +6,7 @@ vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await impo
 import { api, DEFAULT_TEXT_SIZE, type HubView } from "../api";
 import { resetStore, useStore } from "../state/store";
 import { settings } from "../test/settings";
-import { handleKeydown, installCommands, runCommand, setQuickNoteLoaded } from "./index";
+import { handleKeydown, installCommands, runCommand, runMenuCommand, setQuickNoteLoaded } from "./index";
 import { allCommands, bindingFor } from "./registry";
 
 const mocked = vi.mocked(api, true);
@@ -83,6 +83,43 @@ describe("app commands", () => {
       resetStore({ settings: settings(), dialog: OPEN_DIALOG });
       await press("{Meta>}{Control>}i{/Control}{/Meta}");
       expect(useStore.getState().uiState.inspectorHidden).toBe(false);
+    });
+  });
+
+  describe("a key that picks an input method's candidate", () => {
+    it("runs no command", () => {
+      window.addEventListener("keydown", handleKeydown, true);
+      try {
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "i", code: "KeyI", metaKey: true, ctrlKey: true, isComposing: true }));
+      } finally {
+        window.removeEventListener("keydown", handleKeydown, true);
+      }
+      expect(useStore.getState().uiState.inspectorHidden).toBe(false);
+    });
+  });
+
+  describe("runMenuCommand", () => {
+    it("runs the command when no dialog is open", () => {
+      runMenuCommand("inspector.toggle");
+      expect(useStore.getState().uiState.inspectorHidden).toBe(true);
+    });
+
+    it("does nothing while a dialog is open", () => {
+      resetStore({ settings: settings(), dialog: OPEN_DIALOG });
+      runMenuCommand("inspector.toggle");
+      expect(useStore.getState().uiState.inspectorHidden).toBe(false);
+    });
+
+    it("does nothing while a question waits for its answer", () => {
+      void useStore.getState().confirm({ title: "Sure?", text: "Really?", action: "Yes" });
+      runMenuCommand("inspector.toggle");
+      expect(useStore.getState().uiState.inspectorHidden).toBe(false);
+    });
+
+    it("still runs the commands a dialog allows", () => {
+      resetStore({ settings: settings({ textSize: "medium" }), dialog: OPEN_DIALOG });
+      runMenuCommand("zoom.in");
+      expect(mocked.updateSettings).toHaveBeenLastCalledWith({ textSize: "large" });
     });
   });
 

@@ -2,7 +2,7 @@ import type { ReminderRule, Settings, TimeWindow, TodoSpan } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { BufferedInput, ControlRow, EntryFooter, FormRow, Group, LeadSwitch } from "./controls";
 import { TimeRangeField } from "./fields";
-import { listEditor } from "./listEditor";
+import { useListEditor } from "./listEditor";
 import { PopUpButton } from "../menu/PopUpButton";
 
 type AddableRule = Extract<ReminderRule, { kind: "meeting" | "todos" }>;
@@ -77,13 +77,13 @@ function RuleFields({ rule, s, onChange }: { rule: ReminderRule; s: Settings; on
 /** The first enabled rule that applies wins, so the list order is the precedence. */
 export function RemindersPage({ s, set }: SettingsPageProps) {
   const rules = s.reminders;
-  const edit = listEditor(rules, (reminders) => set({ reminders }));
+  const edit = useListEditor(rules, (reminders) => set({ reminders }));
   return (
     <Group>
       <ControlRow stacked>
         {rules.map((rule, i) => (
           <LeadSwitch
-            key={i}
+            key={edit.key(i)}
             label={title(rule, s)}
             checked={rule.enabled}
             onChange={(enabled) => edit.change(i, { enabled })}

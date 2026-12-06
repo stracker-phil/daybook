@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -122,6 +122,60 @@ describe("QuickNotesView", () => {
       await screen.findByText("No topics today yet. Type a title to start one.");
       await userEvent.type(input(), "{Enter}");
       expect(mocked.quickNotesOpen).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("Return while a request is in flight", () => {
+    /** Answers "" at once and the typed query only when `resolve` is called. */
+    function holdTypedList(typed: string, rows: TopicRow[]) {
+      let resolve!: () => void;
+      mocked.quickNotesList.mockImplementation((query) =>
+        query === typed ? new Promise((done) => (resolve = () => done(result(rows)))) : Promise.resolve(result(ALL)),
+      );
+      return () => act(async () => resolve());
+    }
+
+    async function typeAndPress(typed: string) {
+      await screen.findByRole("option", { name: /Planning/ });
+      fireEvent.change(input(), { target: { value: typed } });
+      await userEvent.type(input(), "{Enter}");
+    }
+
+    it("opens the first row of the typed query's list once it arrives, not the stale one", async () => {
+      const arrive = holdTypedList("Fresh", [created("Fresh")]);
+      render(<QuickNotesView />);
+      await typeAndPress("Fresh");
+      expect(mocked.quickNotesOpen).not.toHaveBeenCalled();
+      await arrive();
+      expect(mocked.quickNotesOpen).toHaveBeenCalledTimes(1);
+      expect(mocked.quickNotesOpen).toHaveBeenCalledWith({ title: "Fresh", level: 3 }, true);
+    });
+
+    it("opens nothing when the typed query's list is empty", async () => {
+      const arrive = holdTypedList("zzz", []);
+      render(<QuickNotesView />);
+      await typeAndPress("zzz");
+      await arrive();
+      expect(mocked.quickNotesOpen).not.toHaveBeenCalled();
+    });
+
+    it("does nothing on a repeated Return", async () => {
+      await renderView();
+      await screen.findByRole("option", { name: /Planning/ });
+      fireEvent.keyDown(input(), { key: "Enter", repeat: true });
+      expect(mocked.quickNotesOpen).not.toHaveBeenCalled();
+    });
+
+    it("opens once for two quick Returns while the first open is pending, and again after it finished", async () => {
+      let finish!: () => void;
+      mocked.quickNotesOpen.mockImplementationOnce(() => new Promise<void>((done) => (finish = done)));
+      await renderView();
+      await screen.findByRole("option", { name: /Planning/ });
+      await userEvent.type(input(), "{Enter}{Enter}");
+      expect(mocked.quickNotesOpen).toHaveBeenCalledTimes(1);
+      await act(async () => finish());
+      await userEvent.type(input(), "{Enter}");
+      expect(mocked.quickNotesOpen).toHaveBeenCalledTimes(2);
     });
   });
 

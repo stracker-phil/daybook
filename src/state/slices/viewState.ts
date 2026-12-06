@@ -66,23 +66,29 @@ export const viewStateSlice: Slice<ViewStateSlice> = {
   },
 };
 
-let pending: { ui: UiState; timer: ReturnType<typeof setTimeout> } | null = null;
+type Timer = ReturnType<typeof setTimeout>;
+let pending: { ui: UiState; timer: Timer; deadline: Timer } | null = null;
 
-/** Debounces layout writes: a write lands 500 ms after the last change. */
+const WRITE_DELAY_MS = 500;
+const MAX_WAIT_MS = 2000;
+
+/** Debounces layout writes; a steady stream of changes still saves at least every `MAX_WAIT_MS`. */
 function persistUiState(ui: UiState) {
   if (pending) clearTimeout(pending.timer);
-  pending = { ui, timer: setTimeout(writeUiState, 500) };
+  const deadline = pending?.deadline ?? setTimeout(writeUiState, MAX_WAIT_MS);
+  pending = { ui, timer: setTimeout(writeUiState, WRITE_DELAY_MS), deadline };
 }
 
 function writeUiState() {
   if (!pending) return;
-  const { ui } = pending;
+  const { ui, timer, deadline } = pending;
+  clearTimeout(timer);
+  clearTimeout(deadline);
   pending = null;
   void api.setUiState(ui).catch((e) => fail(e, "Could not save the window layout"));
 }
 
 /** Writes a debounced layout change now; called when the window unloads. */
 export function flushUiState() {
-  if (pending) clearTimeout(pending.timer);
   writeUiState();
 }

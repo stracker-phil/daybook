@@ -3,7 +3,7 @@ import { useApiResult } from "../../lib/useApiResult";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { ControlRow, EntryFooter, Group, Row } from "./controls";
 import { CommitInput, joinList, parseList } from "./fields";
-import { listEditor } from "./listEditor";
+import { useListEditor } from "./listEditor";
 
 /** `scope<n>` from the count up, skipping names in use. */
 function freeScopeName(scopes: SearchScope[]): string {
@@ -18,7 +18,7 @@ export function SearchPage({ s, set }: SettingsPageProps) {
   // Settings arrive here once saved, so the problems are those of the shown scopes.
   const problems = useApiResult(JSON.stringify(scopes), api.searchScopes).data?.problems ?? [];
   const setSearch = (patch: Partial<Search>) => set({ search: { ...s.search, ...patch } });
-  const edit = listEditor(scopes, (next) => setSearch({ scopes: next }));
+  const edit = useListEditor(scopes, (next) => setSearch({ scopes: next }));
 
   return (
     <>

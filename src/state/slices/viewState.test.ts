@@ -72,6 +72,45 @@ describe("view state slice", () => {
     });
   });
 
+  describe("writing the layout", () => {
+    it("waits while changes keep coming less than 500 ms apart", () => {
+      useStore.getState().toggleSidebar();
+      vi.advanceTimersByTime(400);
+      useStore.getState().toggleInspector();
+      vi.advanceTimersByTime(400);
+      expect(mocked.setUiState).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(100);
+      expect(mocked.setUiState).toHaveBeenCalledWith(expect.objectContaining({ sidebarHidden: true, inspectorHidden: true }));
+    });
+
+    it("writes at most 2 s after the first unsaved change during steady changes", () => {
+      useStore.getState().toggleSidebar();
+      for (let i = 0; i < 6; i++) {
+        vi.advanceTimersByTime(300);
+        useStore.getState().toggleSidebar();
+      }
+      vi.advanceTimersByTime(199);
+      expect(mocked.setUiState).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(mocked.setUiState).toHaveBeenCalledWith(expect.objectContaining({ sidebarHidden: true }));
+    });
+
+    it("starts a new 2 s window with the next change after a write", () => {
+      useStore.getState().toggleSidebar();
+      vi.advanceTimersByTime(500);
+      mocked.setUiState.mockClear();
+      useStore.getState().toggleSidebar();
+      for (let i = 0; i < 4; i++) {
+        vi.advanceTimersByTime(400);
+        useStore.getState().toggleInspector();
+      }
+      vi.advanceTimersByTime(399);
+      expect(mocked.setUiState).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(mocked.setUiState).toHaveBeenCalledWith(expect.objectContaining({ sidebarHidden: false }));
+    });
+  });
+
   it("toasts when saving the layout fails", async () => {
     mocked.setUiState.mockRejectedValueOnce({ kind: "io", message: "Read-only", code: null });
     useStore.getState().toggleSidebar();

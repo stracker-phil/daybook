@@ -4,8 +4,8 @@ import type { QuickLink } from "../../api";
 import { orNull, ruleSummary } from "../../lib/linkRules";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { EntryFooter, Group, Row, Switch } from "./controls";
-import { CommitInput, DaysField, ItemActions, ToggleChips, contextChoices, type Choice } from "./fields";
-import { listEditor } from "./listEditor";
+import { CommitInput, DaysField, ItemActions, ToggleChips, contextChoices, moveItem, type Choice } from "./fields";
+import { useListEditor } from "./listEditor";
 import { LinkMeetingFields, LinkTimeFields } from "./LinkRuleFields";
 
 const NEW_LINK: QuickLink = {
@@ -98,19 +98,18 @@ export function LinksPage({ s, set }: SettingsPageProps) {
   const flags = links.map((_, i) => open[i] === true);
   const contexts = contextChoices(s.contexts);
   const projects = s.projects.map((project) => project.name);
-  const edit = listEditor(links, (next) => set({ links: next.filter((link) => link.target || link.title) }));
+  const edit = useListEditor(links, (next) => set({ links: next.filter((link) => link.target || link.title) }));
   // A line's open flag follows its link.
-  const flagEdit = listEditor(flags, setOpen);
   const move = (from: number, to: number) => {
-    flagEdit.move(from, to);
+    setOpen(moveItem(flags, from, to));
     edit.move(from, to);
   };
   const remove = (i: number) => {
-    flagEdit.remove(i);
+    setOpen(flags.filter((_, j) => j !== i));
     edit.remove(i);
   };
   const addOpen = () => {
-    flagEdit.add(true);
+    setOpen([...flags, true]);
     edit.add(NEW_LINK);
   };
 
@@ -121,7 +120,7 @@ export function LinksPage({ s, set }: SettingsPageProps) {
     >
       {links.map((link, i) => (
         <LinkEntry
-          key={i}
+          key={edit.key(i)}
           link={link}
           contexts={contexts}
           projects={projects}

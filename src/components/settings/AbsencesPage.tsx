@@ -2,7 +2,7 @@ import type { StatusRule, StatusRules } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { BufferedInput, ControlRow, EntryFooter, FormRow, Group, LeadSwitch, NumberField, TextField } from "./controls";
 import { ItemActions, joinList, parseList } from "./fields";
-import { listEditor } from "./listEditor";
+import { useListEditor } from "./listEditor";
 import { SlackStatusEditor } from "./SlackStatusField";
 
 const MAX_HOURS = 24 * 60;
@@ -47,7 +47,7 @@ export function AbsencesPage({ s, set }: SettingsPageProps) {
   const config = s.statusRules;
   const change = (patch: Partial<StatusRules>) => set({ statusRules: { ...config, ...patch } });
   const rules = config.rules;
-  const edit = listEditor(rules, (next) => change({ rules: next }));
+  const edit = useListEditor(rules, (next) => change({ rules: next }));
   return (
     <>
       <Group anchor="absence-workflows.before-an-absence"

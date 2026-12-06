@@ -10,7 +10,10 @@ const INDENT = 14;
 /** The quick-notes picker: today's topics and a new one for the typed title; ↵ opens it in the editor. */
 export function QuickNotesView() {
   const [query, setQuery] = useState("");
-  const [data, setData] = useState<QuickNoteTopics | null>(null);
+  /** `query` is what `topics` answers; ↵ on an older answer waits for the current one. */
+  const [data, setData] = useState<{ query: string; topics: QuickNoteTopics } | null>(null);
+  const openWhenListed = useRef(false);
+  const opening = useRef(false);
   const [active, setActive] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const activeRef = useRef<HTMLLIElement>(null);
@@ -20,8 +23,12 @@ export function QuickNotesView() {
     api.quickNotesList(query).then(
       (next) => {
         if (!current) return;
-        setData(next);
+        setData({ query, topics: next });
         setActive(0);
+        if (openWhenListed.current) {
+          openWhenListed.current = false;
+          open(next.rows[0]);
+        }
       },
       (e) => {
         if (current) setError(toAppError(e).message);
@@ -37,10 +44,19 @@ export function QuickNotesView() {
     activeRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [active]);
 
-  const rows = data?.rows ?? [];
-  const open = (row: TopicRow | undefined) => {
-    if (row) api.quickNotesOpen(row.topic, row.create).catch((e) => setError(toAppError(e).message));
-  };
+  const topics = data?.topics;
+  const rows = topics?.rows ?? [];
+  /** One open at a time, so a create can't run twice. */
+  function open(row: TopicRow | undefined) {
+    if (!row || opening.current) return;
+    opening.current = true;
+    api
+      .quickNotesOpen(row.topic, row.create)
+      .catch((e) => setError(toAppError(e).message))
+      .finally(() => {
+        opening.current = false;
+      });
+  }
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.nativeEvent.isComposing) return;
@@ -50,7 +66,9 @@ export function QuickNotesView() {
       setActive((i) => (i + step + rows.length) % rows.length);
     } else if (e.key === "Enter") {
       e.preventDefault();
-      open(rows[active]);
+      if (e.repeat) return;
+      if (data?.query === query) open(rows[active]);
+      else openWhenListed.current = true;
     }
   };
 
@@ -60,7 +78,7 @@ export function QuickNotesView() {
         icon={NotebookPen}
         stageLabel="Quick note topic"
         aria-label="Topic"
-        placeholder={`Pick a topic under ${data?.notesHeading ?? "## Notes"} or type a new title…`}
+        placeholder={`Pick a topic under ${topics?.notesHeading ?? "## Notes"} or type a new title…`}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={onKeyDown}
@@ -84,7 +102,7 @@ export function QuickNotesView() {
             <span className="grow-text">{row.create ? `New topic “${row.topic.title}”` : row.topic.title}</span>
           </PanelOption>
         ))}
-        {data && !data.hasTopics && rows.length === 0 && <li className="panel-empty">No topics today yet. Type a title to start one.</li>}
+        {topics && !topics.hasTopics && rows.length === 0 && <li className="panel-empty">No topics today yet. Type a title to start one.</li>}
       </PanelList>
       <PanelFooter hints={[{ keys: ["↑", "↓"], label: "Topic" }, { keys: ["↵"], label: "Open" }, ESCAPE_HINT]} error={error} />
     </div>

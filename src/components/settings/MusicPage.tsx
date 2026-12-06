@@ -3,7 +3,7 @@ import { api, toAppError, type ArtistMatch, type ArtistSearch, type MusicEntry, 
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { Checkbox, ControlRow, EntryFooter, Group } from "./controls";
 import { CommitInput } from "./fields";
-import { listEditor } from "./listEditor";
+import { useListEditor } from "./listEditor";
 import { PopUpButton } from "../menu/PopUpButton";
 
 const NEW_ENTRY: MusicEntry = { id: "", name: "New entry", kind: "playlist", source: "", shuffle: true, artistId: "", storefront: "" };
@@ -107,7 +107,7 @@ export function MusicPage({ s, set }: SettingsPageProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const entries = s.music;
-  const edit = listEditor(entries, (music) => set({ music }));
+  const edit = useListEditor(entries, (music) => set({ music }));
 
   const loadPlaylists = () => {
     setLoading(true);

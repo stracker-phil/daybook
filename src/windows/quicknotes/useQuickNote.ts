@@ -1,6 +1,7 @@
+import { useAutosave } from "@burrow/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, type NoteSectionRef, type QuickNote } from "../../api";
-import { useAutosave } from "../../lib/useAutosave";
+import { api, toAppError, type NoteSectionRef, type QuickNote } from "../../api";
+import { AUTOSAVE_MAX_WAIT_MS } from "../../lib/autosave";
 
 const SAVE_DELAY_MS = 800;
 
@@ -58,6 +59,7 @@ export function useQuickNote() {
 
   const autosave = useAutosave<Draft>({
     delayMs: SAVE_DELAY_MS,
+    maxWaitMs: AUTOSAVE_MAX_WAIT_MS,
     save: async (next) => {
       if (!topic.current) return;
       const result = await api.quickNoteSave(topic.current, next.title, next.body, base.current);
@@ -75,7 +77,7 @@ export function useQuickNote() {
       }
       if (!autosave.isDirty()) setStatus({ kind: "saved" });
     },
-    onError: (message) => setStatus({ kind: "error", message }),
+    onError: (e) => setStatus({ kind: "error", message: toAppError(e).message }),
   });
   const { change, flush, reset, isDirty } = autosave;
 

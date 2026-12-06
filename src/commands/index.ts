@@ -44,7 +44,8 @@ function zoomText(step: 1 | -1) {
 }
 
 function overlayOpen(): boolean {
-  return useStore.getState().dialog !== null;
+  const { dialog, confirmation } = useStore.getState();
+  return dialog !== null || confirmation !== null;
 }
 
 /** `?` opens the overview of the scopes active now; pressed again it closes it. */
@@ -119,6 +120,11 @@ const REPEATABLE = new Set(["zoom.in", "zoom.out"]);
 
 const blockedByOverlay = (id: string) => overlayOpen() && !MODAL_ALLOWED.has(id);
 
+/** A command the native menu sends: like its shortcut, it waits while a dialog is open. */
+export function runMenuCommand(id: string) {
+  if (!blockedByOverlay(id)) runCommand(id);
+}
+
 /** A context menu takes its own keys, like a dialog. */
 const inMenu = (target: EventTarget | null) => target instanceof Element && !!target.closest('[role="menu"]');
 
@@ -130,7 +136,8 @@ function activatesControl(e: KeyboardEvent): boolean {
 
 /** Capture-phase keydown handler for the window. */
 export function handleKeydown(e: KeyboardEvent) {
-  if (isRecordingTarget(e.target) || activatesControl(e)) return;
+  // A key that picks an input method's candidate belongs to the text field.
+  if (e.isComposing || isRecordingTarget(e.target) || activatesControl(e)) return;
   const c = resolveKeydown(e, activeScopes());
   if (!c || blockedByOverlay(c.id) || (inMenu(e.target) && !MODAL_ALLOWED.has(c.id))) return;
   e.preventDefault();

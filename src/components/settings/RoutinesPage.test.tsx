@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Routine, Settings } from "../../api";
 import { settings } from "../../test/settings";
@@ -9,6 +10,22 @@ const set = vi.fn<(patch: Partial<Settings>) => void>();
 
 function renderPage(patch: Partial<Settings> = {}) {
   render(<RoutinesPage s={settings(patch)} set={set} />);
+}
+
+const size = (routines: Routine[]) => routines.length + routines.reduce((n, r) => n + r.steps.length, 0);
+
+/** A parent that applies only added or removed routines and items, so text typed into a field stays an uncommitted draft. */
+function StructuralHost() {
+  const [current, setCurrent] = useState(() => settings());
+  return (
+    <RoutinesPage
+      s={current}
+      set={(patch) => {
+        set(patch);
+        setCurrent((prev) => (patch.routines && size(patch.routines) !== size(prev.routines) ? { ...prev, ...patch } : prev));
+      }}
+    />
+  );
 }
 
 const card = (title: string) => within(screen.getByRole("heading", { name: title }).closest("section")!);
@@ -181,6 +198,22 @@ describe("RoutinesPage", () => {
       renderPage();
       await userEvent.click(last(evening(), "Remove Routine"));
       expect(saved().map((r) => r.id)).toEqual(["morning"]);
+    });
+
+    it("keeps a typed name draft on its own routine when the routine above it is removed", async () => {
+      render(<StructuralHost />);
+      await userEvent.type(evening().getByRole("textbox", { name: "Name" }), " Review");
+      await userEvent.click(last(morning(), "Remove Routine"));
+      expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Evening"]);
+      expect(evening().getByRole("textbox", { name: "Name" })).toHaveValue("Evening Review");
+    });
+
+    it("keeps a typed item draft on its own item when the item above it is removed", async () => {
+      render(<StructuralHost />);
+      await userEvent.type(evening().getAllByRole("textbox", { name: "Item" })[1], " today");
+      await userEvent.click(evening().getAllByRole("button", { name: "Remove Item" })[0]);
+      expect(evening().getAllByRole("textbox", { name: "Item" })).toHaveLength(1);
+      expect(evening().getByRole("textbox", { name: "Item" })).toHaveValue("Brag doc: anything worth logging today? today");
     });
 
     it("moves a routine up", async () => {

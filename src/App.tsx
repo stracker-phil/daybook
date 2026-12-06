@@ -6,7 +6,7 @@ import { Board } from "./components/hub/Board";
 import { Inspector } from "./components/hub/Inspector";
 import { Sidebar } from "./components/Sidebar";
 import { Toasts } from "./components/Toasts";
-import { handleKeydown, installCommands } from "./commands";
+import { handleKeydown, installCommands, runMenuCommand } from "./commands";
 import { answerRemote } from "./commands/remote";
 import { applyAppearance, useSystemDark } from "./lib/theme";
 import { useContextColor } from "./lib/useContextColor";
@@ -36,7 +36,7 @@ async function answerLink(question: LinkQuestion) {
 
 function useBackendEvents() {
   useEffect(() => {
-    const { loadSettings, loadUiState, loadHub, applySettings, applyKeybindings, toggleInspector, showActivityTab, toast } = useStore.getState();
+    const { loadSettings, loadUiState, loadHub, applySettings, applyKeybindings, showActivityTab, toast } = useStore.getState();
     const drainLaunches = () => api.takeLaunchEvents().then(handleLaunchEvents, (e) => toast("error", `Launch request failed: ${toAppError(e).message}`));
 
     // Re-installing applies the user's keybinding overrides, which arrive with the settings.
@@ -55,7 +55,7 @@ function useBackendEvents() {
       api.onRemote((e) => void answerRemote(e)),
       api.onSettingsChanged((settings) => (applySettings(settings), reloadHub())),
       api.onKeybindingsChanged(applyKeybindings),
-      api.onToggleInspector(toggleInspector),
+      api.onToggleInspector(() => runMenuCommand("inspector.toggle")),
       api.onShowActivityTab(showActivityTab),
       api.onLinkQuestion((question) => void answerLink(question)),
       api.onContextChanged(reloadHub),

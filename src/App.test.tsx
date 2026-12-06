@@ -256,6 +256,31 @@ describe("App", () => {
       expect(inspector()).toBeInTheDocument();
     });
 
+    it("ignores the native menu's toggle while the shortcuts dialog is open", async () => {
+      await renderApp();
+      await userEvent.keyboard("{Shift>}?{/Shift}");
+      await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
+      await emit(mocked.onToggleInspector);
+      expect(inspector()).toBeInTheDocument();
+    });
+
+    it("ignores the native menu's toggle while a question waits for its answer", async () => {
+      await renderApp();
+      await emit(mocked.onLinkQuestion, { id: "link-8", title: "Archive the Garden note?", text: "The link asks to archive Garden plans.", action: "Archive" });
+      await screen.findByRole("alertdialog", { name: "Archive the Garden note?" });
+      await emit(mocked.onToggleInspector);
+      expect(inspector()).toBeInTheDocument();
+    });
+
+    it("toggles from the native menu again once the question is answered", async () => {
+      await renderApp();
+      await emit(mocked.onLinkQuestion, { id: "link-9", title: "Archive the Garden note?", text: "The link asks to archive Garden plans.", action: "Archive" });
+      await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+      await vi.waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+      await emit(mocked.onToggleInspector);
+      expect(inspector()).not.toBeInTheDocument();
+    });
+
     it("opens a hidden inspector on the Activity tab when Rust announces show_activity_tab", async () => {
       mocked.hubView.mockResolvedValueOnce(hub({ activityTab: true }));
       mocked.getUiState.mockResolvedValueOnce({ ...EMPTY_UI_STATE, inspectorHidden: true });

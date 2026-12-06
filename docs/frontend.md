@@ -29,7 +29,7 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
       it shows again (`lib/visible.ts`: `isVisible`, `onShown`); `useActivityDay` and Settings → Automation's
       poll skip their ticks the same way.
    3. It subscribes to `launch` (drain again), `remote` (to `answerRemote`), `settings_changed`,
-      `keybindings_changed` (`applyKeybindings`), `toggle_inspector` (`toggleInspector`) and `show_activity_tab`
+      `keybindings_changed` (`applyKeybindings`), `toggle_inspector` (`runMenuCommand("inspector.toggle")`, which waits while a dialog is open) and `show_activity_tab`
       (`showActivityTab`).
    4. It adds a capture-phase `keydown` to `handleKeydown`, `error` and `unhandledrejection` to an error
       toast ("Unexpected error: …"), and `beforeunload` to `flushUiState`.
@@ -64,7 +64,7 @@ The `search` overlay view lives in `src/windows/panel/search/`: `SearchView` (fi
 
 The quick-notes editor is one too, `src/windows/quicknotes/`: `QuickNotesApp` (title strip, editor, status
 line; Esc saves and closes) over `useQuickNote` (loads the topic on `quick_note_target`, autosaves through
-`lib/useAutosave.ts` with the loaded text as `base`, reloads on `note_changed` and focus only while nothing is
+Burrow's `useAutosave` (with a maximum wait) with the loaded text as `base`, reloads on `note_changed` and focus only while nothing is
 unsaved, and keeps a refused draft until "Load the note"), `MarkdownEditor` (CodeMirror 6: `lang-markdown`, the
 format keymap, a fresh editor per loaded text) and `markdown.ts` (pure ⌘B, ⌘I, ⌘L edits). It has no store and
 no toasts; errors go to the log.
@@ -334,7 +334,7 @@ in `src/windows/panel/panel.css`. Views use these instead of their own markup.
 
 Every key handler of a text field ignores keys while an input method composes (`e.nativeEvent.isComposing`),
 so the Return that confirms composed text never runs, sets, opens or saves anything; the overlay views,
-Settings' search and fields, the menu's search and the link adder all follow this.
+Settings' search and fields, the menu's search, the link adder and the app-wide `handleKeydown` all follow this.
 
 - `PanelInput.tsx`: `PanelPrompt` (the small question above a view; a drag region) and `PanelInput` (the 48px
   field row: an icon, an optional `leading` part such as scope chips or the activity picker, the field, which
@@ -370,7 +370,7 @@ the page holding it, and `ScrollTarget` (`scrollTarget.ts`, `useScrollTarget`) s
 optional `description` and `anchor`), `Row` (`anchor`, `stacked`,
 `nested`, `disabled`), `Switch` (optionally `disabled`), `Segmented`, `BufferedInput` (commits on blur or Enter; number spinner steps debounced),
 `TextField` (a row with a `BufferedInput`) and `NumberField`; `fields.tsx` the card-per-item fields (`ColorField`,
-`ToggleChips` (a few options picked as chips, the chosen ones filled; `contextChoices` titles the contexts), `DaysField` (weekday chips), `TimeRangeField`, `CommitInput` (trimmed, on blur or Enter), `ItemActions` (↑ ↓ when given `onMove`, and a trash icon when given `onRemove`, named Move Up, Move Down and the remove label), `moveItem`, `replaceItem`); `listEditor.tsx` `listEditor(list, save)` gives a list's `change`, `move`, `remove`, `add` and `actions(index, removeLabel?)`, each saving the whole list; `controls.tsx` also has `ControlRow` (controls without a label: a repeating item's lines, or a value right under its switch), `EntryFooter` (an item card's last row: Add on the left, its `ItemActions` at the end), `AddButton` (adds an item below a list of cards), `PathText` (a path with `~/`, selectable) and `SwitchInput` (a bare switch labelled by the caller);
+`ToggleChips` (a few options picked as chips, the chosen ones filled; `contextChoices` titles the contexts), `DaysField` (weekday chips), `TimeRangeField`, `CommitInput` (trimmed, on blur or Enter), `ItemActions` (↑ ↓ when given `onMove`, and a trash icon when given `onRemove`, named Move Up, Move Down and the remove label), `moveItem`, `replaceItem`); `listEditor.tsx` `useListEditor(list, save)` gives a list's `change`, `move`, `remove`, `add` and `actions(index, removeLabel?)`, each saving the whole list, and `key(index)`, a row key that follows its item through moves and removals; `controls.tsx` also has `ControlRow` (controls without a label: a repeating item's lines, or a value right under its switch), `EntryFooter` (an item card's last row: Add on the left, its `ItemActions` at the end), `AddButton` (adds an item below a list of cards), `PathText` (a path with `~/`, selectable) and `SwitchInput` (a bare switch labelled by the caller);
 `SlackStatusField.tsx` `SlackStatusEditor`, a Slack status to set: a Slack-like bar (`aria-label` Edit Slack
 status) that opens Emoji, Status text and Presence on one line and the Keep the status checkbox below (emoji and
 text disabled while it is checked). `controls.tsx` `LeadSwitch` (a workflow block: switch, name or `title`,

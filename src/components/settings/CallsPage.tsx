@@ -5,7 +5,7 @@ import { fail } from "../../state/requests";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { Checkbox, ControlRow, EntryFooter, FormRow, FormText, Group, LeadSwitch, Row, Switch, Unindexed } from "./controls";
 import { CommitInput } from "./fields";
-import { listEditor } from "./listEditor";
+import { useListEditor } from "./listEditor";
 import { SlackStatusEditor } from "./SlackStatusField";
 import { useCallsInfo } from "./useCallsInfo";
 
@@ -138,7 +138,7 @@ const APP_TRIGGERS = { title: "Call detection", anchor: "calls.detection" };
 
 function AppTriggers({ s, set, info, reload }: SettingsPageProps & { info: CallsInfo; reload: () => void }) {
   const rules = s.meetings.rules;
-  const edit = listEditor(rules, (next) => set({ meetings: { ...s.meetings, rules: next } }));
+  const edit = useListEditor(rules, (next) => set({ meetings: { ...s.meetings, rules: next } }));
   const checkOf = (bundleId: string) => info.builtIns.find((builtIn) => builtIn.rule.bundleId === bundleId)?.check;
   const missing = info.builtIns.filter((builtIn) => !rules.some((rule) => rule.bundleId === builtIn.rule.bundleId));
   const needsTitles = rules.some((rule) => rule.enabled && !checkOf(rule.bundleId));

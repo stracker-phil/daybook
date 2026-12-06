@@ -3,7 +3,7 @@ import type { Project } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { AddButton, EntryFooter, Group, Row, Switch, TextField } from "./controls";
 import { ToggleChips, contextChoices, joinList, parseList, type Choice } from "./fields";
-import { listEditor } from "./listEditor";
+import { useListEditor } from "./listEditor";
 import { LauncherProjectsField, useLauncherProjects, type Launcher } from "./LauncherProjectsField";
 import { TimeTrackerProjectsField } from "./TimeTrackerProjectsField";
 import { useTimetrackerProjects, type TimeTrackerProjectsResult } from "./useTimeTracker";
@@ -51,14 +51,14 @@ const newProject = (): Project => ({ name: "New project", slackEmoji: "", active
 export function ProjectsPage({ s, set }: SettingsPageProps) {
   const projects = s.projects;
   const contexts = contextChoices(s.contexts);
-  const edit = listEditor(projects, (next) => set({ projects: next }));
+  const edit = useListEditor(projects, (next) => set({ projects: next }));
   const launcher = useLauncherProjects();
   const timetracker = useTimetrackerProjects();
   return (
     <>
       {projects.map((project, i) => (
         <ProjectCard
-          key={i}
+          key={edit.key(i)}
           project={project}
           projects={projects}
           contexts={contexts}

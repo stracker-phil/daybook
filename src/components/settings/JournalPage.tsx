@@ -3,7 +3,7 @@ import type { AnswerKind, JournalGroup, JournalQuestion } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { AddButton, ControlRow, EntryFooter, Group, Switch, TextField } from "./controls";
 import { CommitInput } from "./fields";
-import { listEditor } from "./listEditor";
+import { useListEditor } from "./listEditor";
 import { TimingFields } from "./TimingFields";
 import { PopUpButton } from "../menu/PopUpButton";
 
@@ -28,7 +28,7 @@ function QuestionRow({ question, actions, onChange }: { question: JournalQuestio
 
 function GroupCard({ group, actions, onChange }: { group: JournalGroup; actions: ReactNode; onChange: (patch: Partial<JournalGroup>) => void }) {
   const questions = group.questions;
-  const edit = listEditor(questions, (next) => onChange({ questions: next }));
+  const edit = useListEditor(questions, (next) => onChange({ questions: next }));
   return (
     <Group title={group.title} description={questions.length === 0 ? "No questions: a free-text entry." : undefined}>
       <TextField anchor="journal.name" label="Name" description="The callout's title in the note." required value={group.title} onCommit={(title) => onChange({ title: title.trim() })} />
@@ -36,7 +36,7 @@ function GroupCard({ group, actions, onChange }: { group: JournalGroup; actions:
       <Switch anchor="journal.folded" label="Folded" description="Written as a collapsed callout (> [!HEART]-)." checked={group.folded} onChange={(folded) => onChange({ folded })} />
       <TimingFields timing={group.timing} contextEvent="When switching contexts" onChange={(timing) => onChange({ timing })} />
       {questions.map((question, i) => (
-        <QuestionRow key={i} question={question} actions={edit.actions(i, "Remove Question")} onChange={(patch) => edit.change(i, patch)} />
+        <QuestionRow key={edit.key(i)} question={question} actions={edit.actions(i, "Remove Question")} onChange={(patch) => edit.change(i, patch)} />
       ))}
       <EntryFooter>
         <button type="button" className="btn" onClick={() => edit.add({ question: "New question", hint: "", kind: "text" })}>
@@ -53,11 +53,11 @@ const newGroup = (): JournalGroup => ({ title: "New group", callout: "NOTE", fol
 /** A renamed group keeps its reminder; Rust matches it on save. */
 export function JournalPage({ s, set }: SettingsPageProps) {
   const groups = s.journal;
-  const edit = listEditor(groups, (journal) => set({ journal }));
+  const edit = useListEditor(groups, (journal) => set({ journal }));
   return (
     <>
       {groups.map((group, i) => (
-        <GroupCard key={i} group={group} actions={edit.actions(i, "Remove Group")} onChange={(patch) => edit.change(i, patch)} />
+        <GroupCard key={edit.key(i)} group={group} actions={edit.actions(i, "Remove Group")} onChange={(patch) => edit.change(i, patch)} />
       ))}
       <AddButton label="Add Group" onClick={() => edit.add(newGroup())} />
     </>

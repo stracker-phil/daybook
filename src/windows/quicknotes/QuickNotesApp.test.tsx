@@ -117,6 +117,16 @@ describe("QuickNotesApp", () => {
       expect(mocked.quickNoteSave).toHaveBeenCalledWith(TOPIC, "Planning", "Hello ab", "Hello");
     });
 
+    it("saves during steady typing, before the typing stops", async () => {
+      await renderEditor();
+      for (let i = 0; i < 22; i++) {
+        typeBody("x");
+        await advance(300);
+      }
+      expect(mocked.quickNoteSave).toHaveBeenCalledWith(TOPIC, "Planning", expect.stringMatching(/^Hellox+$/), "Hello");
+      expect(mocked.quickNoteSave.mock.calls.at(-1)![2]).not.toBe(`Hello${"x".repeat(22)}`);
+    });
+
     it("builds the next save on the renamed topic and the text saved before", async () => {
       await renderEditor();
       await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).type(titleInput(), "!");

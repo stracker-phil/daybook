@@ -5,7 +5,7 @@ import { ContextCalendars } from "./ContextCalendars";
 import { ContextMusicFields } from "./ContextMusicFields";
 import { AddButton, Checkbox, EntryFooter, Group, NumberField, Row, Switch, TextField } from "./controls";
 import { CONTEXT_COLORS, ColorField, DaysField, TimeRangeField, titleOf } from "./fields";
-import { listEditor } from "./listEditor";
+import { useListEditor } from "./listEditor";
 import { useCalendarInfo } from "./useCalendarInfo";
 import { PopUpButton } from "../menu/PopUpButton";
 
@@ -131,7 +131,7 @@ export function ContextsPage({ s, set }: SettingsPageProps) {
   const contexts = s.contexts;
   const scopes = [...new Set(["all", ...s.search.scopes.map((scope) => scope.name)])];
   const calendars = useCalendarInfo().data;
-  const edit = listEditor(contexts, (next) => set({ contexts: next }));
+  const edit = useListEditor(contexts, (next) => set({ contexts: next }));
   return (
     <>
       {contexts.map((context, i) => (

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { api, type JournalGroupAnswers, type JournalGroupView } from "../../api";
-import { useAutosave } from "../../lib/useAutosave";
+import { useAutosave } from "@burrow/ui";
+import { api, toAppError, type JournalGroupAnswers, type JournalGroupView } from "../../api";
+import { AUTOSAVE_MAX_WAIT_MS } from "../../lib/autosave";
 import { GrowingText, QuestionField } from "./JournalAnswers";
 import { contentKey, draftFrom, EMPTY_ANSWER } from "./journalDraft";
 
@@ -16,11 +17,12 @@ export function JournalForm({ group, onError }: { group: JournalGroupView; onErr
   const form = useRef<HTMLDivElement>(null);
   const { change, flush, isDirty } = useAutosave<JournalGroupAnswers>({
     delayMs: AUTOSAVE_MS,
+    maxWaitMs: AUTOSAVE_MAX_WAIT_MS,
     save: async (next) => {
       await api.journalSave(group.title, next);
       onError(null);
     },
-    onError,
+    onError: (e) => onError(toAppError(e).message),
   });
 
   useEffect(() => {
