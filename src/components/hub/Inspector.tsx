@@ -1,6 +1,6 @@
 import type { UiState } from "../../api";
 import { useStore } from "../../state/store";
-import { SegmentedControl } from "../SegmentedControl";
+import { SegmentedControl } from "@burrow/ui";
 import { Toolbar } from "../Toolbar";
 import { ActivityTab } from "./ActivityTab";
 import { TimeTrackerButton } from "./TimeTrackerButton";

@@ -1,8 +1,8 @@
+import { PopUpButton } from "@burrow/ui";
 import { TEXT_SIZES, type Scheme } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { AccentSwatches } from "../Accent";
 import { Group, Row, Segmented } from "./controls";
-import { PopUpButton } from "../menu/PopUpButton";
 
 const SCHEME_LABELS: Record<Scheme, string> = { default: "Default", light: "Light", dark: "Dark" };
 
@@ -34,7 +34,12 @@ const hourLabel = (hour: number) => HOUR_FORMAT.format(new Date(2000, 0, 1, hour
 function HourSelect({ label, anchor, value, hours, onChange }: { label: string; anchor: string; value: number; hours: number[]; onChange: (hour: number) => void }) {
   return (
     <Row label={label} anchor={anchor}>
-      <PopUpButton label={label} value={String(value)} options={hours.map((hour) => ({ value: String(hour), label: hourLabel(hour) }))} onChange={(hour) => onChange(Number(hour))} />
+      <PopUpButton
+        aria-label={label}
+        value={value}
+        options={hours.map((hour) => ({ value: hour, label: hourLabel(hour) }))}
+        onChange={onChange}
+      />
     </Row>
   );
 }

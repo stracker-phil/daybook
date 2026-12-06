@@ -232,7 +232,7 @@ src-tauri/
 src/
   main.tsx modules.ts App.tsx
   api/index.ts types.gen.ts types.ts
-  state/store.ts requests.ts slices/ (settings, ui, viewState, menu, hub)
+  state/store.ts requests.ts slices/ (settings, ui, viewState, hub)
   commands/                  registry, scopes (`global`, `hub`), index (APP_COMMANDS: the windows' own keys), remote
   components/                Sidebar, hub/ (Board, TodayCard, Events, DayTimeline, Inspector, TodoList, ActivityTab, ActivityCard), Toolbar, Dialogs, ShortcutsDialog, Toasts (toastError), ErrorBoundary, settings/, …
   windows/panel/             the overlay page: PanelApp and a view per overlay (Palette, Context, Status, OfferOff, Focus, Journal, Wizard, QuickNotes, Links, Jira, Projects, Music, Activity, ShortcutList, Sample), parts/, search/

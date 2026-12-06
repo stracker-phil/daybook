@@ -1,9 +1,9 @@
+import { PopUpButton } from "@burrow/ui";
 import type { ReminderRule, Settings, TimeWindow, TodoSpan } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { BufferedInput, ControlRow, EntryFooter, FormRow, Group, LeadSwitch } from "./controls";
 import { TimeRangeField } from "./fields";
 import { useListEditor } from "./listEditor";
-import { PopUpButton } from "../menu/PopUpButton";
 
 type AddableRule = Extract<ReminderRule, { kind: "meeting" | "todos" }>;
 
@@ -60,7 +60,7 @@ function RuleFields({ rule, s, onChange }: { rule: ReminderRule; s: Settings; on
       return (
         <>
           <FormRow label="Todos">
-            <PopUpButton label="Todos from" value={rule.span} options={SPANS.map(({ span, label }) => ({ value: span, label }))} onChange={(span) => onChange({ ...rule, span })} />
+            <PopUpButton aria-label="Todos from" value={rule.span} options={SPANS.map(({ span, label }) => ({ value: span, label }))} onChange={(span) => onChange({ ...rule, span })} />
           </FormRow>
           <FormRow label="Between" hint="An empty end runs to the end of the day.">
             <TimeRangeField label="Reminder" from={rule.from} to={rule.to} openEnd onChange={(range) => onChange({ ...rule, ...range })} />

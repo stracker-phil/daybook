@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
+import { PopUpButton } from "@burrow/ui";
 import { api, toAppError, type ArtistMatch, type ArtistSearch, type MusicEntry, type MusicKind } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { Checkbox, ControlRow, EntryFooter, Group } from "./controls";
 import { CommitInput } from "./fields";
 import { useListEditor } from "./listEditor";
-import { PopUpButton } from "../menu/PopUpButton";
 
 const NEW_ENTRY: MusicEntry = { id: "", name: "New entry", kind: "playlist", source: "", shuffle: true, artistId: "", storefront: "" };
 
@@ -39,7 +39,7 @@ function ArtistField({ entry, onChange }: { entry: MusicEntry; onChange: (patch:
       <CommitInput label="Artist" className="grow" placeholder="Artist name, then ↵" value={entry.source} onCommit={search} />
       {showPicker && (
         <PopUpButton
-          label="Which artist"
+          aria-label="Which artist"
           value={entry.artistId}
           options={matches.map((match) => ({ value: match.id, label: match.genre ? `${match.name} · ${match.genre}` : match.name }))}
           onChange={(id) => {
@@ -62,7 +62,7 @@ function PlaylistField({ entry, playlists, onChange }: { entry: MusicEntry; play
   return (
     <PopUpButton
       className="music-source-input"
-      label="Playlist"
+      aria-label="Playlist"
       placeholder="Choose a playlist"
       value={entry.source}
       options={names.map((name) => ({ value: name, label: name }))}
@@ -86,7 +86,7 @@ function EntryRow({ entry, playlists, actions, onChange }: { entry: MusicEntry; 
         <CommitInput label="Name" className="music-name" placeholder="Name" required value={entry.name} onCommit={(name) => onChange({ name })} />
         <PopUpButton
           className="music-kind"
-          label="Kind"
+          aria-label="Kind"
           value={entry.kind}
           options={KINDS}
           onChange={(kind) => onChange({ kind, source: "", artistId: "", storefront: "" })}

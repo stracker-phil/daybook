@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
+import { PopUpButton } from "@burrow/ui";
 import type { AnswerKind, JournalGroup, JournalQuestion } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { AddButton, ControlRow, EntryFooter, Group, Switch, TextField } from "./controls";
 import { CommitInput } from "./fields";
 import { useListEditor } from "./listEditor";
 import { TimingFields } from "./TimingFields";
-import { PopUpButton } from "../menu/PopUpButton";
 
 const KINDS: { value: AnswerKind; label: string }[] = [
   { value: "list", label: "List (1, 2, 3 …)" },
@@ -18,7 +18,7 @@ function QuestionRow({ question, actions, onChange }: { question: JournalQuestio
     <ControlRow stacked>
       <div className="item-line">
         <CommitInput label="Question" className="grow" placeholder="Question" required value={question.question} onCommit={(text) => onChange({ question: text })} />
-        <PopUpButton label="Answer" value={question.kind} options={KINDS} onChange={(kind) => onChange({ kind })} />
+        <PopUpButton aria-label="Answer" value={question.kind} options={KINDS} onChange={(kind) => onChange({ kind })} />
         {actions}
       </div>
       <CommitInput label="Hint" placeholder="Hint (optional), shown in italics" value={question.hint} onCommit={(hint) => onChange({ hint })} />

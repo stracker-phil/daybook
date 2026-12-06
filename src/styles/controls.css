@@ -30,19 +30,17 @@
 .form-field-error { color: var(--danger-text); font-size: var(--fs-meta); }
 .check { display: flex; align-items: center; gap: 0.538rem; }
 
-/* The segmented control (`SegmentedControl`): a fill track; the pressed segment is a raised tile. A key cap sits
-   `--seg-inset` from the segment's top, bottom and right edge: a block, so no line box offsets it. */
-.segmented {
-  --seg-h: calc(var(--control-h) - 4px); --seg-inset: 2px;
-  border-radius: var(--radius-sm); background: var(--fill-hover);
-}
+/* The segmented control (Burrow's `SegmentedControl`, and `PanelSegmented`): a fill track; the pressed segment is a
+   raised tile. */
+.segmented { --seg-h: calc(var(--control-h) - 4px); border-radius: var(--radius-sm); background: var(--fill-hover); }
 .segmented__btn { gap: var(--space-1); font-size: inherit; height: var(--seg-h); border-radius: calc(var(--radius-sm) - 2px); }
-.segmented__btn .keycap { --keycap-h: calc(var(--seg-h) - 2 * var(--seg-inset)); display: block; }
-.segmented__btn:has(.keycap) { padding-right: var(--seg-inset); }
 /* Daybook's ring (base.css) only, and no dimming of its own: a disabled control's row dims it. */
 .segmented__btn:focus-visible { box-shadow: none; }
 .segmented__btn:disabled { opacity: 1; }
 .segmented__btn[aria-pressed="true"] { background: var(--raised); box-shadow: var(--shadow-raised); }
+
+/* Burrow's menu and pop-up draw their own focus, so Daybook's outline ring stays off them. */
+:is(.menu, .menu__item, .menu__search input, .popup-button):focus-visible { outline: none; }
 
 .switch { box-shadow: inset 0 0 0 0.5px var(--fill-hover); }
 .switch:disabled { opacity: 1; }

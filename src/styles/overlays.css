@@ -1,7 +1,7 @@
 /* ---------- dialogs ---------- */
-/* Overlays (dialogs, palette, menus, toasts, popovers): --pop with --shadow-popover (a hairline ring and a soft drop, no
+/* Overlays (dialogs, palette, toasts, popovers): --pop with --shadow-popover (a hairline ring and a soft drop, no
    border), --radius (sheets and panels --radius-lg); sheets and panels sit over --scrim, popovers over nothing
-   (docs/ux.md, Overlays). */
+   (docs/ux.md, Overlays). Menus are Burrow's as it draws them (docs/ux.md, Menus). */
 /* Burrow's Modal and Toasts lay these out; Daybook keeps its surface (--pop), sizes and motion. */
 :root { --sheet-width: calc(440 * var(--px)); --toasts-inset: calc(16 * var(--px)); }
 .overlay { padding: 0; animation: fade var(--motion-fast) var(--ease-out); }

@@ -15,8 +15,9 @@ captions or tiles, a look that differs from the app's, and nothing a test can dr
 
 ## Decision
 
-- **One in-page menu component** draws every context menu and pop-up button: a store slice holds the open menu,
-  `MenuHost` (once per window) draws it, `openMenu` / `openContextMenu` open it. It behaves like a macOS menu:
+- **One in-page menu component** draws every context menu and pop-up button: Burrow's (`@burrow/ui`, since
+  2026-12-06; Daybook's own copy is gone). Its module state holds the open menu, `MenuHost` (once per window)
+  draws it, `openMenu` / `openContextMenu` open it. It behaves like a macOS menu:
   placement at the mouse or under its button, flipping at the edges; Escape, a press outside, a scroll or leaving
   the window close it; arrow and letter keys; submenus; focus return; ARIA menu roles; a search field for long
   lists.

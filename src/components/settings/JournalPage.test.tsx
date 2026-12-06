@@ -8,7 +8,7 @@ import { api, type Settings } from "../../api";
 import { resetStore } from "../../state/store";
 import { settings } from "../../test/settings";
 import { SettingsWindow } from "./SettingsWindow";
-import { chooseOn } from "../../test/popUp";
+import { chooseOn, shownChoice } from "../../test/popUp";
 
 const mocked = vi.mocked(api, true);
 
@@ -135,7 +135,7 @@ describe("JournalPage", () => {
         "My current goal",
         "The \"One Thing\"",
       ]);
-      expect(morgen().getAllByRole("button", { name: "Answer" }).map((b) => b.textContent)).toEqual(["List (1, 2, 3 …)", "Text", "Task (optional)"]);
+      expect(morgen().getAllByRole("button", { name: "Answer" }).map(shownChoice)).toEqual(["List (1, 2, 3 …)", "Text", "Task (optional)"]);
       expect(morgen().getAllByRole("textbox", { name: "Hint" })[1]).toHaveValue("Where do I want to be in a year?");
     });
 

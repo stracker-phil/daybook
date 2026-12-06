@@ -98,6 +98,14 @@ describe("RailPage", () => {
       expect(savedRail()).toEqual({ ...rail, ...patch });
     });
 
+    it("keeps a preset pop-up in a disabled row disabled and saves nothing when it is clicked", async () => {
+      renderGroups({ enabled: false });
+      await userEvent.click(popUp("Show after"));
+      expect(popUp("Show after")).toBeDisabled();
+      expect(screen.queryByRole("menuitemradio")).not.toBeInTheDocument();
+      expect(save).not.toHaveBeenCalled();
+    });
+
     it("presses the saved value in a segmented control", () => {
       renderGroups({ shape: "docked" });
       expect(group("Shape").getByRole("button", { name: "Docked" })).toHaveAttribute("aria-pressed", "true");

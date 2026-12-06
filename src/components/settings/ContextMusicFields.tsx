@@ -1,8 +1,8 @@
+import { PopUpButton } from "@burrow/ui";
 import type { Context, ContextMusic, MusicEntry, OnCall } from "../../api";
 import { entryLabel } from "../../lib/music";
 import { Row, Switch } from "./controls";
 import { CommitInput } from "./fields";
-import { PopUpButton } from "../menu/PopUpButton";
 
 const ON_CALL: { value: OnCall; label: string }[] = [
   { value: "nothing", label: "Keep playing" },
@@ -41,7 +41,7 @@ export function ContextMusicFields({ context, entries, onChange }: { context: Co
               <span className="muted">%</span>
             </>
           )}
-          <PopUpButton label="Music during a call" value={music.onCall} options={ON_CALL} onChange={(onCall) => patch({ onCall })} />
+          <PopUpButton aria-label="Music during a call" value={music.onCall} options={ON_CALL} onChange={(onCall) => patch({ onCall })} />
         </div>
       </Row>
       {withStatus && <Switch anchor="context-music-fields.pause-music-on-break-and-done-for-today" label="Pause music on Break and Done for today" checked={music.pauseWhenAway} onChange={(pauseWhenAway) => patch({ pauseWhenAway })} />}
@@ -49,7 +49,7 @@ export function ContextMusicFields({ context, entries, onChange }: { context: Co
       {withStatus && (
         <Row anchor="context-music-fields.start-music-with-the-workday" label="Start music with the workday" description="Played with the day’s first Working, unless music already plays.">
           <PopUpButton
-            label="Start music with the workday"
+            aria-label="Start music with the workday"
             value={music.startWith}
             options={[{ value: "", label: "Nothing" }, ...entries.filter((entry) => entry.id).map((entry) => ({ value: entry.id, label: entryLabel(entry) }))]}
             onChange={(startWith) => patch({ startWith })}

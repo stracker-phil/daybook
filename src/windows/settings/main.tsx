@@ -1,8 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { ConfirmHost, TooltipHost } from "@burrow/ui";
+import { ConfirmHost, MenuHost, TooltipHost } from "@burrow/ui";
 import { ErrorBoundary } from "../../components/ErrorBoundary";
-import { MenuHost } from "../../components/menu";
 import { installNativeMenuGuard } from "../../lib/nativeMenu";
 import { applyInitialLook } from "../../lib/theme";
 import { installModules } from "../../modules";

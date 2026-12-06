@@ -199,6 +199,16 @@ describe("Inspector", () => {
       await vi.waitFor(() => expect(mocked.setUiState).toHaveBeenCalledWith(expect.objectContaining({ inspectorTab: "activity" })), { timeout: 2000 });
     });
 
+    it("presses the saved tab and saves the other one when it is clicked", async () => {
+      await renderWithTabs("activity");
+      const switchGroup = within(tabSwitch()!);
+      expect(switchGroup.getByRole("button", { name: "Activity" })).toHaveAttribute("aria-pressed", "true");
+      expect(switchGroup.getByRole("button", { name: "Todos" })).toHaveAttribute("aria-pressed", "false");
+      await userEvent.click(switchGroup.getByRole("button", { name: "Todos" }));
+      expect(switchGroup.getByRole("button", { name: "Todos" })).toHaveAttribute("aria-pressed", "true");
+      await vi.waitFor(() => expect(mocked.setUiState).toHaveBeenCalledWith(expect.objectContaining({ inspectorTab: "todos" })), { timeout: 2000 });
+    });
+
     it("runs the TimeTracker command from the header button on the Activity tab", async () => {
       await renderWithTabs("activity");
       await userEvent.click(screen.getByRole("button", { name: "Open in TimeTracker" }));

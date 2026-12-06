@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import type { Settings } from "../../api";
+import { choose } from "../../test/popUp";
 import { settings } from "../../test/settings";
 import { AppearancePage } from "./AppearancePage";
 
@@ -36,5 +37,14 @@ describe("AppearancePage", () => {
     render(<AppearancePage s={settings()} set={set} />);
     await userEvent.click(within(screen.getByRole("group", { name: "Dark mode scheme" })).getByRole("button", { name: "Light" }));
     expect(set).toHaveBeenCalledWith({ darkScheme: "light" });
+  });
+
+  it.each([
+    ["Starts at", 9, { firstHour: 9, lastHour: 24 }],
+    ["Ends at", 18, { firstHour: 0, lastHour: 18 }],
+  ])("saves the hour picked in %s as a number", async (name, hour, timeline) => {
+    render(<AppearancePage s={settings()} set={set} />);
+    await choose(name, new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(2000, 0, 1, hour)));
+    expect(set).toHaveBeenCalledWith({ timeline });
   });
 });

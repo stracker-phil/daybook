@@ -1,6 +1,6 @@
 /** Shared controls for settings pages: grouped cards and their rows. */
 import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
-import { SegmentedControl, type SegmentedControlProps } from "../SegmentedControl";
+import { SegmentedControl, type SegmentedControlProps } from "@burrow/ui";
 import { useScrollTarget } from "./scrollTarget";
 
 /** `anchor`: the id the page registers for this group (`SettingsPage` `rows`). */

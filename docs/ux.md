@@ -346,10 +346,10 @@ AppKit sizes and looks ([ADR 0026](adr/0026-the-daybook-window-follows-the-proto
 | Borderless | `.btn--quiet`, `.icon-btn` | no bezel until hovered (`--fill-hover`), pressed `--fill-pressed`; icons in `--text-secondary`. `.icon-btn` is a 22px square (`.icon-btn--tiny` 18px) |
 | Toolbar button | `.btn` or `.icon-btn` inside `.toolbar` | borderless, 28px high, icon and label, hover bezel |
 | Link | `.link-btn` | plain `--accent-text`, no bezel |
-| Pop-up button | `PopUpButton` (`.popup-button`, `components/menu/`) | the current choice and a chevron; opens the app's menu under it ([Menus](#menus)) |
+| Pop-up button | Burrow's `PopUpButton` (`.popup-button`) | Burrow's look: the current choice and a chevron on the `--control` bezel; opens the menu under it ([Menus](#menus)). Settings draws it filled at its 32px field height |
 | Text field | `.input` | 22px, `--field` with a 1px inset `--field-line` frame, 6px radius; focus adds `--focus-ring`; `.input.mono` for machine text |
 | Search field | `InsetField` (`.inset-field`) | a `--fill-hover` capsule with a leading icon and an optional key cap; on focus the field surface, frame and ring |
-| Segmented control | `SegmentedControl` (`.segmented`) | a 22px `--fill-hover` track with 2px padding; segments in `--text`; the pressed one raised on `--raised` with `--shadow-raised`, its label `--text-strong`. The overlay panel has its own (`PanelSegmented`, see [Overlays](#overlays)) |
+| Segmented control | Burrow's `SegmentedControl` (`.segmented`) | a 22px `--fill-hover` track with 2px padding; segments in `--text`; the pressed one raised on `--raised` with `--shadow-raised`, its label `--text-strong`. The overlay panel has its own (`PanelSegmented`, see [Overlays](#overlays)) |
 | Switch | `.switch` | 32 by 18px, a `--fill-pressed` track, a white `--knob` thumb with `--shadow-raised`; on, the track is the accent |
 | Key cap | `KeyCap` (`.keycap`) | the UI font at `--fs-caption`, `--text-muted` on a `--fill-hover` rounded rect. The overlay panel uses outline caps (`PanelKey`, see [Overlays](#overlays)) |
 | Swatches | `AccentSwatches` (`.accent-swatches`) | 16px circles with a hairline; the chosen one ringed; `withSystem` adds the System swatch first |
@@ -682,13 +682,16 @@ Results are the overlay's rows with Glaze's command items' 8px radius; the activ
 
 ## Menus
 
-One in-page menu component draws every context menu and pop-up button ([ADR 0048](adr/0048-menus-are-drawn-in-the-page.md)):
-`openMenu` / `openContextMenu` put the menu into the store's `menu` slice and `MenuHost`, mounted once in every
-window, draws it (`components/menu/`, `styles/menu.css`).
+Burrow's in-page menu draws every context menu and pop-up button ([ADR 0048](adr/0048-menus-are-drawn-in-the-page.md)):
+`openMenu` / `openContextMenu` open it and Burrow's `MenuHost`, mounted once in every window, draws it. Daybook
+takes Burrow's look as it is; `styles/controls.css` only keeps Daybook's outline focus ring off the menu and the
+pop-up button, which mark focus their own way.
 
-- **Placement.** A context menu opens at the mouse, a pop-up button's menu under its button; both flip at the
-  window's edges and stay inside it. On `--pop` with `--radius` and `--shadow-popover`, 30px rows, `--fill-pressed` for the
-  active row, captions in caps, separators as hairlines; it rises in over `--motion-slow`.
+- **Placement and look.** A context menu opens at the mouse, a pop-up button's menu under its button, starting
+  on the current choice; both flip at the window's edges and stay inside it. On `--panel-bg` with a hairline
+  border, `--radius-lg` and `--shadow-popover`; `--menu-row-h` rows; the highlighted row is filled with the accent
+  (`--menu-highlight`, its text `--menu-highlight-text`); a choice's check sits before its text; captions in
+  `--text-muted`, separators as hairlines; it rises in over `--motion-slow`.
 - **Closing.** Escape, a press outside, a scroll, leaving the window, resizing it or picking a row close it; the
   focus goes back to where it was. Opening the same button's menu again closes it.
 - **Keys.** ↑↓ move, letters jump to the next row starting with them, ↵ picks, → and ← open and close a submenu.
@@ -696,8 +699,10 @@ window, draws it (`components/menu/`, `styles/menu.css`).
   switch); a pop-up button is a `button` with `aria-haspopup="menu"` named by its label.
 - **Long lists** get a search field, focused when the menu opens, that narrows the rows (`search` on
   `PopUpButton`, e.g. a library's playlists).
-- **Pop-up buttons replace `<select>`.** Their width comes from their container, so a longer choice never moves
-  their neighbours; a value that is none of the choices shows the placeholder in `--text-muted`.
+- **Pop-up buttons replace `<select>`.** They are as wide as their widest choice, or as their container makes
+  them (Settings' rows and item lines set a width), so a choice never moves their neighbours; a value that is
+  none of the choices shows the placeholder in `--text-muted`. A disabled one dims at Burrow's opacity, except in
+  a disabled Settings row, which dims it already.
 - **What stays native.** The menu bar and the menu-bar item's menu, and for now the rail's right-click (a native
   menu of the rail's panel window, `api.railContextMenu`). The rail tip's choices are an inline list, not a menu.
 

@@ -15,5 +15,4 @@ import "./sidebar.css";
 import "./board.css";
 import "./activity.css";
 import "./overlays.css";
-import "./menu.css";
 import "./settings.css";

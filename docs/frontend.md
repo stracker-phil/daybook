@@ -17,7 +17,7 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
 5. `main.tsx` assigns the store to `window.daybook` only when `import.meta.env.VITE_DEV_HOOKS` is `"1"` (the
    debug bundle of `bun run build:app`, driven by `scripts/dev/js.sh`), then renders
    `<ErrorBoundary><App/><TooltipHost/><MenuHost/></ErrorBoundary>`; Settings, the panel and the quick-notes editor mount
-   Burrow's `TooltipHost` and the menu's `MenuHost` the same way, the rail doesn't ([ux.md](ux.md#tooltips)).
+   Burrow's `TooltipHost` and `MenuHost` the same way, the rail doesn't ([ux.md](ux.md#tooltips)).
    `components/ErrorBoundary.tsx` wraps Burrow's `ErrorBoundary`: a crash goes to the log (`api.logError`), and
    the crash screen's Open Log Folder runs `api.openLogFolder`. The windows without toasts (the panel, the
    quick-notes editor, the rail and its tooltip) mount `LogWindowErrors` next to it, which logs what nothing
@@ -115,7 +115,6 @@ not the store's: `toast` and `confirm` from `@burrow/ui`.
 | `settings` | `settings` (`null` until loaded), `keybindings`, `loadSettings` (settings and keybindings in parallel; keybindings fall back to `{}`), `applySettings(settings)` (settings Rust saved elsewhere, from `settings_changed`), `saveSettings(patch, { quiet? })` (sends only the changed parts, stores the merged settings `api.updateSettings` returns, toasts "Settings saved" unless `quiet`), `saveKeybindings(bindings)` (stores Rust's answer and calls `setOverrides`), `applyKeybindings(bindings)` (the same for bindings saved in the other window), `setLaunchAtLogin(enabled)` (`api.autostartSet`, then patches `settings.launchAtLogin` so a later save keeps it; resolves whether it is on now, `null` on a toasted failure) |
 | `ui` | `dialog` (a `Dialog` or `null`), `openDialog`, `closeDialog` |
 | `viewState` | `uiState` (`UiState` from Rust: `sidebarHidden`, `inspectorHidden`, `hidePastEvents`, `collapsedTodoGroups`, `inspectorTab`; `EMPTY_UI_STATE` until it loads), `loadUiState`, `toggleSidebar`, `toggleInspector`, `toggleHidePastEvents`, `toggleTodoGroup(label)`, `setInspectorTab(tab)`, `showActivityTab` |
-| `menu` | `menu` (the open menu: entries, where it opens, its label, the opener to refocus, an optional search placeholder, or `null`), `openMenu(entries, at, label?, options?)` (opening it again on the same element closes it), `closeMenu` |
 | `hub` | `hub` (the `HubView`, `null` until loaded), `shownDay` (`null`: today, so the window follows midnight), `loadHub` (`api.hubView(shownDay)`; one load at a time, with one more after it when something asked meanwhile; a stale answer for a day no longer shown is dropped, and an answer that is today resets `shownDay`), `showDay(day)` |
 
 Every `viewState` change is written through `api.setUiState` 500 ms after the last one; `flushUiState` writes a pending change at once.
@@ -278,13 +277,14 @@ clipboard is not available.
 
 ## Menus and questions
 
-`components/menu/` is the app's one menu ([ADR 0048](adr/0048-menus-are-drawn-in-the-page.md); look and keys:
-[ux.md → Menus](ux.md#menus)): `openMenu(entries, at, label?, options?)` and `openContextMenu(event, entries,
-label?)` (index.ts), `MenuHost` (draws the open menu in a layer portaled to `document.body` and closes it on
-Escape, a press outside, a scroll, blur or resize), `MenuPanel` (rows, captions, separators, submenus, the
-search field, the keys), `placement.ts` (pure: where a menu at a point or under a rectangle fits) and
-`PopUpButton` (`value`, `options`, `onChange`, `label` or a `<label htmlFor>`, `placeholder`, `search`,
-`disabled`). Every window's `main.tsx` mounts `MenuHost`.
+The app's one menu is Burrow's ([ADR 0048](adr/0048-menus-are-drawn-in-the-page.md); look and keys:
+[ux.md → Menus](ux.md#menus)); Daybook keeps no menu code of its own. Burrow holds the open menu in its module
+state: `openMenu(entries, at, label?, options?)`, `openContextMenu(event, entries, label?)` and `closeMenu` open
+and close it, `MenuHost` draws it (portaled to `document.body`), and every page command run closes it. Choices of
+several are Burrow's `PopUpButton` (`value`, `options` of strings or numbers, `onChange`, `aria-label` or a
+`<label htmlFor>`, `placeholder`, `search`, `disabled`; options take `disabled`, `title` and `attributes`). Every
+window's `main.tsx` but the rail's mounts `MenuHost`; Daybook's menus are only pop-up buttons today, the rail's
+right-click is native.
 
 Questions are Burrow's `confirm({ title, text, action, … })`, shown by its `ConfirmHost` in the Daybook window
 and Settings; it resolves `true` on the action and `false` on Cancel, Escape or a press on the scrim. Its action
@@ -330,7 +330,6 @@ Shell components in `components/`:
 - `Field.tsx`: `KeyCap` (renders nothing for an unbound command), `ShortcutCap` (a Settings-notation
   shortcut as a key cap, through `shortcutKeys` in `lib/shortcuts.ts`), `InsetField` (the macOS field frame: icon,
   control, optional key cap; a click anywhere focuses the input).
-- `SegmentedControl`: mutually exclusive buttons (`aria-pressed`) with optional `labels`.
 - `Accent.tsx`: `AccentSwatches` (one swatch per `ACCENTS` hue, after a System swatch with `withSystem`),
   `accentColor(accent, shade)` and `AccentDot` (a TimeTracker project's colour at one of its shades).
 - `ErrorBoundary.tsx`: `ErrorBoundary` (Burrow's crash screen with Try again and Open Log Folder; the crash and

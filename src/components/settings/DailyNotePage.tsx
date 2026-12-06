@@ -1,8 +1,8 @@
+import { PopUpButton } from "@burrow/ui";
 import type { DailyNote, DailySection, HeadingLevel, SectionPlacement } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { Group, Row, TextField, Unindexed } from "./controls";
 import { CommitInput, ItemActions, moveItem } from "./fields";
-import { PopUpButton } from "../menu/PopUpButton";
 
 const SECTION_NAMES: Record<DailySection, string> = {
   journal: "Journal",
@@ -54,7 +54,7 @@ function SectionRow({ section, placement, index, count, onChange, onMove }: {
   return (
     <Row label={name} description={SECTION_HINTS[section]}>
       <PopUpButton
-        label={`${name} heading level`}
+        aria-label={`${name} heading level`}
         value={placement.level}
         options={LEVELS.map((level) => ({ value: level, label: levelLabel(level) }))}
         onChange={(level) => onLevelChange(level)}

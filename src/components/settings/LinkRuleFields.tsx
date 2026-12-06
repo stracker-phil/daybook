@@ -1,9 +1,9 @@
 import { useRef } from "react";
+import { PopUpButton } from "@burrow/ui";
 import type { MinuteRange, QuickLink } from "../../api";
 import { clockTime, EVENT_WINDOWS, minutesOf } from "../../lib/linkRules";
 import { NumberField, Row, Switch } from "./controls";
 import { CommitInput, TimeRangeField } from "./fields";
-import { PopUpButton } from "../menu/PopUpButton";
 
 const NEW_TIME: MinuteRange = { from: 9 * 60, to: 17 * 60 };
 
@@ -44,7 +44,7 @@ export function LinkMeetingFields({ link, onChange }: { link: QuickLink; onChang
       </Row>
       {link.event && (
         <Row anchor="link-rule-fields.shows" label="Shows" nested>
-          <PopUpButton label="Shows" value={link.eventWindow} options={EVENT_WINDOWS} onChange={(eventWindow) => onChange({ eventWindow })} />
+          <PopUpButton aria-label="Shows" value={link.eventWindow} options={EVENT_WINDOWS} onChange={(eventWindow) => onChange({ eventWindow })} />
         </Row>
       )}
       {link.event && link.eventWindow === "before" && (

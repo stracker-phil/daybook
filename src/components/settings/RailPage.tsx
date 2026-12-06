@@ -1,8 +1,8 @@
+import { PopUpButton } from "@burrow/ui";
 import type { Rail, RailCallEdge, RailCallPosition, RailEdges, RailHighlight, RailPosition, RailShape, RailSize, RailSpan, RailTheme } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { runBusCommand } from "../../state/requests";
 import { Group, Row, Segmented, Switch } from "./controls";
-import { PopUpButton } from "../menu/PopUpButton";
 
 const EDGE_LABELS: Record<RailEdges, string> = { right: "Right", left: "Left", both: "Both" };
 const SPAN_LABELS: Record<RailSpan, string> = { full: "Whole edge", rail: "Beside the rail" };
@@ -63,11 +63,11 @@ function Preset({ label, anchor, description, value, presets, unit, disabled, on
     <Row label={label} anchor={anchor} description={description} disabled={disabled}>
       <PopUpButton
         className="preset"
-        label={label}
-        value={String(value)}
+        aria-label={label}
+        value={value}
         disabled={disabled}
-        options={options.map(([option, text]) => ({ value: String(option), label: text }))}
-        onChange={(option) => onChange(Number(option))}
+        options={options.map(([option, text]) => ({ value: option, label: text }))}
+        onChange={onChange}
       />
     </Row>
   );

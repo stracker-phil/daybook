@@ -8,7 +8,7 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 import { api, type ArtistSearch, type MusicEntry, type Settings } from "../../api";
 import { settings } from "../../test/settings";
 import { MusicPage } from "./MusicPage";
-import { choose, chooseOn, optionsOf, popUpOptions, queryPopUp } from "../../test/popUp";
+import { choose, chooseOn, optionsOf, popUpOptions, queryPopUp, shownChoice } from "../../test/popUp";
 
 const mocked = vi.mocked(api, true);
 const save = vi.fn<(patch: Partial<Settings>) => void>();
@@ -92,7 +92,7 @@ describe("MusicPage", () => {
       renderPage([entry({ id: "a", name: "A" }), entry({ id: "b", name: "B", kind: "link", source: "https://music.apple.com/x" })]);
       expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Playlists and stations"]);
       expect(screen.getAllByRole("textbox", { name: "Name" }).map((t) => (t as HTMLInputElement).value)).toEqual(["A", "B"]);
-      expect(screen.getAllByRole("button", { name: "Kind" }).map((k) => k.textContent)).toEqual(["Playlist", "Link"]);
+      expect(screen.getAllByRole("button", { name: "Kind" }).map(shownChoice)).toEqual(["Playlist", "Link"]);
       expect(screen.getAllByRole("button", { name: "Remove Entry" })).toHaveLength(2);
     });
 
