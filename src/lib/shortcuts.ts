@@ -1,80 +1,37 @@
-/** Global shortcuts in Settings notation (`shift+cmd+k`): reading a key press and comparing. */
+/** Global shortcuts in Settings notation (`shift+cmd+k`): to and from Burrow's stored form (`Mod+Shift+K`), the
+ *  keys a global shortcut takes, and the ones macOS keeps. */
+import { chordLabel, formatBinding, parseBinding, type Chord } from "@burrow/ui";
 
-interface ParsedShortcut {
-  cmd: boolean;
-  ctrl: boolean;
-  alt: boolean;
-  shift: boolean;
-  key: string;
+const SETTINGS_MODIFIERS = [
+  ["ctrl", "ctrl"],
+  ["alt", "alt"],
+  ["shift", "shift"],
+  ["mod", "cmd"],
+] as const;
+
+/** `shift+cmd+k` → `Mod+Shift+K`; null for none or a shortcut that names no key. */
+export function storedBinding(shortcut: string): string | null {
+  const chord = shortcut ? parseBinding(shortcut) : null;
+  return chord ? formatBinding(chord) : null;
 }
 
-function parseShortcut(shortcut?: string | null): ParsedShortcut | undefined {
-  if (!shortcut) return undefined;
-  const parts = shortcut
-    .toLowerCase()
-    .split("+")
-    .map((p) => p.trim());
-  const key = parts.pop();
-  if (!key) return undefined;
-  return {
-    cmd: parts.includes("cmd") || parts.includes("command"),
-    ctrl: parts.includes("ctrl") || parts.includes("control"),
-    alt: parts.includes("opt") || parts.includes("alt") || parts.includes("option"),
-    shift: parts.includes("shift"),
-    key,
-  };
+/** `Mod+Shift+K` → `shift+cmd+k`, the notation Rust registers; `""` for none. */
+export function settingsShortcut(binding: string | null): string {
+  const chord = binding ? parseBinding(binding) : null;
+  if (!chord) return "";
+  const modifiers = SETTINGS_MODIFIERS.filter(([modifier]) => chord[modifier]).map(([, name]) => name);
+  return [...modifiers, chord.key.toLowerCase()].join("+");
 }
 
-/** One spelling per shortcut, so "CMD+Shift+K" and "shift+cmd+k" compare equal. */
-function canonicalShortcut(shortcut?: string): string | undefined {
-  const parsed = parseShortcut(shortcut);
-  if (!parsed) return undefined;
-  const modifiers = [parsed.ctrl && "ctrl", parsed.alt && "alt", parsed.shift && "shift", parsed.cmd && "cmd"];
-  return [...modifiers.filter(Boolean), parsed.key].join("+");
-}
+const NAMED_KEYS = new Set(["Space", "Enter", "Backspace", "Delete", "Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
+const PUNCTUATION = ",./\\;'[]-=`";
+const isFunctionKey = (key: string) => /^F\d{1,2}$/.test(key);
 
-const KEYS_BY_CODE: Record<string, string> = {
-  Comma: ",",
-  Period: ".",
-  Slash: "/",
-  Backslash: "\\",
-  Semicolon: ";",
-  Quote: "'",
-  BracketLeft: "[",
-  BracketRight: "]",
-  Minus: "-",
-  Equal: "=",
-  Backquote: "`",
-  Space: "space",
-  Enter: "enter",
-  Backspace: "backspace",
-  Delete: "delete",
-  Tab: "tab",
-  ArrowUp: "arrowup",
-  ArrowDown: "arrowdown",
-  ArrowLeft: "arrowleft",
-  ArrowRight: "arrowright",
-};
-
-/** The physical key, because ⌥ changes the typed character (⌥K types "˚"). */
-function keyFromCode(code: string): string | undefined {
-  if (/^Key[A-Z]$/.test(code)) return code.slice(3).toLowerCase();
-  if (/^Digit\d$/.test(code)) return code.slice(5);
-  if (/^F\d{1,2}$/.test(code)) return code.toLowerCase();
-  return KEYS_BY_CODE[code];
-}
-
-/**
- * The shortcut a key press describes, e.g. "shift+cmd+k". Needs ⌘, ⌃ or ⌥ (plain letters would fire while
- * typing), except for function keys; null for anything else.
- */
-export function shortcutFromKeyEvent(event: Pick<KeyboardEvent, "code" | "metaKey" | "ctrlKey" | "altKey" | "shiftKey">): string | null {
-  const key = keyFromCode(event.code);
-  if (!key) return null;
-  const isFunctionKey = /^f\d+$/.test(key);
-  if (!isFunctionKey && !event.metaKey && !event.ctrlKey && !event.altKey) return null;
-  const modifiers = [event.ctrlKey && "ctrl", event.altKey && "alt", event.shiftKey && "shift", event.metaKey && "cmd"];
-  return [...modifiers.filter(Boolean), key].join("+");
+/** Whether a global shortcut may be `chord`: a letter, digit, punctuation, named or function key, with ⌘, ⌃ or ⌥
+ *  unless it is a function key (a plain letter would fire while typing). */
+export function acceptsGlobal({ key, mod, ctrl, alt }: Chord): boolean {
+  const known = /^[A-Z0-9]$/.test(key) || (key.length === 1 && PUNCTUATION.includes(key)) || NAMED_KEYS.has(key) || isFunctionKey(key);
+  return known && (mod || ctrl || alt || isFunctionKey(key));
 }
 
 export interface TakenShortcut {
@@ -110,8 +67,8 @@ export const SYSTEM_SHORTCUTS: TakenShortcut[] = [
   { shortcut: "ctrl+cmd+f", label: "Enter Full Screen" },
 ];
 
-export function findShortcutConflict(shortcut: string | undefined, taken: TakenShortcut[]): TakenShortcut | undefined {
-  const wanted = canonicalShortcut(shortcut);
-  if (!wanted) return undefined;
-  return taken.find((entry) => canonicalShortcut(entry.shortcut) === wanted);
+/** What already holds `shortcut`, in any spelling (`shift+cmd+k`, `Mod+Shift+K`). */
+export function findShortcutConflict(shortcut: string | null | undefined, taken: readonly TakenShortcut[]): TakenShortcut | undefined {
+  const wanted = chordLabel(shortcut);
+  return wanted ? taken.find((entry) => chordLabel(entry.shortcut) === wanted) : undefined;
 }

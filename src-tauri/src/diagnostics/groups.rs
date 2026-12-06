@@ -1,73 +1,18 @@
 //! Builds the Settings → Diagnostics diagnostic groups from feature facts. Pure: no I/O.
 
+use burrow_core::status::{StatusGroup, StatusRow, StatusTone};
 use serde::Serialize;
-use ts_rs::TS;
 
 use crate::calendar::CalendarAccess;
 use crate::slack::api::SlackIdentity;
 use crate::timetracker::watch::POLL;
 use crate::timetracker::{TtState, WatchLink};
 
-#[derive(Serialize, Clone, Debug, PartialEq, TS)]
-#[ts(export, export_to = "src/api/types.gen.ts")]
+/// Burrow's Status groups; the page turns a row's command into a button. TS type: hand-written in `src/api/types.ts`.
+#[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Diagnostics {
-    pub groups: Vec<DiagnosticGroup>,
-}
-
-#[derive(Serialize, Clone, Debug, PartialEq, TS)]
-#[ts(export, export_to = "src/api/types.gen.ts")]
-#[serde(rename_all = "camelCase")]
-pub struct DiagnosticGroup {
-    pub title: String,
-    pub rows: Vec<DiagnosticRow>,
-}
-
-#[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq, TS)]
-#[ts(export, export_to = "src/api/types.gen.ts")]
-#[serde(rename_all = "camelCase")]
-pub enum DiagnosticTone {
-    Ok,
-    Warn,
-    Error,
-    Info,
-}
-
-#[derive(Serialize, Clone, Debug, PartialEq, TS)]
-#[ts(export, export_to = "src/api/types.gen.ts")]
-#[serde(rename_all = "camelCase")]
-pub struct DiagnosticRow {
-    pub label: String,
-    pub value: String,
-    pub tone: DiagnosticTone,
-    /// A bus command the page offers as a button.
-    pub command: Option<String>,
-    pub command_label: Option<String>,
-}
-
-fn row(label: &str, value: impl Into<String>, tone: DiagnosticTone) -> DiagnosticRow {
-    DiagnosticRow {
-        label: label.into(),
-        value: value.into(),
-        tone,
-        command: None,
-        command_label: None,
-    }
-}
-
-impl DiagnosticRow {
-    fn offering(mut self, command: &str, label: &str) -> Self {
-        self.command = Some(command.into());
-        self.command_label = Some(label.into());
-        self
-    }
-}
-
-fn group(title: &str, rows: Vec<DiagnosticRow>) -> DiagnosticGroup {
-    DiagnosticGroup {
-        title: title.into(),
-        rows,
-    }
+    pub groups: Vec<StatusGroup>,
 }
 
 pub struct VaultFacts {
@@ -77,38 +22,44 @@ pub struct VaultFacts {
     pub waiting: u32,
 }
 
-pub fn vault_group(facts: &VaultFacts) -> DiagnosticGroup {
+pub fn vault_group(facts: &VaultFacts) -> StatusGroup {
     let Some(path) = &facts.path else {
-        return group(
+        return StatusGroup::new(
             "Vault",
             vec![
-                row("Vault", "Not chosen", DiagnosticTone::Error)
+                StatusRow::new("Vault", "Not chosen", StatusTone::Error)
                     .offering("settings:vault", "Choose Vault…"),
             ],
         );
     };
     let today = match (&facts.today_note, facts.today_exists) {
-        (Some(note), true) => row("Today’s note", format!("Found: {note}"), DiagnosticTone::Ok),
-        (Some(note), false) => row(
+        (Some(note), true) => {
+            StatusRow::new("Today’s note", format!("Found: {note}"), StatusTone::Ok)
+        }
+        (Some(note), false) => StatusRow::new(
             "Today’s note",
             format!("Missing: {note}"),
-            DiagnosticTone::Warn,
+            StatusTone::Warning,
         )
         .offering("daily:create", "Create Today’s Note"),
-        (None, _) => row("Today’s note", "Unknown", DiagnosticTone::Warn),
+        (None, _) => StatusRow::new("Today’s note", "Unknown", StatusTone::Warning),
     };
     let waiting = match facts.waiting {
-        0 => row("Waiting note changes", "None", DiagnosticTone::Ok),
-        1 => row("Waiting note changes", "1 change", DiagnosticTone::Warn),
-        count => row(
+        0 => StatusRow::new("Waiting note changes", "None", StatusTone::Ok),
+        1 => StatusRow::new("Waiting note changes", "1 change", StatusTone::Warning),
+        count => StatusRow::new(
             "Waiting note changes",
             format!("{count} changes"),
-            DiagnosticTone::Warn,
+            StatusTone::Warning,
         ),
     };
-    group(
+    StatusGroup::new(
         "Vault",
-        vec![row("Vault", path, DiagnosticTone::Info), today, waiting],
+        vec![
+            StatusRow::new("Vault", path, StatusTone::Info),
+            today,
+            waiting,
+        ],
     )
 }
 
@@ -119,26 +70,24 @@ pub struct SlackFacts {
     pub last_error: Option<(String, String)>,
 }
 
-pub fn slack_group(facts: &SlackFacts) -> DiagnosticGroup {
+pub fn slack_group(facts: &SlackFacts) -> StatusGroup {
     let connection = match (facts.connected, &facts.identity) {
-        (false, _) => row("Connection", "Not connected", DiagnosticTone::Warn)
+        (false, _) => StatusRow::new("Connection", "Not connected", StatusTone::Warning)
             .offering("settings:slack", "Connect…"),
-        (true, Some(identity)) => row(
+        (true, Some(identity)) => StatusRow::new(
             "Connection",
             format!("{} in {}", identity.user, identity.team),
-            DiagnosticTone::Ok,
+            StatusTone::Ok,
         ),
-        (true, None) => row("Connection", "Connected", DiagnosticTone::Ok),
+        (true, None) => StatusRow::new("Connection", "Connected", StatusTone::Ok),
     };
     let error = match &facts.last_error {
-        Some((at, error)) => row(
-            "Last error",
-            format!("{at} · {error}"),
-            DiagnosticTone::Error,
-        ),
-        None => row("Last error", "None", DiagnosticTone::Ok),
+        Some((at, error)) => {
+            StatusRow::new("Last error", format!("{at} · {error}"), StatusTone::Error)
+        }
+        None => StatusRow::new("Last error", "None", StatusTone::Ok),
     };
-    group("Slack", vec![connection, error])
+    StatusGroup::new("Slack", vec![connection, error])
 }
 
 /// What TimeTracker reports; `unlinked` are the active projects without TimeTracker projects.
@@ -150,49 +99,45 @@ pub struct TimeTrackerFacts {
     pub unlinked: Vec<String>,
 }
 
-pub fn timetracker_group(facts: &TimeTrackerFacts) -> DiagnosticGroup {
+pub fn timetracker_group(facts: &TimeTrackerFacts) -> StatusGroup {
     let running = match facts.state {
-        TtState::Available => row("TimeTracker", "Running", DiagnosticTone::Ok),
-        TtState::NotRunning => row("TimeTracker", "Not running", DiagnosticTone::Warn)
+        TtState::Available => StatusRow::new("TimeTracker", "Running", StatusTone::Ok),
+        TtState::NotRunning => StatusRow::new("TimeTracker", "Not running", StatusTone::Warning)
             .offering("timetracker:show", "Open TimeTracker"),
-        TtState::Missing => row("TimeTracker", "Not installed", DiagnosticTone::Error)
+        TtState::Missing => StatusRow::new("TimeTracker", "Not installed", StatusTone::Error)
             .offering("settings:timetracker", "Settings…"),
     };
     let version = match &facts.version {
-        Some(version) => row("Version", version, DiagnosticTone::Info),
-        None => row("Version", "Unknown", DiagnosticTone::Info),
+        Some(version) => StatusRow::new("Version", version, StatusTone::Info),
+        None => StatusRow::new("Version", "Unknown", StatusTone::Info),
     };
     let watch = match facts.watch {
-        WatchLink::Connected => row("Live updates", "Connected", DiagnosticTone::Ok),
-        WatchLink::Polling => row(
+        WatchLink::Connected => StatusRow::new("Live updates", "Connected", StatusTone::Ok),
+        WatchLink::Polling => StatusRow::new(
             "Live updates",
             format!("Read every {} s (TimeTracker has no watch)", POLL.as_secs()),
-            DiagnosticTone::Info,
+            StatusTone::Info,
         ),
-        WatchLink::Waiting => row("Live updates", "Not connected", DiagnosticTone::Warn),
+        WatchLink::Waiting => StatusRow::new("Live updates", "Not connected", StatusTone::Warning),
     };
     let total = facts.linked + facts.unlinked.len();
-    let linked = row(
+    let linked = StatusRow::new(
         "Linked projects",
         format!("{} of {total}", facts.linked),
         if facts.unlinked.is_empty() {
-            DiagnosticTone::Ok
+            StatusTone::Ok
         } else {
-            DiagnosticTone::Warn
+            StatusTone::Warning
         },
     );
     let mut rows = vec![running, version, watch, linked];
     if !facts.unlinked.is_empty() {
         rows.push(
-            row(
-                "Not linked",
-                facts.unlinked.join(", "),
-                DiagnosticTone::Warn,
-            )
-            .offering("settings:projects", "Projects…"),
+            StatusRow::new("Not linked", facts.unlinked.join(", "), StatusTone::Warning)
+                .offering("settings:projects", "Projects…"),
         );
     }
-    group("TimeTracker", rows)
+    StatusGroup::new("TimeTracker", rows)
 }
 
 /// What Jira issues open with: Taskboard, or the browser when a Jira URL is set.
@@ -201,38 +146,38 @@ pub struct JiraFacts {
     pub browser_url_set: bool,
 }
 
-pub fn jira_group(facts: &JiraFacts) -> DiagnosticGroup {
+pub fn jira_group(facts: &JiraFacts) -> StatusGroup {
     let taskboard = match (facts.taskboard_installed, facts.browser_url_set) {
-        (true, _) => row("Taskboard", "Installed", DiagnosticTone::Ok),
-        (false, true) => row(
+        (true, _) => StatusRow::new("Taskboard", "Installed", StatusTone::Ok),
+        (false, true) => StatusRow::new(
             "Taskboard",
             "Not installed: issues open in the browser",
-            DiagnosticTone::Warn,
+            StatusTone::Warning,
         ),
-        (false, false) => row("Taskboard", "Not installed", DiagnosticTone::Error)
+        (false, false) => StatusRow::new("Taskboard", "Not installed", StatusTone::Error)
             .offering("settings:jira", "Jira Settings…"),
     };
-    group("Jira", vec![taskboard])
+    StatusGroup::new("Jira", vec![taskboard])
 }
 
-pub fn permissions_group(calendar: CalendarAccess, accessibility: bool) -> DiagnosticGroup {
+pub fn permissions_group(calendar: CalendarAccess, accessibility: bool) -> StatusGroup {
     let not_ok = |value: &str, tone| {
-        row("Calendar", value, tone).offering("settings:calendar", "Calendar Settings…")
+        StatusRow::new("Calendar", value, tone).offering("settings:calendar", "Calendar Settings…")
     };
     let calendar = match calendar {
-        CalendarAccess::FullAccess => row("Calendar", "Full access", DiagnosticTone::Ok),
-        CalendarAccess::NotDetermined => not_ok("Not asked yet", DiagnosticTone::Warn),
-        CalendarAccess::WriteOnly => not_ok("Can't read events", DiagnosticTone::Warn),
-        CalendarAccess::Denied => not_ok("Denied", DiagnosticTone::Error),
-        CalendarAccess::Restricted => not_ok("Restricted", DiagnosticTone::Error),
+        CalendarAccess::FullAccess => StatusRow::new("Calendar", "Full access", StatusTone::Ok),
+        CalendarAccess::NotDetermined => not_ok("Not asked yet", StatusTone::Warning),
+        CalendarAccess::WriteOnly => not_ok("Can't read events", StatusTone::Warning),
+        CalendarAccess::Denied => not_ok("Denied", StatusTone::Error),
+        CalendarAccess::Restricted => not_ok("Restricted", StatusTone::Error),
     };
     let accessibility = if accessibility {
-        row("Accessibility", "Allowed", DiagnosticTone::Ok)
+        StatusRow::new("Accessibility", "Allowed", StatusTone::Ok)
     } else {
-        row("Accessibility", "Not allowed", DiagnosticTone::Warn)
+        StatusRow::new("Accessibility", "Not allowed", StatusTone::Warning)
             .offering("settings:calls", "Call Detection…")
     };
-    group("Permissions", vec![calendar, accessibility])
+    StatusGroup::new("Permissions", vec![calendar, accessibility])
 }
 
 pub struct AutomationFacts {
@@ -245,46 +190,46 @@ pub struct AutomationFacts {
     pub scheme: String,
 }
 
-pub fn automation_group(facts: &AutomationFacts) -> DiagnosticGroup {
+pub fn automation_group(facts: &AutomationFacts) -> StatusGroup {
     let cli = if facts.cli_linked {
-        row(
+        StatusRow::new(
             "Command line",
             format!("Linked: {}", facts.cli_path),
-            DiagnosticTone::Ok,
+            StatusTone::Ok,
         )
     } else {
-        row(
+        StatusRow::new(
             "Command line",
             format!("{} doesn't run this app", facts.cli_path),
-            DiagnosticTone::Warn,
+            StatusTone::Warning,
         )
     };
     let api = match (&facts.api_error, facts.api_running) {
-        (Some(error), _) => row("HTTP API", error, DiagnosticTone::Error)
+        (Some(error), _) => StatusRow::new("HTTP API", error, StatusTone::Error)
             .offering("settings:automation", "Automation Settings…"),
-        (None, true) => row(
+        (None, true) => StatusRow::new(
             "HTTP API",
             format!("Listening on 127.0.0.1:{}", facts.api_port),
-            DiagnosticTone::Ok,
+            StatusTone::Ok,
         ),
-        (None, false) => row("HTTP API", "Off", DiagnosticTone::Info),
+        (None, false) => StatusRow::new("HTTP API", "Off", StatusTone::Info),
     };
-    let scheme = row(
+    let scheme = StatusRow::new(
         "URL scheme",
         format!("{}://", facts.scheme),
-        DiagnosticTone::Info,
+        StatusTone::Info,
     );
-    group("Automation", vec![cli, api, scheme])
+    StatusGroup::new("Automation", vec![cli, api, scheme])
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    use DiagnosticTone::{Error, Info, Ok, Warn};
+    use StatusTone::{Error, Info, Ok, Warning as Warn};
 
     /// `(label, value, tone, command)` of each row.
-    fn shown(group: &DiagnosticGroup) -> Vec<(&str, &str, DiagnosticTone, Option<&str>)> {
+    fn shown(group: &StatusGroup) -> Vec<(&str, &str, StatusTone, Option<&str>)> {
         group
             .rows
             .iter()
@@ -719,13 +664,14 @@ mod tests {
     #[test]
     fn diagnostics_serialize_with_camel_case_fields() {
         let diagnostics = Diagnostics {
-            groups: vec![DiagnosticGroup {
-                title: "Vault".into(),
-                rows: vec![
-                    row("Vault", "Not chosen", Error).offering("settings:vault", "Choose Vault…"),
-                    row("Version", "1.0", Info),
+            groups: vec![StatusGroup::new(
+                "Vault",
+                vec![
+                    StatusRow::new("Vault", "Not chosen", Error)
+                        .offering("settings:vault", "Choose Vault…"),
+                    StatusRow::new("Version", "1.0", Info),
                 ],
-            }],
+            )],
         };
         assert_eq!(
             serde_json::to_value(&diagnostics).unwrap(),
@@ -744,8 +690,6 @@ mod tests {
                             "label": "Version",
                             "value": "1.0",
                             "tone": "info",
-                            "command": null,
-                            "commandLabel": null,
                         },
                     ],
                 }],

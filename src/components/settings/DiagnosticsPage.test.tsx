@@ -5,22 +5,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
-import { api, type DiagnosticRow } from "../../api";
+import { api, type StatusRow } from "../../api";
 import { resetStore } from "../../state/store";
 import { DiagnosticsPage } from "./DiagnosticsPage";
 
 const mocked = vi.mocked(api, true);
 
-const row = (patch: Partial<DiagnosticRow> = {}): DiagnosticRow => ({
+const row = (patch: Partial<StatusRow> = {}): StatusRow => ({
   label: "Vault",
   value: "Found",
   tone: "ok",
-  command: null,
-  commandLabel: null,
   ...patch,
 });
 
-const showDiagnostics = (rows: DiagnosticRow[], title = "Connections") =>
+const showDiagnostics = (rows: StatusRow[], title = "Connections") =>
   mocked.diagnosticsGet.mockResolvedValue({ groups: [{ title, rows }] });
 
 const renderPage = () => render(<DiagnosticsPage />);
@@ -52,9 +50,8 @@ describe("DiagnosticsPage", () => {
 
     it.each([
       ["ok", "OK"],
-      ["warn", "Warning"],
+      ["warning", "Warning"],
       ["error", "Error"],
-      ["info", "Info"],
     ] as const)("marks a %s row with the %s icon", async (tone, name) => {
       showDiagnostics([row({ value: "Some value", tone })]);
       renderPage();
@@ -62,30 +59,51 @@ describe("DiagnosticsPage", () => {
       expect(within(value).getByRole("img", { name })).toBeInTheDocument();
     });
 
+    it("marks an info row without an icon", async () => {
+      showDiagnostics([row({ value: "Some value", tone: "info" })]);
+      renderPage();
+      const value = (await screen.findByText("Some value")).parentElement as HTMLElement;
+      expect(within(value).queryByRole("img")).not.toBeInTheDocument();
+    });
+
     it("runs the row's command when its button is clicked", async () => {
-      showDiagnostics([row({ tone: "warn", command: "calendar.grant", commandLabel: "Allow Access" })]);
+      showDiagnostics([row({ tone: "warning", command: "calendar.grant", commandLabel: "Allow Access" })]);
       renderPage();
       await userEvent.click(await screen.findByRole("button", { name: "Allow Access" }));
       expect(mocked.runCommand).toHaveBeenCalledWith("calendar.grant");
     });
 
+    it("reads the diagnostics again after the command ran", async () => {
+      showDiagnostics([row({ value: "Denied", tone: "warning", command: "calendar.grant", commandLabel: "Allow Access" })]);
+      renderPage();
+      const button = await screen.findByRole("button", { name: "Allow Access" });
+      showDiagnostics([row({ value: "Allowed" })]);
+      await userEvent.click(button);
+      expect(await screen.findByText("Allowed")).toBeInTheDocument();
+      expect(screen.queryByText("Denied")).not.toBeInTheDocument();
+    });
+
     it.each([
-      ["no command", { command: null, commandLabel: "Allow Access" }],
-      ["no label", { command: "calendar.grant", commandLabel: null }],
-      ["neither", { command: null, commandLabel: null }],
-    ])("shows no button for a row with %s", async (_name, patch) => {
+      ["no command", { commandLabel: "Allow Access" }],
+      ["no label", { command: "calendar.grant" }],
+      ["neither", {}],
+    ])("shows no command button for a row with %s", async (_name, patch) => {
       showDiagnostics([row(patch)]);
       renderPage();
       await screen.findByText("Found");
-      expect(screen.queryAllByRole("button")).toEqual([]);
+      expect(screen.queryByRole("button", { name: "Allow Access" })).not.toBeInTheDocument();
+      expect(screen.getAllByRole("button")).toHaveLength(1);
     });
 
-    it("toasts an error when the command fails", async () => {
-      showDiagnostics([row({ tone: "warn", command: "calendar.grant", commandLabel: "Allow Access" })]);
+    it("toasts an error when the command fails and still reads the diagnostics again", async () => {
+      showDiagnostics([row({ value: "Denied", tone: "warning", command: "calendar.grant", commandLabel: "Allow Access" })]);
       mocked.runCommand.mockRejectedValue({ kind: "io", message: "Denied", code: null });
       renderPage();
-      await userEvent.click(await screen.findByRole("button", { name: "Allow Access" }));
+      const button = await screen.findByRole("button", { name: "Allow Access" });
+      showDiagnostics([row({ value: "Still denied", tone: "warning" })]);
+      await userEvent.click(button);
       await vi.waitFor(() => expect(shownToasts()[0]?.message).toBe("Couldn't run Allow Access: Denied"));
+      expect(await screen.findByText("Still denied")).toBeInTheDocument();
     });
 
     it("reloads when the window gets focus again", async () => {

@@ -415,18 +415,6 @@ fullDay: Array<string>, blocks: Array<TimelineBlock>,
  */
 now: number | null, };
 
-export type DiagnosticGroup = { title: string, rows: Array<DiagnosticRow>, };
-
-export type DiagnosticRow = { label: string, value: string, tone: DiagnosticTone, 
-/**
- * A bus command the page offers as a button.
- */
-command: string | null, commandLabel: string | null, };
-
-export type DiagnosticTone = "ok" | "warn" | "error" | "info";
-
-export type Diagnostics = { groups: Array<DiagnosticGroup>, };
-
 /**
  * Going Off asks this first (before anything is sent); the answer shapes the channel message.
  */
@@ -792,12 +780,6 @@ app: string, bundleId: string, windowTitle: string | null,
 needsMicrophone?: boolean, slack: SlackStatus, };
 
 export type Meetings = { detection: boolean, rules: Array<MeetingRule>, };
-
-export type MenuShortcut = { command: string, title: string, 
-/**
- * Settings notation (`cmd+k`).
- */
-shortcut: string, };
 
 /**
  * Minutes after midnight, `from` before `to`.
@@ -1347,12 +1329,6 @@ music: Array<MusicEntry>, search: Search, journal: Array<JournalGroup>, routines
  * In priority order; every routine and journal group has exactly one.
  */
 reminders: Array<ReminderRule>, rail: Rail, tools: Array<ToolPlacement>, hotkeys: Hotkeys, api: Api, jira: Jira, timetracker: TimeTrackerSettings, };
-
-export type ShortcutOverview = { 
-/**
- * Whether this build registers global shortcuts (ADR 0030).
- */
-registered: boolean, global: Array<GlobalShortcut>, menu: Array<MenuShortcut>, };
 
 export type ShownStatus = { 
 /**

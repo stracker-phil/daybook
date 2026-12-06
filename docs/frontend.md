@@ -158,7 +158,9 @@ The IPC types are generated from Rust with ts-rs ([ADR 0004](adr/0004-generated-
 frontend-only definitions: `TEXT_SIZES` (each `TextSize` with its `ui` and `data` pixel sizes),
 `DEFAULT_TEXT_SIZE`, `ACCENTS` (mirrors Rust's list; keep them equal), `SYSTEM_ACCENT` (`"system"`),
 `Keybindings` (a map of command id to binding, `null` unbinds; ts-rs cannot export Rust's alias) and
-`EMPTY_UI_STATE`.
+`EMPTY_UI_STATE`. It also writes the IPC types that hold Burrow's (`StatusRow`, `StatusGroup`, `Diagnostics`,
+`ShortcutOverview` with `@burrow/ui`'s `MenuShortcut`): ts-rs would export Burrow's types next to the repo root,
+not into `types.gen.ts`, so Rust's `Diagnostics` and `ShortcutOverview` derive no `TS`.
 
 ## Modules
 
@@ -230,9 +232,9 @@ scope, which catches typos at install time.
   The quick-notes editor answers Escape itself and hands every other key to `handlePageKeydown`; the overlay
   is in [windows.md](windows.md#page-side).
 - **Global shortcuts** in Settings notation (`shift+cmd+k`) have their helpers in `lib/shortcuts.ts`:
-  `shortcutFromKeyEvent` (a key press by physical key; needs ⌘, ⌃ or ⌥ except for function keys) and
-  `findShortcutConflict` against `SYSTEM_SHORTCUTS` or other actions whatever the spelling; Burrow's
-  `chordLabel` and `KeyCaps` read them as they are.
+  `storedBinding` and `settingsShortcut` convert to and from Burrow's stored form (`Mod+Shift+K`),
+  `acceptsGlobal` says which recorded chords a global shortcut takes (⌘, ⌃ or ⌥ except for function keys), and
+  `findShortcutConflict` finds a key in `SYSTEM_SHORTCUTS` or the menu's whatever the spelling.
 
 ### Remote
 
@@ -287,7 +289,7 @@ and Settings; it resolves `true` on the action and `false` on Cancel, Escape or 
 button is red unless the question passes `safe`, and focus starts on Cancel unless it passes
 `defaultButton: "action"`. Daybook asks two: a link's change (`App.tsx` `answerLink`: `safe`, the action
 focused, `dismissOnScrim: false`, so it stays until the owner answers) and a shortcut reassignment
-(`settings/shortcutControls.tsx` `confirmReassign`: `safe`, the action focused).
+(Burrow's `ShortcutsPage`, with its `reassignQuestion`).
 
 ## Components
 
@@ -326,7 +328,7 @@ Shell components in `components/`:
   its empty space drags the window.
 - `Field.tsx`: `InsetField` (the macOS field frame: icon, control, optional key caps from a `binding`; a click
   anywhere focuses the input).
-- `Accent.tsx`: `AccentSwatches` (one swatch per `ACCENTS` hue, after a System swatch with `withSystem`),
+- `Accent.tsx`: `AccentSwatches` (one swatch per `ACCENTS` hue, for a TimeTracker project's colour),
   `accentColor(accent, shade)` and `AccentDot` (a TimeTracker project's colour at one of its shades).
 - `ErrorBoundary.tsx`: `ErrorBoundary` (Burrow's crash screen with Try again and Open Log Folder; the crash and
   its component stack go to the log) and `LogWindowErrors` (see the start-up above).
@@ -419,13 +421,13 @@ text disabled while it is checked).
 | Tools | Rail (`rail`) | `RailPage`: ("Show or Hide the Rail" runs `rail:toggle`), Showing the Rail (show at the edge, edges, trigger zone and span, delays, during meetings with the call's edge and position), Look (appearance, shape, size, highlight, position, captions, fade when idle), Tooltips (delay, choices) |
 | Tools | Links (`links`) | `LinksPage`: one card "Quick access", a line per link (title; collapsed to a summary of its rules; details: URL, Context and Project `ToggleChips`, `LinkRuleFields`: weekdays, time window, meeting with its window and lead minutes; Pinned), Move Up/Down, Remove Link, Add Link |
 | Tools | Music (`music`) | `MusicPage`: one card "Playlists and stations", one line per entry (Name, Kind, the source: a playlist from the library or by name, an artist found with the search, or an Apple Music link; Shuffle for a playlist; ↑ ↓ and trash), then Add Entry and Load My Playlists. The context card adds `ContextMusicFields` (during a call, pause on Break and Done for today, start with the workday, resume) |
-| System | General (`general`) | `LaunchAtLoginSwitch`: checked from `api.autostartStatus()` through `useApiResult` (the LaunchAgent, not the stored setting), changed through `setLaunchAtLogin` |
-| System | Appearance (`appearance`) | `AppearancePage`: Look: "Light mode scheme" and "Dark mode scheme", stacked rows of three tiles each (`SchemePicker`, a miniature window per scheme carrying its `data-scheme`, pressed for `lightScheme` or `darkScheme`), Accent (`AccentSwatches withSystem`); Text: Text size (`SegmentedRow` over `TEXT_SIZES`); Day timeline: Starts at and Ends at (`timeline.firstHour`, `lastHour`) |
-| System | Shortcuts (`shortcuts`) | `ShortcutsPage`: Global shortcuts from `api.shortcutOverview()` (`GlobalShortcuts`: each marked Global, recorded in Settings notation by `shortcutFromKeyEvent`, saved into `settings.hotkeys`, a conflict with macOS, another global shortcut or a menu key shown as "Also used by …"; a note when this build registers none), the app menu's keys read-only (`MenuShortcuts`), then the page commands of every window with their scope (a search field, the conflicts; recorded in page notation, an X removes, a reset arrow drops an override; saved through `saveKeybindings`). Both use `ShortcutRecorder` (`data-recording`; shortcuts pause meanwhile; ⌫ clears, Escape cancels) |
+| System | General (`general`) | `LaunchAtLoginSwitch` (Burrow's `LaunchAtLoginRow`): checked from `api.autostartStatus()` through `useApiResult` (the LaunchAgent, not the stored setting), changed through `setLaunchAtLogin` |
+| System | Appearance (`appearance`) | `AppearancePage`: Look: "Light mode scheme" and "Dark mode scheme", stacked rows of three tiles each (Burrow's `SchemePicker`, a miniature window per scheme carrying its `data-scheme`, checked for `lightScheme` or `darkScheme`), Accent (Burrow's `AccentRow` over `ACCENTS`, System first); Text: Text size (Burrow's `TextSizeRow`); Day timeline: Starts at and Ends at (`timeline.firstHour`, `lastHour`) |
+| System | Shortcuts (`shortcuts`) | `ShortcutsPage`: Burrow's `ShortcutsPage` (a filter field, a recorder per row with Reset and Remove in kept slots, the reassign question; shortcuts pause while one records, `api.shortcutsPause`) with the groups of `shortcutRows.ts`: "In every app" (`globalGroup`: the global shortcuts from `api.shortcutOverview()`, converted between Settings notation and the stored form, a key macOS or the menu holds named as "Also used by …", a note when this build registers none; saved into `settings.hotkeys` by `withHotkey`), "In every Daybook window" (`menuGroups`: the app menu's keys, fixed, through Burrow's `menuShortcutGroups` with `oneGroup`), then the page commands of every window by scope (`windowGroups`; saved through `saveKeybindings` by `withKeybinding`, the default key drops the override) |
 | System | Automation (`automation`) | `AutomationPage`: the `daybook` command (path, linked, a test command with Copy, examples), the HTTP API (switch, state, port, the token with Copy and New Token, curl examples), then `PresentationsGroup` (Allow presentations, its state, the discovery file with Show in Finder, the Stage register command with Copy, the last presenter request; [stage.md](stage.md)); `api.automationInfo()` through `useApiResult`, again when a switch or the port changes and every 3 s while open |
 | System | Privacy & Data (`privacy`) | `PrivacyPage`: from `api.aboutInfo()` (`about_info`): On this Mac (the config dir, the vault path, the Keychain service and accounts of the tokens), then Sent elsewhere (each host of `net::HOSTS` with what it receives, `Unindexed`; the sibling apps through their CLIs; the Action log row naming `Actions.log` with Open Log Folder, `app:logs`) |
-| System | Diagnostics (`diagnostics`; former `status`) | `DiagnosticsPage`: diagnostics from `api.diagnosticsGet()` (a card per group, each row's tone icon and optional command button; reloaded on show and focus) |
-| System | About (`about`) | `AboutPage`: name and version, the data folder with Show in Finder (`app:data`) and the log folder with Open Log Folder (`app:logs`), from `api.aboutInfo()` |
+| System | Diagnostics (`diagnostics`; former `status`) | `DiagnosticsPage`: diagnostics from `api.diagnosticsGet()` on Burrow's `DiagnosticsGroups` (`settings/DiagnosticsGroups.tsx`: a card per group, each value with its tone icon copies on a click, a row's command becomes its button; reloaded on show and focus) |
+| System | About (`about`) | `AboutPage` (Burrow's `AboutPage`): name and version, the data folder with Show Data Folder (`DataFolderRow`, `app:data`) and the log folder with Open Log Folder (`LogFolderRow`, `app:logs`), each under its path, from `api.aboutInfo()` |
 
 ### Field errors
 

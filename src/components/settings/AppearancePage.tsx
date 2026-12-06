@@ -1,30 +1,12 @@
-import { Group, PopUpButton, Row, SegmentedRow } from "@burrow/ui";
-import { TEXT_SIZES, type Scheme } from "../../api";
+import { AccentRow, Group, PopUpButton, Row, SchemePicker, TextSizeRow } from "@burrow/ui";
+import { ACCENTS, type Scheme } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
-import { AccentSwatches } from "../Accent";
 
-const SCHEME_LABELS: Record<Scheme, string> = { default: "Default", light: "Light", dark: "Dark" };
-
-/** One tile per scheme: a miniature window in the scheme's look. */
-function SchemePicker({ label, value, onChange }: { label: string; value: Scheme; onChange: (scheme: Scheme) => void }) {
-  return (
-    <div className="settings-tiles" role="group" aria-label={label}>
-      {(Object.keys(SCHEME_LABELS) as Scheme[]).map((id) => (
-        <button key={id} type="button" className="settings-tile" aria-pressed={value === id} onClick={() => onChange(id)}>
-          <span className="settings-tile__frame" data-scheme={id} aria-hidden="true">
-            <span className="settings-tile__sidebar">
-              <span className="settings-tile__entry" />
-            </span>
-            <span className="settings-tile__content">
-              <span className="settings-tile__block" />
-            </span>
-          </span>
-          {SCHEME_LABELS[id]}
-        </button>
-      ))}
-    </div>
-  );
-}
+const SCHEMES: { id: Scheme; label: string }[] = [
+  { id: "default", label: "Default" },
+  { id: "light", label: "Light" },
+  { id: "dark", label: "Dark" },
+];
 
 const HOURS = Array.from({ length: 25 }, (_, hour) => hour);
 const HOUR_FORMAT = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
@@ -49,21 +31,14 @@ export function AppearancePage(props: SettingsPageProps) {
   return (
     <>
       <Group anchor="appearance.look" title="Look">
-        <Row anchor="appearance.light-mode-scheme" label="Light mode scheme" stacked>
-          <SchemePicker label="Light mode scheme" value={s.lightScheme} onChange={(lightScheme) => set({ lightScheme })} />
-        </Row>
-        <Row anchor="appearance.dark-mode-scheme" label="Dark mode scheme" stacked>
-          <SchemePicker label="Dark mode scheme" value={s.darkScheme} onChange={(darkScheme) => set({ darkScheme })} />
-        </Row>
-        <Row anchor="appearance.accent" label="Accent" description="Buttons, links, selection and focus. System follows macOS.">
-          <AccentSwatches withSystem value={s.accent} onChange={(accent) => set({ accent })} />
-        </Row>
+        <SchemePicker anchor="appearance.light-mode-scheme" label="Light mode scheme" schemes={SCHEMES} value={s.lightScheme} onChange={(lightScheme) => set({ lightScheme })} />
+        <SchemePicker anchor="appearance.dark-mode-scheme" label="Dark mode scheme" schemes={SCHEMES} value={s.darkScheme} onChange={(darkScheme) => set({ darkScheme })} />
+        <AccentRow anchor="appearance.accent" label="Accent" description="Buttons, links, selection and focus. System follows macOS." hues={ACCENTS} value={s.accent} onChange={(accent) => set({ accent })} />
       </Group>
       <Group anchor="appearance.text" title="Text">
-        <SegmentedRow anchor="appearance.text-size"
-          label="Text size"
+        <TextSizeRow
+          anchor="appearance.text-size"
           description="All text in the window. ⌘= and ⌘- step through the sizes."
-          options={TEXT_SIZES.map((t) => t.size)}
           value={s.textSize}
           onChange={(textSize) => set({ textSize })}
         />

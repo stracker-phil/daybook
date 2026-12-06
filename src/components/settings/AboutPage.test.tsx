@@ -14,9 +14,16 @@ describe("AboutPage", () => {
     vi.clearAllMocks();
   });
 
-  it("shows the name and version", async () => {
+  it("shows the name as the header", async () => {
     render(<AboutPage />);
-    expect(await screen.findByText("Daybook 1.2.3")).toBeInTheDocument();
+    expect(await screen.findByText("Daybook")).toBeInTheDocument();
+  });
+
+  it("shows the version in its row", async () => {
+    render(<AboutPage />);
+    const value = await screen.findByText("1.2.3");
+    expect(value.closest("[data-anchor]")).toHaveAttribute("data-anchor", "about-version");
+    expect(value.closest("[data-anchor]")).toHaveTextContent("Version");
   });
 
   it("shows the data and log folders under the home folder as ~", async () => {
@@ -27,7 +34,7 @@ describe("AboutPage", () => {
 
   it("shows the data folder in Finder", async () => {
     render(<AboutPage />);
-    await userEvent.click(await screen.findByRole("button", { name: "Show in Finder" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Show Data Folder" }));
     expect(mocked.runCommand).toHaveBeenCalledWith("app:data");
   });
 
@@ -49,7 +56,7 @@ describe("AboutPage", () => {
     mocked.aboutInfo.mockRejectedValueOnce({ kind: "io", message: "No home folder", code: null });
     render(<AboutPage />);
     await userEvent.click(await screen.findByRole("button", { name: "Try Again" }));
-    expect(await screen.findByText("Daybook 1.2.3")).toBeInTheDocument();
+    expect(await screen.findByText("1.2.3")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

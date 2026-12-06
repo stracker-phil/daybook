@@ -1,12 +1,9 @@
-import { ACCENTS, SYSTEM_ACCENT } from "../api";
+import { ACCENTS } from "../api";
 
-/** One swatch per accent hue, after a System one (the macOS accent) with `withSystem`; `value` is pressed (`null`: none is). */
-export function AccentSwatches({ value, onChange, withSystem = false }: { value: string | null; onChange: (accent: string) => void; withSystem?: boolean }) {
+/** One swatch per accent hue; `value` is pressed (`null`: none is). */
+export function AccentSwatches({ value, onChange }: { value: string | null; onChange: (accent: string) => void }) {
   return (
     <div className="settings-accent" role="group" aria-label="Accent">
-      {withSystem && (
-        <button type="button" className="settings-accent__swatch settings-accent__swatch--system" aria-label="Accent system" aria-pressed={value === SYSTEM_ACCENT} title="System" onClick={() => onChange(SYSTEM_ACCENT)} />
-      )}
       {ACCENTS.map((a) => (
         <button key={a} type="button" className="settings-accent__swatch" aria-label={`Accent ${a}`} aria-pressed={value === a} title={a} style={{ background: `var(--accent-hue-${a})` }} onClick={() => onChange(a)} />
       ))}

@@ -1,13 +1,15 @@
 //! What Settings → Shortcuts lists: the global shortcuts of the commands that exist, and the fixed keys
-//! of the app menu.
+//! of the app menu as Burrow's `MenuShortcut`.
 
+use burrow_core::keys::normalize;
+use burrow_tauri::menu::MenuShortcut;
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 use ts_rs::TS;
 
 use super::{HOTKEY_ACTIONS, REGISTERED};
 use crate::bus::{self, CommandBus, Host};
-use crate::menu::command_shortcuts::MENU_KEYS;
+use crate::menu::command_shortcuts::MENU_ITEMS;
 use crate::store::settings::Hotkeys;
 
 #[derive(Serialize, Clone, Debug, PartialEq, TS)]
@@ -23,23 +25,14 @@ pub struct GlobalShortcut {
     pub default_shortcut: String,
 }
 
-#[derive(Serialize, Clone, Debug, PartialEq, TS)]
-#[ts(export, export_to = "src/api/types.gen.ts")]
-#[serde(rename_all = "camelCase")]
-pub struct MenuShortcut {
-    pub command: String,
-    pub title: String,
-    /// Settings notation (`cmd+k`).
-    pub shortcut: String,
-}
-
-#[derive(Serialize, Clone, Debug, PartialEq, TS)]
-#[ts(export, export_to = "src/api/types.gen.ts")]
+/// TS type: hand-written in `src/api/types.ts`.
+#[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ShortcutOverview {
     /// Whether this build registers global shortcuts (ADR 0030).
     pub registered: bool,
     pub global: Vec<GlobalShortcut>,
+    /// The app menu's keys, in the stored form (`Mod+K`); the owner can't change them.
     pub menu: Vec<MenuShortcut>,
 }
 
@@ -61,13 +54,16 @@ pub fn overview<H: Host>(bus: &CommandBus<H>, registered: bool) -> ShortcutOverv
                 })
             })
             .collect(),
-        menu: MENU_KEYS
+        menu: MENU_ITEMS
             .iter()
-            .filter_map(|key| {
+            .filter_map(|(menu, key)| {
+                let shortcut = normalize(key.shortcut);
                 Some(MenuShortcut {
+                    menu: menu.to_string(),
+                    label: bus.info(key.command)?.title.to_string(),
                     command: key.command.to_string(),
-                    title: bus.info(key.command)?.title.to_string(),
-                    shortcut: key.shortcut.to_string(),
+                    default_key: shortcut.clone(),
+                    key: shortcut,
                 })
             })
             .collect(),
@@ -167,18 +163,20 @@ mod tests {
 
         let menu = overview(&bus, true).menu;
 
-        let row = |command: &str, title: &str, shortcut: &str| MenuShortcut {
+        let row = |menu: &str, command: &str, label: &str, key: &str| MenuShortcut {
+            menu: menu.into(),
+            label: label.into(),
             command: command.into(),
-            title: title.into(),
-            shortcut: shortcut.into(),
+            default_key: Some(key.into()),
+            key: Some(key.into()),
         };
         assert_eq!(
             menu,
             [
-                row("app:settings", "Settings", "cmd+,"),
-                row("window:close", "Close window", "cmd+q"),
-                row("search:open", "Search vault", "cmd+f"),
-                row("window:close", "Close window", "cmd+w"),
+                row(crate::APP_NAME, "app:settings", "Settings", "Mod+,"),
+                row(crate::APP_NAME, "window:close", "Close window", "Mod+Q"),
+                row("File", "search:open", "Search vault", "Mod+F"),
+                row("File", "window:close", "Close window", "Mod+W"),
             ]
         );
     }

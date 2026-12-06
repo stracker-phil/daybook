@@ -10,8 +10,6 @@ mod prune;
 mod title;
 pub mod update;
 
-pub use command_shortcuts::MENU_KEYS;
-
 use tauri::menu::{AboutMetadata, Menu, MenuItem, MenuItemBuilder, MenuItemKind, SubmenuBuilder};
 use tauri::{AppHandle, Manager, Wry};
 

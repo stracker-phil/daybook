@@ -23,14 +23,15 @@ pub const INSPECTOR: MenuKey = key("view:toggleInspector", "ctrl+cmd+i");
 /// The quick-notes editor's own key (its page binds `quickNotes.present`); not in the app menu.
 pub const PRESENT_QUICK_NOTE: MenuKey = key("notes:present", "alt+cmd+p");
 
-pub const MENU_KEYS: [&MenuKey; 7] = [
-    &SETTINGS,
-    &CLOSE_WITH_Q,
-    &PALETTE,
-    &SEARCH,
-    &JOURNAL,
-    &DAYBOOK,
-    &CLOSE,
+/// The app menu's keys with the title of the menu that holds each (`menu::build`), in menu order.
+pub const MENU_ITEMS: [(&str, &MenuKey); 7] = [
+    (crate::APP_NAME, &SETTINGS),
+    (crate::APP_NAME, &CLOSE_WITH_Q),
+    ("File", &PALETTE),
+    ("File", &SEARCH),
+    ("File", &JOURNAL),
+    ("File", &DAYBOOK),
+    ("File", &CLOSE),
 ];
 
 /// Every key that runs a command while a Daybook window is in front: the menu's, the inspector's and

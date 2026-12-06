@@ -254,7 +254,8 @@ describe("SettingsWindow", () => {
   });
 
   describe("Appearance", () => {
-    const schemes = (name: string) => within(screen.getByRole("group", { name }));
+    const schemes = (name: string) => within(screen.getByRole("radiogroup", { name }));
+    const groupNamed = (name: string) => within(screen.getByRole("group", { name }));
     const renderAppearance = (patch: Parameters<typeof settings>[0] = {}) => renderWindow("appearance", patch);
 
     it("has no Mode switcher", () => {
@@ -264,38 +265,38 @@ describe("SettingsWindow", () => {
 
     it.each(["Light mode scheme", "Dark mode scheme"])("offers %s as Default, Light and Dark", (name) => {
       renderAppearance();
-      expect(schemes(name).getAllByRole("button").map((b) => b.textContent)).toEqual(["Default", "Light", "Dark"]);
+      expect(schemes(name).getAllByRole("radio").map((b) => b.textContent)).toEqual(["Default", "Light", "Dark"]);
     });
 
-    it("presses the saved scheme in each group", () => {
+    it("checks the saved scheme in each group", () => {
       renderAppearance({ lightScheme: "light", darkScheme: "default" });
-      expect(schemes("Light mode scheme").getByRole("button", { name: "Light" })).toHaveAttribute("aria-pressed", "true");
-      expect(schemes("Light mode scheme").getByRole("button", { name: "Default" })).toHaveAttribute("aria-pressed", "false");
-      expect(schemes("Dark mode scheme").getByRole("button", { name: "Default" })).toHaveAttribute("aria-pressed", "true");
-      expect(schemes("Dark mode scheme").getByRole("button", { name: "Light" })).toHaveAttribute("aria-pressed", "false");
+      expect(schemes("Light mode scheme").getByRole("radio", { name: "Light" })).toHaveAttribute("aria-checked", "true");
+      expect(schemes("Light mode scheme").getByRole("radio", { name: "Default" })).toHaveAttribute("aria-checked", "false");
+      expect(schemes("Dark mode scheme").getByRole("radio", { name: "Default" })).toHaveAttribute("aria-checked", "true");
+      expect(schemes("Dark mode scheme").getByRole("radio", { name: "Light" })).toHaveAttribute("aria-checked", "false");
     });
 
     it("saves the clicked tile as the light scheme and sends nothing else", async () => {
       renderAppearance({ lightScheme: "default", darkScheme: "dark" });
-      await userEvent.click(schemes("Light mode scheme").getByRole("button", { name: "Dark" }));
+      await userEvent.click(schemes("Light mode scheme").getByRole("radio", { name: "Dark" }));
       expect(mocked.updateSettings).toHaveBeenLastCalledWith({ lightScheme: "dark" });
     });
 
     it("saves the clicked tile as the dark scheme and sends nothing else", async () => {
       renderAppearance({ lightScheme: "default", darkScheme: "dark" });
-      await userEvent.click(schemes("Dark mode scheme").getByRole("button", { name: "Light" }));
+      await userEvent.click(schemes("Dark mode scheme").getByRole("radio", { name: "Light" }));
       expect(mocked.updateSettings).toHaveBeenLastCalledWith({ darkScheme: "light" });
     });
 
     it("keeps both schemes when the light and the dark one are changed in quick succession", async () => {
       renderAppearance({ lightScheme: "default", darkScheme: "default" });
-      await userEvent.click(schemes("Light mode scheme").getByRole("button", { name: "Dark" }));
-      await userEvent.click(schemes("Dark mode scheme").getByRole("button", { name: "Light" }));
+      await userEvent.click(schemes("Light mode scheme").getByRole("radio", { name: "Dark" }));
+      await userEvent.click(schemes("Dark mode scheme").getByRole("radio", { name: "Light" }));
       await vi.waitFor(() => expect(useStore.getState().settings).toEqual(expect.objectContaining({ lightScheme: "dark", darkScheme: "light" })));
     });
 
     describe("Text size", () => {
-      const sizes = () => schemes("Text size");
+      const sizes = () => groupNamed("Text size");
 
       it("offers Small, Medium and Large", () => {
         renderAppearance();
@@ -354,20 +355,20 @@ describe("SettingsWindow", () => {
 
     it("saves the accent of the clicked swatch", async () => {
       renderAppearance();
-      await userEvent.click(screen.getByRole("button", { name: "Accent teal" }));
+      await userEvent.click(screen.getByRole("radio", { name: "Teal" }));
       expect(mocked.updateSettings).toHaveBeenLastCalledWith({ accent: "teal" });
     });
 
     it("saves the system accent when the System swatch is clicked", async () => {
       renderAppearance();
-      await userEvent.click(screen.getByRole("button", { name: "Accent system" }));
+      await userEvent.click(screen.getByRole("radio", { name: "System" }));
       expect(mocked.updateSettings).toHaveBeenLastCalledWith({ accent: "system" });
     });
 
-    it("marks the current accent as pressed", () => {
+    it("checks the current accent", () => {
       renderAppearance({ accent: "system" });
-      expect(screen.getByRole("button", { name: "Accent system" })).toHaveAttribute("aria-pressed", "true");
-      expect(screen.getByRole("button", { name: "Accent orange" })).toHaveAttribute("aria-pressed", "false");
+      expect(screen.getByRole("radio", { name: "System" })).toHaveAttribute("aria-checked", "true");
+      expect(screen.getByRole("radio", { name: "Orange" })).toHaveAttribute("aria-checked", "false");
     });
   });
 

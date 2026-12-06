@@ -233,7 +233,7 @@ fn today_note_entries(state: &ToolState) -> Vec<MenuEntry> {
 
 fn settings_and_quit() -> Vec<MenuEntry> {
     vec![
-        // ⌘, is the app menu's key (`MENU_KEYS`), not a global shortcut.
+        // ⌘, is the app menu's key (`MENU_ITEMS`), not a global shortcut.
         command("Settings…", "app:settings", "cmd+,"),
         plain("Quit Daybook", "app:quit"),
     ]

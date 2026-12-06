@@ -123,7 +123,7 @@ export const SETTINGS_ROWS: Record<string, SettingsRow[]> = {
     { id: "music.playlists-and-stations", title: "Playlists and stations" },
   ],
   "general": [
-    { id: "launch-at-login-switch.launch-at-login", title: "Launch at login" },
+    { id: "launch-at-login", title: "Launch at login" },
   ],
   "appearance": [
     { id: "appearance.look", title: "Look" },

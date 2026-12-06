@@ -1,63 +1,80 @@
-/** The windows' own keys in Settings → Shortcuts (`keybindings.json`): rows grouped by where the key works, and
- *  the overrides a change saves. Pure. */
-import { bindingHolders, bindingOf, type BindingOverrides, type PageCommand } from "@burrow/ui";
-import type { GlobalShortcut, Hotkeys } from "../../api";
+/** Settings → Shortcuts' groups for Burrow's `ShortcutsPage`, and what a change saves. Pure. */
+import { bindingOf, chordLabel, menuShortcutGroups, type BindingOverrides, type MenuShortcut, type PageCommand, type ShortcutGroup, type ShortcutHolder, type ShortcutItem } from "@burrow/ui";
+import type { Hotkeys, ShortcutOverview } from "../../api";
 import { scopeTitle } from "../../commands";
+import { acceptsGlobal, findShortcutConflict, settingsShortcut, storedBinding, SYSTEM_SHORTCUTS } from "../../lib/shortcuts";
 
-export interface WindowShortcut {
-  command: PageCommand;
-  key: string | null;
-  defaultKey: string | null;
-  /** The key differs from the default, so the row offers Reset. */
-  overridden: boolean;
+/** Keeps a global shortcut's row id (`Settings.hotkeys` key) apart from the commands' ids. */
+const GLOBAL_PREFIX = "hotkeys.";
+
+/** The `Settings.hotkeys` key of a global shortcut's row; null for any other row. */
+export const globalAction = (id: string): string | null => (id.startsWith(GLOBAL_PREFIX) ? id.slice(GLOBAL_PREFIX.length) : null);
+
+const storedShortcut = (hotkeys: Hotkeys, action: string) => (hotkeys as Record<string, string>)[action] ?? "";
+
+/** The global shortcuts, which work in every app; Rust stores and registers them in Settings notation. A key macOS or
+ *  the app menu has too is named under the row. */
+export function globalGroup({ global, menu, registered }: ShortcutOverview, hotkeys: Hotkeys): ShortcutGroup {
+  const taken = [...SYSTEM_SHORTCUTS, ...menu.map((key) => ({ shortcut: key.key ?? "", label: key.label }))];
+  return {
+    id: "global",
+    title: "In every app",
+    description: `Global shortcuts. Click a shortcut and press the new keys; ⌫ clears it, Esc cancels.${registered ? "" : " The debug build registers none; they take effect in the installed app."}`,
+    rows: global.map(({ action, title, help, defaultShortcut }) => {
+      const binding = storedBinding(storedShortcut(hotkeys, action));
+      const clash = findShortcutConflict(binding, taken);
+      return {
+        id: GLOBAL_PREFIX + action,
+        title,
+        description: clash ? `Also used by ${clash.label}.` : help,
+        binding,
+        defaultBinding: storedBinding(defaultShortcut),
+        accepts: acceptsGlobal,
+      };
+    }),
+  };
 }
 
-export function windowShortcut(command: PageCommand, overrides: BindingOverrides): WindowShortcut {
-  const key = bindingOf(command.id, overrides);
-  const defaultKey = bindingOf(command.id, {});
-  return { command, key, defaultKey, overridden: key !== defaultKey };
-}
-
-/** The rows under the scope they work in: the commands of every window first, then each scope in the order it came. */
-export function windowShortcutGroups(commands: readonly PageCommand[], overrides: BindingOverrides): { title: string; rows: WindowShortcut[] }[] {
-  const scoped = [...new Set(commands.map((c) => c.scope))].filter((scope) => scope !== undefined);
-  const scopes = commands.some((c) => c.scope === undefined) ? [undefined, ...scoped] : scoped;
-  return scopes.map((scope) => ({
-    title: scopeTitle(scope),
-    rows: commands.filter((c) => c.scope === scope).map((c) => windowShortcut(c, overrides)),
+/** The app menu's keys, listed but fixed. */
+export function menuGroups(menu: readonly MenuShortcut[]): ShortcutGroup[] {
+  return menuShortcutGroups(menu, { oneGroup: { id: "menu", title: "In every Daybook window" } }).map((group) => ({
+    ...group,
+    description: "The app menu's keys; they can't be changed.",
+    // One command can have two keys (⌘Q and ⌘W close the window), so the key joins the row's id.
+    rows: group.rows.map((row) => ({ ...row, id: `${row.id}:${row.binding}`, fixed: true })),
   }));
 }
 
-/** The overrides with `row` on `key`; its default key removes its override instead. */
-export function assigned(overrides: BindingOverrides, row: WindowShortcut, key: string | null): BindingOverrides {
-  const { [row.command.id]: _previous, ...rest } = overrides;
-  return key === row.defaultKey ? rest : { ...rest, [row.command.id]: key };
+/** The windows' own keys (`keybindings.json`) under the scope they work in: the commands of every window first,
+ *  then each scope in the order it came. */
+export function windowGroups(commands: readonly PageCommand[], overrides: BindingOverrides): ShortcutGroup[] {
+  const scoped = [...new Set(commands.map((c) => c.scope))].filter((scope) => scope !== undefined);
+  const scopes = commands.some((c) => c.scope === undefined) ? [undefined, ...scoped] : scoped;
+  return scopes.map((scope) => ({
+    id: `window:${scope ?? ""}`,
+    title: scopeTitle(scope),
+    rows: commands
+      .filter((c) => c.scope === scope)
+      .map((c) => ({ id: c.id, title: c.title, binding: bindingOf(c.id, overrides), defaultBinding: bindingOf(c.id, {}) })),
+  }));
 }
 
-/** `assigned`, with `holder` left without a key. */
-export function reassigned(overrides: BindingOverrides, row: WindowShortcut, key: string, holder: PageCommand): BindingOverrides {
-  return { ...assigned(overrides, row, key), [holder.id]: null };
+/** The other rows of `rows` that have `binding`. */
+export function holdersIn(rows: readonly ShortcutItem[], item: ShortcutItem, binding: string): ShortcutHolder[] {
+  const label = chordLabel(binding);
+  return rows.filter((row) => row.id !== item.id && chordLabel(row.binding) === label).map(({ id, title }) => ({ id, title }));
 }
 
-/** What recording a key saves; `holder` names what loses the key, so the owner is asked first. */
-export interface KeyChange<T> {
-  next: T;
-  holder?: string;
+/** The hotkeys with `action` on `binding` (null: none) and the rows in `takenFrom` without a shortcut. */
+export function withHotkey(hotkeys: Hotkeys, action: string, binding: string | null, takenFrom: readonly string[]): Hotkeys {
+  const cleared = takenFrom.map(globalAction).filter((other) => other !== null);
+  return { ...hotkeys, ...Object.fromEntries(cleared.map((other) => [other, ""])), [action]: settingsShortcut(binding) };
 }
 
-/** Recording `key` (null: removing it) on a window row; null when nothing changes. */
-export function windowKeyChange(row: WindowShortcut, key: string | null, overrides: BindingOverrides): KeyChange<BindingOverrides> | null {
-  if (key === row.key) return null;
-  // The command that already has `key` where `row`'s command would use it.
-  const holder = key ? bindingHolders(row.command.id, key, overrides)[0] : undefined;
-  return holder && key ? { next: reassigned(overrides, row, key, holder), holder: holder.title } : { next: assigned(overrides, row, key) };
-}
-
-/** Recording `shortcut` ("" removes it) on a global shortcut; null when nothing changes. */
-export function globalKeyChange(action: string, shortcut: string, global: GlobalShortcut[], hotkeys: Hotkeys): KeyChange<Hotkeys> | null {
-  const stored = (name: string) => (hotkeys as Record<string, string>)[name] ?? "";
-  if (shortcut === stored(action)) return null;
-  const holder = shortcut ? global.find((other) => other.action !== action && stored(other.action) === shortcut) : undefined;
-  const next = { ...hotkeys, [action]: shortcut };
-  return holder ? { next: { ...next, [holder.action]: "" }, holder: holder.title } : { next };
+/** The overrides with `id` on `binding` (null: none) and the commands in `takenFrom` without a key; the default key
+ *  drops the override instead. */
+export function withKeybinding(overrides: BindingOverrides, id: string, binding: string | null, takenFrom: readonly string[]): BindingOverrides {
+  const { [id]: _previous, ...rest } = overrides;
+  const own = chordLabel(binding) === chordLabel(bindingOf(id, {})) ? {} : { [id]: binding };
+  return { ...rest, ...Object.fromEntries(takenFrom.map((holder) => [holder, null])), ...own };
 }

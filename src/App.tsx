@@ -44,7 +44,7 @@ function useBackendEvents() {
     void loadSettings().then(() => (installCommands("main"), drainLaunches()));
     void loadUiState();
     // The app menu's keys, for tooltips that name them (`Settings (⌘,)`); they never change while the app runs.
-    void api.shortcutOverview().then(({ menu }) => setMenuKeys(Object.fromEntries(menu.map((key) => [key.command, key.shortcut]))), () => {});
+    void api.shortcutOverview().then(({ menu }) => setMenuKeys(Object.fromEntries(menu.map((key) => [key.command, key.key]))), () => {});
     void loadHub();
     // A hidden window reads nothing: it sits in the menu bar most of the day and reloads when it shows.
     const reloadHub = () => {

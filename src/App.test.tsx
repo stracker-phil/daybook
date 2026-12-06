@@ -336,7 +336,7 @@ describe("App", () => {
 
   describe("tooltips naming keys", () => {
     it("names the app menu's key on the Settings gear", async () => {
-      mocked.shortcutOverview.mockResolvedValueOnce({ registered: true, global: [], menu: [{ command: "app:settings", title: "Settings", shortcut: "cmd+," }] });
+      mocked.shortcutOverview.mockResolvedValueOnce({ registered: true, global: [], menu: [{ menu: "Daybook", label: "Settings", command: "app:settings", defaultKey: "cmd+,", key: "cmd+," }] });
       await renderApp();
       render(<TooltipHost />);
       await userEvent.hover(within(sidebar()!).getByRole("button", { name: "Settings" }));

@@ -111,7 +111,6 @@ describe("SettingsApp", () => {
 
   it("shows a rebinding announced by keybindings_changed on the Shortcuts page", async () => {
     await renderSettings("?page=shortcuts");
-    await userEvent.type(screen.getByRole("textbox", { name: "Search shortcuts" }), "Toggle inspector");
     const recorder = () => screen.findByRole("button", { name: "Record shortcut for Toggle inspector" });
     expect(await recorder()).toHaveTextContent("⌃⌘I");
     await vi.waitFor(() => expect(mocked.onKeybindingsChanged).toHaveBeenCalled());

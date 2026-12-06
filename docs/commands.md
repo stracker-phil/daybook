@@ -131,8 +131,8 @@ and `enabled`, `Radio`, `Info`, `Submenu`, `Separator`); `menu/choices.rs` turns
 `menu/mod.rs` `build`: Daybook (About, Settings… ⌘,, Services, Hide, Hide Others, Show All, Close Window
 ⌘Q), File (Command Palette… ⌘K, Search Vault… ⌘F, Journal… ⌘J, Daybook ⌘0, Close Window ⌘W), Edit, Window
 and Help (Show Data Folder, Open Log Folder, README; the sample overlays in debug builds). Items run bus commands and are left
-out while their command is unknown, greyed while it is disabled. Their keys come from `MENU_KEYS` in
-`menu/command_shortcuts.rs`, in Settings notation, through `shortcuts::accelerator`. ⌘Q only closes the
+out while their command is unknown, greyed while it is disabled. Their keys come from `MENU_ITEMS` in
+`menu/command_shortcuts.rs` (with the menu that holds each), in Settings notation, through `shortcuts::accelerator`. ⌘Q only closes the
 window in front; quitting is in the menu-bar menu. While a shortcut is recorded (`shortcuts_pause`) the menu
 is only Daybook → Settings…, without keys, since native items always carry theirs. `menu::clicked` runs any
 menu item's command.
@@ -147,7 +147,8 @@ The debug build registers none, so the installed app keeps its keys (`REGISTERED
 [ADR 0030](adr/0030-global-shortcuts-only-in-release-builds.md)); `shortcuts::shown` is what menus and the Daybook window's sidebar show next
 to their items, so the debug build shows no hints. `HOTKEY_ACTIONS` pairs each `Hotkeys` key with its command;
 `shortcut_overview` (`shortcuts/overview.rs`) gives Settings → Shortcuts the ones whose command exists, with
-the bus's title and help, plus the app menu's keys.
+the bus's title and help, plus the app menu's keys as `burrow_tauri`'s `MenuShortcut` (stored form, under their
+menu's title).
 
 ## Palette
 
@@ -176,4 +177,4 @@ ranks and runs.
    `app.rs` `commands_bus`.
 2. If the menu-bar menu or palette should offer it, fill the feature's part of `ToolState` in
    `tools::snapshot`; the tool's entries in `menu/model.rs` already name the ids the prototype used.
-3. A key in the app menu goes into `MENU_KEYS` and `menu::build`; a global shortcut into `hotkey_commands`.
+3. A key in the app menu goes into `MENU_ITEMS` and `menu::build`; a global shortcut into `hotkey_commands`.

@@ -43,7 +43,7 @@ pub fn accelerator(shortcut: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::menu::MENU_KEYS;
+    use crate::menu::command_shortcuts::MENU_ITEMS;
 
     #[test]
     fn shortcuts_become_the_names_the_runtime_parses() {
@@ -64,7 +64,7 @@ mod tests {
 
     #[test]
     fn every_menu_key_converts() {
-        for key in MENU_KEYS {
+        for (_, key) in MENU_ITEMS {
             assert!(
                 accelerator(key.shortcut).is_some(),
                 "{} ({})",

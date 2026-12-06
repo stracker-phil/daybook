@@ -176,7 +176,7 @@ the vault ([vault.md](vault.md#commands)), routines ([routines.md](routines.md))
 | `calendar_info`, `calendar_request_access`, `calendar_join` (`calendar/mod.rs`) | – / – / `url` | `CalendarInfo` / `CalendarAccess` / – ([calendar.md](calendar.md)); `calendar_join` joins through `calls::join` ([presence-and-calls.md](presence-and-calls.md#joining)) | `calendar_request_access`: `io` when the privacy settings don't open; `calendar_join`: `invalid_input` unless a join link |
 | `slack_info`, `slack_connect`, `slack_test`, `slack_disconnect` (`slack/commands.rs`) | – / `token` / – / – | `SlackInfo` / `SlackIdentity` / `SlackIdentity` / – ([slack.md](slack.md#commands)) | `slack_connect`: `invalid_input`, `network`, `io`; `slack_test`: `not_found`, `network` |
 | `calls_info`, `calls_request_access`, `calls_pick_app` (`calls/mod.rs`) | – / `permission` / – | `CallsInfo` / whether Accessibility is allowed / `AppRef \| null` ([presence-and-calls.md](presence-and-calls.md#commands)) | `calls_request_access`: `io`; `calls_pick_app`: `invalid_input` for anything but an app |
-| `shortcut_overview` (`shortcuts/overview.rs`) | – | `ShortcutOverview`: whether this build registers global shortcuts, the global shortcuts of the commands that exist (action, command, title, help), the app menu's keys | – |
+| `shortcut_overview` (`shortcuts/overview.rs`) | – | `ShortcutOverview`: whether this build registers global shortcuts, the global shortcuts of the commands that exist (action, command, title, help), the app menu's keys (`burrow_tauri::menu::MenuShortcut`); its TS type is written in `src/api/types.ts` | – |
 | `run_command` (`bus/app.rs`) | `id: String` | – (runs a bus command, [commands.md](commands.md)) | `not_found` (unknown), `invalid_input` (disabled), the command's error |
 | `palette_query`, `palette_run` (`palette/mod.rs`) | `query` / `command` | `PaletteResults` / – ([commands.md](commands.md#palette)) | `palette_run`: `not_found` |
 | `shortcuts_pause` (`shortcuts/mod.rs`) | `paused: bool` | – (global shortcuts and the app menu's keys step aside) | – |
@@ -587,7 +587,9 @@ folder (`app:logs`). An event is a trigger (its title:
 `diagnostics/` (`diagnostics_get`): groups of rows for Settings → Diagnostics, built in `groups.rs` (pure) from the
 existing info functions: Vault, Slack (connected user, last error), TimeTracker (running, version, the `watch`
 link: `timetracker::WatchLink`, linked projects), Permissions (Calendar, Accessibility), Automation (the
-`daybook` command, the HTTP API, the URL scheme). Each row has a tone and may offer a bus command as a button.
+`daybook` command, the HTTP API, the URL scheme). The groups and rows are `burrow_core::status`'s `StatusGroup` and
+`StatusRow` (`StatusRow::new(…).offering(command, label)`); each row has a `StatusTone` and may offer a bus command
+as a button. Their TS types are written in `src/api/types.ts`.
 
 ## Timers
 

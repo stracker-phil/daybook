@@ -9,9 +9,12 @@ export function Unindexed({ children }: { children: ReactNode }) {
 
 const rowClass = (...modifiers: (string | false | undefined)[]) => ["settings-row", ...modifiers].filter(Boolean).join(" ");
 
-/** A file path, `/Users/name/…` shortened to `~/…`, selectable for copying. */
+/** A file path with `/Users/name/…` shortened to `~/…`. */
+export const tildePath = (path: string) => path.replace(/^\/Users\/[^/]+/, "~");
+
+/** A file path, shortened by `tildePath`, selectable for copying. */
 export function PathText({ path }: { path: string }) {
-  return <span className="mono selectable">{path.replace(/^\/Users\/[^/]+/, "~")}</span>;
+  return <span className="mono selectable">{tildePath(path)}</span>;
 }
 
 /** Controls without a label: one line of a repeating item, or a value right under the switch it depends on. */

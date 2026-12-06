@@ -6,8 +6,6 @@
 .btn:focus-visible { outline: none; }
 .btn--primary:active:not(:disabled) { background: color-mix(in srgb, var(--accent) 85%, var(--shade)); }
 .icon-btn:disabled { opacity: 0.35; }
-/* An optional button that doesn't apply keeps its slot, so its neighbours never move. */
-.icon-btn.slot-hidden { visibility: hidden; }
 
 .input { outline: none; font-size: inherit; }
 .input.mono { font-family: var(--font-mono); font-size: var(--data-font-size); }
@@ -53,7 +51,3 @@
 /* A TimeTracker project's colour (`AccentDot`). */
 .accent-dot { flex: none; width: 0.615rem; height: 0.615rem; border-radius: 50%; }
 .settings-accent__swatch:is([aria-pressed="true"], [aria-checked="true"]) { box-shadow: 0 0 0 2px var(--panel-bg), 0 0 0 0.308rem var(--text-muted); }
-/* The System swatch: the accent hues around a circle, as macOS shows its multicolor choice. */
-.settings-accent__swatch--system {
-  background: conic-gradient(var(--accent-hue-red), var(--accent-hue-orange), var(--accent-hue-gold), var(--accent-hue-teal), var(--accent-hue-blue), var(--accent-hue-indigo), var(--accent-hue-purple), var(--accent-hue-magenta), var(--accent-hue-red));
-}

@@ -355,7 +355,7 @@ AppKit sizes and looks ([ADR 0026](adr/0026-the-daybook-window-follows-the-proto
 | Segmented control | Burrow's `SegmentedControl` (`.segmented`) | a 22px `--fill-hover` track with 2px padding; segments in `--text`; the pressed one raised on `--raised` with `--shadow-raised`, its label `--text-strong`. The overlay panel has its own (`PanelSegmented`, see [Overlays](#overlays)) |
 | Switch | `.switch` | 32 by 18px, a `--fill-pressed` track, a white `--knob` thumb with `--shadow-raised`; on, the track is the accent |
 | Key cap | Burrow's `KeyCaps` (`.keycaps`, a `.keycap` per key) | the UI font at `--fs-caption`, `--text-muted` on a `--fill-hover` rounded rect; the sidebar and the board's section titles draw one hairline chip per shortcut, as the prototype does. The overlay panel uses outline caps (`PanelKey`, see [Overlays](#overlays)) |
-| Swatches | `AccentSwatches` (`.accent-swatches`) | 16px circles with a hairline; the chosen one ringed; `withSystem` adds the System swatch first |
+| Swatches | `AccentSwatches` (`.settings-accent`), Burrow's `AccentRow` in Appearance | 16px circles with a hairline; the chosen one ringed by a shadow; `AccentRow` adds the System swatch first |
 
 Buttons in a row end with the default button: Cancel, then Save.
 
@@ -675,14 +675,14 @@ Results are the overlay's rows with Glaze's command items' 8px radius; the activ
   emoji, the text in white, a divider and the presence. Clicking it opens Emoji, Status text and Presence on
   one line with Keep the status as a checkbox below. Shortcuts groups its rows by where the key works: "In every app" (the
   global shortcuts), "In every Daybook window" (the app menu's fixed keys), then each window's own ("In every
-  window", "In the Daybook window", "In the quick notes editor"); a key field records the next key, Escape
+  window", "In the Daybook window", "In the quick notes editor"); Burrow's key field records the next key, Escape
   stops, ⌫ unbinds. One binding per command: a key another command holds asks first ("⌘K is used by …",
   Reassign) and then moves it, leaving the other without a key, in one save; a key macOS or the app menu holds
   shows "Also used by …" in `--warning-text`. Reset shows only while a key differs from its default (its slot
   stays when hidden); recording the default resets it ([ADR 0047](adr/0047-one-binding-per-command.md)). A concept with several items gets a page with one card per item;
   a fixed list (sections, tools) moves its rows up and down.
-- A scheme tile (`.scheme-option`, `.scheme-tile`) is a miniature window in the scheme's look; the chosen one is
-  ringed in the accent. There is no Logging page: Help → Open Log Folder opens the logs and `--log-level` sets
+- A scheme tile (Burrow's `SchemePicker`, `.settings-tile`) is a miniature window in the scheme's look; the chosen
+  one is ringed in the accent by a shadow. There is no Logging page: Help → Open Log Folder opens the logs and `--log-level` sets
   their level for a run.
 - Status shows the diagnostics, then an Action log group: one row naming `Actions.log` (what Daybook sent to
   Obsidian, Slack and TimeTracker, and why) with Open Log Folder. The log itself is read in the file, not in
