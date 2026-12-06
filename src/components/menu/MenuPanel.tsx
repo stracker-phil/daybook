@@ -284,8 +284,8 @@ function MenuRow({ item, index, active, open, onHover, onChoose }: RowProps) {
       {item.icon && <span className="menu__icon">{item.icon}</span>}
       <span className="menu__text">{item.text}</span>
       {item.hint && <span className="menu__hint">{item.hint}</span>}
-      {item.checked && <Check className="menu__mark" size={14} strokeWidth={2.2} aria-hidden="true" />}
-      {item.items && <ChevronRight className="menu__mark" size={14} strokeWidth={2} aria-hidden="true" />}
+      {item.checked && <Check className="menu__check" size={14} strokeWidth={2.2} aria-hidden="true" />}
+      {item.items && <ChevronRight className="menu__submenu" size={14} strokeWidth={2} aria-hidden="true" />}
     </button>
   );
 }

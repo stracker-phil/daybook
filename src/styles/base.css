@@ -1,35 +1,19 @@
-/* Reset, scrollbars, keyframes and text utilities. */
-* { box-sizing: border-box; }
-
-html { font-size: var(--ui-font-size); background: transparent; }
-html, body, #root { height: 100%; }
-
-body {
-  margin: 0;
-  font-family: var(--font-ui);
-  font-size: 1rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
-  -webkit-font-smoothing: antialiased;
-  user-select: none;
-  -webkit-user-select: none;
-  overflow: hidden;
+/* Burrow's base.css sets type, box sizing, the page and the scroll box (`.scroller`); this keeps Daybook's
+   differences. The `reset` layer sits under Burrow's (layers.css), so these never beat a Burrow class. */
+@layer reset {
+  /* Burrow sets the line height on <html>; Daybook's text keeps the browser's. */
+  body { font-variant-numeric: tabular-nums; line-height: normal; }
 }
 
-input, textarea, button { font: inherit; color: inherit; }
-input, textarea, .selectable { user-select: text; -webkit-user-select: text; }
+/* The window is transparent so the sidebar material can show through (sidebar.css). */
+html { background: transparent; }
 
-/* Key focus only: a click never draws the ring. */
+.selectable { user-select: text; -webkit-user-select: text; }
+
+/* Key focus only: a click never draws the ring. Daybook's ring is wider than Burrow's and sits on the edge. */
 :focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 50%, transparent); outline-offset: 0; }
 
-/* ---------- scrollbars ---------- */
-/* None styled: an unstyled scroller keeps macOS's overlay scrollbars, shown only while scrolling (docs/ux.md,
-   Scrollbars); any ::-webkit-scrollbar rule would make WebKit draw a permanent one. */
-/* Every user-scrollable box has `.scroller` and is its own stacking context: WebKit keeps a nested scroller's
-   scrollbar with its own layers only then, so the bar never stays behind while an outer box scrolls. A fixed
-   overlay inside one would be stacked inside it too, so overlays render outside them (menus and modals portal to
-   <body>). Its own rule may narrow the overflow to one axis. */
-.scroller { overflow: auto; isolation: isolate; }
+/* A `.scroller` is its own stacking context, so overlays render outside them (menus and modals portal to <body>). */
 
 /* Inset groups (docs/ux.md, Surfaces): each screen's own rule sets only its padding. */
 .settings-card {
@@ -38,7 +22,8 @@ input, textarea, .selectable { user-select: text; -webkit-user-select: text; }
 
 .hint { font-size: var(--fs-meta); color: var(--text-muted); }
 .muted { color: var(--text-secondary); }
-.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+/* Burrow's `.mono` sets the font; Daybook's adds tabular numerals. */
+.mono { font-variant-numeric: tabular-nums; }
 .o2 { color: var(--text-secondary); }
 .o3 { color: var(--text-muted); }
 .spacer { flex: 1; }

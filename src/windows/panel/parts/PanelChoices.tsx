@@ -41,6 +41,7 @@ export function PanelChoices<T extends string | number>({ label, choices, chosen
             buttons.current[index] = button;
           }}
           type="button"
+          className="segmented__btn"
           tabIndex={index === stop ? 0 : -1}
           disabled={disabled}
           aria-pressed={chosen.includes(choice.id)}

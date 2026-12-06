@@ -57,7 +57,7 @@ Before finishing a UI change, click every new or changed control twice in the de
 
 ## Motion
 
-Nothing jumps from one state to another (`styles/motion.css`). Tokens: `--motion-fast` 120ms (hover, press,
+Nothing jumps from one state to another (Burrow's `motion.css` and `styles/motion.css`). Tokens: `--motion-fast` 120ms (hover, press,
 small fades), `--motion-base` 150ms (fades, toggles, overlays, toast exit), `--motion-slow` 200ms (the rail and
 its tooltip sliding in), `--motion-idle` 500ms (the rail settling), `--motion-pulse` and `--motion-pulse-long`
 (the running activity, the current timeline block); easings `--ease-out`, `--ease-in`, `--ease-in-out` and
@@ -87,7 +87,7 @@ card ([The rail](#the-rail)).
 
 None are styled: every scroller keeps macOS's overlay scrollbars, shown only while scrolling. Any
 `::-webkit-scrollbar` rule would make WebKit draw a permanent one. Every user-scrollable box is its own
-stacking context: it has the `.scroller` class (`overflow: auto; isolation: isolate`, `base.css`), so a nested
+stacking context: it has Burrow's `.scroller` class (`overflow: auto; isolation: isolate`), so a nested
 scroller's bar never stays behind while an outer box scrolls; overlays render outside them. A scroller sits
 below its titlebar row, so its bar never reaches the window buttons. No `scrollbar-gutter`: overlay bars take
 no space, so a gutter only adds an empty strip (an exception needs an ADR).
@@ -124,7 +124,7 @@ inspector each scroll below their titlebar row, with macOS's overlay scrollbars.
 
 - **Sidebar** (`Sidebar`, `.sidebar`): 220px (px, at every text size), full height on its own palette (dark in the
   Default scheme: #212121, white labels and icons, #b1b1b1 for the date). On top a drag strip under the window
-  buttons (`.sidebar-titlebar`), then the day (`.day-header`, 16px above, 12px below, 8px at the sides): the
+  buttons (`.sidebar__strip`), then the day (`.day-header`, 16px above, 12px below, 8px at the sides): the
   weekday in 18px semibold (24px line) over the date in 11px `--sidebar-muted`, both in the Mac's locale
   ("Dienstag", "27. Oktober 2026"), one button (8px by 10px padding, 8px radius) that opens the day's note in
   Obsidian, with ‹ › beside it (24 by 20px, white, 30% while there is no day that way; P and N), and on another
@@ -133,7 +133,7 @@ inspector each scroll below their titlebar row, with macOS's overlay scrollbars.
   works, the global shortcut as a key chip; the context row in the context's colour (`--context-text`, 500); a
   row that only tells (the call) reads in `--sidebar-muted`; `--sidebar-line` hairlines for the separators (6px
   above and below, 18px in). A tool shows only once its feature exists and while it has something to offer. At
-  the bottom, floating 10px from the edges (`.sidebar-footer`): the Slack status as Slack draws it (a 32px pill,
+  the bottom, floating 10px from the edges (`.sidebar__footer`): the Slack status as Slack draws it (a 32px pill,
   8px radius, `#1a1d21` with a white 15% frame, 13px `#d1d2d3` text, the emoji at most 64px, "No status" italic
   at 50%, the presence dot `#59d499` while active), then the Settings gear, a borderless 28px `.icon-btn` in
   white whose tooltip names its key (`Settings (⌘,)`). ⌘⌃S hides the sidebar and drops its column; the state is
@@ -287,10 +287,10 @@ Derived tokens, the same formula in every palette (the contract's in the content
 | `--heading-text` | `--accent-hue-gold` capped like `--accent-text` | headings in the quick notes editor |
 | `--focus-ring-color`, `--focus-ring` | the accent at 45%; a 3px ring of it (theme.css) | focus on fields, buttons, segments |
 | `--ui-font-size`, `--data-font-size` | 13px, 12px | set from the Text size setting by `lib/theme.ts` (Burrow's `applyTextSize`) |
-| `--fs-heading`, `--fs-title`, `--fs-body`, `--fs-meta`, `--fs-caption` | 17, 15, 13, 11 and 10px in rem | the type scale |
-| `--space-1` … `--space-6`, `--margin` | 4 to 24px in rem; 20px | spacing; content margins |
-| `--control-h`, `--toolbar-control-h` | 22px, 28px in rem | push buttons, fields, popup buttons, menu items; toolbar buttons |
-| `--keycap-h` | 16px in rem, plus 2px | key caps |
+| `--fs-heading`, `--fs-title`, `--fs-body`, `--fs-meta`, `--fs-caption` | 17, 15, 13, 11 and 10px in `--px` (body from Burrow) | the type scale |
+| `--space-1` … `--space-6`, `--margin` | 4 to 24px in `--px` (1 to 4 from Burrow); 20px | spacing; content margins |
+| `--control-h`, `--toolbar-control-h` | 22px (Burrow), 28px in `--px` | push buttons, fields, popup buttons, menu items; toolbar buttons |
+| `--keycap-h` | 16px in `--px`, plus 2px | key caps |
 | `--pad` | 3px | the padding above and below a row's line |
 | `--font-ui`, `--font-mono` | the system font (SF Pro), SF Mono | fixed |
 | `--radius-sm`, `--radius`, `--radius-lg` | 6, 10, 12px | controls; menus, popovers and inset groups; sheets and panels |
@@ -317,7 +317,7 @@ nine hues. System is the default (`SYSTEM_ACCENT`); an unknown value falls back 
 Numbers use tabular figures (the body sets `tabular-nums`); `--data-font-size` (12px) sizes data values. Both
 follow one setting, Appearance → "Text size": Small (12 and 11px), Medium (13 and 12px, the default) or Large
 (15 and 14px), a segmented control without a pixel readout; ⌘= and ⌘- step through the three (⌘0 returns to
-Medium). Chrome sizes are in rem of the UI size. Weights 400, 500, 600 and 700 (titles). Never mono in the UI:
+Medium). Chrome sizes are multiples of `--px` (1/13 of the UI size) or rem of it. Weights 400, 500, 600 and 700 (titles). Never mono in the UI:
 mono is for paths, bundle ids, URLs and commands only.
 
 ## Words
@@ -329,7 +329,7 @@ their names; accessible names follow the visible labels.
 
 ## Spacing and radius
 
-Spacing sits on an 8px grid with 4px half steps (`--space-1` 4px to `--space-6` 24px, in rem so it zooms);
+Spacing sits on an 8px grid with 4px half steps (`--space-1` 4px to `--space-6` 24px, in `--px` so it zooms);
 content keeps 20px margins (`--margin`). Rows are at least 28px (inset group rows 36px). Inset groups and
 popovers have a 10px radius; sheets 20px padding and a 12px radius. The overlay panel and the Daybook window
 use the prototype's px values instead, which the text size doesn't scale.
@@ -341,9 +341,9 @@ AppKit sizes and looks ([ADR 0026](adr/0026-the-daybook-window-follows-the-proto
 | Kind | Class | Look |
 |---|---|---|
 | Push button | `.btn` | 22px high, 12px side padding, 6px radius, `--control` fill with `--control-shadow`, regular weight; pressed `--control-pressed`; no hover change |
-| Default button | `.btn-primary` | the push button filled with the accent and `--text-on-accent` text (500). Only a sheet's or window's default action, last in its row |
-| Destructive | `.btn-danger` | a push button with `--danger-text` text (500) |
-| Borderless | `.btn-quiet`, `.icon-btn` | no bezel until hovered (`--fill-hover`), pressed `--fill-pressed`; icons in `--text-secondary`. `.icon-btn` is a 22px square (`.tiny` 18px) |
+| Default button | `.btn--primary` | the push button filled with the accent and `--text-on-accent` text (500). Only a sheet's or window's default action, last in its row |
+| Destructive | `.btn--danger` | a push button with `--danger-text` text (500) |
+| Borderless | `.btn--quiet`, `.icon-btn` | no bezel until hovered (`--fill-hover`), pressed `--fill-pressed`; icons in `--text-secondary`. `.icon-btn` is a 22px square (`.icon-btn--tiny` 18px) |
 | Toolbar button | `.btn` or `.icon-btn` inside `.toolbar` | borderless, 28px high, icon and label, hover bezel |
 | Link | `.link-btn` | plain `--accent-text`, no bezel |
 | Pop-up button | `PopUpButton` (`.popup-button`, `components/menu/`) | the current choice and a chevron; opens the app's menu under it ([Menus](#menus)) |

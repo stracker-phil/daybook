@@ -1,9 +1,7 @@
 /* ---------- sidebar ---------- */
-/* Only the sidebar tokens (`--sidebar-*`) inside; theme.css maps the generic ones to them for shared controls. */
-.sidebar {
-  position: relative; display: flex; flex-direction: column; min-height: 0;
-  background: var(--sidebar-bg); color: var(--sidebar-text);
-}
+/* Only the sidebar tokens (`--sidebar-*`) inside; theme.css maps the generic ones to them for shared controls.
+   Burrow's sidebar.css lays out the column, its strip, body and footer. */
+.sidebar { position: relative; background: var(--sidebar-bg); color: var(--sidebar-text); }
 /* Its edge: a hairline that fades out at the top and bottom, as the prototype's split view draws it. */
 .sidebar::after {
   content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 1px; pointer-events: none;
@@ -14,9 +12,9 @@
 @media (prefers-color-scheme: light) { [data-scheme="light"] .sidebar { background: transparent; } }
 @media (prefers-color-scheme: dark) { :is([data-scheme="default"], [data-scheme="dark"]) .sidebar { background: transparent; } }
 /* The strip under the window buttons, a drag region; the day header follows 16px below it. */
-.sidebar-titlebar { flex: none; height: var(--toolbar-height); }
+.sidebar__strip { height: var(--toolbar-height); }
 /* Scrolls below the titlebar strip; room at the bottom for the footer, which floats over the list. */
-.sidebar-body { flex: 1; min-height: 0; overflow: auto; padding: 0 0 52px; }
+.sidebar__body { padding: 0 0 52px; }
 /* Sidebar entries as the prototype's: 32px tall, 10px inside, the icon 10px from the title, 2px apart, a 6px radius
    (docs/ux.md). */
 .si {
@@ -30,8 +28,8 @@
 .si .label { flex: 1; overflow: hidden; text-overflow: ellipsis; }
 .si .meta { color: var(--sidebar-muted); font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
 .si svg { flex: none; width: 16px; height: 16px; color: var(--sidebar-text); }
-.sidebar-nav { display: flex; flex-direction: column; gap: 2px; }
-.sidebar-separator { flex: none; height: 1px; margin: 6px 18px; background: var(--sidebar-line); }
+.sidebar__nav { display: flex; flex-direction: column; gap: 2px; }
+.sidebar__separator { flex: none; height: 1px; margin: 6px 18px; background: var(--sidebar-line); }
 
 /* The day: weekday and date (a click opens its note) with ‹ › beside them. */
 .day-header { display: flex; flex-wrap: wrap; align-items: flex-start; padding: 16px 8px 12px; }
@@ -65,9 +63,11 @@
 .tool-row.accent .label { font-weight: 500; }
 
 /* ---------- the bottom: the Slack status and the Settings gear, floating 10px from the edges ---------- */
-.sidebar-footer { position: absolute; right: 10px; bottom: 10px; left: 10px; display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
-.sidebar-footer .icon-btn { width: 28px; height: 28px; color: var(--sidebar-text); }
-.sidebar-footer .icon-btn:hover { background: var(--sidebar-hover); }
+.sidebar__footer {
+  position: absolute; right: 10px; bottom: 10px; left: 10px; justify-content: flex-end; gap: 6px; min-height: 0; padding: 0; border-top: none;
+}
+.sidebar__footer .icon-btn { width: 28px; height: 28px; color: var(--sidebar-text); }
+.sidebar__footer .icon-btn:hover { background: var(--sidebar-hover); }
 
 /* The status row's dot takes the icon's place (1.077rem wide). */
 .status-dot { flex: none; width: 0.769rem; height: 0.769rem; margin: 0 0.154rem; border-radius: 50%; box-sizing: border-box; }
@@ -77,15 +77,15 @@
 .status-dot[data-status="none"] { border: 1.5px solid var(--sidebar-muted); }
 
 /* What Slack shows, at the bottom left: a pill as Slack draws its status. */
-.sidebar-footer .slack-status.badge {
+.sidebar__footer .slack-status.badge {
   flex: 1; min-width: 0; max-width: none; height: 32px; gap: 8px; padding: 0 10px; box-sizing: border-box;
   border: 1px solid var(--slack-pill-line); border-radius: 8px; background: var(--slack-pill-bg); color: var(--slack-pill-text); font-size: 13px;
 }
-.sidebar-footer .slack-status.badge .slack-emoji { display: flex; justify-content: center; max-width: 64px; }
-.sidebar-footer .slack-status.badge .slack-status-text { flex: 1; }
-.sidebar-footer .slack-status.badge .slack-status-text.empty { color: var(--slack-pill-empty); font-style: italic; }
-.sidebar-footer .slack-status.badge .presence-dot[data-presence="auto"] { background: var(--slack-active); }
-.sidebar-footer .slack-status.badge .presence-dot[data-presence="away"] { border-color: var(--slack-pill-empty); }
+.sidebar__footer .slack-status.badge .slack-emoji { display: flex; justify-content: center; max-width: 64px; }
+.sidebar__footer .slack-status.badge .slack-status-text { flex: 1; }
+.sidebar__footer .slack-status.badge .slack-status-text.empty { color: var(--slack-pill-empty); font-style: italic; }
+.sidebar__footer .slack-status.badge .presence-dot[data-presence="auto"] { background: var(--slack-active); }
+.sidebar__footer .slack-status.badge .presence-dot[data-presence="away"] { border-color: var(--slack-pill-empty); }
 
 /* Shortcut hints as the prototype's key chips: 16px, a hairline frame, mono, dimmed (also beside section titles). */
 .si .keycap, .board-section-title .keycap, .chip-row-title .keycap {

@@ -16,7 +16,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
   return (
     <div className="segmented" role="group" aria-label={label}>
       {options.map((o) => (
-        <button key={o} type="button" aria-pressed={value === o} disabled={disabled} onClick={() => onChange(o)}>
+        <button key={o} type="button" className="segmented__btn" aria-pressed={value === o} disabled={disabled} onClick={() => onChange(o)}>
           {labels?.[o] ?? capitalize(o)}
         </button>
       ))}

@@ -15,7 +15,7 @@ export function OfferOffView({ offer }: { offer: OfferOff }) {
       <div className="panel-body-text">
         <p>{offer.to} shows no status, but you’re still set to Working. Set your status to Off?</p>
         <div className="panel-buttons">
-          <button ref={setOffButton} type="button" className="btn btn-primary" onClick={goOff}>
+          <button ref={setOffButton} type="button" className="btn btn--primary" onClick={goOff}>
             Set to Off
           </button>
           <button type="button" className="btn" onClick={() => void api.panelClose()}>

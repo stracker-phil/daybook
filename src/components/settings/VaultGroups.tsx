@@ -32,7 +32,7 @@ export function VaultGroups({ s, set }: SettingsPageProps) {
     <>
       <Group title="Vault" anchor="vault">
         <Row anchor="vault.vault-folder" label="Vault folder" description={vault.path ? <PathText path={vault.path} /> : "Choose the folder of your Obsidian vault."}>
-          <button type="button" className={vault.path ? "btn" : "btn btn-primary"} onClick={() => void choose()}>
+          <button type="button" className={vault.path ? "btn" : "btn btn--primary"} onClick={() => void choose()}>
             {vault.path ? "Change…" : "Choose…"}
           </button>
         </Row>

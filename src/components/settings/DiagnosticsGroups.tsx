@@ -23,9 +23,9 @@ function DiagnosticValue({ row, onRan }: { row: DiagnosticRow; onRan: () => void
   };
   return (
     <>
-      <span className="diagnostic-value" data-tone={row.tone}>
-        <Icon size={14} role="img" aria-label={label} />
-        <span className="selectable">{row.value}</span>
+      <span className="settings-status" data-tone={row.tone}>
+        <Icon className="settings-status__tone" size={14} role="img" aria-label={label} />
+        <span className="settings-status__value selectable">{row.value}</span>
       </span>
       {command && commandLabel && (
         <button type="button" className="btn" onClick={() => void run(command)}>

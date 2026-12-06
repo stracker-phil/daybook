@@ -50,7 +50,7 @@ export function TimeTrackerProjectsField({ project, projects, timetracker, onCha
                 <ProjectLabel name={found?.name ?? entry.name} client={found?.client ?? null} />
                 {found?.archived && <span className="o3 launcher-note">(archived)</span>}
                 {gone && <span className="o3 launcher-note">Not in TimeTracker anymore</span>}
-                <button type="button" className="icon-btn tiny" aria-label={`Unlink ${entry.name}`} onClick={() => onChange(linked.filter((other) => other.id !== entry.id))}>
+                <button type="button" className="icon-btn icon-btn--tiny" aria-label={`Unlink ${entry.name}`} onClick={() => onChange(linked.filter((other) => other.id !== entry.id))}>
                   <X size="0.846rem" aria-hidden="true" />
                 </button>
               </li>

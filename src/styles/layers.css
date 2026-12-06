@@ -1,0 +1,3 @@
+/* The cascade layers in order, declared before any stylesheet uses them: Daybook's element resets (base.css)
+   under Burrow's rules, and Daybook's unlayered rules over both. */
+@layer reset, burrow;

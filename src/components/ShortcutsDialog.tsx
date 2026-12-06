@@ -48,7 +48,7 @@ export function ShortcutsDialog({ scopes }: { scopes: string[] }) {
           </section>
         ))}
       </div>
-      <div className="actions">
+      <div className="sheet__actions">
         <button className="btn" onClick={close}>Close</button>
       </div>
     </Modal>

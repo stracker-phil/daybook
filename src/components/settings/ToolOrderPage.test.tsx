@@ -31,7 +31,7 @@ function renderGroup(tools?: ToolPlacement[]) {
 
 const rows = () => screen.getAllByRole("switch", { name: "Rail" }).map((el) => el.closest<HTMLElement>(".settings-row")!);
 const rowAt = (i: number) => within(rows()[i]);
-const labelAt = (i: number) => rows()[i].querySelector(".settings-row-label")!.textContent;
+const labelAt = (i: number) => rows()[i].querySelector(".settings-row__name")!.textContent;
 const saved = () => save.mock.lastCall![0].tools!;
 const defaultTools = () => settings().tools;
 

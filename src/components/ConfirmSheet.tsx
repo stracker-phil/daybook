@@ -19,11 +19,11 @@ export function ConfirmSheet({ title, text, action, danger, onCancel, onConfirm 
     <Modal role="alertdialog" labelledBy={`${id}-title`} describedBy={`${id}-text`} onClose={onCancel}>
       <h2 id={`${id}-title`}>{title}</h2>
       <p id={`${id}-text`}>{text}</p>
-      <div className="actions">
+      <div className="sheet__actions">
         <button type="button" className="btn" onClick={onCancel}>
           Cancel
         </button>
-        <button type="button" className={danger ? "btn btn-danger" : "btn btn-primary"} autoFocus onClick={onConfirm}>
+        <button type="button" className={danger ? "btn btn--danger" : "btn btn--primary"} autoFocus onClick={onConfirm}>
           {action}
         </button>
       </div>

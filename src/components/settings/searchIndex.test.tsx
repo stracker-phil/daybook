@@ -16,13 +16,13 @@ const anchored = () => [...document.querySelectorAll<HTMLElement>("[data-anchor]
 
 /** The title a row or group is known by on screen. */
 function shownTitle(element: HTMLElement): string | undefined {
-  const text = element.matches(".settings-row") ? element.querySelector(".settings-row-text > :first-child") : element.querySelector(":scope > h3");
+  const text = element.matches(".settings-row") ? element.querySelector(".settings-row__text > :first-child") : element.querySelector(":scope > h3");
   return text?.textContent ?? undefined;
 }
 
 /** Rows with a label, outside the parts the search finds by their page only (`Unindexed`). */
 const labelledRows = () =>
-  [...document.querySelectorAll<HTMLElement>(".settings-row")].filter((row) => row.querySelector(":scope > .settings-row-text") && !row.closest(".settings-unindexed"));
+  [...document.querySelectorAll<HTMLElement>(".settings-row")].filter((row) => row.querySelector(":scope > .settings-row__text") && !row.closest(".settings-unindexed"));
 
 async function renderPage(id: string) {
   resetStore({ settings: settings() });

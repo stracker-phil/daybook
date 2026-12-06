@@ -143,7 +143,7 @@ export function MusicPage({ s, set }: SettingsPageProps) {
         <button type="button" className="btn" onClick={() => edit.add(NEW_ENTRY)}>
           Add Entry
         </button>
-        <button type="button" className="btn btn-quiet" disabled={loading} onClick={loadPlaylists}>
+        <button type="button" className="btn btn--quiet" disabled={loading} onClick={loadPlaylists}>
           {loading ? "Asking Music…" : playlists ? "Reload My Playlists" : "Load My Playlists"}
         </button>
         {error && (

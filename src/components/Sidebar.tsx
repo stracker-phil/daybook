@@ -75,7 +75,7 @@ function ToolButton({ row, icon }: { row: ToolRow; icon?: ReactNode }) {
 }
 
 function SidebarRow({ tool, hub }: { tool: HubTool; hub: HubView }) {
-  if (tool.kind === "separator") return <div role="separator" className="sidebar-separator" />;
+  if (tool.kind === "separator") return <div role="separator" className="sidebar__separator" />;
   return <ToolButton row={tool} icon={tool.id === "status" ? <StatusDot status={hub.status} /> : undefined} />;
 }
 
@@ -85,14 +85,14 @@ export function Sidebar() {
   const settingsTitle = withKey("Settings", shortcutLabel(hub?.settingsShortcut));
   return (
     <aside className="sidebar" aria-label="Sidebar">
-      <div className="sidebar-titlebar" data-tauri-drag-region />
-      <div className="sidebar-body scroller">
+      <div className="sidebar__strip" data-tauri-drag-region />
+      <div className="sidebar__body scroller">
         {hub && <DayHeader hub={hub} />}
-        <nav className="sidebar-nav" aria-label="Tools" data-stage-list="tools">
+        <nav className="sidebar__nav" aria-label="Tools" data-stage-list="tools">
           {hub?.tools.map((tool, i) => <SidebarRow key={tool.kind === "separator" ? `separator-${i}` : tool.id} tool={tool} hub={hub} />)}
         </nav>
       </div>
-      <footer className="sidebar-footer">
+      <footer className="sidebar__footer">
         {hub?.slack && <SlackBadge shown={hub.slack} />}
         <button type="button" className="icon-btn" aria-label="Settings" title={settingsTitle} data-stage="hub:settings" onClick={() => run("app:settings")}>
           <Settings size={16} aria-hidden="true" />

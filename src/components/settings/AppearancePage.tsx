@@ -9,15 +9,15 @@ const SCHEME_LABELS: Record<Scheme, string> = { default: "Default", light: "Ligh
 /** One tile per scheme: a miniature window in the scheme's look. */
 function SchemePicker({ label, value, onChange }: { label: string; value: Scheme; onChange: (scheme: Scheme) => void }) {
   return (
-    <div className="scheme-picker" role="group" aria-label={label}>
+    <div className="settings-tiles" role="group" aria-label={label}>
       {(Object.keys(SCHEME_LABELS) as Scheme[]).map((id) => (
-        <button key={id} type="button" className="scheme-option" aria-pressed={value === id} onClick={() => onChange(id)}>
-          <span className="scheme-tile" data-scheme={id} aria-hidden="true">
-            <span className="scheme-tile-sidebar">
-              <span className="scheme-tile-entry" />
+        <button key={id} type="button" className="settings-tile" aria-pressed={value === id} onClick={() => onChange(id)}>
+          <span className="settings-tile__frame" data-scheme={id} aria-hidden="true">
+            <span className="settings-tile__sidebar">
+              <span className="settings-tile__entry" />
             </span>
-            <span className="scheme-tile-content">
-              <span className="scheme-tile-block" />
+            <span className="settings-tile__content">
+              <span className="settings-tile__block" />
             </span>
           </span>
           {SCHEME_LABELS[id]}

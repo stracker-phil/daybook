@@ -53,12 +53,12 @@ describe("ConfirmSheet", () => {
 
   it("styles the action button as the primary one by default and as dangerous when it loses something", () => {
     const first = render(<ConfirmSheet {...question} onCancel={() => {}} onConfirm={() => {}} />);
-    expect(screen.getByRole("button", { name: "Reassign" })).toHaveClass("btn-primary");
-    expect(screen.getByRole("button", { name: "Reassign" })).not.toHaveClass("btn-danger");
+    expect(screen.getByRole("button", { name: "Reassign" })).toHaveClass("btn--primary");
+    expect(screen.getByRole("button", { name: "Reassign" })).not.toHaveClass("btn--danger");
     first.unmount();
     render(<ConfirmSheet {...question} danger onCancel={() => {}} onConfirm={() => {}} />);
-    expect(screen.getByRole("button", { name: "Reassign" })).toHaveClass("btn-danger");
-    expect(screen.getByRole("button", { name: "Reassign" })).not.toHaveClass("btn-primary");
+    expect(screen.getByRole("button", { name: "Reassign" })).toHaveClass("btn--danger");
+    expect(screen.getByRole("button", { name: "Reassign" })).not.toHaveClass("btn--primary");
   });
 });
 
@@ -105,8 +105,8 @@ describe("ConfirmHost", () => {
   it("shows a danger question with a red action button", async () => {
     render(<ConfirmHost />);
     void ask({ ...question, action: "Delete", danger: true });
-    expect(await screen.findByRole("button", { name: "Delete" })).toHaveClass("btn-danger");
-  });
+    expect(await screen.findByRole("button", { name: "Delete" })).toHaveClass("btn--danger");
+});
 
   it("answers the first question false when a second is asked, and shows the second", async () => {
     render(<ConfirmHost />);

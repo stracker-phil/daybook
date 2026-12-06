@@ -43,7 +43,7 @@ function Connected({ info }: { info: SlackInfo }) {
           <button type="button" className="btn" disabled={busy} onClick={() => run(api.slackTest, "Slack connection failed")}>
             Test Connection
           </button>
-          <button type="button" className="btn btn-danger" disabled={busy} onClick={() => run(api.slackDisconnect, "Couldn't remove the token")}>
+          <button type="button" className="btn btn--danger" disabled={busy} onClick={() => run(api.slackDisconnect, "Couldn't remove the token")}>
             Remove Token
           </button>
         </div>
@@ -75,7 +75,7 @@ function Connect() {
         onChange={(e) => setToken(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && connect()}
       />
-      <button type="button" className="btn btn-primary" disabled={!canConnect} onClick={connect}>
+      <button type="button" className="btn btn--primary" disabled={!canConnect} onClick={connect}>
         Connect
       </button>
     </Row>

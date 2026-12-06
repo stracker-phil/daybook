@@ -10,7 +10,7 @@
 .today-card { display: flex; flex-direction: column; padding: 6px; border-radius: 12px; background: color-mix(in srgb, var(--text) 2.5%, transparent); }
 .reminder {
   display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 8px 12px;
-  border: 0; border-radius: 8px; background: none; font: inherit; color: var(--text); text-align: left;
+  border: 0; border-radius: 8px; background: none; font: inherit; color: var(--text); text-align: left; white-space: normal;
 }
 button.reminder:hover, button.reminder:focus-visible { background: var(--wash); }
 button.reminder:focus-visible { outline: none; box-shadow: var(--focus-ring); }
@@ -22,7 +22,7 @@ button.reminder:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .today-card > .focus-section:first-child { padding-top: 6px; }
 .focus-list {
   display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 8px 12px;
-  border: 0; border-radius: 8px; background: none; font: inherit; color: var(--text); text-align: left;
+  border: 0; border-radius: 8px; background: none; font: inherit; color: var(--text); text-align: left; white-space: normal;
 }
 .focus-list:enabled:hover { background: var(--wash); }
 .focus-list:focus-visible { outline: none; box-shadow: var(--focus-ring); }
@@ -74,7 +74,7 @@ button.reminder:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .event-rows { display: flex; flex-direction: column; }
 .event-row {
   display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px;
-  border: 0; border-radius: 6px; background: none; font: inherit; color: var(--text); text-align: left;
+  border: 0; border-radius: 6px; background: none; font: inherit; color: var(--text); text-align: left; white-space: normal;
   transition: background-color var(--motion-fast) var(--ease-out);
 }
 .event-row[data-past="true"] { opacity: 0.5; }
@@ -109,7 +109,7 @@ button.event-row:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .note-rows { display: flex; flex-direction: column; }
 .note-row {
   display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px;
-  border: 0; border-radius: 8px; background: none; font: inherit; color: var(--text); text-align: left;
+  border: 0; border-radius: 8px; background: none; font: inherit; color: var(--text); text-align: left; white-space: normal;
 }
 .note-row:hover { background: var(--wash); }
 .note-row svg { flex: none; color: var(--text-muted); }

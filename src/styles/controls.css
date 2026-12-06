@@ -1,40 +1,16 @@
-/* AppKit-sized controls; see docs/ux.md, Controls. */
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1);
-  height: var(--control-h); padding: 0 var(--space-3);
-  border: none; border-radius: var(--radius-sm);
-  background: var(--control); box-shadow: var(--control-shadow); color: var(--text); font-weight: 400; cursor: default; white-space: nowrap;
-}
-.btn:active:not(:disabled) { background: var(--control-pressed); }
-.btn:disabled { opacity: 0.45; }
-.btn:focus-visible { outline: none; box-shadow: var(--control-shadow), var(--focus-ring); }
-.btn-primary { background: var(--accent); color: var(--text-on-accent); font-weight: 500; }
-.btn-primary:active:not(:disabled) { background: color-mix(in srgb, var(--accent) 85%, var(--shade)); }
-.btn-danger { color: var(--danger-text); font-weight: 500; }
-/* Borderless: no bezel until hovered (toolbar and inline actions). */
-.btn-quiet { background: transparent; box-shadow: none; color: var(--text-secondary); }
-.btn-quiet:hover:not(:disabled) { background: var(--fill-hover); color: var(--text); }
-.btn-quiet:active:not(:disabled) { background: var(--fill-pressed); }
-.icon-btn {
-  display: inline-grid; place-items: center; width: var(--control-h); height: var(--control-h); flex: none; padding: 0;
-  border: none; border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary);
-}
-.icon-btn:hover:not(:disabled) { background: var(--fill-hover); color: var(--text); }
-.icon-btn:active:not(:disabled) { background: var(--fill-pressed); }
+/* AppKit-sized controls; see docs/ux.md, Controls. Burrow's controls.css draws `.btn`, `.icon-btn`, `.link-btn`,
+   `.input`, `.switch` and `.keycap`; these are Daybook's differences. The `outline: none` on focus undoes Daybook's
+   own ring (base.css) where the control draws its ring as a shadow. Controls take their text size from where they
+   sit (a footer's smaller text), not Burrow's fixed body size. */
+.btn { font-size: inherit; font-weight: 400; }
+.btn:focus-visible { outline: none; }
+.btn--primary:active:not(:disabled) { background: color-mix(in srgb, var(--accent) 85%, var(--shade)); }
 .icon-btn:disabled { opacity: 0.35; }
-.icon-btn.tiny { width: 1.385rem; height: 1.385rem; }
 /* An optional button that doesn't apply keeps its slot, so its neighbours never move. */
 .icon-btn.slot-hidden { visibility: hidden; }
 
-.input {
-  height: var(--control-h); padding: 0 var(--space-2); width: 100%;
-  border: none; border-radius: var(--radius-sm); outline: none;
-  background: var(--field); box-shadow: inset 0 0 0 1px var(--field-line);
-}
-.input::placeholder { color: var(--text-muted); }
-.input:focus { box-shadow: inset 0 0 0 1px var(--field-line), var(--focus-ring); }
+.input { outline: none; font-size: inherit; }
 .input.mono { font-family: var(--font-mono); font-size: var(--data-font-size); }
-/* A popup button: a push button's bezel around WebKit's native chevrons. */
 
 /* The search field: leading icon, the control, an optional key cap (`InsetField` in Field.tsx). */
 .inset-field {
@@ -46,10 +22,8 @@
 .inset-field input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; outline: none; color: var(--text); }
 .inset-field input::placeholder { color: var(--text-muted); }
 .inset-field-icon { display: inline-flex; flex: none; color: var(--text-muted); }
-.keycap {
-  flex: none; padding: 0 var(--space-1); border-radius: 4px; background: var(--fill-hover);
-  font-family: var(--font-ui); font-size: var(--fs-caption); line-height: var(--keycap-h); color: var(--text-muted); white-space: nowrap;
-}
+/* Inline text, as wide as its keys (Burrow's is a block at least as wide as tall). */
+.keycap { display: inline; flex: none; min-width: 0; height: auto; background: var(--fill-hover); text-align: inherit; }
 
 .field { display: flex; flex-direction: column; gap: var(--space-1); }
 .field > span, .field > label { font-size: var(--fs-meta); color: var(--text-secondary); }
@@ -60,39 +34,28 @@
    `--seg-inset` from the segment's top, bottom and right edge: a block, so no line box offsets it. */
 .segmented {
   --seg-h: calc(var(--control-h) - 4px); --seg-inset: 2px;
-  display: inline-flex; padding: 2px; gap: 2px; border-radius: var(--radius-sm); background: var(--fill-hover);
+  border-radius: var(--radius-sm); background: var(--fill-hover);
 }
-.segmented button {
-  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1); white-space: nowrap;
-  height: var(--seg-h); padding: 0 var(--space-3); border: none; border-radius: calc(var(--radius-sm) - 2px); background: transparent; color: var(--text);
-}
-.segmented button .keycap { --keycap-h: calc(var(--seg-h) - 2 * var(--seg-inset)); display: block; }
-.segmented button:has(.keycap) { padding-right: var(--seg-inset); }
-.segmented button:active:not([aria-pressed="true"]) { background: var(--fill-hover); }
-.segmented button[aria-pressed="true"] { background: var(--raised); box-shadow: var(--shadow-raised); color: var(--text-strong); }
+.segmented__btn { gap: var(--space-1); font-size: inherit; height: var(--seg-h); border-radius: calc(var(--radius-sm) - 2px); }
+.segmented__btn .keycap { --keycap-h: calc(var(--seg-h) - 2 * var(--seg-inset)); display: block; }
+.segmented__btn:has(.keycap) { padding-right: var(--seg-inset); }
+/* Daybook's ring (base.css) only, and no dimming of its own: a disabled control's row dims it. */
+.segmented__btn:focus-visible { box-shadow: none; }
+.segmented__btn:disabled { opacity: 1; }
+.segmented__btn[aria-pressed="true"] { background: var(--raised); box-shadow: var(--shadow-raised); }
 
-.switch {
-  appearance: none; flex: none; position: relative; width: 2.462rem; height: 1.385rem; margin: 0;
-  border-radius: 999px; background: var(--fill-pressed); box-shadow: inset 0 0 0 0.5px var(--fill-hover);
-  transition: background var(--motion-base) var(--ease-out);
-}
-.switch::after {
-  content: ""; position: absolute; top: 1px; left: 1px; width: calc(1.385rem - 2px); height: calc(1.385rem - 2px);
-  border-radius: 50%; background: var(--knob); box-shadow: var(--shadow-raised); transition: transform var(--motion-base) var(--ease-out);
-}
-.switch:checked { background: var(--accent); }
-.switch:checked::after { transform: translateX(calc(2.462rem - 1.385rem)); }
+.switch { box-shadow: inset 0 0 0 0.5px var(--fill-hover); }
+.switch:disabled { opacity: 1; }
 .switch:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
-/* An inline text button in the accent (toast details). */
-.link-btn { margin: 0; padding: 0; border: none; border-radius: 0.308rem; background: none; color: var(--accent-text); font-size: inherit; }
-.accent-swatches { display: flex; gap: var(--space-2); }
-.accent-swatches button { width: 1.231rem; height: 1.231rem; padding: 0; border-radius: 50%; border: none; box-shadow: inset 0 0 0 0.5px var(--fill-pressed); }
-.accent-swatches button[data-context] { background: var(--context); }
+/* Accent and context swatches: the chosen one ringed by a shadow, not Burrow's outline. */
+.settings-accent__swatch { box-shadow: inset 0 0 0 0.5px var(--fill-pressed); }
+.settings-accent__swatch:not(:focus-visible) { outline: none; }
+.settings-accent__swatch[data-context] { background: var(--context); }
 /* A TimeTracker project's colour (`AccentDot`). */
 .accent-dot { flex: none; width: 0.615rem; height: 0.615rem; border-radius: 50%; }
-.accent-swatches button:is([aria-pressed="true"], [aria-checked="true"]) { box-shadow: 0 0 0 2px var(--panel-bg), 0 0 0 0.308rem var(--text-muted); }
+.settings-accent__swatch:is([aria-pressed="true"], [aria-checked="true"]) { box-shadow: 0 0 0 2px var(--panel-bg), 0 0 0 0.308rem var(--text-muted); }
 /* The System swatch: the accent hues around a circle, as macOS shows its multicolor choice. */
-.accent-swatches .accent-system {
+.settings-accent__swatch--system {
   background: conic-gradient(var(--accent-hue-red), var(--accent-hue-orange), var(--accent-hue-gold), var(--accent-hue-teal), var(--accent-hue-blue), var(--accent-hue-indigo), var(--accent-hue-purple), var(--accent-hue-magenta), var(--accent-hue-red));
 }

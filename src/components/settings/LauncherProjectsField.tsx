@@ -61,7 +61,7 @@ export function LauncherProjectsField({ project, projects, launcher, onChange }:
               <FolderOpen size="0.923rem" className="o2" aria-hidden="true" />
               <span className="grow-text">{entry.name}</span>
               {list && !list.error && !listed(entry.id) && <span className="o3 launcher-note">Not in Project Launcher anymore</span>}
-              <button type="button" className="icon-btn tiny" aria-label={`Unlink ${entry.name}`} onClick={() => onChange(linked.filter((other) => other.id !== entry.id))}>
+              <button type="button" className="icon-btn icon-btn--tiny" aria-label={`Unlink ${entry.name}`} onClick={() => onChange(linked.filter((other) => other.id !== entry.id))}>
                 <X size="0.846rem" aria-hidden="true" />
               </button>
             </li>

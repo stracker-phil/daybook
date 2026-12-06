@@ -9,11 +9,12 @@ export const CONTEXT_COLORS: ContextColor[] = ["blue", "purple", "pink", "red", 
 /** Colours come from the palette hues in styles/context.css. */
 export function ColorField({ label, value, onChange }: { label: string; value: ContextColor; onChange: (color: ContextColor) => void }) {
   return (
-    <div className="accent-swatches" role="radiogroup" aria-label={label}>
+    <div className="settings-accent" role="radiogroup" aria-label={label}>
       {CONTEXT_COLORS.map((color) => (
         <button
           key={color}
           type="button"
+          className="settings-accent__swatch"
           role="radio"
           aria-checked={color === value}
           aria-label={color}
@@ -42,7 +43,7 @@ export function ToggleChips({ label, choices, chosen, onChange }: { label: strin
   return (
     <div className="segmented chips" role="group" aria-label={label}>
       {choices.map((choice) => (
-        <button key={choice.id} type="button" aria-pressed={chosen.includes(choice.id)} onClick={() => toggle(choice.id)}>
+        <button key={choice.id} type="button" className="segmented__btn" aria-pressed={chosen.includes(choice.id)} onClick={() => toggle(choice.id)}>
           {choice.title}
         </button>
       ))}

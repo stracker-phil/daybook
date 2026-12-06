@@ -21,10 +21,10 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     return (
       <div className="crash" role="alert">
         <h2>Something went wrong</h2>
-        <p className="muted">The error was written to the log.</p>
+        <p className="crash__hint">The error was written to the log.</p>
         <pre>{this.state.error.message}</pre>
-        <div style={{ display: "flex", gap: 8 }}>
-          <button className="btn btn-primary" onClick={() => this.setState({ error: null })}>
+        <div className="crash__actions">
+          <button className="btn btn--primary" onClick={() => this.setState({ error: null })}>
             Try again
           </button>
           <button className="btn" onClick={() => void api.openLogFolder()}>

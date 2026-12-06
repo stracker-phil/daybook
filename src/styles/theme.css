@@ -1,29 +1,24 @@
 /* Palette-independent design tokens (docs/ux.md). Colors come from the active palettes (`palettes/*.css`, chosen
    by `data-scheme` on <html>); this file only derives from them, so it holds no color literal. lib/theme.ts sets
    `data-scheme`, `data-accent` and the font sizes of the chosen text size.
-   Sizing: chrome is in rem of `--ui-font-size` (html font-size), so ⌘= and ⌘- scale it; `--data-font-size`
-   drives times, durations and data values; the row anatomy and the window's own chrome (traffic lights, the
-   toolbar beside them) are in px. */
+   Sizing: Burrow's metrics.css sets the shared sizes as multiples of `--px`, here 1/13 of the root font size
+   (`--ui-font-size`), so ⌘= and ⌘- scale the chrome; this file sets Daybook's own sizes and the ones it keeps
+   different. `--data-font-size` drives times, durations and data values; the row anatomy and the window's own
+   chrome (traffic lights, the toolbar beside them) are in px. */
 :root {
-  --font-ui: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --px: calc(1rem / 13);
   --ui-font-size: 13px;
   --data-font-size: 12px;
 
-  /* Type scale: the macOS text styles, in rem so ⌘= and ⌘- scale them. */
-  --fs-heading: 1.308rem;
-  --fs-title: 1.154rem;
-  --fs-body: 1rem;
-  --fs-meta: 0.846rem;
-  --fs-caption: 0.769rem;
+  /* Type scale: the macOS text styles. Meta and caption text is a step smaller than Burrow's. */
+  --fs-heading: calc(17 * var(--px));
+  --fs-title: calc(15 * var(--px));
+  --fs-meta: calc(11 * var(--px));
+  --fs-caption: calc(10 * var(--px));
 
-  /* Spacing on an 8px grid with 4px half steps (in rem of the 13px UI size); content keeps 20px margins. */
-  --space-1: 0.308rem;
-  --space-2: 0.615rem;
-  --space-3: 0.923rem;
-  --space-4: 1.231rem;
-  --space-5: 1.538rem;
-  --space-6: 1.846rem;
+  /* Spacing on an 8px grid with 4px half steps (--space-1 … --space-4 come from Burrow); content keeps 20px margins. */
+  --space-5: calc(20 * var(--px));
+  --space-6: calc(24 * var(--px));
   --margin: var(--space-5);
 
   /* Markdown headings: the yellow, darkened on light surfaces like `--accent-text`. */
@@ -32,20 +27,17 @@
   --style-purple: var(--accent-hue-purple);
 
   --pad: 3px;
-  /* A key cap's height (.keycap); a field or tab ending in one keeps the same gap beside it as above and below. */
-  --keycap-h: calc(1.231rem + 2px);
+  /* A key cap's height (.keycap), 2px taller than Burrow's; a field or tab ending in one keeps the same gap beside
+     it as above and below. */
+  --keycap-h: calc(16 * var(--px) + 2px);
 
-  /* Control metrics (docs/ux.md, Controls): push buttons, fields and popup buttons; toolbar buttons; segments. */
-  --control-h: 1.692rem;
-  --toolbar-control-h: 2.154rem;
+  /* Toolbar buttons (docs/ux.md, Controls); push buttons, fields and segments take Burrow's --control-h. */
+  --toolbar-control-h: calc(28 * var(--px));
   --focus-ring: 0 0 0 3px var(--focus-ring-color);
 
-  --radius-sm: 0.462rem;
-  --radius: 0.769rem;
-  --radius-lg: 0.923rem;
   /* px like the prototype's: the sidebar keeps its width at every text size. */
   --sidebar-width: 220px;
-  --inspector-width: 24.5rem;
+  --inspector-width: calc(318.5 * var(--px));
   /* The unified toolbar: the window buttons (trafficLightPosition in tauri.conf.json) sit centered in its height
      and don't scale with the UI size, so neither does it. */
   --toolbar-height: 52px;

@@ -38,7 +38,7 @@
 }
 .toolbar .icon-btn { width: var(--toolbar-control-h); height: var(--toolbar-control-h); color: var(--text-secondary); }
 
-.board { flex: 1; min-height: 0; overflow: auto; }
+.board { flex: 1; min-height: 0; }
 
 /* The inspector: a column beside the board on the same surface, its edge a hairline that fades out at the top and
    bottom like the sidebar's. */
@@ -48,10 +48,10 @@
   background: linear-gradient(to bottom, transparent, var(--hairline) 12%, var(--hairline) 88%, transparent);
 }
 .inspector .toolbar { background: transparent; }
-.inspector-body { flex: 1; min-height: 0; overflow: auto; padding: 0 8px 16px; }
+.inspector-body { flex: 1; min-height: 0; padding: 0 8px 16px; }
 /* Its tab switch: the pressed tab filled with the accent, as the prototype's. */
-.inspector .segmented button { font-weight: 500; }
-.inspector .segmented button[aria-pressed="true"] { background: var(--accent); box-shadow: none; color: var(--text-on-accent); }
+.inspector .segmented__btn { font-weight: 500; }
+.inspector .segmented__btn[aria-pressed="true"] { background: var(--accent); box-shadow: none; color: var(--text-on-accent); }
 
 /* Shows and hides the inspector from the window's lower right corner, wherever the columns are. */
 .inspector-toggle.icon-btn { position: fixed; right: 8px; bottom: 8px; z-index: 20; width: 28px; height: 28px; background: transparent; color: var(--text-muted); }
@@ -59,11 +59,13 @@
 
 /* An inactive window dims like the prototype's (Glaze's `window-blurred`): titles, toolbar buttons and the sidebar
    at 40%, the pressed inspector tab grey. `trackWindowFocus` sets the class. */
-:root.window-blurred :is(.toolbar-title, .toolbar .icon-btn, .inspector-toggle, .sidebar-body > *, .sidebar-footer > *) { opacity: 0.4; }
-:root.window-blurred .inspector .segmented button[aria-pressed="true"] { background: color-mix(in srgb, var(--text) 20%, transparent); color: var(--text); }
+:root.window-blurred :is(.toolbar-title, .toolbar .icon-btn, .inspector-toggle, .sidebar__body > *, .sidebar__footer > *) { opacity: 0.4; }
+:root.window-blurred .inspector .segmented__btn[aria-pressed="true"] { background: color-mix(in srgb, var(--text) 20%, transparent); color: var(--text); }
 
-.crash { padding: 3.077rem; display: flex; flex-direction: column; gap: var(--space-3); align-items: flex-start; }
-.crash pre { font-family: var(--font-mono); font-size: var(--data-font-size); color: var(--danger-text); white-space: pre-wrap; user-select: text; }
+/* Burrow's crash.css with Daybook's heading, spacing and data size. */
+.crash h2 { margin: 0.83em 0; font-size: 1.5em; color: inherit; }
+.crash__hint { margin: 1em 0; color: var(--text-secondary); }
+.crash pre { margin: 1em 0; font-size: var(--data-font-size); }
 
 /* The inspector's open todos: foldable groups with counts, each todo a checkbox, then its text over its day and
    place. */
@@ -86,7 +88,7 @@
 .todo-row[data-done="true"] .todo-check { background: var(--context); color: var(--on-context); }
 .todo-row[data-done="true"] .todo-text { color: var(--text-muted); text-decoration: line-through; }
 .todo-open {
-  display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 0; border: 0; background: none;
+  display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 0; border: 0; background: none; white-space: normal;
   font: inherit; color: var(--text); text-align: left;
 }
 .todo-open:focus-visible { outline: none; text-decoration: underline; }

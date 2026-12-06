@@ -39,7 +39,7 @@ function LinkEntry({ link, contexts, projects, open, actions, onToggle, onChange
   return (
     <>
       <div className="settings-row link-head">
-        <button type="button" className="icon-btn tiny" aria-label={open ? "Hide Details" : "Show Details"} aria-expanded={open} onClick={onToggle}>
+        <button type="button" className="icon-btn icon-btn--tiny" aria-label={open ? "Hide Details" : "Show Details"} aria-expanded={open} onClick={onToggle}>
           <Chevron size="0.923rem" aria-hidden="true" />
         </button>
         <CommitInput label="Title" placeholder="Title" className={open ? "link-title grow" : "link-title"} value={link.title} onCommit={(title) => onChange({ title })} />

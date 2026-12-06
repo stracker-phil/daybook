@@ -1,32 +1,21 @@
-/* Motion (docs/ux.md → Motion): nothing jumps between states. Components use only these tokens. */
+/* Motion (docs/ux.md → Motion): nothing jumps between states. Burrow's motion.css sets the shared tokens
+   (`--motion-fast`, `--motion-base`, `--motion-slow`, `--motion-highlight`, `--ease-out`, `--ease-in-out`), their
+   reduced-motion values and `.flash`; these are Daybook's own. Components use only these tokens. */
 :root {
-  --motion-fast: 120ms;
-  --motion-base: 150ms;
-  --motion-slow: 200ms;
   /* The rail settling back to its resting look after the pointer left. */
   --motion-idle: 500ms;
   /* One breath of a pulsing marker: the running activity, the current timeline block. */
   --motion-pulse: 2s;
   --motion-pulse-long: 2.5s;
-  /* A found row's accent wash fading out (`.flash`). */
-  --motion-highlight: 1200ms;
-  --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
-  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
   /* A slight overshoot for things that slide in from a screen edge: the rail and its tooltip. */
   --ease-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Movement and size changes become instant; fades stay, short. Pulses stop where they are declared. */
+/* Fades stay, short. Pulses stop where they are declared. */
 @media (prefers-reduced-motion: reduce) {
-  :root {
-    --motion-base: var(--motion-fast);
-    --motion-slow: 0ms;
-    --motion-idle: var(--motion-fast);
-  }
+  :root { --motion-idle: var(--motion-fast); }
 }
 
-/* A row washed in the accent once: a Settings search hit. */
-.flash { animation: flash var(--motion-highlight) var(--ease-out); }
+/* A Settings search hit's accent wash, stronger than Burrow's. */
 @keyframes flash { from { box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--accent) 18%, transparent); } }
-@media (prefers-reduced-motion: reduce) { .flash { animation: none; } }

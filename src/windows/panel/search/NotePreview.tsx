@@ -82,6 +82,7 @@ export function NotePreview({ path, onNavigate, onError }: NotePreviewProps) {
           </a>
         );
       },
+      pre: ({ children }: ComponentProps<"pre">) => <pre className="scroller scroller--x">{children}</pre>,
       img: ({ src, alt = "" }: ComponentProps<"img">) => (typeof src === "string" ? <PreviewImage src={src} alt={alt} /> : null),
     }),
     [onNavigate, onError],

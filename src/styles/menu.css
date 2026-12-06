@@ -1,46 +1,36 @@
-/* The app's one menu (`components/menu/`): context menus and pop-up buttons (docs/ux.md → Menus). */
-.menu-layer { display: contents; }
+/* The app's one menu (`components/menu/`): context menus and pop-up buttons (docs/ux.md → Menus). Burrow's menu.css
+   lays them out; Daybook keeps its px sizes, its surface (--pop) and a grey highlight that leaves the row's colors. */
 .menu {
-  position: fixed; z-index: 60; display: flex; flex-direction: column; min-width: 200px; max-width: 400px;
-  padding: 6px; gap: 1px; outline: 0; border-radius: var(--radius); background: var(--pop); box-shadow: var(--shadow-popover);
-  color: var(--text); animation: menu-rise var(--motion-slow) var(--ease-out); transform-origin: top left;
+  min-width: 200px; max-width: 400px; max-height: none; padding: 6px; border: none; outline: 0; border-radius: var(--radius);
+  background: var(--pop); white-space: normal; animation: menu-rise var(--motion-slow) var(--ease-out);
 }
 @keyframes menu-rise { from { opacity: 0; transform: translateY(-4px); } }
-.menu__group { display: flex; flex-direction: column; gap: 1px; }
 .menu__group + .menu__group, .menu__separator + .menu__group { margin-top: 2px; }
-.menu__caption { padding: 6px 8px 2px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
-.menu__item {
-  display: flex; flex: none; align-items: center; gap: 9px; height: 30px; padding: 0 8px; border: 0;
-  border-radius: var(--radius-sm); background: transparent; color: var(--text); font: inherit; text-align: left;
-  white-space: nowrap; cursor: default;
-}
-.menu__item[data-active] { background: var(--fill-pressed); outline: 0; }
+.menu__caption { padding: 6px 8px 2px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+.menu__item { gap: 9px; height: 30px; min-height: 0; padding: 0 8px; white-space: nowrap; }
+.menu__item[data-active] { background: var(--fill-pressed); color: var(--text); }
 .menu__item:focus-visible { outline: 0; }
-.menu__item[aria-disabled="true"] { color: var(--text-muted); }
-.menu__item--danger { color: var(--danger-text); }
-.menu__icon { display: flex; flex: none; align-items: center; justify-content: center; width: 18px; color: var(--text-secondary); }
-.menu__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.menu__hint { margin-left: 12px; font-size: 12px; color: var(--text-muted); }
-.menu__mark { flex: none; color: var(--text-secondary); }
+.menu__item--danger, .menu__item--danger[data-active] { color: var(--danger-text); }
+.menu__item[aria-disabled="true"], .menu__item[aria-disabled="true"][data-active] { color: var(--text-muted); }
+.menu__item[data-active] :is(.menu__icon, .menu__submenu) { color: var(--text-secondary); opacity: 1; }
+.menu__item[data-active] .menu__hint { color: var(--text-muted); opacity: 1; }
+.menu__icon { width: 18px; }
+/* One line, cut off with an ellipsis. */
+.menu__text { display: block; overflow: hidden; text-overflow: ellipsis; }
+.menu__hint { margin-left: 12px; font-size: 12px; }
+/* The tick of a chosen row, at its end. */
+.menu__check { display: block; color: var(--text-secondary); }
 /* A menu that searches (a long list of choices): the field above its rows. */
-.menu__search {
-  display: flex; flex: none; align-items: center; gap: 6px; height: 30px; margin: 0 0 6px; padding: 0 9px;
-  border-radius: var(--radius-sm); background: var(--field); box-shadow: inset 0 0 0 1px var(--border); color: var(--text-muted);
-}
+.menu__search { gap: 6px; height: 30px; margin: 0 0 6px; padding: 0 9px; box-shadow: inset 0 0 0 1px var(--border); }
 .menu__search:focus-within { box-shadow: inset 0 0 0 1px var(--field-line); }
-.menu__search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; }
-.menu__empty { padding: 6px 8px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.menu__separator { flex: none; height: 1px; margin: 4px 8px; background: var(--border); }
+.menu__search input { outline: 0; }
+.menu__empty { padding: 6px 8px; white-space: nowrap; }
+.menu__separator { margin: 4px 8px; background: var(--border); }
 @media (prefers-reduced-motion: reduce) { .menu { animation: none; } }
 
 /* A pop-up button (`components/menu/PopUpButton`): the current choice and a chevron, in the look of a control;
    its container sets the width, a long choice truncates. */
-.popup-button {
-  display: flex; align-items: center; gap: 6px; min-width: 0; height: var(--control-h); padding: 0 var(--space-2);
-  border: 0; border-radius: var(--radius-sm); background: var(--control); box-shadow: var(--control-shadow);
-  color: var(--text); font: inherit; text-align: left; cursor: default;
-}
+.popup-button { display: flex; gap: 6px; font-size: inherit; max-width: none; padding: 0 var(--space-2); background: var(--control); box-shadow: var(--control-shadow); }
 .popup-button:focus-visible { outline: 0; box-shadow: var(--control-shadow), var(--focus-ring); }
-.popup-button:disabled { color: var(--text-muted); }
-.popup-button__value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.popup-button__chevron { flex: none; color: var(--text-secondary); }
+.popup-button:disabled { opacity: 1; color: var(--text-muted); }
+.popup-button__value { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

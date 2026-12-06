@@ -39,7 +39,7 @@ function newRule({ app, bundleId }: AppRef): MeetingRule {
 
 function AllowAccessibility({ reload }: { reload: () => void }) {
   return (
-    <button type="button" className="btn btn-primary" onClick={() => void requestAccess("accessibility", reload)}>
+    <button type="button" className="btn btn--primary" onClick={() => void requestAccess("accessibility", reload)}>
       Allow Access…
     </button>
   );
@@ -188,7 +188,7 @@ function StartFirst({ apps, onChange }: { apps: AppRef[]; onChange: (apps: AppRe
           {apps.map((app) => (
             <li key={app.bundleId}>
               <span className="grow-text">{app.app}</span>
-              <button type="button" className="icon-btn tiny" aria-label={`Remove ${app.app}`} onClick={() => onChange(apps.filter((other) => other.bundleId !== app.bundleId))}>
+              <button type="button" className="icon-btn icon-btn--tiny" aria-label={`Remove ${app.app}`} onClick={() => onChange(apps.filter((other) => other.bundleId !== app.bundleId))}>
                 <X size="0.846rem" aria-hidden="true" />
               </button>
             </li>

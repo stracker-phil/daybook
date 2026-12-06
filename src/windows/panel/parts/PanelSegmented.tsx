@@ -20,6 +20,7 @@ export function PanelSegmented<T extends string>({ label, segments, value, onPic
         <button
           key={segment.id}
           type="button"
+          className="segmented__btn"
           tabIndex={-1}
           title={segment.title}
           aria-pressed={segment.id === value}

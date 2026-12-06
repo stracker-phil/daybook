@@ -35,14 +35,14 @@ export function EndOfDayStep({ check, message, error, onAnswer }: { check: EndOf
           {check.reminder && <span className="o3">2.</span>}
           <span className="grow-text">{check.question}</span>
           {check.url && (
-            <button type="button" className="btn btn-quiet" onClick={() => void api.openUrl(check.url).catch(() => {})}>
+            <button type="button" className="btn btn--quiet" onClick={() => void api.openUrl(check.url).catch(() => {})}>
               <ExternalLink size={16} aria-hidden="true" />
               Open
             </button>
           )}
         </div>
         <div className="panel-buttons">
-          <button ref={yesButton} type="button" className="btn btn-primary" onClick={() => onAnswer("done")}>
+          <button ref={yesButton} type="button" className="btn btn--primary" onClick={() => onAnswer("done")}>
             Yes <PanelKey>Y</PanelKey>
           </button>
           <button type="button" className="btn" onClick={() => onAnswer("incomplete")}>

@@ -4,9 +4,9 @@ import { useStore } from "../../state/store";
 
 /** Keeps its slot when hidden, so the recorder beside it never moves. */
 export function SlotButton({ shown, label, title, onClick, children }: { shown: boolean; label: string; title: string; onClick: () => void; children: ReactNode }) {
-  if (!shown) return <span className="icon-btn tiny slot-hidden" aria-hidden="true" />;
+  if (!shown) return <span className="icon-btn icon-btn--tiny slot-hidden" aria-hidden="true" />;
   return (
-    <button type="button" className="icon-btn tiny" aria-label={label} title={title} onClick={onClick}>
+    <button type="button" className="icon-btn icon-btn--tiny" aria-label={label} title={title} onClick={onClick}>
       {children}
     </button>
   );

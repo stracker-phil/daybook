@@ -405,10 +405,13 @@ text to the right (a `FormRow` control) and `Checkbox` a checkbox with its label
 
 ## Styling
 
-The CSS is plain and global, imported by `styles/index.ts` in cascade order: the four palettes
-`styles/palettes/{content,sidebar}-{light,dark}.css`, `theme.css` (derived tokens, the sidebar's token
-mapping, the accents), `motion.css` (durations and easings, [ux.md](ux.md#motion)), `context.css` (a context's colour as `--context`), then one stylesheet per layer:
-`base.css` (reset, focus, scrollbars, text utilities), `controls.css` (the AppKit-sized controls of
+The CSS is plain and global, imported by `styles/index.ts` in cascade order: `layers.css` (the cascade layer
+order `reset, burrow`), the four palettes `styles/palettes/{content,sidebar}-{light,dark}.css`, Burrow's shared
+stylesheets (`@burrow/ui/styles.css`: metrics, motion, base, the controls and the shared components, all in the
+`burrow` layer), `theme.css` (`--px`, Daybook's own and differing tokens, the sidebar's token mapping, the
+accents), `motion.css` (Daybook's own durations and easings, [ux.md](ux.md#motion)), `context.css` (a context's
+colour as `--context`), then one stylesheet per layer: `base.css` (the `reset` layer, the transparent page, the
+focus ring, text utilities), `controls.css` (Daybook's differences from Burrow's controls of
 [ux.md](ux.md#controls)), `shell.css` (the grid, the toolbar, the empty view, the crash screen; the Daybook
 window's `--hairline`, `--wash` and `--wash-strong`), `sidebar.css`, `board.css` (the board's sections),
 `activity.css` (the Activity tab's timesheet cards), `overlays.css` (dialogs, toasts, the tooltip, shortcut overview) and
@@ -432,9 +435,17 @@ window's `--hairline`, `--wash` and `--wash-strong`), `sidebar.css`, `board.css`
   re-derives `--accent` from the hues of its tone.
 - **No color literals** (`#hex`, `rgb(`, `hsl(`) outside `styles/palettes/`
   ([ADR 0026](adr/0026-the-daybook-window-follows-the-prototypes-look.md)); `styles/colors.test.ts` scans.
-- **Sizing.** Chrome is in rem: `html { font-size: var(--ui-font-size) }`, so the text size scales it; the
-  Daybook window's board and sidebar and the overlay panel use the prototype's px values instead. Spacing
-  uses `--space-*`, type the `--fs-*` scale; the toolbar height and the traffic lights are px.
+- **Burrow's styles.** Daybook's own rules are unlayered, so they win over Burrow's `burrow` layer whatever
+  their specificity; an element rule that must stay under Burrow's classes goes into `@layer reset`
+  (`base.css`). Where Daybook renders a Burrow class (`.btn--primary`, `.segmented__btn`, `.toast__text`,
+  `.sheet__actions`, `.menu__check`, `.sidebar__*`, `.settings__*`, `.settings-nav__*`, `.settings-row__*`,
+  `.settings-tile*`, `.settings-accent*`, `.settings-status*`, `.crash__*`) its stylesheet sets only what differs
+  from Burrow's rule. A box that scrolls carries Burrow's `.scroller` (`.scroller--x` sideways only); no
+  Daybook rule sets `overflow: auto` or `scroll`.
+- **Sizing.** Chrome scales with the text size: `--px` is `calc(1rem / 13)` (`theme.css`) and Burrow's metrics
+  and Daybook's own sizes are multiples of it or in rem of `--ui-font-size`. The Daybook window's board and
+  sidebar, the menus, the tooltip and the overlay panel use the prototype's px values instead. Spacing uses
+  `--space-*`, type the `--fs-*` scale; the toolbar height and the traffic lights are px.
 - **macOS look** ([ADR 0026](adr/0026-the-daybook-window-follows-the-prototypes-look.md)). The sidebar spans the window's height under the
   traffic lights; without it the toolbar leaves `--traffic-lights` for them. `data-tauri-drag-region` marks
   draggable areas; `user-select: none` applies globally, inputs and `.selectable` opt back in. The body is

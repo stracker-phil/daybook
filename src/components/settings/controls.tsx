@@ -48,12 +48,18 @@ export function Row({ label, anchor, icon, description, htmlFor, stacked, nested
     label
   );
   return (
-    <div ref={ref} className={rowClass(stacked && "stacked", nested && "nested", disabled && "disabled")} data-anchor={anchor}>
-      <div className="settings-row-text">
-        {htmlFor ? <label htmlFor={htmlFor}>{content}</label> : <div className={icon ? "settings-row-label with-icon" : "settings-row-label"}>{content}</div>}
-        {description && <div className="settings-row-desc">{description}</div>}
+    <div ref={ref} className={rowClass(stacked && "settings-row--stacked", nested && "settings-row--nested")} data-anchor={anchor} data-disabled={disabled || undefined}>
+      <div className="settings-row__text">
+        {htmlFor ? (
+          <label className="settings-row__label" htmlFor={htmlFor}>
+            {content}
+          </label>
+        ) : (
+          <div className={icon ? "settings-row__name" : "settings-row__label"}>{content}</div>
+        )}
+        {description && <div className="settings-row__description">{description}</div>}
       </div>
-      <div className="settings-row-control">{children}</div>
+      <div className="settings-row__control">{children}</div>
     </div>
   );
 }
@@ -65,7 +71,7 @@ export function PathText({ path }: { path: string }) {
 
 /** Controls without a label: one line of a repeating item, or a value right under the switch it depends on. */
 export function ControlRow({ nested, stacked, className, children }: { nested?: boolean; stacked?: boolean; className?: string; children: ReactNode }) {
-  return <div className={rowClass("control-row", nested && "nested", stacked && "stacked", className)}>{children}</div>;
+  return <div className={rowClass("control-row", nested && "settings-row--nested", stacked && "settings-row--stacked", className)}>{children}</div>;
 }
 
 export function AddButton({ label, onClick }: { label: string; onClick: () => void }) {

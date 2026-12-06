@@ -13,7 +13,7 @@ function AccessControl({ info, onRequest }: { info: CalendarInfo; onRequest: () 
   if (info.access === "full-access") return <span className="settings-state found">Allowed</span>;
   if (info.access === "not-determined") {
     return (
-      <button type="button" className="btn btn-primary" onClick={onRequest}>
+      <button type="button" className="btn btn--primary" onClick={onRequest}>
         Allow Access…
       </button>
     );
