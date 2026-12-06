@@ -1,3 +1,4 @@
+import { shownToasts } from "@burrow/ui";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -60,7 +61,7 @@ describe("Board", () => {
       mocked.runCommand.mockRejectedValueOnce({ kind: "timetrackerNotRunning", message: "It isn't running", code: null });
       await renderBoard();
       await userEvent.click(screen.getByRole("button", { name: "Open in TimeTracker" }));
-      await vi.waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Couldn't open TimeTracker: It isn't running"));
+      await vi.waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Couldn't open TimeTracker: It isn't running"));
     });
   });
 });

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, toAppError } from "../../api";
+import { Toasts, useWindowErrors } from "@burrow/ui";
+import { api } from "../../api";
 import { Dialogs } from "../../components/Dialogs";
 import { SettingsWindow, type SettingsRequest } from "../../components/settings/SettingsWindow";
-import { Toasts } from "../../components/Toasts";
+import { toastUnexpected } from "../../lib/toast";
 import { handleKeydown, installCommands } from "../../commands";
 import { useSettingsLook } from "../../lib/theme";
 import { trackWindowFocus } from "../../lib/windowFocus";
@@ -32,20 +33,6 @@ function useSettingsEvents(open: (id: string) => void) {
   }, [open]);
 }
 
-function useErrorToasts() {
-  useEffect(() => {
-    const report = (message: string) => useStore.getState().toast("error", `Unexpected error: ${message}`);
-    const onError = (e: ErrorEvent) => report(e.message);
-    const onRejection = (e: PromiseRejectionEvent) => report(toAppError(e.reason).message);
-    window.addEventListener("error", onError);
-    window.addEventListener("unhandledrejection", onRejection);
-    return () => {
-      window.removeEventListener("error", onError);
-      window.removeEventListener("unhandledrejection", onRejection);
-    };
-  }, []);
-}
-
 export function SettingsApp() {
   const [request, setRequest] = useState(initialRequest);
   const open = useCallback((id: string) => setRequest({ id }), []);
@@ -53,7 +40,7 @@ export function SettingsApp() {
   useSettingsLook(settings);
   useContextColor();
   useSettingsEvents(open);
-  useErrorToasts();
+  useWindowErrors(toastUnexpected);
   useEffect(trackWindowFocus, []);
 
   return (

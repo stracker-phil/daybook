@@ -1,3 +1,4 @@
+import { InlineAlert } from "@burrow/ui";
 import { DiagnosticsGroups } from "./DiagnosticsGroups";
 import { useDiagnostics } from "./useStatusInfo";
 
@@ -6,7 +7,11 @@ export function DiagnosticsPage() {
   const diagnostics = useDiagnostics();
   return (
     <>
-      {diagnostics.error && !diagnostics.data && <p className="settings-alert" role="alert">{diagnostics.error.message}</p>}
+      {diagnostics.error && !diagnostics.data && (
+        <InlineAlert title="Couldn't read the diagnostics." action={{ label: "Try Again", run: diagnostics.reload }}>
+          {diagnostics.error.message}
+        </InlineAlert>
+      )}
       {diagnostics.data && <DiagnosticsGroups groups={diagnostics.data.groups} onRan={diagnostics.reload} />}
     </>
   );

@@ -1,3 +1,4 @@
+import { shownToasts } from "@burrow/ui";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -5,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type SlackInfo } from "../../api";
-import { resetStore, useStore } from "../../state/store";
+import { resetStore } from "../../state/store";
 import { settings } from "../../test/settings";
 import { SlackGroup } from "./SlackGroup";
 
@@ -20,7 +21,7 @@ async function renderGroup(info: SlackInfo) {
   await screen.findByText(info.connected ? "Connected" : "User token");
 }
 
-const toastMessages = () => useStore.getState().toasts.map((t) => t.message).join();
+const toastMessages = () => shownToasts().map((t) => t.message).join();
 
 describe("SlackGroup", () => {
   beforeEach(() => {

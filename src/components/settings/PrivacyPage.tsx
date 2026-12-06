@@ -1,3 +1,4 @@
+import { InlineAlert } from "@burrow/ui";
 import { api } from "../../api";
 import { useApiResult } from "../../lib/useApiResult";
 import type { SettingsPageProps, SettingsRow } from "../../registry/settingsPages";
@@ -19,7 +20,7 @@ const openLogFolder = () => runBusCommand("app:logs", "Couldn't open the log fol
 /** Settings → Privacy & Data: what Daybook keeps on this Mac and what it sends elsewhere. */
 export function PrivacyPage({ s }: SettingsPageProps) {
   const about = useApiResult("about", api.aboutInfo);
-  if (about.error) return <p className="settings-alert" role="alert">{about.error.message}</p>;
+  if (about.error) return <InlineAlert title="Couldn't read what Daybook keeps." action={{ label: "Try Again", run: about.reload }}>{about.error.message}</InlineAlert>;
   if (!about.data) return null;
   const { configDir, keychainService, keychainAccounts, hosts } = about.data;
   return (

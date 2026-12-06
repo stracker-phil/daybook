@@ -16,12 +16,16 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
    text fields keep Cut, Copy and Paste.
 5. `main.tsx` assigns the store to `window.daybook` only when `import.meta.env.VITE_DEV_HOOKS` is `"1"` (the
    debug bundle of `bun run build:app`, driven by `scripts/dev/js.sh`), then renders
-   `<ErrorBoundary><App/><TooltipHost/></ErrorBoundary>`; Settings, the panel and the quick-notes editor mount
-   `TooltipHost` the same way, the rail doesn't ([ux.md](ux.md#tooltips)).
+   `<ErrorBoundary><App/><TooltipHost/><MenuHost/></ErrorBoundary>`; Settings, the panel and the quick-notes editor mount
+   Burrow's `TooltipHost` and the menu's `MenuHost` the same way, the rail doesn't ([ux.md](ux.md#tooltips)).
+   `components/ErrorBoundary.tsx` wraps Burrow's `ErrorBoundary`: a crash goes to the log (`api.logError`), and
+   the crash screen's Open Log Folder runs `api.openLogFolder`. The windows without toasts (the panel, the
+   quick-notes editor, the rail and its tooltip) mount `LogWindowErrors` next to it, which logs what nothing
+   caught through Burrow's `useWindowErrors` as `<window>: <message>`.
 6. `App.tsx` imports the stylesheets (`styles/index.ts`) and runs `useBackendEvents()` once:
    1. `loadSettings()` loads settings and keybindings; then `installCommands()` runs again to apply the
       user's bindings, and `drainLaunches()` pulls the queued launch events (`api.takeLaunchEvents`): `error`
-      shows an error toast, `notice` an info toast; `activate` is Rust's and needs nothing from the page.
+      shows an error toast (`toastError`), `notice` an info toast; `activate` is Rust's and needs nothing from the page.
       `loadUiState()` loads the window layout.
    2. `loadHub()` loads the Daybook window's view model, again every minute and on `settings_changed`,
       `context_changed`, `status_changed`, `note_changed`, `calendar_changed`, `call_changed`, `slack_changed`,
@@ -31,8 +35,9 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
    3. It subscribes to `launch` (drain again), `remote` (to `answerRemote`), `settings_changed`,
       `keybindings_changed` (`applyKeybindings`), `toggle_inspector` (`runMenuCommand("inspector.toggle")`, which waits while a dialog is open) and `show_activity_tab`
       (`showActivityTab`).
-   4. It adds a capture-phase `keydown` to `handleKeydown`, `error` and `unhandledrejection` to an error
-      toast ("Unexpected error: …"), and `beforeunload` to `flushUiState`.
+   4. It adds a capture-phase `keydown` to `handleKeydown` and `beforeunload` to `flushUiState`; `App` (and
+      `SettingsApp`) pass `toastUnexpected` to Burrow's `useWindowErrors`, so an uncaught error or rejection is
+      an error toast "Unexpected error: …" that also goes to the log.
 7. `useSettingsLook(settings)` applies the appearance whenever the settings or the OS appearance change;
    `useContextColor()` (`lib/useContextColor.ts`) puts the current context's colour on the root, as Settings
    and the overlay do ([ux.md](ux.md#contexts)).
@@ -47,14 +52,15 @@ App
 │     ├─ Sidebar    the day (weekday, date, ‹ ›), the tool rows (the status with its dot and time), the Settings gear (not rendered while hidden)
 │     ├─ main       Board: the toolbar with the greeting, the board's column, the inspector toggle (fixed, lower right)
 │     └─ Inspector  the right column: the Todos toolbar (not rendered while hidden)
-├─ Dialogs          shortcuts, confirm, prompt
-└─ Toasts
+├─ Dialogs          the shortcut overview
+├─ ConfirmHost      Burrow's, for confirm()
+└─ Toasts           Burrow's
 ```
 
 The Settings window is a page of its own, `src/windows/settings/` (a Vite input like the overlay):
 `main.tsx` runs `installModules("settings")` and the same look and guards, then `SettingsApp` loads the
 settings, follows `settings_changed` and `keybindings_changed`, shows the page from `?page=` and then from
-`open_settings`, and renders `SettingsWindow`, `Dialogs` and `Toasts`.
+`open_settings`, and renders `SettingsWindow`, `Dialogs` and Burrow's `Toasts`; its `main.tsx` mounts Burrow's `ConfirmHost`.
 
 The links form is in `src/windows/panel/links/` (`LinkForm`, `LinkRuleRows`, `NoteSuggestions`, the pure `linkDraft.ts`); Settings → Links shares `src/lib/linkRules.ts`. The `links`, `projects` and `jira` overlay views are `LinksView`, `ProjectsView` (both on `ShortcutListView`) and `JiraView` (`fuzzy.ts` filters its suggestions). The project card's Launcher projects are `LauncherProjectsField` (`useLauncherProjects`: the list from `api.launcherProjects`, renamed projects saved once per list).
 
@@ -97,17 +103,19 @@ after creation, so a module can register its slice late. `resetStore(patch)` run
 `create` again and applies `patch`, for tests. The `Store` interface extends every slice's type; a module adds
 its members with `declare module "../state/store" { interface Store { … } }`.
 
-`state/requests.ts` has `fail(e, context)`: an error toast `<context>: <message>` (which also logs it), returning
-the `AppError`; `runBusCommand(id, failure)` runs a bus command and toasts `<failure>: <reason>` when it fails.
-The store re-exports `fail` with `flushUiState` and the `Dialog` and `Toast` types.
+`state/requests.ts` builds Burrow's `createRequestHelpers` with `toAppError` and `toastError`: `fail(e, failure)`
+shows the error toast `<failure>: <reason>` (which also logs it), `attempt(call, failure)` resolves to the value
+or `null` after that toast, `succeeded(call, failure)` to whether the call went through;
+`runBusCommand(id, failure)` runs a bus command and toasts `<failure>: <reason>` when it fails. The store
+re-exports `fail` with `flushUiState` and the `Dialog` type. Toasts and questions are Burrow's module state,
+not the store's: `toast` and `confirm` from `@burrow/ui`.
 
 | Slice | Holds |
 |---|---|
 | `settings` | `settings` (`null` until loaded), `keybindings`, `loadSettings` (settings and keybindings in parallel; keybindings fall back to `{}`), `applySettings(settings)` (settings Rust saved elsewhere, from `settings_changed`), `saveSettings(patch, { quiet? })` (sends only the changed parts, stores the merged settings `api.updateSettings` returns, toasts "Settings saved" unless `quiet`), `saveKeybindings(bindings)` (stores Rust's answer and calls `setOverrides`), `applyKeybindings(bindings)` (the same for bindings saved in the other window), `setLaunchAtLogin(enabled)` (`api.autostartSet`, then patches `settings.launchAtLogin` so a later save keeps it; resolves whether it is on now, `null` on a toasted failure) |
-| `ui` | `toasts`, `toast(kind, message, action?)`, `dismissToast(id)`, `dialog` (a `Dialog` or `null`), `openDialog`, `closeDialog` |
+| `ui` | `dialog` (a `Dialog` or `null`), `openDialog`, `closeDialog` |
 | `viewState` | `uiState` (`UiState` from Rust: `sidebarHidden`, `inspectorHidden`, `hidePastEvents`, `collapsedTodoGroups`, `inspectorTab`; `EMPTY_UI_STATE` until it loads), `loadUiState`, `toggleSidebar`, `toggleInspector`, `toggleHidePastEvents`, `toggleTodoGroup(label)`, `setInspectorTab(tab)`, `showActivityTab` |
 | `menu` | `menu` (the open menu: entries, where it opens, its label, the opener to refocus, an optional search placeholder, or `null`), `openMenu(entries, at, label?, options?)` (opening it again on the same element closes it), `closeMenu` |
-| `confirm` | `confirmation` (a question or `null`), `confirm({ title, text, action, danger? })` (resolves `true` on the action, `false` on Cancel or Escape; a newer question answers the older one `false`) |
 | `hub` | `hub` (the `HubView`, `null` until loaded), `shownDay` (`null`: today, so the window follows midnight), `loadHub` (`api.hubView(shownDay)`; one load at a time, with one more after it when something asked meanwhile; a stale answer for a day no longer shown is dropped, and an answer that is today resets `shownDay`), `showDay(day)` |
 
 Every `viewState` change is written through `api.setUiState` 500 ms after the last one; `flushUiState` writes a pending change at once.
@@ -253,18 +261,18 @@ key cap (`shortcutKeys`).
 |---|---|
 | `shortcuts { scopes }` | `ShortcutsDialog`: the bound commands of the scopes active when it opened, most specific scope first, each with its `KeyCap`; only the list scrolls |
 
-`Modal` (`components/Modal.tsx`) is every overlay's frame, portaled to `document.body`: `variant` `sheet` (a
-padded dialog over a scrim), `panel` (the overlay surface laid out by its content), `popover` (placed by
-`style`, no scrim) or `bare`. It focuses its first control unless a child took focus, keeps Tab inside, closes
-on Escape (in the capture phase, so nothing behind also acts; not while a shortcut field records) and on a
-press on the scrim, and gives the focus back to the element that opened it.
+Every sheet is Burrow's `Modal` (`@burrow/ui`, its `docs/ui.md`): it
+focuses its first control unless a child took focus, keeps Tab inside, closes on Escape (only the topmost
+overlay; not while a shortcut field records) and on a press on the scrim, and gives the focus back to the
+element that opened it. A sheet carries its Stage anchor through `attributes` (`sheet:shortcuts`,
+`sheet:link-question`, `sheet:reassign`, [stage.md](stage.md#windows-and-anchors)).
 
-`toast(kind, message, action?)` adds a `Toast` (`error`, `info`, `success`). An error toast also goes to the
-log through `api.logError`. The same kind and message while it shows only counts up (`×2`). At most five show;
-the oldest drops out. `Toasts` dismisses them after 2.5 s (success), 4 s (info) or 8 s (error); a toast with an
-`action` (a button, e.g. Undo, that dismisses it when run) stays 10 s or its `ttlMs`. Leaving, a toast fades out
-over `--motion-base` (`useLeave`, `lib/motion.ts` `motionMs`) before it is removed. An error toast reads
-"Something went wrong", its first line as the headline (cut at 160 characters) and the rest behind Details.
+Toasts are Burrow's: `toast(kind, message, action?)` from `@burrow/ui`, drawn by its `Toasts` in the Daybook
+window and Settings. `lib/toast.ts` adds `toastError(message)`, an error toast that also goes to the
+log through `api.logError`, and `toastUnexpected(error)` for `useWindowErrors`; every error toast goes through
+`toastError` (or `fail`). Burrow counts a repeated message up (`×2`), keeps at most five (the oldest drops
+out), dismisses them after 2.5 s (success), 4 s (info), 8 s (error) or 10 s with an action, and shows an error
+as "Something went wrong" over its first line with the rest behind Details.
 `lib/clipboard.ts`'s `copyText(text, what)` copies and confirms with "Copied <what>", or toasts that the
 clipboard is not available.
 
@@ -276,10 +284,14 @@ label?)` (index.ts), `MenuHost` (draws the open menu in a layer portaled to `doc
 Escape, a press outside, a scroll, blur or resize), `MenuPanel` (rows, captions, separators, submenus, the
 search field, the keys), `placement.ts` (pure: where a menu at a point or under a rectangle fits) and
 `PopUpButton` (`value`, `options`, `onChange`, `label` or a `<label htmlFor>`, `placeholder`, `search`,
-`disabled`). Every window's `main.tsx` mounts `MenuHost`; Settings also mounts `ConfirmHost`.
+`disabled`). Every window's `main.tsx` mounts `MenuHost`.
 
-`components/ConfirmSheet.tsx`: `ConfirmSheet` (an `alertdialog` with Cancel and the action button, filled, or red
-with `danger`) and `ConfirmHost`, which shows the `confirm` slice's question.
+Questions are Burrow's `confirm({ title, text, action, … })`, shown by its `ConfirmHost` in the Daybook window
+and Settings; it resolves `true` on the action and `false` on Cancel, Escape or a press on the scrim. Its action
+button is red unless the question passes `safe`, and focus starts on Cancel unless it passes
+`defaultButton: "action"`. Daybook asks two: a link's change (`App.tsx` `answerLink`: `safe`, the action
+focused, `dismissOnScrim: false`, so it stays until the owner answers) and a shortcut reassignment
+(`settings/shortcutControls.tsx` `confirmReassign`: `safe`, the action focused).
 
 ## Components
 
@@ -321,10 +333,9 @@ Shell components in `components/`:
 - `SegmentedControl`: mutually exclusive buttons (`aria-pressed`) with optional `labels`.
 - `Accent.tsx`: `AccentSwatches` (one swatch per `ACCENTS` hue, after a System swatch with `withSystem`),
   `accentColor(accent, shade)` and `AccentDot` (a TimeTracker project's colour at one of its shades).
-- `TooltipHost`: the window's one tooltip, mounted next to the page ([ux.md](ux.md#tooltips),
-  [ADR 0039](adr/0039-one-tooltip-host-per-window.md)).
-- `ErrorBoundary`: a render crash shows the message with Try again and Open log folder, and logs it with the
-  component stack.
+- `ErrorBoundary.tsx`: `ErrorBoundary` (Burrow's crash screen with Try again and Open Log Folder; the crash and
+  its component stack go to the log) and `LogWindowErrors` (see the start-up above).
+- `lib/toast.ts`: `logError`, `toastError` and `toastUnexpected` over Burrow's `toast`.
 
 ### Overlay parts
 
@@ -414,7 +425,7 @@ colour as `--context`), then one stylesheet per layer: `base.css` (the `reset` l
 focus ring, text utilities), `controls.css` (Daybook's differences from Burrow's controls of
 [ux.md](ux.md#controls)), `shell.css` (the grid, the toolbar, the empty view, the crash screen; the Daybook
 window's `--hairline`, `--wash` and `--wash-strong`), `sidebar.css`, `board.css` (the board's sections),
-`activity.css` (the Activity tab's timesheet cards), `overlays.css` (dialogs, toasts, the tooltip, shortcut overview) and
+`activity.css` (the Activity tab's timesheet cards), `overlays.css` (Daybook's differences from Burrow's sheets, toasts and tooltip; the shortcut overview) and
 `settings.css`. The overlay page has its own `src/windows/panel/panel.css` (the parts and views, in px) and
 `search/search.css`. Icons come from `lucide-react`. Token names and roles are in
 [ux.md](ux.md#appearance-and-tokens).
@@ -438,7 +449,7 @@ window's `--hairline`, `--wash` and `--wash-strong`), `sidebar.css`, `board.css`
 - **Burrow's styles.** Daybook's own rules are unlayered, so they win over Burrow's `burrow` layer whatever
   their specificity; an element rule that must stay under Burrow's classes goes into `@layer reset`
   (`base.css`). Where Daybook renders a Burrow class (`.btn--primary`, `.segmented__btn`, `.toast__text`,
-  `.sheet__actions`, `.menu__check`, `.sidebar__*`, `.settings__*`, `.settings-nav__*`, `.settings-row__*`,
+  `.sheet`, `.toast`, `.tooltip`, `.inline-alert`, `.menu__check`, `.sidebar__*`, `.settings__*`, `.settings-nav__*`, `.settings-row__*`,
   `.settings-tile*`, `.settings-accent*`, `.settings-status*`, `.crash__*`) its stylesheet sets only what differs
   from Burrow's rule. A box that scrolls carries Burrow's `.scroller` (`.scroller--x` sideways only); no
   Daybook rule sets `overflow: auto` or `scroll`.

@@ -1,3 +1,4 @@
+import { ConfirmHost } from "@burrow/ui";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,7 +9,6 @@ import { api, type ShortcutOverview } from "../../api";
 import { installCommands } from "../../commands";
 import { resetStore } from "../../state/store";
 import { settings } from "../../test/settings";
-import { ConfirmHost } from "../ConfirmSheet";
 import { SettingsWindow } from "./SettingsWindow";
 
 const mocked = vi.mocked(api, true);
@@ -149,7 +149,10 @@ describe("ShortcutsPage", () => {
         await renderPage();
         await recordJournalKeysOnDaybook();
         const sheet = await screen.findByRole("alertdialog", { name: "⌃⌥⌘N is used by “Open journal”" });
-        expect(within(sheet).getByRole("button", { name: "Reassign" })).toBeInTheDocument();
+        const reassign = within(sheet).getByRole("button", { name: "Reassign" });
+        expect(reassign).toHaveClass("btn--primary");
+        expect(reassign).not.toHaveClass("btn--danger");
+        expect(reassign).toHaveFocus();
         expect(mocked.updateSettings).not.toHaveBeenCalled();
       });
 

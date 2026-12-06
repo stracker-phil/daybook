@@ -1,3 +1,4 @@
+import { shownToasts } from "@burrow/ui";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -5,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type HubView } from "../../api";
-import { resetStore, useStore } from "../../state/store";
+import { resetStore } from "../../state/store";
 import { TodaysNotes } from "./TodaysNotes";
 
 const mocked = vi.mocked(api, true);
@@ -53,7 +54,7 @@ describe("TodaysNotes", () => {
     mocked.quickNotesOpen.mockRejectedValueOnce({ kind: "io", message: "No editor", code: null });
     await renderNotes({ isToday: true, notes: [{ title: "Planning", level: 2 }] });
     await userEvent.click(screen.getByRole("button", { name: "Planning" }));
-    await vi.waitFor(() => expect(useStore.getState().toasts.map((t) => t.message).join()).toContain("Couldn't open quick notes"));
+    await vi.waitFor(() => expect(shownToasts().map((t) => t.message).join()).toContain("Couldn't open quick notes"));
   });
 
   it("opens another day's note in Obsidian at the clicked topic", async () => {
@@ -78,7 +79,7 @@ describe("TodaysNotes", () => {
     mocked.runCommand.mockRejectedValueOnce({ kind: "io", message: "No editor", code: null });
     await renderNotes({ isToday: true, notes: [] });
     await userEvent.click(screen.getByRole("button", { name: "Write a note…" }));
-    await vi.waitFor(() => expect(useStore.getState().toasts.map((t) => t.message).join()).toContain("No editor"));
+    await vi.waitFor(() => expect(shownToasts().map((t) => t.message).join()).toContain("No editor"));
   });
 
   it("opens the whole note from Open in Obsidian", async () => {
@@ -101,6 +102,6 @@ describe("TodaysNotes", () => {
     mocked.dailyNoteOpen.mockRejectedValueOnce({ kind: "io", message: "No vault", code: null });
     await renderNotes();
     await userEvent.click(screen.getByRole("button", { name: "Open in Obsidian" }));
-    await vi.waitFor(() => expect(useStore.getState().toasts.map((t) => t.message).join()).toContain("No vault"));
+    await vi.waitFor(() => expect(shownToasts().map((t) => t.message).join()).toContain("No vault"));
   });
 });

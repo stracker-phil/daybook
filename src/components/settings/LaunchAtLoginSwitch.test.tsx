@@ -1,3 +1,4 @@
+import { Toasts } from "@burrow/ui";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,7 +8,6 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 import { api } from "../../api";
 import { resetStore, useStore } from "../../state/store";
 import { settings } from "../../test/settings";
-import { Toasts } from "../Toasts";
 import { LaunchAtLoginSwitch } from "./LaunchAtLoginSwitch";
 
 const mocked = vi.mocked(api, true);

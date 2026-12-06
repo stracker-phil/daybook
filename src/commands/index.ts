@@ -1,3 +1,4 @@
+import { overlayTakesKeys } from "@burrow/ui";
 import { DEFAULT_TEXT_SIZE, TEXT_SIZES, type TextSize } from "../api";
 import { runBusCommand } from "../state/requests";
 import { useStore } from "../state/store";
@@ -43,9 +44,9 @@ function zoomText(step: 1 | -1) {
   saveTextSize(next.size);
 }
 
+/** A dialog asked for (it mounts on the next render) or any open sheet or popover. */
 function overlayOpen(): boolean {
-  const { dialog, confirmation } = useStore.getState();
-  return dialog !== null || confirmation !== null;
+  return useStore.getState().dialog !== null || overlayTakesKeys();
 }
 
 /** `?` opens the overview of the scopes active now; pressed again it closes it. */

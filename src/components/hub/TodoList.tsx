@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Check, ChevronRight } from "lucide-react";
 import { api, type OpenTodo, type TodoGroup } from "../../api";
-import { fail } from "../../state/requests";
+import { fail, succeeded } from "../../state/requests";
 import { useStore } from "../../state/store";
 
 const keyOf = (todo: OpenTodo) => `${todo.file}:${todo.line}:${todo.text}`;
@@ -25,12 +25,7 @@ function useTicking(groups: TodoGroup[] | undefined) {
   const tick = async (todo: OpenTodo) => {
     setFrozen((current) => current ?? groups ?? null);
     mark(keyOf(todo), true);
-    try {
-      await api.todoComplete(todo);
-    } catch (e) {
-      mark(keyOf(todo), false);
-      fail(e, "Couldn't mark it as done");
-    }
+    if (!(await succeeded(api.todoComplete(todo), "Couldn't mark it as done"))) mark(keyOf(todo), false);
     await loadHub();
   };
   const release = () => {

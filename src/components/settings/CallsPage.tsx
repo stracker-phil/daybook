@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { X } from "lucide-react";
 import { api, type AppRef, type CallsInfo, type Joining, type MeetingRule, type Missing, type OpenWith } from "../../api";
-import { fail } from "../../state/requests";
+import { attempt, fail } from "../../state/requests";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { Checkbox, ControlRow, EntryFooter, FormRow, FormText, Group, LeadSwitch, Row, Switch, Unindexed } from "./controls";
 import { CommitInput } from "./fields";
@@ -15,14 +15,7 @@ const SERVICES: { service: keyof OpenWith; label: string }[] = [
   { service: "Teams", label: "Open Teams in" },
 ];
 
-async function pickApp(): Promise<AppRef | null> {
-  try {
-    return await api.callsPickApp();
-  } catch (e) {
-    fail(e, "Couldn't use this app");
-    return null;
-  }
-}
+const pickApp = () => attempt(api.callsPickApp(), "Couldn't use this app");
 
 async function requestAccess(permission: Missing, reload: () => void) {
   try {

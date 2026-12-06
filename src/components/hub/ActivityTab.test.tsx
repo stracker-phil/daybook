@@ -1,3 +1,4 @@
+import { shownToasts } from "@burrow/ui";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -5,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type DayActivity, type DayActivityCard, type HubView, type TimeTrackerDay } from "../../api";
-import { resetStore, useStore } from "../../state/store";
+import { resetStore } from "../../state/store";
 import { ActivityTab } from "./ActivityTab";
 
 const mocked = vi.mocked(api, true);
@@ -47,7 +48,7 @@ async function renderTab() {
   return render(<ActivityTab hub={hub} />);
 }
 
-const toastMessages = () => useStore.getState().toasts.map((t) => t.message);
+const toastMessages = () => shownToasts().map((t) => t.message);
 
 describe("ActivityTab", () => {
   beforeEach(() => {

@@ -1,3 +1,4 @@
+import { shownToasts } from "@burrow/ui";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { act, useState } from "react";
@@ -6,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type Api, type AutomationInfo, type Settings } from "../../api";
-import { resetStore, useStore } from "../../state/store";
+import { resetStore } from "../../state/store";
 import { settings } from "../../test/settings";
 import { AutomationPage } from "./AutomationPage";
 
@@ -49,7 +50,7 @@ async function renderPage(apiPatch: Partial<Api> = {}) {
 }
 
 const savedApi = () => save.mock.lastCall![0].api!;
-const toastMessages = () => useStore.getState().toasts.map((t) => t.message);
+const toastMessages = () => shownToasts().map((t) => t.message);
 const copyButton = (row: string) => within(screen.getByText(row).closest(".settings-row") as HTMLElement).getByRole("button", { name: "Copy" });
 
 describe("AutomationPage", () => {

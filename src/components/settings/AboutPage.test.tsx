@@ -40,6 +40,16 @@ describe("AboutPage", () => {
   it("says what went wrong when the folders can't be read", async () => {
     mocked.aboutInfo.mockRejectedValueOnce({ kind: "io", message: "No home folder" });
     render(<AboutPage />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("No home folder");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't read About.");
+    expect(alert).toHaveTextContent("No home folder");
+  });
+
+  it("reads the folders again when Try Again is pressed", async () => {
+    mocked.aboutInfo.mockRejectedValueOnce({ kind: "io", message: "No home folder", code: null });
+    render(<AboutPage />);
+    await userEvent.click(await screen.findByRole("button", { name: "Try Again" }));
+    expect(await screen.findByText("Daybook 1.2.3")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

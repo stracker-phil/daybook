@@ -1,3 +1,4 @@
+import { shownToasts } from "@burrow/ui";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -5,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api } from "../../api";
-import { resetStore, useStore } from "../../state/store";
+import { resetStore } from "../../state/store";
 import { settings } from "../../test/settings";
 import { PrivacyPage } from "./PrivacyPage";
 
@@ -39,6 +40,24 @@ describe("PrivacyPage", () => {
     expect(screen.getByText("The artist names you search for.")).toBeInTheDocument();
   });
 
+  describe("when the info cannot be read", () => {
+    it("shows an alert with the reason", async () => {
+      mocked.aboutInfo.mockRejectedValueOnce({ kind: "io", message: "Info broke", code: null });
+      render(<PrivacyPage s={settings()} set={() => {}} />);
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("Couldn't read what Daybook keeps.");
+      expect(alert).toHaveTextContent("Info broke");
+    });
+
+    it("reads it again when Try Again is pressed", async () => {
+      mocked.aboutInfo.mockRejectedValueOnce({ kind: "io", message: "Info broke", code: null });
+      render(<PrivacyPage s={settings()} set={() => {}} />);
+      await userEvent.click(await screen.findByRole("button", { name: "Try Again" }));
+      expect(await screen.findByText("chat.example.com")).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+  });
+
   describe("action log", () => {
     const logRow = async () => within((await screen.findByText("Action log")).closest(".settings-row") as HTMLElement);
 
@@ -54,7 +73,7 @@ describe("PrivacyPage", () => {
       mocked.runCommand.mockRejectedValue({ kind: "io", message: "Gone", code: null });
       render(<PrivacyPage s={settings()} set={() => {}} />);
       await userEvent.click((await logRow()).getByRole("button", { name: "Open Log Folder" }));
-      await vi.waitFor(() => expect(useStore.getState().toasts[0]?.message).toBe("Couldn't open the log folder: Gone"));
+      await vi.waitFor(() => expect(shownToasts()[0]?.message).toBe("Couldn't open the log folder: Gone"));
     });
   });
 });

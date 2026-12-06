@@ -232,9 +232,9 @@ src-tauri/
 src/
   main.tsx modules.ts App.tsx
   api/index.ts types.gen.ts types.ts
-  state/store.ts requests.ts slices/ (settings, ui, viewState, hub)
+  state/store.ts requests.ts slices/ (settings, ui, viewState, menu, hub)
   commands/                  registry, scopes (`global`, `hub`), index (APP_COMMANDS: the windows' own keys), remote
-  components/                Sidebar, hub/ (Board, TodayCard, Events, DayTimeline, Inspector, TodoList, ActivityTab, ActivityCard), Toolbar, Modal, Dialogs, Toasts, TooltipHost, settings/, …
+  components/                Sidebar, hub/ (Board, TodayCard, Events, DayTimeline, Inspector, TodoList, ActivityTab, ActivityCard), Toolbar, Dialogs, ShortcutsDialog, Toasts (toastError), ErrorBoundary, settings/, …
   windows/panel/             the overlay page: PanelApp and a view per overlay (Palette, Context, Status, OfferOff, Focus, Journal, Wizard, QuickNotes, Links, Jira, Projects, Music, Activity, ShortcutList, Sample), parts/, search/
   windows/settings/          the Settings window's page: SettingsApp
   windows/quicknotes/        the quick-notes editor's page: QuickNotesApp, useQuickNote, MarkdownEditor, markdown

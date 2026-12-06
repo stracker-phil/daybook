@@ -1,6 +1,7 @@
+import { toast } from "@burrow/ui";
 import { setOverrides } from "../../commands/registry";
 import { api, type Keybindings, type Settings } from "../../api";
-import { fail } from "../requests";
+import { attempt, fail } from "../requests";
 import type { Slice } from "../store";
 
 export interface SettingsSlice {
@@ -39,22 +40,17 @@ export const settingsSlice: Slice<SettingsSlice> = {
     async saveSettings(patch, opts) {
       try {
         set({ settings: await api.updateSettings(patch) });
-        if (!opts?.quiet) get().toast("success", "Settings saved");
+        if (!opts?.quiet) toast("success", "Settings saved");
       } catch (e) {
         fail(e, "Could not save settings");
       }
     },
 
     async setLaunchAtLogin(enabled) {
-      try {
-        const launchAtLogin = await api.autostartSet(enabled);
-        const settings = get().settings;
-        if (settings) set({ settings: { ...settings, launchAtLogin } });
-        return launchAtLogin;
-      } catch (e) {
-        fail(e, "Could not change launch at login");
-        return null;
-      }
+      const launchAtLogin = await attempt(api.autostartSet(enabled), "Could not change launch at login");
+      const settings = get().settings;
+      if (launchAtLogin !== null && settings) set({ settings: { ...settings, launchAtLogin } });
+      return launchAtLogin;
     },
 
     applyKeybindings(bindings) {

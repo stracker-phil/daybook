@@ -23,7 +23,7 @@ the rail, the quick notes editor, the Settings window, dialogs, toasts and the n
 - **Overlays never navigate.** Closing an overlay hands focus only to the app the owner looks at now; it never
   switches Spaces or brings back the app it opened over. Inside the window, closing a dialog returns the focus to
   where it was.
-- **Tab never leaves a dialog** (`Modal`); clicking outside closes every overlay except the quick notes editor.
+- **Tab never leaves a dialog** (Burrow's `Modal`); clicking outside closes every overlay except the quick notes editor.
 - **All configuration lives in Settings**, never in vault files or frontmatter; only links are edited in their
   overlay too ([ADR 0055](adr/0055-links-are-edited-in-their-overlay.md)). A concept with several options
   gets its own page with one card per item; multi-selects are an inline list with ✕ and a type-to-add field that
@@ -48,7 +48,7 @@ Inherited from Taskboard, for every control, list and overlay:
   a routine step stays in place, ticked (`WizardView`).
 - **Controls keep their size.** A toggle shows its state in color, never by adding an icon or text that changes
   its width. Buttons that only sometimes apply keep their slot, so their neighbors don't move.
-- **Nothing jumps.** What appears fades in, what leaves fades out (toasts: `Toasts` `useLeave`), what moves
+- **Nothing jumps.** What appears fades in, what leaves fades out (toasts: Burrow's `Toasts`), what moves
   glides and a changing height animates; see [Motion](#motion).
 - **Folding into "…" follows the window width only**, never a click.
 
@@ -73,7 +73,7 @@ animates its height, its rows fade and what's below glides; a view switch is ins
 
 ## Tooltips
 
-`components/TooltipHost.tsx`, mounted once in the Daybook window, Settings, the overlay panel and the quick-notes
+Burrow's `TooltipHost`, mounted once in the Daybook window, Settings, the overlay panel and the quick-notes
 editor ([ADR 0039](adr/0039-one-tooltip-host-per-window.md)), replaces the native tooltip: it takes any `title`
 over as `data-tooltip` (an icon-only control keeps it as its `aria-label`) and shows a `--tooltip-bg` bubble
 below the control (above when there's no room) after 450 ms, at once while moving between controls within
@@ -361,9 +361,10 @@ Buttons in a row end with the default button: Cancel, then Save.
 | Component | Where | Look |
 |---|---|---|
 | `Toolbar` (`components/Toolbar.tsx`) | the first row of every view | see [Shell](#shell); props `title` and the actions as children |
-| Sheet | `Modal` (default `variant="sheet"`): `ShortcutsDialog` | `--pop`, `--radius-lg`, `--shadow-popover`, 20px padding, the title 13px bold, over `--scrim`; buttons in `.actions`, at least 70px wide |
-| Toasts | `Toasts` (`.toasts`, `.toast`) | bottom right on `--pop` with `--radius` and `--shadow-popover`; an icon in the kind's tint (`--danger-text`, `--positive-text`, `--accent-text`), the text selectable, an optional action (Undo) as a link |
-| Crash page | `ErrorBoundary` (`.crash`) | the error in mono `--danger-text` |
+| Sheet | Burrow's `Modal` (`.sheet`): `ShortcutsDialog`, the `confirm()` sheet | `--pop`, `--radius-lg`, `--shadow-popover`, 20px padding, 440px wide (a question 420px), the title 13px bold, over `--scrim`; buttons in `.sheet__actions`, at least 76px wide |
+| Toasts | Burrow's `Toasts` (`.toasts`, `.toast`) | bottom right, newest on top, on `--pop` with `--radius` and `--shadow-popover`; an icon in the kind's tint (`--danger-text`, `--positive-text`, `--accent-text`), the text selectable, an optional action (Undo) as a link; a dismissed toast keeps its slot while the pointer is over the stack |
+| Crash page | Burrow's `ErrorBoundary` (`.crash`) | the error in mono `--danger-text` |
+| Failed load | Burrow's `InlineAlert` (`.inline-alert`) | an icon in `--danger-text`, what failed in bold, the reason below, Try Again where a reload helps |
 
 Toasts dismiss themselves (success after 2.5 s, info 4 s, errors 8 s, one with an action 10 s); an error reads
 "Something went wrong" over its first line, with Details for the rest, and repeats count up (`×3`) instead of
@@ -404,7 +405,8 @@ A focus ring is for the keyboard only; a click never draws one. Buttons, rows an
 
 Inside a window: toasts and dialogs, both `--pop` with `--shadow-popover` (a hairline ring and a soft drop; no border).
 Toasts take `--radius` (10px), sheets `--radius-lg` (12px) over `--scrim`. Overlays take `Esc` first
-(`Modal` stops it in the capture phase). A click on the scrim closes the dialog. Tab cycles inside it in reading
+(only the topmost overlay answers it). A click on the scrim closes the dialog, except a question that must be
+answered (a link's change). Tab cycles inside it in reading
 order: fields first, then Cancel and the default button; the first control, or the one a dialog marks with
 `autoFocus`, has the focus, and closing returns it to where it was.
 
@@ -632,7 +634,7 @@ Results are the overlay's rows with Glaze's command items' 8px radius; the activ
   between rows. A stacked row
   (`.stacked`) puts the control under the label; a row that depends on a switch sits indented under it
   (`.nested`). Number fields and number popups share one width. Counts use tabular figures; paths, bundle ids and
-  commands are mono and selectable. A failure reads in red on a light red tint (`.settings-alert`).
+  commands are mono and selectable. A failed load or a scope problem is Burrow's `InlineAlert` in the page's column.
 - A group may carry a description under its heading (`.settings-group-desc`, `--fs-meta`, `--text-secondary`). A lookup
   reads Found in `--positive-text` or Missing in `--warning-text` (`.settings-state`).
 - Pages register in `registry/settingsPages.ts`, in five groups by topic: **Setup** (Connections, Contexts,

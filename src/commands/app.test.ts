@@ -1,4 +1,7 @@
+import { confirm, ConfirmHost, shownToasts } from "@burrow/ui";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
@@ -110,8 +113,10 @@ describe("app commands", () => {
       expect(useStore.getState().uiState.inspectorHidden).toBe(false);
     });
 
-    it("does nothing while a question waits for its answer", () => {
-      void useStore.getState().confirm({ title: "Sure?", text: "Really?", action: "Yes" });
+    it("does nothing while a question waits for its answer", async () => {
+      render(createElement(ConfirmHost));
+      act(() => void confirm({ title: "Sure?", text: "Really?", action: "Yes" }));
+      await screen.findByRole("alertdialog", { name: "Sure?" });
       runMenuCommand("inspector.toggle");
       expect(useStore.getState().uiState.inspectorHidden).toBe(false);
     });
@@ -215,7 +220,7 @@ describe("app commands", () => {
       setQuickNoteLoaded(true);
       mocked.runCommand.mockRejectedValueOnce({ kind: "io", message: "No window", code: null });
       pressPresent();
-      await vi.waitFor(() => expect(useStore.getState().toasts.map((t) => t.message).join()).toContain("No window"));
+      await vi.waitFor(() => expect(shownToasts().map((t) => t.message).join()).toContain("No window"));
     });
   });
 
@@ -249,7 +254,7 @@ describe("app commands", () => {
     it("toasts when Rust cannot close the window", async () => {
       mocked.runCommand.mockRejectedValueOnce({ kind: "io", message: "No window", code: null });
       await press("{Escape}");
-      await vi.waitFor(() => expect(useStore.getState().toasts.map((t) => t.message).join()).toContain("No window"));
+      await vi.waitFor(() => expect(shownToasts().map((t) => t.message).join()).toContain("No window"));
     });
   });
 

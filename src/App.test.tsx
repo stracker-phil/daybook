@@ -385,6 +385,46 @@ describe("App", () => {
       await userEvent.click(await screen.findByRole("button", { name: "Archive" }));
       expect(await screen.findByRole("alert")).toHaveTextContent("Note is locked");
     });
+
+    it("stays open and unanswered when the scrim is pressed", async () => {
+      await renderApp();
+      await emit(mocked.onLinkQuestion, question);
+      const sheet = await screen.findByRole("alertdialog", { name: "Archive the Garden note?" });
+      await userEvent.click(sheet.parentElement!);
+      expect(screen.getByRole("alertdialog", { name: "Archive the Garden note?" })).toBeInTheDocument();
+      expect(mocked.linkAnswer).not.toHaveBeenCalled();
+    });
+
+    it("starts with focus on the primary action button", async () => {
+      await renderApp();
+      await emit(mocked.onLinkQuestion, question);
+      const button = await screen.findByRole("button", { name: "Archive" });
+      expect(button).toHaveFocus();
+      expect(button).toHaveClass("btn--primary");
+    });
+
+    it("carries the stage marker of the link question", async () => {
+      await renderApp();
+      await emit(mocked.onLinkQuestion, question);
+      const sheet = await screen.findByRole("alertdialog", { name: "Archive the Garden note?" });
+      expect(sheet).toHaveAttribute("data-stage", "sheet:link-question");
+    });
+  });
+
+  describe("uncaught errors", () => {
+    it("shows an uncaught window error as a toast with its message", async () => {
+      await renderApp();
+      act(() => void window.dispatchEvent(new ErrorEvent("error", { message: "Boom in a handler" })));
+      expect(await screen.findByRole("alert")).toHaveTextContent(/Something went wrong.*Boom in a handler/);
+    });
+
+    it("shows an unhandled rejection as a toast with its message", async () => {
+      await renderApp();
+      const event = new Event("unhandledrejection") as Event & { reason: unknown };
+      event.reason = { kind: "io", message: "Vault went away", code: null };
+      act(() => void window.dispatchEvent(event));
+      expect(await screen.findByRole("alert")).toHaveTextContent(/Something went wrong.*Vault went away/);
+    });
   });
 
   describe("command palette", () => {

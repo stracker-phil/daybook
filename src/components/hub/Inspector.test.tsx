@@ -1,3 +1,4 @@
+import { shownToasts } from "@burrow/ui";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -63,7 +64,7 @@ describe("Inspector", () => {
     mocked.todoOpen.mockRejectedValueOnce({ kind: "io", message: "Obsidian missing", code: null });
     await renderInspector([group("Today", [todo("Write report")])]);
     await userEvent.click(screen.getByRole("button", { name: /Write report/ }));
-    await vi.waitFor(() => expect(useStore.getState().toasts.map((t) => t.message).join()).toContain("Obsidian missing"));
+    await vi.waitFor(() => expect(shownToasts().map((t) => t.message).join()).toContain("Obsidian missing"));
   });
 
   describe("ticking", () => {
@@ -142,7 +143,7 @@ describe("Inspector", () => {
       mocked.todoComplete.mockRejectedValueOnce({ kind: "io", message: "The line changed", code: null });
       mocked.hubView.mockResolvedValueOnce(await reloaded(groups));
       await userEvent.click(checkbox("Write report"));
-      await vi.waitFor(() => expect(useStore.getState().toasts.map((t) => t.message).join()).toContain("Couldn't mark it as done"));
+      await vi.waitFor(() => expect(shownToasts().map((t) => t.message).join()).toContain("Couldn't mark it as done"));
       await vi.waitFor(() => expect(checkbox("Write report")).toHaveAttribute("aria-checked", "false"));
       expect(screen.getByText("1 open")).toBeInTheDocument();
     });

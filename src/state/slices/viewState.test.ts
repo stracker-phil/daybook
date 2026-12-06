@@ -1,3 +1,4 @@
+import { shownToasts } from "@burrow/ui";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
@@ -30,7 +31,7 @@ describe("view state slice", () => {
       mocked.getUiState.mockRejectedValueOnce({ kind: "io", message: "Disk full", code: null });
       await useStore.getState().loadUiState();
       expect(useStore.getState().uiState).toEqual(EMPTY_UI_STATE);
-      expect(useStore.getState().toasts[0]).toMatchObject({ kind: "error", message: "Could not load the window layout: Disk full" });
+      expect(shownToasts()[0]).toMatchObject({ kind: "error", message: "Could not load the window layout: Disk full" });
     });
   });
 
@@ -115,6 +116,6 @@ describe("view state slice", () => {
     mocked.setUiState.mockRejectedValueOnce({ kind: "io", message: "Read-only", code: null });
     useStore.getState().toggleSidebar();
     await vi.advanceTimersByTimeAsync(500);
-    expect(useStore.getState().toasts[0].message).toBe("Could not save the window layout: Read-only");
+    expect(shownToasts()[0]?.message).toBe("Could not save the window layout: Read-only");
   });
 });

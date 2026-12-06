@@ -1,8 +1,8 @@
 /** `?`: the bound commands of the scopes that were active, most specific scope first, from the registry. */
+import { Modal } from "@burrow/ui";
 import { allCommands, bindingFor, bindingLabel, scopeLabel, specificity, type Overrides } from "../commands";
 import { useStore } from "../state/store";
 import { KeyCap } from "./Field";
-import { Modal } from "./Modal";
 
 interface Group {
   scope: string;
@@ -24,11 +24,13 @@ function shortcutGroups(scopes: string[], custom: Overrides): Group[] {
     .filter((group) => group.rows.length > 0);
 }
 
+const STAGE = { "data-stage": "sheet:shortcuts", "data-stage-label": "Keyboard shortcuts", "data-stage-role": "region" } as const;
+
 export function ShortcutsDialog({ scopes }: { scopes: string[] }) {
   const close = useStore((s) => s.closeDialog);
   const custom = useStore((s) => s.keybindings);
   return (
-    <Modal onClose={close} className="shortcuts" labelledBy="shortcuts-title">
+    <Modal onClose={close} className="shortcuts" labelledBy="shortcuts-title" attributes={STAGE}>
       <h2 id="shortcuts-title">Keyboard shortcuts</h2>
       {/* Only the list scrolls: Close stays in view, so focusing it never scrolls the list to its end. */}
       <div className="shortcuts-list scroller">

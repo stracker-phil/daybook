@@ -1,3 +1,4 @@
+import { shownToasts } from "@burrow/ui";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -226,7 +227,7 @@ describe("Sidebar", () => {
       mocked.runCommand.mockRejectedValueOnce({ kind: "io", message: "Not available", code: null });
       renderSidebar({ tools: [tool({ id: "search", title: "Search vault" })] });
       await userEvent.click(row("Search vault"));
-      await vi.waitFor(() => expect(useStore.getState().toasts.map((t) => t.message).join()).toContain("Not available"));
+      await vi.waitFor(() => expect(shownToasts().map((t) => t.message).join()).toContain("Not available"));
     });
   });
 

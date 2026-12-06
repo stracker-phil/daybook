@@ -1,12 +1,12 @@
-import { useStore } from "../state/store";
+import { toast } from "@burrow/ui";
+import { toastError } from "./toast";
 
 /** Copies `text` and confirms with a toast ("Copied {what}"), or reports that the clipboard failed. */
 export async function copyText(text: string, what: string): Promise<void> {
-  const { toast } = useStore.getState();
   try {
     await navigator.clipboard.writeText(text);
     toast("success", `Copied ${what}`);
   } catch {
-    toast("error", "Clipboard is not available");
+    toastError("Clipboard is not available");
   }
 }

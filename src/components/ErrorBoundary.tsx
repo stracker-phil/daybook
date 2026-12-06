@@ -1,37 +1,22 @@
-import { Component, type ErrorInfo, type ReactNode } from "react";
-import { api } from "../api";
+import { useCallback, type ReactNode } from "react";
+import { ErrorBoundary as CrashScreen, useWindowErrors } from "@burrow/ui";
+import { api, toAppError } from "../api";
+import { logError } from "../lib/toast";
 
-interface State {
-  error: Error | null;
+const openLogFolder = () => void api.openLogFolder().catch(() => {});
+
+/** Burrow's crash screen, wired to the log. */
+export function ErrorBoundary({ children }: { children: ReactNode }) {
+  return (
+    <CrashScreen onCrash={logError} onOpenLog={openLogFolder}>
+      {children}
+    </CrashScreen>
+  );
 }
 
-export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
-  state: State = { error: null };
-
-  static getDerivedStateFromError(error: Error): State {
-    return { error };
-  }
-
-  componentDidCatch(error: Error, info: ErrorInfo) {
-    void api.logError(`UI crash: ${error.message}\n${info.componentStack ?? ""}`).catch(() => {});
-  }
-
-  render() {
-    if (!this.state.error) return this.props.children;
-    return (
-      <div className="crash" role="alert">
-        <h2>Something went wrong</h2>
-        <p className="crash__hint">The error was written to the log.</p>
-        <pre>{this.state.error.message}</pre>
-        <div className="crash__actions">
-          <button className="btn btn--primary" onClick={() => this.setState({ error: null })}>
-            Try again
-          </button>
-          <button className="btn" onClick={() => void api.openLogFolder()}>
-            Open log folder
-          </button>
-        </div>
-      </div>
-    );
-  }
+/** Logs what nothing caught in a window without toasts, as `<source>: <message>`. */
+export function LogWindowErrors({ source }: { source: string }) {
+  const report = useCallback((error: unknown) => logError(`${source}: ${toAppError(error).message}`), [source]);
+  useWindowErrors(report);
+  return null;
 }

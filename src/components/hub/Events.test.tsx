@@ -1,3 +1,4 @@
+import { shownToasts } from "@burrow/ui";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -203,7 +204,7 @@ describe("Events", () => {
       mocked.calendarJoin.mockRejectedValueOnce({ kind: "io", message: "No app", code: null });
       renderEvents(events([row({ key: "a", title: "Standup", meeting: { app: "Zoom", url: "https://zoom.us/j/1" } })]));
       await userEvent.click(screen.getByTitle("Join the Zoom meeting"));
-      await vi.waitFor(() => expect(useStore.getState().toasts[0]?.message).toContain("Couldn't join the meeting"));
+      await vi.waitFor(() => expect(shownToasts()[0]?.message).toContain("Couldn't join the meeting"));
     });
 
     it("renders an event without a call as plain text", () => {

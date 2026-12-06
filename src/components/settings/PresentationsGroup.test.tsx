@@ -1,3 +1,4 @@
+import { shownToasts } from "@burrow/ui";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
@@ -6,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type Api, type AutomationInfo, type Settings } from "../../api";
-import { resetStore, useStore } from "../../state/store";
+import { resetStore } from "../../state/store";
 import { settings } from "../../test/settings";
 import { PresentationsGroup, ago } from "./PresentationsGroup";
 
@@ -51,7 +52,7 @@ function renderGroup(apiPatch: Partial<Api> = {}, patch: Parameters<typeof info>
 }
 
 const rowOf = (label: string) => screen.getByText(label).closest(".settings-row") as HTMLElement;
-const toastMessages = () => useStore.getState().toasts.map((t) => t.message);
+const toastMessages = () => shownToasts().map((t) => t.message);
 
 describe("PresentationsGroup", () => {
   beforeEach(() => {

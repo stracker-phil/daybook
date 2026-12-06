@@ -1,3 +1,4 @@
+import { InlineAlert } from "@burrow/ui";
 import { api, type Search, type SearchScope } from "../../api";
 import { useApiResult } from "../../lib/useApiResult";
 import type { SettingsPageProps } from "../../registry/settingsPages";
@@ -42,7 +43,7 @@ export function SearchPage({ s, set }: SettingsPageProps) {
           </button>
         </EntryFooter>
       </Group>
-      {problems.length > 0 && <p className="settings-alert" role="alert">{problems.join(" ")}</p>}
+      {problems.length > 0 && <InlineAlert title="Some scopes don't work.">{problems.join(" ")}</InlineAlert>}
       <Group anchor="search.never-search" title="Never search">
         <Row anchor="search.folders" label="Folders" description="Comma-separated, e.g. _/, .trash/">
           <CommitInput label="Excluded folders" className="search-exclude" value={joinList(exclude)} onCommit={(text) => setSearch({ exclude: parseList(text) })} />

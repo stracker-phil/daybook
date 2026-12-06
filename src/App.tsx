@@ -1,11 +1,11 @@
 import { useEffect } from "react";
+import { confirm, ConfirmHost, toast, Toasts, useWindowErrors } from "@burrow/ui";
 import { api, toAppError, type LaunchEvent, type LinkQuestion } from "./api";
-import { ConfirmHost } from "./components/ConfirmSheet";
 import { Dialogs } from "./components/Dialogs";
 import { Board } from "./components/hub/Board";
 import { Inspector } from "./components/hub/Inspector";
 import { Sidebar } from "./components/Sidebar";
-import { Toasts } from "./components/Toasts";
+import { toastError, toastUnexpected } from "./lib/toast";
 import { handleKeydown, installCommands, runMenuCommand } from "./commands";
 import { answerRemote } from "./commands/remote";
 import { useSettingsLook } from "./lib/theme";
@@ -16,28 +16,29 @@ import { flushUiState, useStore } from "./state/store";
 import "./styles";
 
 function handleLaunchEvents(events: LaunchEvent[]) {
-  const { toast } = useStore.getState();
   for (const event of events) {
-    if (event.type === "error") toast("error", event.message);
+    if (event.type === "error") toastError(event.message);
     if (event.type === "notice") toast("info", event.message);
   }
 }
 
-/** A link's change runs only after the owner confirms it here. */
+const LINK_STAGE = { "data-stage": "sheet:link-question", "data-stage-label": "Confirm the link's change", "data-stage-role": "region" } as const;
+
+/** A link's change runs only after the owner confirms it here; the sheet stays until it is answered. */
 async function answerLink(question: LinkQuestion) {
-  const { confirm, toast } = useStore.getState();
-  const confirmed = await confirm({ title: question.title, text: question.text, action: question.action });
+  const { title, text, action } = question;
+  const confirmed = await confirm({ title, text, action, safe: true, defaultButton: "action", dismissOnScrim: false, attributes: LINK_STAGE });
   try {
     await api.linkAnswer(question.id, confirmed);
   } catch (e) {
-    toast("error", toAppError(e).message);
+    toastError(toAppError(e).message);
   }
 }
 
 function useBackendEvents() {
   useEffect(() => {
-    const { loadSettings, loadUiState, loadHub, applySettings, applyKeybindings, showActivityTab, toast } = useStore.getState();
-    const drainLaunches = () => api.takeLaunchEvents().then(handleLaunchEvents, (e) => toast("error", `Launch request failed: ${toAppError(e).message}`));
+    const { loadSettings, loadUiState, loadHub, applySettings, applyKeybindings, showActivityTab } = useStore.getState();
+    const drainLaunches = () => api.takeLaunchEvents().then(handleLaunchEvents, (e) => toastError(`Launch request failed: ${toAppError(e).message}`));
 
     // Re-installing applies the user's keybinding overrides, which arrive with the settings.
     void loadSettings().then(() => (installCommands("main"), drainLaunches()));
@@ -69,19 +70,13 @@ function useBackendEvents() {
       api.onWindowOpened(reloadHub),
     ];
 
-    const onError = (e: ErrorEvent) => toast("error", `Unexpected error: ${e.message}`);
-    const onRejection = (e: PromiseRejectionEvent) => toast("error", `Unexpected error: ${toAppError(e.reason).message}`);
     window.addEventListener("keydown", handleKeydown, true);
-    window.addEventListener("error", onError);
-    window.addEventListener("unhandledrejection", onRejection);
     window.addEventListener("beforeunload", flushUiState);
     return () => {
       window.clearInterval(everyMinute);
       stopWatchingShown();
       unlisten.forEach((p) => void p.then((fn) => fn()).catch(() => {}));
       window.removeEventListener("keydown", handleKeydown, true);
-      window.removeEventListener("error", onError);
-      window.removeEventListener("unhandledrejection", onRejection);
       window.removeEventListener("beforeunload", flushUiState);
     };
   }, []);
@@ -107,6 +102,7 @@ export default function App() {
   const settings = useStore((s) => s.settings);
   useSettingsLook(settings);
   useBackendEvents();
+  useWindowErrors(toastUnexpected);
   useContextColor();
   useEffect(trackWindowFocus, []);
 

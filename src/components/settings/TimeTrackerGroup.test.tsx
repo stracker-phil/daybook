@@ -1,3 +1,4 @@
+import { shownToasts } from "@burrow/ui";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -5,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type Settings, type TimeTrackerInfo } from "../../api";
-import { resetStore, useStore } from "../../state/store";
+import { resetStore } from "../../state/store";
 import { settings } from "../../test/settings";
 import { TimeTrackerGroup } from "./TimeTrackerGroup";
 
@@ -63,7 +64,7 @@ describe("TimeTrackerGroup", () => {
       mocked.timetrackerFocus.mockRejectedValueOnce({ kind: "io", message: "No such app", code: null });
       renderGroup();
       await userEvent.click(await screen.findByRole("button", { name: "Open TimeTracker" }));
-      await vi.waitFor(() => expect(useStore.getState().toasts.map((t) => t.message)).toContain("Couldn't open TimeTracker: No such app"));
+      await vi.waitFor(() => expect(shownToasts().map((t) => t.message)).toContain("Couldn't open TimeTracker: No such app"));
     });
 
     it("reads the state again when the timer changes", async () => {

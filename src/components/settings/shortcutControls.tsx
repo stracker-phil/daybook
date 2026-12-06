@@ -1,6 +1,6 @@
 /** Pieces Settings → Shortcuts' window and global rows share. */
 import type { ReactNode } from "react";
-import { useStore } from "../../state/store";
+import { confirm } from "@burrow/ui";
 
 /** Keeps its slot when hidden, so the recorder beside it never moves. */
 export function SlotButton({ shown, label, title, onClick, children }: { shown: boolean; label: string; title: string; onClick: () => void; children: ReactNode }) {
@@ -14,9 +14,12 @@ export function SlotButton({ shown, label, title, onClick, children }: { shown: 
 
 /** Asks whether `title` may take `key` from `holder`, which is left without a shortcut. */
 export function confirmReassign(key: string, title: string, holder: string): Promise<boolean> {
-  return useStore.getState().confirm({
+  return confirm({
     title: `${key} is used by “${holder}”`,
     text: `Give it to “${title}” instead? “${holder}” is left without a shortcut.`,
     action: "Reassign",
+    safe: true,
+    defaultButton: "action",
+    attributes: { "data-stage": "sheet:reassign", "data-stage-label": "Reassign the shortcut", "data-stage-role": "region" },
   });
 }

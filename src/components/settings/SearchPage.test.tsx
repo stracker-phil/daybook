@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -105,7 +105,10 @@ describe("SearchPage", () => {
     it("shows the problems Rust reports, joined by one space", async () => {
       mocked.searchScopes.mockResolvedValue({ names: ["all"], problems: ["Scope work: unknown folder.", "Scope loop includes itself."] });
       renderPage();
-      expect(await screen.findByRole("alert")).toHaveTextContent("Scope work: unknown folder. Scope loop includes itself.");
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("Some scopes don't work.");
+      expect(alert).toHaveTextContent("Scope work: unknown folder. Scope loop includes itself.");
+      expect(within(alert).queryByRole("button")).not.toBeInTheDocument();
     });
 
     it("shows no alert without problems", async () => {

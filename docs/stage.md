@@ -39,7 +39,8 @@ anchors and their rects come from the pages. An anchor is any element with `data
 `data-stage-label`, `data-stage-role`, `data-stage-list` (on an ancestor) and the element's aria and data states
 complete it. The ids follow the prototype: `tool:<id>` (sidebar tools), `hub:*` (board parts, the inspector and
 its toggle), `panel:input`, `panel:projects` and `panel:timer` (the activity overlay's rows), `palette:search` and `palette:<command>`, `status:<status>`, `project:<id>`,
-`rail:<id>`, `settings-nav:<page>` and `settings:<page>`, `quick-notes:editor`.
+`rail:<id>`, `settings-nav:<page>` and `settings:<page>`, `quick-notes:editor`, and the sheets `sheet:shortcuts`,
+`sheet:link-question` and `sheet:reassign` (through Burrow's `attributes`).
 
 `describe.hotkeys` lists the configured global shortcuts even in the debug build, which registers none
 ([ADR 0030](adr/0030-global-shortcuts-only-in-release-builds.md)); `keys` then runs the command.

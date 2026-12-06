@@ -101,6 +101,14 @@ describe("SettingsApp", () => {
     expect(useStore.getState().uiState.inspectorHidden).toBe(false);
   });
 
+  it("shows an unhandled rejection as an error toast", async () => {
+    await renderSettings();
+    const event = new Event("unhandledrejection") as Event & { reason: unknown };
+    event.reason = { kind: "io", message: "Vault went away", code: null };
+    act(() => void window.dispatchEvent(event));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Something went wrong.*Vault went away/);
+  });
+
   it("shows a rebinding announced by keybindings_changed on the Shortcuts page", async () => {
     await renderSettings("?page=shortcuts");
     await userEvent.type(screen.getByRole("textbox", { name: "Search shortcuts" }), "Toggle inspector");

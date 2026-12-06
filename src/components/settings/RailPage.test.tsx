@@ -1,3 +1,4 @@
+import { shownToasts } from "@burrow/ui";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
@@ -6,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type Rail, type Settings } from "../../api";
-import { resetStore, useStore } from "../../state/store";
+import { resetStore } from "../../state/store";
 import { settings } from "../../test/settings";
 import { RailPage } from "./RailPage";
 import { choose, popUp, popUpOptions, popUpValue } from "../../test/popUp";
@@ -175,7 +176,7 @@ describe("RailPage", () => {
       mocked.runCommand.mockRejectedValue({ kind: "io", message: "No screen", code: null });
       renderGroups();
       await userEvent.click(screen.getByRole("button", { name: "Show or Hide the Rail" }));
-      await vi.waitFor(() => expect(useStore.getState().toasts[0]?.message).toContain("Couldn't show the rail: No screen"));
+      await vi.waitFor(() => expect(shownToasts()[0]?.message).toContain("Couldn't show the rail: No screen"));
     });
   });
 });

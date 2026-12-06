@@ -1,3 +1,4 @@
+import { shownToasts } from "@burrow/ui";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -5,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type DiagnosticRow } from "../../api";
-import { resetStore, useStore } from "../../state/store";
+import { resetStore } from "../../state/store";
 import { DiagnosticsPage } from "./DiagnosticsPage";
 
 const mocked = vi.mocked(api, true);
@@ -84,7 +85,7 @@ describe("DiagnosticsPage", () => {
       mocked.runCommand.mockRejectedValue({ kind: "io", message: "Denied", code: null });
       renderPage();
       await userEvent.click(await screen.findByRole("button", { name: "Allow Access" }));
-      await vi.waitFor(() => expect(useStore.getState().toasts[0]?.message).toBe("Couldn't run Allow Access: Denied"));
+      await vi.waitFor(() => expect(shownToasts()[0]?.message).toBe("Couldn't run Allow Access: Denied"));
     });
 
     it("reloads when the window gets focus again", async () => {
@@ -102,7 +103,18 @@ describe("DiagnosticsPage", () => {
     it("shows an alert when the diagnostics cannot be read", async () => {
       mocked.diagnosticsGet.mockRejectedValue({ kind: "io", message: "Diagnostics broke", code: null });
       renderPage();
-      expect(await screen.findByRole("alert")).toHaveTextContent("Diagnostics broke");
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("Couldn't read the diagnostics.");
+      expect(alert).toHaveTextContent("Diagnostics broke");
+    });
+
+    it("reads the diagnostics again when Try Again is pressed", async () => {
+      mocked.diagnosticsGet.mockRejectedValueOnce({ kind: "io", message: "Diagnostics broke", code: null });
+      showDiagnostics([row({ value: "Found" })]);
+      renderPage();
+      await userEvent.click(await screen.findByRole("button", { name: "Try Again" }));
+      expect(await screen.findByText("Found")).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
   });
 

@@ -1,3 +1,4 @@
+import { shownToasts } from "@burrow/ui";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -5,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type AppRef, type CallsInfo, type Joining, type MeetingRule, type Settings } from "../../api";
-import { resetStore, useStore } from "../../state/store";
+import { resetStore } from "../../state/store";
 import { settings } from "../../test/settings";
 import { CallsPage } from "./CallsPage";
 
@@ -241,7 +242,7 @@ describe("CallsPage", () => {
       mocked.callsPickApp.mockRejectedValue({ kind: "io", message: "Panel failed", code: null });
       const { set } = await renderPage();
       await userEvent.click(screen.getByRole("button", { name: "Add Other App…" }));
-      await vi.waitFor(() => expect(useStore.getState().toasts[0]?.message).toContain("Couldn't use this app"));
+      await vi.waitFor(() => expect(shownToasts()[0]?.message).toContain("Couldn't use this app"));
       expect(set).not.toHaveBeenCalled();
     });
   });
@@ -288,7 +289,7 @@ describe("CallsPage", () => {
       mocked.callsRequestAccess.mockRejectedValue({ kind: "io", message: "No prompt", code: null });
       await renderPage({ info: { missing: ["automation"] } });
       await userEvent.click(screen.getByRole("button", { name: "Open Privacy Settings" }));
-      await vi.waitFor(() => expect(useStore.getState().toasts[0]?.message).toContain("Couldn't ask for access"));
+      await vi.waitFor(() => expect(shownToasts()[0]?.message).toContain("Couldn't ask for access"));
     });
   });
 
@@ -345,7 +346,7 @@ describe("CallsPage", () => {
       mocked.callsPickApp.mockRejectedValue({ kind: "io", message: "Panel failed", code: null });
       const { set } = await renderPage();
       await userEvent.click(screen.getByRole("button", { name: "Choose the app for Zoom" }));
-      await vi.waitFor(() => expect(useStore.getState().toasts[0]?.message).toContain("Couldn't use this app"));
+      await vi.waitFor(() => expect(shownToasts()[0]?.message).toContain("Couldn't use this app"));
       expect(set).not.toHaveBeenCalled();
     });
   });
