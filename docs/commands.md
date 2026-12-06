@@ -12,7 +12,7 @@ its host so it is tested without Tauri. `bus::CommandBus<H: Host>` wraps it with
 (`Default`); `Command<H>`, `Family<H>` and `Info<H>` are Burrow's types with `AppError` and `&'static str`
 titles. The app is the host (`bus/app.rs`): `has_vault` reads the settings, `choose_vault` opens Settings,
 `report_failure` logs the command (`command_name`: a family by its prefix, never its argument) and the error's
-kind and shows a notification (`notify.rs`). The managed `bus::Commands` (`CommandBus<AppHandle>`) holds the
+kind and shows a notification (`notify/`). The managed `bus::Commands` (`CommandBus<AppHandle>`) holds the
 app's bus, filled once at startup (`app.rs` `commands_bus`). `From<BusError>` maps an unknown id to `not_found`
 and a disabled command to `invalid_input`.
 
@@ -82,6 +82,7 @@ adds the hidden Stage spellings `app:showWindow`, `app:toggleWindow`, `view:pale
 | `music:open`, `music:toggle`, `music:play`, `music:pause` | Music… and its controls | [music.md](music.md#commands) |
 | `music:play:<entry>`, `music:volume:<n>` | Play an entry, set the volume | families; choices: the entries, volume steps |
 | `rail:toggle` | Show or Hide the Rail | needs a vault; pins the rail on the pointer's screen, or hides a pinned one ([windows.md](windows.md#the-rail)) |
+| `notifications:fix` | Notification Settings… | macOS's one-time question when it never asked, then Daybook's page in System Settings → Notifications; the Diagnostics row's button ([ADR 0057](adr/0057-notifications-must-stay.md)); not for links |
 | `timetracker:show`, `timetracker:show:<day>` | Open in TimeTracker | `timetracker show [day]` ([timetracker.md](timetracker.md)) |
 | `activity:showTab` | Day Activity | the Daybook window's Activity tab: TimeTracker's day ([timetracker.md](timetracker.md#the-activity-tab)) |
 | `activity:switch` | Log Activity… | the `activity` overlay (⌘F2) |

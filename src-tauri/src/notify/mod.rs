@@ -1,5 +1,12 @@
 //! macOS notifications: failures of commands nobody waits for, automatic switches and later reminders.
-//! A notification's button runs a bus command: the button's id is its command id.
+//! A notification's button runs a bus command: the button's id is its command id. `settings` reads what
+//! macOS allows them (ADR 0057).
+
+mod native;
+pub mod permission;
+mod settings;
+
+pub use settings::{check_at_launch, read as read_permission, register};
 
 use tauri::{AppHandle, Manager};
 use tauri_plugin_notification::{Action, ActionType, NotificationExt};

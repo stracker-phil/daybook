@@ -220,7 +220,7 @@ src-tauri/
   src/locale.rs              `DateLocale`: dates and times formatted by macOS (`NSDateFormatter`, `system`)
   src/palette/               palette entries, ranking, running a pick
   src/shortcuts/             global shortcuts, accelerator names (Burrow's keys::Chord), the Shortcuts page's overview
-  src/tray.rs notify.rs      menu-bar item, notifications
+  src/tray.rs notify/        menu-bar item, notifications and what macOS allows them (ADR 0057)
   src/deep_link.rs           daybook:// links
   src/window/                the Daybook window, Settings (settings.rs), the overlay panel (panel/), the quick-notes editor and its presentation, screens, focus hand-back (windows.md); the navigation guard is Burrow's
   src/menu/                  app menu as Burrow's MenuSpec, shown through its MenuBar (mod.rs), its keys (command_shortcuts.rs), the menu-bar menu model (model.rs)

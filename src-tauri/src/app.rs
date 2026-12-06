@@ -111,6 +111,7 @@ pub fn start(
             calls::start(app.handle());
             status_rules::start(app.handle());
             notify::install(app.handle());
+            notify::check_at_launch(app.handle());
             window::panel::build(app.handle())?;
             window::presentation::install(app.handle());
             rail::install(app.handle());
@@ -174,6 +175,7 @@ fn commands_bus() -> bus::Commands {
     timetracker::register(&mut commands);
     activity::register(&mut commands);
     rail::register(&mut commands);
+    notify::register(&mut commands);
     bus::register_aliases(&mut commands);
     commands
 }
@@ -303,6 +305,7 @@ mod tests {
             "rail:toggle",
             "music:pause",
             "checkin:pause",
+            "notifications:fix",
         ] {
             assert!(!flags_of(&commands, id).navigates, "{id}");
         }

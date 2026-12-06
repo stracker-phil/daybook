@@ -51,6 +51,18 @@ pub async fn dev_wizard_fire(
     Ok(())
 }
 
+/// What a debug build's notifications count as (ADR 0057): `DAYBOOK_NOTIFICATIONS=temporary|off|not_asked`
+/// pretends macOS set them so, `system` asks macOS for the debug app's real settings (`None`). Unset, they
+/// count as persistent, so the demo day shows no warning.
+pub fn notifications() -> Option<crate::notify::permission::Permission> {
+    use crate::notify::permission::Permission;
+    match dev::var(PREFIX, "NOTIFICATIONS").as_deref() {
+        Some("system") => None,
+        Some(name) => Some(Permission::from_name(name).unwrap_or(Permission::Persistent)),
+        None => Some(Permission::Persistent),
+    }
+}
+
 /// The made-up events a debug build shows instead of the calendar (ADR 0033), repeated on every day from
 /// `from` until `to`. `DAYBOOK_DEMO_EVENTS=<file.json>` swaps in other ones; `DAYBOOK_REAL_CALENDAR=1` reads
 /// the calendar after all (`None`).

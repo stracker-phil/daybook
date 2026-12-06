@@ -4,6 +4,7 @@ use burrow_core::status::{StatusGroup, StatusRow, StatusTone};
 use serde::Serialize;
 
 use crate::calendar::CalendarAccess;
+use crate::notify::permission::Permission;
 use crate::slack::api::SlackIdentity;
 use crate::timetracker::watch::POLL;
 use crate::timetracker::{TtState, WatchLink};
@@ -178,6 +179,28 @@ pub fn permissions_group(calendar: CalendarAccess, accessibility: bool) -> Statu
             .offering("settings:calls", "Call Detection…")
     };
     StatusGroup::new("Permissions", vec![calendar, accessibility])
+}
+
+/// The Permissions group's row for what System Settings → Notifications allows Daybook (ADR 0057).
+pub fn notifications_row(permission: Permission) -> StatusRow {
+    let fix = |value: &str, tone, label: &str| {
+        StatusRow::new("Notifications", value, tone).offering("notifications:fix", label)
+    };
+    match permission {
+        Permission::Persistent => StatusRow::new("Notifications", "Persistent", StatusTone::Ok),
+        Permission::Temporary => fix(
+            "Temporary: reminders disappear after a few seconds",
+            StatusTone::Warning,
+            "Notification Settings…",
+        ),
+        Permission::Off => fix(
+            "Off: reminders can’t reach you",
+            StatusTone::Error,
+            "Notification Settings…",
+        ),
+        Permission::NotAsked => fix("Not asked yet", StatusTone::Warning, "Allow Notifications…"),
+        Permission::Unknown => StatusRow::new("Notifications", "Unknown", StatusTone::Info),
+    }
 }
 
 pub struct AutomationFacts {
@@ -551,6 +574,42 @@ mod tests {
             shown(&permissions_group(CalendarAccess::FullAccess, true))[1],
             ("Accessibility", "Allowed", Ok, None)
         );
+    }
+
+    #[test]
+    fn the_notifications_row_offers_a_fix_unless_reminders_are_persistent_or_unknown() {
+        for (permission, value, tone, command, label) in [
+            (Permission::Persistent, "Persistent", Ok, None, None),
+            (
+                Permission::Temporary,
+                "Temporary: reminders disappear after a few seconds",
+                Warn,
+                Some("notifications:fix"),
+                Some("Notification Settings…"),
+            ),
+            (
+                Permission::Off,
+                "Off: reminders can’t reach you",
+                Error,
+                Some("notifications:fix"),
+                Some("Notification Settings…"),
+            ),
+            (
+                Permission::NotAsked,
+                "Not asked yet",
+                Warn,
+                Some("notifications:fix"),
+                Some("Allow Notifications…"),
+            ),
+            (Permission::Unknown, "Unknown", Info, None, None),
+        ] {
+            let row = notifications_row(permission);
+            assert_eq!(row.label, "Notifications", "{permission:?}");
+            assert_eq!(row.value, value, "{permission:?}");
+            assert_eq!(row.tone, tone, "{permission:?}");
+            assert_eq!(row.command.as_deref(), command, "{permission:?}");
+            assert_eq!(row.command_label.as_deref(), label, "{permission:?}");
+        }
     }
 
     fn automation(cli_linked: bool, api_running: bool, api_error: Option<&str>) -> AutomationFacts {

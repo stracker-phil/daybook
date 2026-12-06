@@ -610,7 +610,7 @@ folder (`app:logs`). An event is a trigger (its title:
 
 `diagnostics/` (`diagnostics_get`): groups of rows for Settings → Diagnostics, built in `groups.rs` (pure) from the
 existing info functions: Vault, Slack (connected user, last error), TimeTracker (running, version, the `watch`
-link: `timetracker::WatchLink`, linked projects), Permissions (Calendar, Accessibility), Automation (the
+link: `timetracker::WatchLink`, linked projects), Permissions (Calendar, Accessibility, Notifications: `notifications_row`, read through `notify::read_permission`), Automation (the
 `daybook` command, the HTTP API, the URL scheme). The groups and rows are `burrow_core::status`'s `StatusGroup` and
 `StatusRow` (`StatusRow::new(…).offering(command, label)`); each row has a `StatusTone` and may offer a bus command
 as a button. Their TS types are written in `src/api/types.ts`.
@@ -685,6 +685,8 @@ Daybook's own, in `dev.rs`:
   ([ADR 0033](adr/0033-the-debug-build-runs-on-demo-data.md)): `scripts/dev/demo/events.json`, compiled in,
   or the file in `DAYBOOK_DEMO_EVENTS` (`dev::var`); `DAYBOOK_REAL_CALENDAR=1` reads the calendar
   (`dev::flag`; `events_from` with an `EventSource`).
+- `notifications()`: what the debug build's notifications count as (ADR 0057): persistent, or the state in
+  `DAYBOOK_NOTIFICATIONS=temporary|off|not_asked`; `system` reads macOS's settings for the debug app.
 - the commands `dev_edit_today_note` and `dev_wizard_fire` ([Tauri commands](#tauri-commands)).
 
 `DAYBOOK_DEV_TERMINAL` (`scripts/dev/launch.sh`) and `DAYBOOK_SIGN_IDENTITY` (`scripts/sign-app.sh`) are read
@@ -717,7 +719,8 @@ dev-dependency on itself turns on for integration tests ([ADR 0006](adr/0006-tes
 | `tauri-plugin-dialog` | the folder panel |
 | `tauri-plugin-deep-link` | `daybook://` links |
 | `tauri-plugin-global-shortcut` | global shortcuts ([commands.md](commands.md#global-shortcuts)) |
-| `tauri-plugin-notification` | notifications (`notify.rs`): failed commands nobody waits for |
+| `tauri-plugin-notification` | notifications (`notify/mod.rs`): failed commands nobody waits for |
+| `objc2-user-notifications` | what System Settings → Notifications allows Daybook (`notify/native.rs`, [ADR 0057](adr/0057-notifications-must-stay.md)) |
 | `reqwest` (rustls, form) | the only HTTP client, in `net.rs` ([ADR 0020](adr/0020-network-only-to-listed-hosts.md)) |
 | `security-framework` | random bytes for the HTTP API token (`http_api/token.rs`); the Keychain itself is Burrow's `secrets` |
 | `percent-encoding` | a link's target in its command id (`tools::link_command`) |

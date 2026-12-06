@@ -1,5 +1,5 @@
-//! Settings → Diagnostics's diagnostics: what the vault, Slack, TimeTracker, Jira, the permissions and the
-//! automation entries report now (`groups` builds the texts).
+//! Settings → Diagnostics's diagnostics: what the vault, Slack, TimeTracker, Jira, the permissions (notifications
+//! included) and the automation entries report now (`groups` builds the texts).
 
 pub mod groups;
 
@@ -7,12 +7,13 @@ use tauri::{AppHandle, Manager};
 
 use groups::{
     AutomationFacts, Diagnostics, JiraFacts, SlackFacts, TimeTrackerFacts, VaultFacts,
-    automation_group, jira_group, permissions_group, slack_group, timetracker_group, vault_group,
+    automation_group, jira_group, notifications_row, permissions_group, slack_group,
+    timetracker_group, vault_group,
 };
 
 use crate::jira::taskboard::Taskboard;
 use crate::state::AppState;
-use crate::{automation, calendar, calls, http_api, slack, timetracker};
+use crate::{automation, calendar, calls, http_api, notify, slack, timetracker};
 
 /// The URL scheme this build claims (`tauri.conf.json`, `tauri.debug.conf.json`).
 const SCHEME: &str = if cfg!(debug_assertions) {
@@ -88,13 +89,17 @@ pub async fn diagnostics_get(app: AppHandle) -> Diagnostics {
     let slack = slack_facts(&app).await;
     let tt = timetracker::info(&app).await;
     let calendar = calendar::calendar_info(app.clone()).await.access;
+    let mut permissions = permissions_group(calendar, calls::access::is_trusted());
+    permissions
+        .rows
+        .push(notifications_row(notify::read_permission().await));
     Diagnostics {
         groups: vec![
             vault_group(&vault_facts(&app)),
             slack_group(&slack),
             timetracker_group(&timetracker_facts(&app, tt)),
             jira_group(&jira_facts(&app)),
-            permissions_group(calendar, calls::access::is_trusted()),
+            permissions,
             automation_group(&automation_facts(&app)),
         ],
     }
