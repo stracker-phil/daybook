@@ -285,7 +285,7 @@ state: `openMenu(entries, at, label?, options?)`, `openContextMenu(event, entrie
 and close it, `MenuHost` draws it (portaled to `document.body`), and every page command run closes it. Choices of
 several are Burrow's `PopUpButton` (`value`, `options` of strings or numbers, `onChange`, `aria-label` or a
 `<label htmlFor>`, `placeholder`, `search`, `disabled`; options take `disabled`, `title` and `attributes`). Every
-window's `main.tsx` but the rail's mounts `MenuHost`; Daybook's menus are only pop-up buttons today, the rail's
+window's `main.tsx` but the rail's and its tooltip's mounts `MenuHost`; Daybook's menus are only pop-up buttons today, the rail's
 right-click is native.
 
 Questions are Burrow's `confirm({ title, text, action, … })`, shown by its `ConfirmHost` in the Daybook window

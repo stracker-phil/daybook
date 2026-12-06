@@ -59,3 +59,4 @@ Context, Decision, Consequences), at most one page; the docs pages explain how.
 | [0055](0055-links-are-edited-in-their-overlay.md) | Links are edited in their overlay | Accepted (2026-12-01), implemented |
 | [0056](0056-links-navigate-and-prefill.md) | Links only navigate; a change from a link asks first | Accepted (2026-12-06), implemented |
 | [0057](0057-notifications-must-stay.md) | Notifications must stay: Daybook reads its alert style and asks for Persistent | Accepted (2026-12-06), implemented |
+| [0058](0058-daybook-builds-on-burrow.md) | Daybook builds on Burrow; a few pieces stay its own | Accepted (2026-12-06), implemented |

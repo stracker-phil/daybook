@@ -81,9 +81,9 @@ Under `prefers-reduced-motion` movement is instant, fades are short and the puls
 
 A Settings row found by the search washes in the accent once (Burrow's `data-found`, restarted on every pick;
 Daybook's `settings-found` keyframes in `styles/motion.css` make it stronger). Popovers rise in and fade out, inert while leaving; a disclosure
-animates its height, its rows fade and what's below glides; a view switch is instant. The family's helpers
-(`usePresence`, `useGlide`, `useListGlide`, `useHeightGlide`, `useFlash`, the `.motion-off` class; Taskboard
-`src/lib/motion.ts`) come over with their first caller.
+animates its height, its rows fade and what's below glides; a view switch is instant. Burrow's motion helpers
+(`usePresence`, `useGlide`, `useListGlide`, `useHeightGlide`, `useFlash`, the `.motion-off` class; `@burrow/ui`)
+are taken from there by their first caller; no Daybook view uses them yet.
 
 ## Tooltips
 
@@ -653,7 +653,7 @@ Results are the overlay's rows with Glaze's command items' 8px radius; the activ
   (`.settings-nav`, 190px wide, Glaze's sidebar: a drag strip for the window buttons and a search field stay
   put, only the list below scrolls; 26px rows under small `--text-muted` group headings, so the 18 pages fit 720px
   without scrolling; the current page filled with the accent, its text and icon `--text-on-accent`, grey
-  `--fill-pressed` while the window is in the background) and the page on `--panel-bg` (`.settings-pane`): the title in `--fs-title` semibold in the
+  `--fill-pressed` while the window is in the background) and the page on `--panel-bg` (Burrow's `.settings__pane`): the title in `--fs-title` semibold in the
   strip beside the window buttons (it drags the window), the intro in regular `--text` (what it touches in
   **bold**), then groups 24px apart. Every change applies at once; there is no Save.
 - A page has either an intro or group descriptions that say the same, never both; a row's description adds

@@ -89,6 +89,56 @@ These rules hold everywhere in the code. Keep them when you change things.
     repo carries real data ([`demo-data.md`](../.claude/rules/demo-data.md)).
 13. **Local first** ([ADR 0020](adr/0020-network-only-to-listed-hosts.md)): the data is the vault and local
     files, network only to listed hosts, tokens in the Keychain.
+14. **The main thread only dispatches.** A command that touches a file, a subprocess, the network, the tray
+    or a menu is `async` and blocks on the blocking pool (`error::blocking`); a sync command only reads
+    memory. Menu, tray, window and shortcut calls run on the main thread with their content built
+    beforehand, and no lock is held across one ([`robustness.md`](../.claude/rules/robustness.md)).
+15. **Logs carry no content:** kinds, ids, counts and lengths, never titles, note text, names, paths or URLs
+    ([backend: logging](backend.md#logging)). `Actions.log` is the one record that keeps descriptions
+    ([ADR 0049](adr/0049-the-action-log-is-a-log-file.md)).
+16. **Outside input is narrow.** A command takes the narrowest argument that does its job (a path the native
+    panel returned, never one the page names); text from the page, the socket or another app is capped and
+    escaped before it is logged; files from folders the owner did not write are read with a cap and run
+    nothing ([`robustness.md`](../.claude/rules/robustness.md)).
+17. **Links only navigate** ([ADR 0056](adr/0056-links-navigate-and-prefill.md)). A `daybook://` link shows
+    a window, a page or an overlay, or prefills a form the owner confirms; only bus commands with
+    `Flags::NAVIGATES` run from a link (`automation/link.rs`), and anything else asks first.
+
+## Burrow
+
+Daybook builds on Burrow, the family's shared code (`../burrow`), pinned by one release tag, `v0.8.0`:
+`burrow-core` and `burrow-tauri` in `src-tauri/Cargo.toml` (feature `ts`; `burrow-core/test-util` behind
+Daybook's `test-util`), `@burrow/ui` in `package.json`. Daybook keeps its domain, its `AppError`, its palettes
+and its texts, and adds to a shared piece through one wrapper; what stays its own and why is
+[ADR 0058](adr/0058-daybook-builds-on-burrow.md). Burrow's `docs/crates.md` and `docs/ui.md` describe each
+export; moving to a newer tag is the blueprint's `upgrade` mode.
+
+| Burrow | What it gives | Daybook's side |
+|---|---|---|
+| `burrow_core::lock` | poison-tolerant locks | `lock.rs` (re-export, plus `ClearOnDrop`) |
+| `burrow_core::fs`, `json_file`, `json_store` | private folders, atomic writes, JSON stores that repair on load | `lib.rs` (`create_private_dir`), `store/` (re-exported), every feature's store |
+| `burrow_core::error` | `from_burrow_errors!` over Burrow's error types (`SaveError`, `SecretError`, `RunError`, `KeyError`, `AutostartError`; `BusError` by hand) | `error.rs` (`AppError`) |
+| `burrow_core::instance`, `ipc` | instance lock, socket bind, serve, request, peer-uid check | `instance.rs`, `ipc.rs` (the messages), `remote.rs` (the `ipc::Handler`), `app.rs` (`serve_ipc`) |
+| `burrow_core::launch`, `pending` | the launch queue; requests waiting for the page's answer | `launch.rs`, `remote.rs` (`Bridge`) |
+| `burrow_core::bus` | the command bus, families, guard, infos | `bus/` (`Host`, `Flags`, Daybook's commands) |
+| `burrow_core::keys`, `keybindings` | chords and their names; the key-bindings store | `shortcuts/`, `store/keybindings.rs` |
+| `burrow_core::process` | the one subprocess helper (`Run`, timeout, output cap), the tool `PATH` | `process.rs` |
+| `burrow_core::secrets` | the Keychain | `slack/token.rs`, `http_api/token.rs` |
+| `burrow_core::status` | the diagnostics rows | `diagnostics/groups.rs` |
+| `burrow_core::no_network`, `test_util` | the no-network test; test helpers | `tests/no_network.rs`; `lib.rs` (`test_support`) |
+| `burrow_tauri::log` | log plugins, the private log folder, routing, `after_logging` | `app.rs` (plugins), `action_log::TARGET` |
+| `burrow_tauri::navigation` | the navigation guard | `app.rs` |
+| `burrow_tauri::menu` | the app menu as a spec, shown and updated in place (`MenuBar`) | `menu/mod.rs`, `shortcuts/overview.rs` |
+| `burrow_tauri::settings_window` | the Settings window | `window/settings.rs` |
+| `burrow_tauri::autostart` | launch at login, with the debug build's own agent | `autostart.rs` |
+| `burrow_tauri::dev` | debug window frame, background launch, eval | `dev.rs`, `app.rs` (`apply_dev_frame`) |
+| `@burrow/ui` hosts | `MenuHost`, `TooltipHost`, `ConfirmHost`, `Toasts`, `ErrorBoundary`, `installNativeMenuGuard` | each page's `main.tsx` and root (`App.tsx`, `windows/*/`); `components/ErrorBoundary.tsx` wraps the crash screen with the log |
+| `@burrow/ui` keys and commands | page commands, `installPageKeys`, `chordLabel`, `ShortcutsDialog`, `ShortcutsPage` | `commands/index.ts`, `components/ShortcutsHost.tsx`, `lib/shortcuts.ts` |
+| `@burrow/ui` settings | `SettingsWindow`, pages, blocks and fields, `useDraft`, About, Diagnostics, Appearance rows | `components/settings/` |
+| `@burrow/ui` controls and helpers | `Sidebar`, `PopUpButton`, `SegmentedControl`, `useApiResult`, `useAutosave`, `useLaunchEvents`, `isDocumentVisible`, `timeAgo` | `components/`, `windows/`, `lib/` |
+| `@burrow/ui` theme | `applyAppearance`, `useAppearance`, `applyTextSize` | `lib/theme.ts` |
+| `@burrow/ui/styles.css` | metrics, motion, base, the shared components' styles (`burrow` layer) | `styles/index.ts` |
+| `@burrow/ui/testing` | `mockApi` for the API mock | `src/test/apiMock.ts` |
 
 ## A setting, end to end
 
@@ -181,6 +231,35 @@ Changing the accent, the main write path today:
 - **Requests only the page can answer** go out as a `remote` event with an id and come back through
   `remote_reply` (`remote::Bridge`). `RemoteRequest` has no variants yet.
 
+### Timers
+
+Every interval, poll and debounce, in Rust and in the page. Tokio intervals set `MissedTickBehavior::Delay`
+([backend: timers](backend.md#timers)); a hidden page reads nothing on a timer and catches up once when it
+shows (`lib/visible.ts` `onShown`, Burrow's `isDocumentVisible`). One-shot delays (a quit that lets its reply
+out, a settle after a change, a fade) are left out.
+
+| Timer | Period | Runs while | Does |
+|---|---|---|---|
+| `scheduler.rs` `start` | `TICK` 15 s | always; coming back to the Mac ticks at once | the context switch by work hours, waiting note changes, the wizard (not while away or an overlay is open), check-ins, the links' events |
+| `calls/watch.rs` `start` | `TICK` 15 s | the Mac is awake; with detection off or no vault it returns before any subprocess | the call check (`lsappinfo`, `pgrep`, `pmset`, `ps`, the window list, JXA for browser tabs) |
+| `status/mod.rs` `start` | `TICK` 60 s | always | the menu-bar title's minutes (`tray::refresh`) |
+| `status_rules/mod.rs` `start` | `TICK` 60 s | always; one check at a time | absence heads-ups from the calendar to Slack |
+| `music/mod.rs` `install` | `POLL` 30 s | not away and music entries set; JXA only while Music runs (`script::is_running`) | the player state for calls and the context |
+| `timetracker/call_drive.rs` `follow_calls` | `GROW_EVERY` 60 s | always (nothing to do without a call) | lets a running call's recording grow |
+| `timetracker/follow.rs` `poll_until_woken` | `watch::POLL` 30 s | only with a TimeTracker without `watch` | reads its timer; otherwise `watch --json` streams and reconnects with backoff (`watch.rs` `Reconnect`) |
+| `presence/mod.rs` `poll_while_locked` | `LOCK_POLL` 2 s | only while the screen is locked | checks whether it is unlocked again (`ioreg`) |
+| `rail/mod.rs` `install` | `POLL` 150 ms, `FAST_POLL` 50 ms while it moves | always; with the rail off or no vault each poll returns before reading the pointer | the pointer for the screen-edge rail; its model is rebuilt after `MODEL_REFRESH` 30 s while it shows |
+| `window/panel/mod.rs` `follow_front_app` | `FOLLOW_FRONT_APP` 500 ms | only while a sticky overlay waits unfocused | the app to hand focus back to |
+| `vault/watch.rs` `FolderWatch` | `DEBOUNCE` 300 ms, `MAX_WAIT` 2 s | on file events in the vault (daily notes, search) | batches changes |
+| `slack/sender.rs` `Sender` | `RETRY_AFTER` 30 s | once, after a failed send | retries the newest Slack status |
+| `App.tsx` | 60 s | the Daybook window shows | reloads the hub (greeting, day) |
+| `components/hub/useActivityDay.ts` | 60 s | the Daybook window shows | reloads the Activity tab's day |
+| `components/settings/AutomationPage.tsx` | `POLL_MS` 3 s | the page is open and Settings shows | the CLI and HTTP API status |
+| `windows/panel/search/SearchView.tsx` | `INDEXING_POLL_MS` 700 ms | the search overlay is open and the index still builds | reloads the results |
+| `state/slices/viewState.ts` | `WRITE_DELAY_MS` 500 ms, `MAX_WAIT_MS` 2 s | after a layout change | writes `ui_state.json` |
+| `useAutosave` in `windows/quicknotes/useQuickNote.ts`, `windows/panel/JournalForm.tsx` | 800 ms, `AUTOSAVE_MAX_WAIT_MS` 5 s (`lib/autosave.ts`) | while typing | saves the quick note or the journal answers |
+| `windows/panel/useCheckInTimeout.ts` | `CHECK_IN_TIMEOUT_MS` 60 s | a check-in overlay is open | closes it unanswered |
+
 ## Repository map
 
 ```
@@ -224,7 +303,7 @@ src-tauri/
   src/deep_link.rs           daybook:// links
   src/window/                the Daybook window, Settings (settings.rs), the overlay panel (panel/), the quick-notes editor and its presentation, screens, focus hand-back (windows.md); the navigation guard is Burrow's
   src/menu/                  app menu as Burrow's MenuSpec, shown through its MenuBar (mod.rs), its keys (command_shortcuts.rs), the menu-bar menu model (model.rs)
-  src/help.rs                Help menu targets outside the app (the README)
+  src/help.rs about.rs       Help menu targets outside the app (the README); what Settings → About and Privacy & Data show
   src/autostart.rs           launch at login (Burrow's autostart, the debug build's own LaunchAgent)
   src/vault/                 daily notes: location, note edits, ops, writer, bounded reads, pending changes, Obsidian CLI, watcher (vault.md)
   src/clock.rs process.rs    HH:MM, time windows, `iso_day`/`parse_day`; child processes through `burrow_core::process`
@@ -234,20 +313,40 @@ src-tauri/
 src/
   main.tsx modules.ts App.tsx
   api/index.ts types.gen.ts types.ts
-  state/store.ts requests.ts slices/ (settings, ui, viewState, hub)
+  state/store.ts requests.ts slices/ (settings, viewState, hub)
   commands/                  index (APP_COMMANDS: the windows' own keys as Burrow page commands; scopes `hub`, `quickNotes`), shortcutsSheet (the `?` sheet's open state), remote
-  components/                Sidebar (on Burrow's Sidebar), hub/ (Board, TodayCard, Events, DayTimeline, Inspector, TodoList, ActivityTab, ActivityCard), Toolbar, ShortcutsHost (Burrow's `?` sheet), Toasts (toastError), ErrorBoundary, settings/ (the pages on Burrow's SettingsWindow and blocks), …
+  components/                Sidebar (on Burrow's Sidebar), hub/ (Board, TodayCard, Events, DayTimeline, Inspector, TodoList, ActivityTab, ActivityCard), Toolbar, ShortcutsHost (Burrow's `?` sheet), ErrorBoundary (Burrow's crash screen with the log), settings/ (the pages on Burrow's SettingsWindow and blocks), …
   windows/panel/             the overlay page: PanelApp and a view per overlay (Palette, Context, Status, OfferOff, Focus, Journal, Wizard, QuickNotes, Links, Jira, Projects, Music, Activity, ShortcutList, Sample), parts/, search/
   windows/settings/          the Settings window's page: SettingsApp
   windows/quicknotes/        the quick-notes editor's page: QuickNotesApp, useQuickNote, MarkdownEditor, markdown
   windows/rail/ railtip/     the rail and its tooltip: RailApp, RailTipApp
   stage/                     the Stage hooks: anchors, actions (stage.md)
   registry/settingsPages.ts  the Settings pages by id, in nav order
-  lib/ styles/ test/
+  lib/                       helpers: theme (Burrow's appearance), toast (`toastError` on Burrow's toasts), visible (`onShown`), shortcuts, …
+  styles/ test/
 docs/                        this folder; adr/ holds the decision records
 scripts/dev/ scripts/*.sh    dev loop, demo screens, e2e and smoke checks; release, install, stop, signing, clean build
 .claude/                     rules, agents, skills, settings
 ```
+
+## Webview hardening
+
+- **CSP** in `src-tauri/tauri.conf.json` (`app.security.csp` and `devCsp`,
+  [ADR 0037](adr/0037-hardened-runtime-strict-csp-and-no-navigation.md)): `default-src 'self'`,
+  `script-src 'self'`, `img-src 'self' data:`, `connect-src` only to Tauri IPC, `frame-src`, `object-src`,
+  `base-uri` and `form-action` `'none'`. Styles allow `'unsafe-inline'` and there is no
+  `style-src-elem 'self'`: CodeMirror in the quick-notes editor injects `<style>` elements. `devCsp` adds
+  inline scripts and Vite's HMR websocket ([backend: content security policy](backend.md#content-security-policy)).
+- **Navigation guard:** `burrow_tauri::navigation::guard()` (registered in `app.rs`) keeps every webview on
+  the bundled pages (and the dev server in debug builds); a blocked navigation is logged, and web links open
+  in the browser through `commands::open_url`.
+- **Native menu guard:** Burrow's `installNativeMenuGuard` in each page's `main.tsx` (the Daybook window,
+  Settings, the quick-notes editor, the rail and its tooltip) suppresses WebKit's context menu (Reload,
+  Inspect) outside text fields; Daybook's own menus are drawn in the page
+  ([ADR 0048](adr/0048-menus-are-drawn-in-the-page.md)). The overlay panel's `windows/panel/main.tsx` does not
+  install it yet.
+- **Hardened runtime:** the bundle is signed with it and `src-tauri/entitlements.plist`
+  (`scripts/sign-app.sh`, [ADR 0036](adr/0036-builds-are-signed-with-an-apple-development-certificate.md)).
 
 ## Platform
 

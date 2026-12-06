@@ -38,11 +38,12 @@ the binary `daybook`. There is no database: the data is small JSON files in the 
 4. **`app::start`** (`app.rs`) builds Tauri with `remote::Bridge`, the overlay's
    `Panel`, the feature services (`calls::Calls`, `wizard::Wizard`, `presence::Presence`, `slack::Slack`,
    `music::Music`, `timetracker::TimeTrackerService`, `activity::Activity`, `rail::RailState`), the command bus
-   (`bus::Commands`, filled by `commands_bus`), `shortcuts::Pause`, Burrow's `menu::MenuBar`, `tray::Shown`, `deep_link::PendingLinks` and
-   `http_api::HttpApi`:
+   (`bus::Commands`, filled by `commands_bus`), `shortcuts::Pause`, Burrow's `menu::MenuBar`, `tray::Shown`, `deep_link::PendingLinks`,
+   `automation::link::LinkQuestions` and `http_api::HttpApi`:
    - plugins: Burrow's log plugins ([Logging](#logging)), then `burrow_tauri::log::after_logging`, whose
      setup opens the stores (`app::open_state`: the debug demo seed or the release build's prototype import,
-     then `AppState::open`) and manages `AppState`, so whatever they log reaches the log; then opener, the
+     then `AppState::open`; an import is logged and held for the page as a launch notice, see
+     [Prototype import](#prototype-import)) and manages `AppState`, so whatever they log reaches the log; then opener, the
      navigation guard (`burrow_tauri::navigation::guard`, [Content security policy](#content-security-policy)),
      dialog, deep-link, global shortcut, notification, autostart (`autostart::plugin`,
      [Launch at login](#launch-at-login));
@@ -56,8 +57,7 @@ the binary `daybook`. There is no database: the data is small JSON files in the 
    client connecting while the app builds waits instead of finding no instance.
 
    Then `setup` runs: it logs the version, shows the app menu (`menu::refresh`), sends the initial launch
-   message's event (`launch::send`), reports the prototype import (`report_import`: the log and a launch notice,
-   see [Prototype import](#prototype-import)), installs the action log, calls
+   message's event (`launch::send`), installs the action log, calls
    `commands::apply_settings(app, None, &settings)`, installs the vault service, search, the tray
    (`tray::install`) and the global shortcuts (`shortcuts::apply`), then each feature (calendar, presence, the
    scheduler, the wizard, status, Slack, music, TimeTracker, activity; calls after every follower subscribed;
@@ -94,7 +94,7 @@ so the debug build has a LaunchAgent of its own named after its product name (`D
 touches the installed app's. The LaunchAgent is the truth and `settings.launchAtLogin` mirrors it:
 `status(app)` is `autostart::is_on`, `apply(app, enabled)` is `autostart::set` (its `AutostartError` becomes
 `io` through `from_burrow_errors!`), and
-`set(app, state, enabled)` applies, then saves the setting through `commands::save_settings` and returns
+`set(app, state, enabled)` applies, then saves the setting through `commands::change_settings` and returns
 `status`. The agent records the bundle path at enable time: after moving the app, turn it off and on again.
 
 A login launch runs `daybook --hidden`: the window stays invisible and the tray icon is the only sign the app
@@ -618,10 +618,11 @@ as a button. Their TS types are written in `src/api/types.ts`.
 ## Timers
 
 Every repeating background timer (`scheduler.rs`, `calls/watch.rs`, `music/mod.rs`, `status/mod.rs`,
-`status_rules/mod.rs`) uses `MissedTickBehavior::Delay`: after a sleep or a slow round the missed ticks never
+`status_rules/mod.rs`, `timetracker/call_drive.rs`) uses `MissedTickBehavior::Delay`: after a sleep or a slow round the missed ticks never
 fire back to back. Busy flags of background tasks (presence polling, the recent-timers fetch, the status rules'
 check) are cleared by `lock::ClearOnDrop`, the search index's `building` by its `Building` guard, so a task
-that panics or stops halfway never leaves them set.
+that panics or stops halfway never leaves them set. Every timer with its period and what stops it is listed in
+[architecture: timers](architecture.md#timers).
 
 ## Logging
 

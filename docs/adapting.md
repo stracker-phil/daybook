@@ -6,6 +6,14 @@ rules in `.claude/rules/` and to these docs. The `ship-step` skill runs after ev
 tests, lint, build, launch, commit), and subagents in `.claude/agents/` write the tests, run the suites and
 review changed files. This page lists what such changes touch.
 
+## Family catalog: last aligned 2026-12-05
+
+Daybook follows the family catalog (the `burrow` plugin's `app-blueprint` skill) and takes its shared code
+from Burrow by tag (`v0.8.0`, [architecture: Burrow](architecture.md#burrow),
+[ADR 0058](adr/0058-daybook-builds-on-burrow.md)). Last aligned with the catalog: 2026-12-05, the date of
+the last `burrow:app-blueprint align` audit. The next adoption or upgrade checks each entry of the catalog's
+`references/log.md` after this date and moves the date forward when its plan is done.
+
 ## Identity
 
 The app's name and ids live in a few places. Change them together. Debug builds (`bun run build:app`) are a
@@ -29,9 +37,9 @@ never read the owner's data ([ADR 0033](adr/0033-the-debug-build-runs-on-demo-da
 | Notification settings | read from macOS | count as persistent; `DAYBOOK_NOTIFICATIONS=temporary\|off\|not_asked` pretends a state, `system` reads macOS | `dev.rs` `notifications`, `notify/settings.rs` |
 | TimeTracker | `~/.local/bin/timetracker` | the stand-in `scripts/dev/demo/timetracker`; commands that change data are only logged | `timetracker/cli.rs` `DEFAULT_PATH`, `Cli`; `timetracker/client.rs` `changes_data` |
 | Taskboard | the `taskboard` tool | the debug Taskboard through `taskboard-debug://issue/<key>` | `jira/taskboard.rs` (`Taskboard`, `DebugTaskboard`), `jira/mod.rs` |
-| Prototype import | on the first launch | never | `lib.rs`, `store/import/` |
+| Prototype import | on the first launch | never | `app.rs` `prepare_data`, `store/import/` |
 | Global shortcuts | registered | none | `shortcuts/` ([ADR 0030](adr/0030-global-shortcuts-only-in-release-builds.md)) |
-| Demo seed | none | an empty data folder gets demo settings; `daybook dev seed --yes [--vault <dir>]` starts over | `demo/`, `lib.rs` |
+| Demo seed | none | an empty data folder gets demo settings; `daybook dev seed --yes [--vault <dir>]` starts over | `demo/` (`seed_first_run`, `run_cli`), `app.rs` `prepare_data`, `lib.rs` (`dev seed`) |
 | Logs dir | `~/Library/Logs/com.philippstracker.daybook/` | `….daybook.debug/` | Tauri's `app_log_dir`, from the identifier |
 | LaunchAgent | `~/Library/LaunchAgents/Daybook.plist`, written by `tauri-plugin-autostart` and named after `productName` | its own, `Daybook (Debug).plist` (`APP_NAME`) | `autostart.rs` (Burrow's `autostart::plugin_with_debug_agent`, `--hidden`) |
 | Keychain | generic passwords, service = the bundle identifier: accounts `slack-token` and `api-token` (the HTTP API) | the debug identifier | `burrow_core::secrets`, `slack/token.rs`, `http_api/token.rs` |
@@ -104,7 +112,7 @@ folder.
 - The Slack token (`slack-token.bin`, Electron safeStorage) can't be read: the report asks for it again.
 - `settings.json` is written last, so an import that fails part-way runs again at the next start.
 
-Owner-specific: delete the module and its calls in `lib.rs` and `app.rs` (`report_import`) to drop it.
+Owner-specific: delete the module and its calls in `app.rs` (`prepare_data`, `open_state`) to drop it.
 
 ## Platform-specific code
 
@@ -181,3 +189,12 @@ handler and the `ExitRequested` `prevent_exit`), or keep running and rely on the
 - **No color literal outside a palette.**
 - **Tests with every change**, through public interfaces ([`.claude/rules/testing.md`](../.claude/rules/testing.md)).
 - **One commit per step or unit**, each revertible, never pushed ([`.claude/rules/commits.md`](../.claude/rules/commits.md)).
+- **Small feature modules** ([ADR 0034](adr/0034-small-feature-modules.md)): by feature, pure cores, a trait
+  only where a second implementation exists; split files over ~400 lines.
+- **Debug is a separate app on demo data** ([ADR 0033](adr/0033-the-debug-build-runs-on-demo-data.md));
+  nothing in the repo carries real data ([`.claude/rules/demo-data.md`](../.claude/rules/demo-data.md)).
+- **Shared code from Burrow by tag**, never as a copy; a piece Daybook keeps has its reason in
+  [ADR 0058](adr/0058-daybook-builds-on-burrow.md).
+- **Docs by file and symbol**, never by line number; the affected page changes in the same commit.
+- **One ADR per decision**, updated when it changes: the old choice moves to Rejected and Status gains a dated
+  line ([adr/README.md](adr/README.md)).

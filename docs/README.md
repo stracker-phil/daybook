@@ -5,7 +5,7 @@ use it, see the [project README](../README.md).
 
 | Page | Covers |
 |---|---|
-| [architecture.md](architecture.md) | Design rules, process model, repository map |
+| [architecture.md](architecture.md) | Design rules, Burrow, process model, timers, repository map, webview hardening |
 | [backend.md](backend.md) | Rust core: startup, `AppState`, Tauri commands, events, CLI and single-instance IPC, window lifecycle, tray, persistence, errors, native menu, logging, content security policy |
 | [frontend.md](frontend.md) | React app: boot, store, API boundary, command registry, components, overlay parts, styling, tests |
 | [vault.md](vault.md) | The vault: daily-note location, sections, note ops, the journal, the writer, waiting changes, creating notes, the watcher, open todos, quick notes |
@@ -44,5 +44,6 @@ The rules in [`.claude/rules/`](../.claude/rules/) are binding for changes:
 
 Daybook is one app of the owner's family and shares their stack, process and look. When this repo has no
 answer yet, look in the family catalog (the `burrow` plugin's `app-blueprint` skill, `../burrow`): its
-`references/apps.md` lists the sibling apps and what each is the reference for. Read them; never write to
-them.
+`references/apps.md` lists the sibling apps and what each is the reference for. Shared code comes from Burrow
+by tag, never as a copy ([architecture: Burrow](architecture.md#burrow),
+[ADR 0058](adr/0058-daybook-builds-on-burrow.md)). Read the siblings and Burrow; never write to them.
