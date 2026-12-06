@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type Rail, type RailButton, type RailModel, type RailShown, type RailTool, type Status, type ToolId } from "../../api";
+import { events } from "../../test/apiMock";
 import { settings } from "../../test/settings";
 import { RailApp } from "./RailApp";
 
@@ -37,10 +38,9 @@ const button = (name: string) => screen.getByRole("button", { name });
 
 /** The point Rust relays over a button; `null` is the pointer leaving the rail. */
 async function movePointer(over: HTMLElement | null) {
-  await vi.waitFor(() => expect(mocked.onRailPointer).toHaveBeenCalled());
-  const handler = mocked.onRailPointer.mock.calls.at(-1)![0];
+  await vi.waitFor(() => expect(events.listening("rail_pointer")).toBeGreaterThan(0));
   vi.mocked(document.elementFromPoint).mockReturnValue(over);
-  await act(async () => handler(over ? { x: 1, y: 1 } : null));
+  await act(async () => events.emit("rail_pointer", over ? { x: 1, y: 1 } : null));
 }
 
 describe("RailApp", () => {

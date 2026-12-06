@@ -6,6 +6,7 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 
 import { api } from "../../api";
 import { resetStore, useStore } from "../../state/store";
+import { events } from "../../test/apiMock";
 import { settings } from "../../test/settings";
 import { SettingsApp } from "./SettingsApp";
 
@@ -17,7 +18,7 @@ async function renderSettings(search = "") {
   resetStore();
   render(<SettingsApp />);
   await screen.findByRole("navigation", { name: "Settings pages" });
-  await vi.waitFor(() => expect(mocked.onOpenSettings).toHaveBeenCalled());
+  await vi.waitFor(() => expect(events.listening("open_settings")).toBeGreaterThan(0));
   // This window's own load must be done: a stale load of an earlier test could have filled the store already.
   await mocked.getSettings.mock.results[0].value;
   await mocked.getKeybindings.mock.results[0].value;
@@ -25,7 +26,7 @@ async function renderSettings(search = "") {
 }
 
 function openSettingsEvent(page: string) {
-  act(() => mocked.onOpenSettings.mock.calls[0][0](page));
+  events.emit("open_settings", page);
 }
 
 describe("SettingsApp", () => {
@@ -84,8 +85,8 @@ describe("SettingsApp", () => {
 
   it("applies the settings the backend announces as saved", async () => {
     await renderSettings();
-    await vi.waitFor(() => expect(mocked.onSettingsChanged).toHaveBeenCalled());
-    act(() => mocked.onSettingsChanged.mock.calls.forEach(([handler]) => handler(settings({ accent: "blue" }))));
+    await vi.waitFor(() => expect(events.listening("settings_changed")).toBeGreaterThan(0));
+    events.emit("settings_changed", settings({ accent: "blue" }));
     expect(useStore.getState().settings).toMatchObject({ accent: "blue" });
   });
 
@@ -113,8 +114,8 @@ describe("SettingsApp", () => {
     await renderSettings("?page=shortcuts");
     const recorder = () => screen.findByRole("button", { name: "Record shortcut for Toggle inspector" });
     expect(await recorder()).toHaveTextContent("⌃⌘I");
-    await vi.waitFor(() => expect(mocked.onKeybindingsChanged).toHaveBeenCalled());
-    act(() => mocked.onKeybindingsChanged.mock.calls[0][0]({ "inspector.toggle": "Mod+Shift+J" }));
+    await vi.waitFor(() => expect(events.listening("keybindings_changed")).toBeGreaterThan(0));
+    events.emit("keybindings_changed", { "inspector.toggle": "Mod+Shift+J" });
     expect(await recorder()).toHaveTextContent("⇧⌘J");
   });
 });

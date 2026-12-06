@@ -187,7 +187,6 @@ describe("ContextsPage", () => {
     const withWorkCalendars = (calendars: string[]) => settings().contexts.map((c) => (c.id === "work" ? { ...c, calendars } : c));
     const renderCalendars = (info: CalendarInfo, chosen: string[] = []) => {
       mocked.calendarInfo.mockResolvedValue(info);
-      mocked.onCalendarChanged.mockResolvedValue(() => {});
       renderPage({ contexts: withWorkCalendars(chosen) });
     };
 

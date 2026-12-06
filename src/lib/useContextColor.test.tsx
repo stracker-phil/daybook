@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api, type ContextState } from "../api";
+import { events } from "../test/apiMock";
 import { applyContextColor, useContextColor } from "./useContextColor";
 
 const mocked = vi.mocked(api, true);
@@ -55,28 +56,18 @@ describe("useContextColor", () => {
   });
 
   it("follows a context switch", async () => {
-    let changed: () => void = () => {};
-    mocked.onContextChanged.mockImplementation(async (handler) => {
-      changed = () => handler({ id: "private" });
-      return () => {};
-    });
     render(<Host />);
     await vi.waitFor(() => expect(root()).toBe("blue"));
     mocked.contextState.mockResolvedValue({ ...STATE, current: "private" });
-    changed();
+    events.emit("context_changed", { id: "private" });
     await vi.waitFor(() => expect(root()).toBe("green"));
   });
 
   it("follows a settings save that recolours the current context", async () => {
-    let saved: () => void = () => {};
-    mocked.onSettingsChanged.mockImplementation(async (handler) => {
-      saved = () => handler({} as never);
-      return () => {};
-    });
     render(<Host />);
     await vi.waitFor(() => expect(root()).toBe("blue"));
     mocked.contextState.mockResolvedValue({ ...STATE, contexts: [{ id: "work", title: "Work", color: "red" }, STATE.contexts[1]] });
-    saved();
+    events.emit("settings_changed", {} as never);
     await vi.waitFor(() => expect(root()).toBe("red"));
   });
 

@@ -9,6 +9,7 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 import { api } from "../../api";
 import { registerSettingsPage } from "../../registry/settingsPages";
 import { resetStore, useStore } from "../../state/store";
+import { events } from "../../test/apiMock";
 import { settings } from "../../test/settings";
 import { SettingsWindow } from "./SettingsWindow";
 import { choose, popUpOptions, popUpValue } from "../../test/popUp";
@@ -207,8 +208,8 @@ describe("SettingsWindow", () => {
 
       it("focuses the search field when Search (⌘F) reaches the window", async () => {
         renderWindow();
-        await vi.waitFor(() => expect(mocked.onSettingsFind).toHaveBeenCalled());
-        act(() => void mocked.onSettingsFind.mock.calls.at(-1)![0]());
+        await vi.waitFor(() => expect(events.listening("settings_find")).toBeGreaterThan(0));
+        events.emit("settings_find", undefined);
         expect(searchField()).toHaveFocus();
       });
     });

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type RoutineStepView } from "../../api";
+import { events } from "../../test/apiMock";
 import { hintKeys } from "../../test/panelHints";
 import { settings } from "../../test/settings";
 import { WizardView, linkLabel } from "./WizardView";
@@ -237,22 +238,21 @@ describe("WizardView", () => {
   });
 
   describe("re-reading", () => {
-    async function changed(steps: RoutineStepView[], listener: "onNoteChanged" | "onSettingsChanged") {
+    async function changed(steps: RoutineStepView[], event: "note_changed" | "settings_changed") {
       mocked.routineViewToday.mockResolvedValue({ id: "morning", name: "Morning", steps });
-      const handler = mocked[listener].mock.calls[0][0] as (payload: unknown) => void;
-      await act(async () => handler(listener === "onNoteChanged" ? { day: null } : settings()));
+      await act(async () => (event === "note_changed" ? events.emit(event, { day: null }) : events.emit(event, settings())));
     }
 
     it("shows ticks made in Obsidian when the note changes", async () => {
       await renderWizard([step(0, "A"), step(1, "B")]);
-      await changed([step(0, "A", { done: true }), step(1, "B")], "onNoteChanged");
+      await changed([step(0, "A", { done: true }), step(1, "B")], "note_changed");
       expect(screen.getByText("1 of 2")).toBeInTheDocument();
       expect(isTicked("A")).toBe(true);
     });
 
     it("shows the new items when Settings change", async () => {
       await renderWizard([step(0, "A")]);
-      await changed([step(0, "A"), step(1, "Added")], "onSettingsChanged");
+      await changed([step(0, "A"), step(1, "Added")], "settings_changed");
       expect(screen.getByRole("option", { name: /Added/ })).toBeInTheDocument();
     });
   });

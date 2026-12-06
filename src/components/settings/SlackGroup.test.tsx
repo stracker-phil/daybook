@@ -7,6 +7,7 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 
 import { api, type SlackInfo } from "../../api";
 import { resetStore } from "../../state/store";
+import { events } from "../../test/apiMock";
 import { settings } from "../../test/settings";
 import { SlackGroup } from "./SlackGroup";
 
@@ -29,7 +30,6 @@ describe("SlackGroup", () => {
     mocked.slackConnect.mockResolvedValue({ team: "Acme", user: "pat" });
     mocked.slackTest.mockResolvedValue({ team: "Acme", user: "pat" });
     mocked.slackDisconnect.mockResolvedValue(undefined);
-    mocked.onSlackChanged.mockResolvedValue(() => {});
   });
 
   describe("without a token", () => {
@@ -77,14 +77,9 @@ describe("SlackGroup", () => {
     });
 
     it("shows the connection after Slack announces the token", async () => {
-      let changed: () => void = () => {};
-      mocked.onSlackChanged.mockImplementation(async (handler) => {
-        changed = handler;
-        return () => {};
-      });
       await renderGroup({ connected: false, identity: null });
       mocked.slackInfo.mockResolvedValue(CONNECTED);
-      changed();
+      events.emit("slack_changed", undefined);
       expect(await screen.findByText("Connected")).toBeInTheDocument();
       expect(screen.queryByLabelText("User token")).not.toBeInTheDocument();
     });

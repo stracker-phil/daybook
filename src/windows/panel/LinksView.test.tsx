@@ -1,11 +1,11 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type LinkItem, type QuickAccess } from "../../api";
-import { createApiMock } from "../../test/apiMock";
+import { createApiMock, events } from "../../test/apiMock";
 import { linkEdit, linkItem, quickAccess, quickLink } from "../../test/links";
 import { hintKeys } from "../../test/panelHints";
 import { settings } from "../../test/settings";
@@ -503,7 +503,7 @@ describe("LinksView", () => {
   it("reads the list again when the settings change", async () => {
     await renderView([BOARD]);
     mocked.linksView.mockResolvedValue(quickAccess([BOARD, WIKI]));
-    act(() => mocked.onSettingsChanged.mock.calls.forEach(([handler]) => handler(settings())));
+    events.emit("settings_changed", settings());
     expect(await screen.findByRole("option", { name: /Wiki/ })).toBeInTheDocument();
   });
 

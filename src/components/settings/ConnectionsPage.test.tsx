@@ -15,9 +15,7 @@ describe("ConnectionsPage", () => {
     vi.clearAllMocks();
     mocked.vaultInfo.mockResolvedValue({ dailyNotes: null, todayNote: null, todayNoteExists: false, obsidianCli: null });
     mocked.calendarInfo.mockResolvedValue({ access: "full-access", calendars: [] });
-    mocked.onCalendarChanged.mockResolvedValue(() => {});
     mocked.slackInfo.mockResolvedValue({ connected: false, identity: null });
-    mocked.onSlackChanged.mockResolvedValue(() => {});
     resetStore({ settings: settings() });
   });
 

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type ActivityProject, type ActivitySession, type ActivitySuggestion, type TimerChanged, type TimerState } from "../../api";
+import { events } from "../../test/apiMock";
 import { hintKeys } from "../../test/panelHints";
 import { ActivityView } from "./ActivityView";
 
@@ -726,7 +727,7 @@ describe("ActivityView", () => {
   });
 
   describe("timer_changed", () => {
-    const push = (value: TimerChanged) => act(() => mocked.onTimerChanged.mock.lastCall![0](value));
+    const push = (value: TimerChanged) => events.emit("timer_changed", value);
 
     it("shows TimeTracker's new state", async () => {
       await renderView();

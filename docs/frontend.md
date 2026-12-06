@@ -505,9 +505,14 @@ window's `--hairline`, `--wash` and `--wash-strong`), `sidebar.css`, `board.css`
   mocked.getSettings.mockResolvedValue(settings({ accent: "blue" }));
   ```
 
-  `createApiMock()` (`src/test/apiMock.ts`) returns every `api` member as a `vi.fn()` with a harmless default
-  (subscriptions resolve to a no-op unlisten); a new `api` member needs a default there, or the type check
-  fails. It imports from `../api/types` only, never the store or `../api`.
+  `createApiMock()` (`src/test/apiMock.ts`) is Burrow's `mockApi<typeof api>()` (`@burrow/ui/testing`): every
+  `api` member is a `vi.fn()` around a harmless default; a new `api` member needs a default there, or the type
+  check fails. It imports from `../api/types` only, never the store or `../api`.
+- **Events.** Every `onX` of the mock subscribes to the one `events` hub of `apiMock.ts` (Burrow's
+  `createEventHub<EventPayloads>()`, keyed by Rust's event names). A test fires an event with
+  `events.emit("settings_changed", settings())` (inside `act`; `undefined` for an event without a payload) and
+  waits for a subscription with `events.listening("settings_changed")`. A new event needs its entry in
+  `EventPayloads` and its `onX: events.on("…")` in the mock.
 - **Overlay footers.** `src/test/panelHints.ts` `hintKeys(label)`: the key caps of the footer hint with that
   label, in order, or null when the footer shows none.
 - **Fixtures.** `src/test/settings.ts`: `settings(patch)`, Rust's `Settings::default()` (`src/test/default-settings.json`, kept exact by a Rust drift test; `UPDATE_FIXTURES=1` rewrites it) with the orange accent.

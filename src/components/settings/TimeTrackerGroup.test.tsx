@@ -1,5 +1,5 @@
 import { shownToasts } from "@burrow/ui";
-import { act, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,6 +7,7 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 
 import { api, type Settings, type TimeTrackerInfo } from "../../api";
 import { resetStore } from "../../state/store";
+import { events } from "../../test/apiMock";
 import { settings } from "../../test/settings";
 import { TimeTrackerGroup } from "./TimeTrackerGroup";
 
@@ -72,8 +73,8 @@ describe("TimeTrackerGroup", () => {
       renderGroup();
       await screen.findByText("TimeTracker isn't running");
       mocked.timetrackerInfo.mockResolvedValueOnce(info());
-      await vi.waitFor(() => expect(mocked.onTimerChanged).toHaveBeenCalled());
-      act(() => mocked.onTimerChanged.mock.calls.forEach(([handler]) => handler({} as never)));
+      await vi.waitFor(() => expect(events.listening("timer_changed")).toBeGreaterThan(0));
+      events.emit("timer_changed", {} as never);
       expect(await screen.findByText("Running · 0.1.0")).toBeInTheDocument();
     });
   });

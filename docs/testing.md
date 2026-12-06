@@ -64,8 +64,9 @@ launch and commit at the end of every step.
 The setup, mocking and fixtures are described in [frontend.md](frontend.md#tests). In short:
 - Tests are `*.test.ts(x)` files next to their code; `src/test-setup.ts` registers the core scopes and
   settings pages before each test and pretends to be a Mac.
-- They mock the `src/api` module with `createApiMock()` (`src/test/apiMock.ts`); `src/test/settings.ts`
-  builds `Settings` values.
+- They mock the `src/api` module with `createApiMock()` (`src/test/apiMock.ts`, on Burrow's `mockApi`) and
+  fire Rust's events through its `events` hub (`createEventHub`); `src/test/settings.ts` builds `Settings`
+  values.
 - They use Testing Library queries by role or text and `userEvent`.
 - Guards: `src/test/boundary.test.ts` (Tauri imports only in `api.ts` files), `src/styles/colors.test.ts`
   (no color literal outside the palettes, matching palettes) and `src/styles/contrast.test.ts` (text contrast

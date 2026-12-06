@@ -1,32 +1,92 @@
-import { vi } from "vitest";
+import { createEventHub, mockApi, type MockedApi } from "@burrow/ui/testing";
 import type { api as realApi } from "../api";
-// Must not import the store or "../api": they would load the real api module while it is being mocked.
-import { EMPTY_UI_STATE, type Keybindings, type MusicState, type NoteSectionRef, type QuickNoteSaved, type Settings, type TimeTrackerDay, type UiState } from "../api/types";
+// Must not import the store or "../api" at runtime: they would load the real api module while it is being mocked.
+import {
+  EMPTY_UI_STATE,
+  type ContextChanged,
+  type Keybindings,
+  type LinkQuestion,
+  type MusicState,
+  type NoteChanged,
+  type NoteSectionRef,
+  type PanelSession,
+  type QuickNotePresentation,
+  type QuickNoteSaved,
+  type RailModel,
+  type RailPoint,
+  type RailShown,
+  type RailTipContent,
+  type RemoteEvent,
+  type Settings,
+  type StageActRequest,
+  type StatusChanged,
+  type TimerChanged,
+  type TimeTrackerDay,
+  type UiState,
+} from "../api/types";
 import { settings } from "./settings";
 
-const noUnlisten = () => Promise.resolve(() => {});
+/** The payload of every event Rust pushes, by event name; `void` for an event without one. */
+export interface EventPayloads {
+  launch: void;
+  window_opened: void;
+  open_settings: string;
+  settings_find: void;
+  link_question: LinkQuestion;
+  toggle_inspector: void;
+  context_changed: ContextChanged;
+  status_changed: StatusChanged;
+  calendar_changed: void;
+  call_changed: void;
+  music_changed: MusicState;
+  slack_changed: void;
+  timer_changed: TimerChanged;
+  activity_changed: void;
+  show_activity_tab: void;
+  settings_changed: Settings;
+  keybindings_changed: Keybindings;
+  note_changed: NoteChanged;
+  panel_session: PanelSession | null;
+  quick_note_target: void;
+  quick_note_presentation: QuickNotePresentation;
+  rail_model: RailModel;
+  rail_shown: RailShown;
+  rail_pointer: RailPoint | null;
+  rail_tip_content: RailTipContent;
+  rail_tip_placed: number;
+  rail_tip_hidden: void;
+  rail_tip_pointer: RailPoint | null;
+  "stage:collect": string;
+  "stage:act": StageActRequest;
+  remote: RemoteEvent;
+}
+
+/** Rust's events for tests: every `onX` of the mocked `api` subscribes here, `events.emit(name, payload)` fires it. */
+export const events = createEventHub<EventPayloads>();
+
 const CLOSED_MUSIC: MusicState = { entries: [], player: "closed", track: null, volume: null, entry: null };
+const EMPTY_LINKS = { now: [], more: [], context: null, project: null };
 
 /** An `api` where every call resolves to a valid default; override per test with mockResolvedValue. */
-export function createApiMock(): typeof realApi {
+export function createApiMock(): MockedApi<typeof realApi> {
   // Patches pile up on whatever `getSettings` resolves to, as Rust merges them into the stored settings.
   let saved: Partial<Settings> = {};
-  const mock: typeof realApi = {
-    getSettings: vi.fn().mockResolvedValue(settings()),
-    updateSettings: vi.fn(async (patch: Partial<Settings>) => {
+  const mock: MockedApi<typeof realApi> = mockApi<typeof realApi>({
+    getSettings: async () => settings(),
+    updateSettings: async (patch: Partial<Settings>) => {
       saved = { ...saved, ...patch };
       return { ...(await mock.getSettings()), ...saved };
-    }),
-    getKeybindings: vi.fn().mockResolvedValue({}),
-    setKeybindings: vi.fn(async (bindings: Keybindings) => bindings),
-    getUiState: vi.fn().mockResolvedValue(EMPTY_UI_STATE),
-    setUiState: vi.fn(async (ui: UiState) => ui),
-    autostartSet: vi.fn(async (enabled: boolean) => enabled),
-    autostartStatus: vi.fn().mockResolvedValue(false),
-    openLogFolder: vi.fn().mockResolvedValue(undefined),
-    runCommand: vi.fn().mockResolvedValue(undefined),
-    diagnosticsGet: vi.fn().mockResolvedValue({ groups: [] }),
-    aboutInfo: vi.fn().mockResolvedValue({
+    },
+    getKeybindings: async () => ({}),
+    setKeybindings: async (bindings: Keybindings) => bindings,
+    getUiState: async () => EMPTY_UI_STATE,
+    setUiState: async (ui: UiState) => ui,
+    autostartSet: async (enabled: boolean) => enabled,
+    autostartStatus: async () => false,
+    openLogFolder: async () => undefined,
+    runCommand: async () => undefined,
+    diagnosticsGet: async () => ({ groups: [] }),
+    aboutInfo: async () => ({
       name: "Daybook",
       version: "1.2.3",
       configDir: "/Users/example/Library/Application Support/com.example.daybook",
@@ -38,20 +98,20 @@ export function createApiMock(): typeof realApi {
         { host: "music.example.com", sends: "The artist names you search for." },
       ],
     }),
-    contextState: vi.fn().mockResolvedValue({ contexts: [], current: null }),
-    paletteQuery: vi.fn().mockResolvedValue({ prefix: null, prefixes: [], groups: [] }),
-    paletteRun: vi.fn().mockResolvedValue(undefined),
-    shortcutsPause: vi.fn().mockResolvedValue(undefined),
-    openUrl: vi.fn().mockResolvedValue(undefined),
-    logError: vi.fn().mockResolvedValue(undefined),
-    takeLaunchEvents: vi.fn().mockResolvedValue([]),
-    remoteReply: vi.fn().mockResolvedValue(undefined),
-    chooseFolder: vi.fn().mockResolvedValue(null),
-    dailyNoteOpen: vi.fn().mockResolvedValue(undefined),
-    todoOpen: vi.fn().mockResolvedValue(undefined),
-    todoComplete: vi.fn().mockResolvedValue(undefined),
-    shortcutOverview: vi.fn().mockResolvedValue({ registered: true, global: [], menu: [] }),
-    hubView: vi.fn().mockResolvedValue({
+    contextState: async () => ({ contexts: [], current: null }),
+    paletteQuery: async () => ({ prefix: null, prefixes: [], groups: [] }),
+    paletteRun: async () => undefined,
+    shortcutsPause: async () => undefined,
+    openUrl: async () => undefined,
+    logError: async () => undefined,
+    takeLaunchEvents: async () => [],
+    remoteReply: async () => undefined,
+    chooseFolder: async () => null,
+    dailyNoteOpen: async () => undefined,
+    todoOpen: async () => undefined,
+    todoComplete: async () => undefined,
+    shortcutOverview: async () => ({ registered: true, global: [], menu: [] }),
+    hubView: async () => ({
       day: "2026-10-24",
       isToday: true,
       weekday: "Saturday",
@@ -75,10 +135,10 @@ export function createApiMock(): typeof realApi {
       timetracker: { command: "timetracker:show", label: "Open in TimeTracker" },
       activityTab: false,
     }),
-    calendarInfo: vi.fn().mockResolvedValue({ access: "full-access", calendars: [] }),
-    calendarRequestAccess: vi.fn().mockResolvedValue("full-access"),
-    calendarJoin: vi.fn().mockResolvedValue(undefined),
-    callsInfo: vi.fn().mockResolvedValue({
+    calendarInfo: async () => ({ access: "full-access", calendars: [] }),
+    calendarRequestAccess: async () => "full-access",
+    calendarJoin: async () => undefined,
+    callsInfo: async () => ({
       detecting: true,
       active: null,
       accessibility: true,
@@ -86,14 +146,14 @@ export function createApiMock(): typeof realApi {
       error: null,
       builtIns: settings().meetings.rules.map((rule) => ({ rule, check: `Recognizes ${rule.app} calls.` })),
     }),
-    callsRequestAccess: vi.fn().mockResolvedValue(true),
-    callsPickApp: vi.fn().mockResolvedValue(null),
-    slackInfo: vi.fn().mockResolvedValue({ connected: false, identity: null }),
-    slackConnect: vi.fn().mockResolvedValue({ team: "Acme", user: "pat" }),
-    slackTest: vi.fn().mockResolvedValue({ team: "Acme", user: "pat" }),
-    slackDisconnect: vi.fn().mockResolvedValue(undefined),
-    linkAnswer: vi.fn().mockResolvedValue(undefined),
-    automationInfo: vi.fn().mockResolvedValue({
+    callsRequestAccess: async () => true,
+    callsPickApp: async () => null,
+    slackInfo: async () => ({ connected: false, identity: null }),
+    slackConnect: async () => ({ team: "Acme", user: "pat" }),
+    slackTest: async () => ({ team: "Acme", user: "pat" }),
+    slackDisconnect: async () => undefined,
+    linkAnswer: async () => undefined,
+    automationInfo: async () => ({
       cli: { path: "/Users/pat/.local/bin/daybook", linked: true },
       api: { running: false, error: null, port: 27180 },
       token: "secret-token",
@@ -106,105 +166,110 @@ export function createApiMock(): typeof realApi {
         'curl -s -H "Authorization: Bearer <token>" -d status=break -d note=Lunch http://127.0.0.1:27180/v1/status',
       ],
     }),
-    automationNewToken: vi.fn().mockResolvedValue("new-token"),
-    stageRevealFile: vi.fn().mockResolvedValue(undefined),
-    stageAnchors: vi.fn().mockResolvedValue(undefined),
-    stageDone: vi.fn().mockResolvedValue(undefined),
-    statusSet: vi.fn().mockResolvedValue(undefined),
-    focusInfo: vi.fn().mockResolvedValue({ body: "", projects: [], slack: "none", channel: "" }),
-    focusSave: vi.fn().mockResolvedValue(undefined),
-    focusSend: vi.fn().mockResolvedValue(undefined),
-    journalInfo: vi.fn().mockResolvedValue({ groups: [], noteExists: true }),
-    journalSave: vi.fn().mockResolvedValue(undefined),
-    routineViewToday: vi.fn().mockResolvedValue({ id: "morning", name: "Morning", steps: [] }),
-    routineStep: vi.fn().mockResolvedValue(undefined),
-    routineOpenLink: vi.fn().mockResolvedValue(undefined),
-    panelKeepOpen: vi.fn().mockResolvedValue(undefined),
-    vaultInfo: vi.fn().mockResolvedValue({ dailyNotes: null, todayNote: null, todayNoteExists: false, obsidianCli: null }),
-    quickNotesList: vi.fn().mockResolvedValue({ rows: [], hasTopics: false, notesHeading: "## Notes" }),
-    quickNotesOpen: vi.fn().mockResolvedValue(undefined),
-    quickNoteGet: vi.fn().mockResolvedValue(null),
-    quickNoteSave: vi.fn(async (topic: NoteSectionRef, newTitle: string, body: string): Promise<QuickNoteSaved> => ({ kind: "saved", topic: { ...topic, title: newTitle }, body, nested: false })),
-    quickNotesClose: vi.fn().mockResolvedValue(undefined),
-    quickNotesPresentation: vi.fn().mockResolvedValue({ presenting: false }),
-    searchQuery: vi.fn().mockResolvedValue({ results: [], terms: [], scopes: [], indexing: false, notes: 0 }),
-    searchScopes: vi.fn().mockResolvedValue({ names: ["all"], problems: [] }),
-    searchNote: vi.fn(async (path: string) => ({ path, name: path, folder: "", markdown: "" })),
-    searchAsset: vi.fn().mockResolvedValue("data:image/png;base64,"),
-    searchOpen: vi.fn().mockResolvedValue(undefined),
-    searchLink: vi.fn().mockResolvedValue("[[Note]]"),
-    searchOpenUrl: vi.fn().mockResolvedValue(undefined),
-    linksView: vi.fn().mockResolvedValue({ now: [], more: [], context: null, project: null }),
-    linksCheck: vi.fn().mockResolvedValue({ target: null, problem: null, title: "", url: false, existing: null }),
-    linksAdd: vi.fn().mockResolvedValue({ view: { now: [], more: [], context: null, project: null }, index: 0 }),
-    linksReplace: vi.fn().mockResolvedValue({ view: { now: [], more: [], context: null, project: null }, index: 0 }),
-    linksRemove: vi.fn().mockResolvedValue({ view: { now: [], more: [], context: null, project: null }, index: null }),
-    linksRestore: vi.fn().mockResolvedValue({ view: { now: [], more: [], context: null, project: null }, index: 0 }),
-    linksMove: vi.fn().mockResolvedValue({ view: { now: [], more: [], context: null, project: null }, index: 0 }),
-    projectsView: vi.fn().mockResolvedValue([]),
-    jiraOpen: vi.fn().mockResolvedValue("QRS-6805"),
-    jiraSuggestions: vi.fn().mockResolvedValue([]),
-    launcherProjects: vi.fn().mockResolvedValue({ found: true, projects: [], error: null }),
-    timetrackerInfo: vi.fn().mockResolvedValue({ path: "/Users/pat/.local/bin/timetracker", defaultPath: "~/.local/bin/timetracker", state: "available", version: "0.1.0" }),
-    timetrackerProjects: vi.fn().mockResolvedValue({ state: "available", projects: [] }),
-    timetrackerTimer: vi.fn().mockResolvedValue({ tt: "available", timer: null }),
-    timetrackerDay: vi.fn(async (day: string): Promise<TimeTrackerDay> => ({
+    automationNewToken: async () => "new-token",
+    stageRevealFile: async () => undefined,
+    stageAnchors: async () => undefined,
+    stageDone: async () => undefined,
+    statusSet: async () => undefined,
+    focusInfo: async () => ({ body: "", projects: [], slack: "none", channel: "" }),
+    focusSave: async () => undefined,
+    focusSend: async () => undefined,
+    journalInfo: async () => ({ groups: [], noteExists: true }),
+    journalSave: async () => undefined,
+    routineViewToday: async () => ({ id: "morning", name: "Morning", steps: [] }),
+    routineStep: async () => undefined,
+    routineOpenLink: async () => undefined,
+    panelKeepOpen: async () => undefined,
+    vaultInfo: async () => ({ dailyNotes: null, todayNote: null, todayNoteExists: false, obsidianCli: null }),
+    quickNotesList: async () => ({ rows: [], hasTopics: false, notesHeading: "## Notes" }),
+    quickNotesOpen: async () => undefined,
+    quickNoteGet: async () => null,
+    quickNoteSave: async (topic: NoteSectionRef, newTitle: string, body: string): Promise<QuickNoteSaved> => ({
+      kind: "saved",
+      topic: { ...topic, title: newTitle },
+      body,
+      nested: false,
+    }),
+    quickNotesClose: async () => undefined,
+    quickNotesPresentation: async () => ({ presenting: false }),
+    searchQuery: async () => ({ results: [], terms: [], scopes: [], indexing: false, notes: 0 }),
+    searchScopes: async () => ({ names: ["all"], problems: [] }),
+    searchNote: async (path: string) => ({ path, name: path, folder: "", markdown: "" }),
+    searchAsset: async () => "data:image/png;base64,",
+    searchOpen: async () => undefined,
+    searchLink: async () => "[[Note]]",
+    searchOpenUrl: async () => undefined,
+    linksView: async () => EMPTY_LINKS,
+    linksCheck: async () => ({ target: null, problem: null, title: "", url: false, existing: null }),
+    linksAdd: async () => ({ view: EMPTY_LINKS, index: 0 }),
+    linksReplace: async () => ({ view: EMPTY_LINKS, index: 0 }),
+    linksRemove: async () => ({ view: EMPTY_LINKS, index: null }),
+    linksRestore: async () => ({ view: EMPTY_LINKS, index: 0 }),
+    linksMove: async () => ({ view: EMPTY_LINKS, index: 0 }),
+    projectsView: async () => [],
+    jiraOpen: async () => "QRS-6805",
+    jiraSuggestions: async () => [],
+    launcherProjects: async () => ({ found: true, projects: [], error: null }),
+    timetrackerInfo: async () => ({ path: "/Users/pat/.local/bin/timetracker", defaultPath: "~/.local/bin/timetracker", state: "available", version: "0.1.0" }),
+    timetrackerProjects: async () => ({ state: "available", projects: [] }),
+    timetrackerTimer: async () => ({ tt: "available", timer: null }),
+    timetrackerDay: async (day: string): Promise<TimeTrackerDay> => ({
       state: "available",
       activity: { day, isToday: true, cards: [], total: "0m", totalMs: 0, empty: "Nothing recorded yet", running: false },
-    })),
-    timetrackerFocus: vi.fn().mockResolvedValue(undefined),
-    activitySuggestions: vi.fn().mockResolvedValue([]),
-    activitySubmit: vi.fn().mockResolvedValue(undefined),
-    musicState: vi.fn().mockResolvedValue(CLOSED_MUSIC),
-    musicPlay: vi.fn().mockResolvedValue(CLOSED_MUSIC),
-    musicToggle: vi.fn().mockResolvedValue(CLOSED_MUSIC),
-    musicVolume: vi.fn().mockResolvedValue(CLOSED_MUSIC),
-    musicPlaylists: vi.fn().mockResolvedValue([]),
-    musicFindArtists: vi.fn().mockResolvedValue({ storefront: "us", artists: [] }),
-    panelClose: vi.fn().mockResolvedValue(undefined),
-    panelSession: vi.fn().mockResolvedValue(null),
-    panelReady: vi.fn().mockResolvedValue(undefined),
-    panelPainted: vi.fn().mockResolvedValue(undefined),
-    panelSetHeight: vi.fn().mockResolvedValue(undefined),
-    railModel: vi.fn().mockResolvedValue({ buttons: [], status: null, settings: settings().rail }),
-    railShownState: vi.fn().mockResolvedValue({ visible: true, side: "right", sticky: false }),
-    railSetHeight: vi.fn().mockResolvedValue(undefined),
-    railShowTip: vi.fn().mockResolvedValue(undefined),
-    railHideTip: vi.fn().mockResolvedValue(undefined),
-    railContextMenu: vi.fn().mockResolvedValue(undefined),
-    railTipRendered: vi.fn().mockResolvedValue(undefined),
-    railTipRun: vi.fn().mockResolvedValue(undefined),
-    onRailModel: vi.fn(noUnlisten),
-    onRailShown: vi.fn(noUnlisten),
-    onRailPointer: vi.fn(noUnlisten),
-    onRailTipContent: vi.fn(noUnlisten),
-    onRailTipPlaced: vi.fn(noUnlisten),
-    onRailTipHidden: vi.fn(noUnlisten),
-    onRailTipPointer: vi.fn(noUnlisten),
-    onPanelSession: vi.fn(noUnlisten),
-    onLaunch: vi.fn(noUnlisten),
-    onWindowOpened: vi.fn(noUnlisten),
-    onOpenSettings: vi.fn(noUnlisten),
-    onSettingsFind: vi.fn(noUnlisten),
-    onRemote: vi.fn(noUnlisten),
-    onSettingsChanged: vi.fn(noUnlisten),
-    onContextChanged: vi.fn(noUnlisten),
-    onNoteChanged: vi.fn(noUnlisten),
-    onQuickNoteTarget: vi.fn(noUnlisten),
-    onQuickNotePresentation: vi.fn(noUnlisten),
-    onStatusChanged: vi.fn(noUnlisten),
-    onCalendarChanged: vi.fn(noUnlisten),
-    onCallChanged: vi.fn(noUnlisten),
-    onSlackChanged: vi.fn(noUnlisten),
-    onTimerChanged: vi.fn(noUnlisten),
-    onActivityChanged: vi.fn(noUnlisten),
-    onMusicChanged: vi.fn(noUnlisten),
-    onToggleInspector: vi.fn(noUnlisten),
-    onShowActivityTab: vi.fn(noUnlisten),
-    onLinkQuestion: vi.fn(noUnlisten),
-    onKeybindingsChanged: vi.fn(noUnlisten),
-    onStageCollect: vi.fn(noUnlisten),
-    onStageAct: vi.fn(noUnlisten),
-  };
+    }),
+    timetrackerFocus: async () => undefined,
+    activitySuggestions: async () => [],
+    activitySubmit: async () => undefined,
+    musicState: async () => CLOSED_MUSIC,
+    musicPlay: async () => CLOSED_MUSIC,
+    musicToggle: async () => CLOSED_MUSIC,
+    musicVolume: async () => CLOSED_MUSIC,
+    musicPlaylists: async () => [],
+    musicFindArtists: async () => ({ storefront: "us", artists: [] }),
+    panelClose: async () => undefined,
+    panelSession: async () => null,
+    panelReady: async () => undefined,
+    panelPainted: async () => undefined,
+    panelSetHeight: async () => undefined,
+    railModel: async () => ({ buttons: [], status: null, settings: settings().rail }),
+    railShownState: async () => ({ visible: true, side: "right", sticky: false }),
+    railSetHeight: async () => undefined,
+    railShowTip: async () => undefined,
+    railHideTip: async () => undefined,
+    railContextMenu: async () => undefined,
+    railTipRendered: async () => undefined,
+    railTipRun: async () => undefined,
+    onRailModel: events.on("rail_model"),
+    onRailShown: events.on("rail_shown"),
+    onRailPointer: events.on("rail_pointer"),
+    onRailTipContent: events.on("rail_tip_content"),
+    onRailTipPlaced: events.on("rail_tip_placed"),
+    onRailTipHidden: events.on("rail_tip_hidden"),
+    onRailTipPointer: events.on("rail_tip_pointer"),
+    onPanelSession: events.on("panel_session"),
+    onLaunch: events.on("launch"),
+    onWindowOpened: events.on("window_opened"),
+    onOpenSettings: events.on("open_settings"),
+    onSettingsFind: events.on("settings_find"),
+    onRemote: events.on("remote"),
+    onSettingsChanged: events.on("settings_changed"),
+    onContextChanged: events.on("context_changed"),
+    onNoteChanged: events.on("note_changed"),
+    onQuickNoteTarget: events.on("quick_note_target"),
+    onQuickNotePresentation: events.on("quick_note_presentation"),
+    onStatusChanged: events.on("status_changed"),
+    onCalendarChanged: events.on("calendar_changed"),
+    onCallChanged: events.on("call_changed"),
+    onSlackChanged: events.on("slack_changed"),
+    onTimerChanged: events.on("timer_changed"),
+    onActivityChanged: events.on("activity_changed"),
+    onMusicChanged: events.on("music_changed"),
+    onToggleInspector: events.on("toggle_inspector"),
+    onShowActivityTab: events.on("show_activity_tab"),
+    onLinkQuestion: events.on("link_question"),
+    onKeybindingsChanged: events.on("keybindings_changed"),
+    onStageCollect: events.on("stage:collect"),
+    onStageAct: events.on("stage:act"),
+  });
   return mock;
 }

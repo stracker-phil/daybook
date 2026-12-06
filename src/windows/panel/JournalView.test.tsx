@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type AnswerKind, type JournalAnswer, type JournalGroupView, type JournalInfo, type JournalQuestionView } from "../../api";
+import { events } from "../../test/apiMock";
 import { hintKeys } from "../../test/panelHints";
 import { settings } from "../../test/settings";
 import { JournalView } from "./JournalView";
@@ -39,8 +40,7 @@ const saved = () => mocked.journalSave.mock.calls;
 
 async function reread(next: JournalInfo) {
   mocked.journalInfo.mockResolvedValue(next);
-  const handler = mocked.onNoteChanged.mock.calls[0][0];
-  await act(async () => handler({ day: null }));
+  await act(async () => events.emit("note_changed", { day: null }));
 }
 
 describe("JournalView", () => {
@@ -269,8 +269,7 @@ describe("JournalView", () => {
     it("re-reads when Settings change", async () => {
       await renderView([morning(["Sunshine"])]);
       mocked.journalInfo.mockResolvedValue(info([morning(["Sunshine"]), group("Evening", [])]));
-      const handler = mocked.onSettingsChanged.mock.calls[0][0];
-      await act(async () => handler(settings()));
+      await act(async () => events.emit("settings_changed", settings()));
       expect(screen.getByRole("button", { name: "Evening" })).toBeInTheDocument();
     });
 

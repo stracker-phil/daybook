@@ -1,10 +1,11 @@
-import { act, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type MusicState } from "../../api";
+import { events } from "../../test/apiMock";
 import { hintKeys } from "../../test/panelHints";
 import { settings } from "../../test/settings";
 import { MusicView } from "./MusicView";
@@ -253,8 +254,7 @@ describe("MusicView", () => {
 
   it("updates the view from a music_changed payload", async () => {
     await renderView();
-    const handler = mocked.onMusicChanged.mock.calls[0][0];
-    act(() => handler(state({ player: "playing", track: "Fresh", volume: 70, entry: "a" })));
+    events.emit("music_changed", state({ player: "playing", track: "Fresh", volume: 70, entry: "a" }));
     expect(screen.getByText("Playing · Fresh")).toBeInTheDocument();
     expect(screen.getByLabelText("Volume 70 %")).toBeInTheDocument();
     expect(screen.getAllByRole("option")[0]).toHaveTextContent("Current");

@@ -7,6 +7,7 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 
 import { api, type QuickNote } from "../../api";
 import { installCommands } from "../../commands";
+import { events, type EventPayloads } from "../../test/apiMock";
 import { QuickNotesApp } from "./QuickNotesApp";
 
 const mocked = vi.mocked(api, true);
@@ -51,11 +52,10 @@ const zeroRect = () => new DOMRect();
 Range.prototype.getClientRects ??= emptyRects;
 Range.prototype.getBoundingClientRect ??= zeroRect;
 
-/** Calls the handler the page registered with `listener`, as Rust's event would. */
-async function fire<A extends unknown[]>(listener: { mock: { calls: [(...args: A) => void][] } }, ...args: A) {
-  const handler = listener.mock.calls.at(-1)![0];
+/** Fires a backend event at the page, as Rust would. */
+async function fire<E extends keyof EventPayloads>(event: E, payload: EventPayloads[E]) {
   await act(async () => {
-    handler(...args);
+    events.emit(event, payload);
     await vi.advanceTimersByTimeAsync(0);
   });
 }
@@ -88,7 +88,7 @@ describe("QuickNotesApp", () => {
       await renderEditor();
       typeBody(" world");
       mocked.quickNoteGet.mockResolvedValue({ title: "Ideas", level: 3, body: "Fresh" });
-      await fire(mocked.onQuickNoteTarget);
+      await fire("quick_note_target", undefined);
       expect(mocked.quickNoteSave).toHaveBeenCalledWith(TOPIC, "Planning", "Hello world", "Hello");
       expect(titleInput()).toHaveValue("Ideas");
       expect(editor()).toHaveTextContent("Fresh");
@@ -212,7 +212,7 @@ describe("QuickNotesApp", () => {
     it("shows the note's new text when nothing is unsaved", async () => {
       await renderEditor();
       mocked.quickNoteGet.mockResolvedValue({ ...PLANNING, body: "Edited in Obsidian" });
-      await fire(mocked.onNoteChanged, { day: "2026-10-24" });
+      await fire("note_changed",{ day: "2026-10-24" });
       expect(editor()).toHaveTextContent("Edited in Obsidian");
     });
 
@@ -220,7 +220,7 @@ describe("QuickNotesApp", () => {
       await renderEditor();
       typeBody(" typed");
       mocked.quickNoteGet.mockResolvedValue({ ...PLANNING, body: "Edited in Obsidian" });
-      await fire(mocked.onNoteChanged, { day: "2026-10-24" });
+      await fire("note_changed",{ day: "2026-10-24" });
       expect(editor()).toHaveTextContent("Hello typed");
       expect(editor()).not.toHaveTextContent("Edited in Obsidian");
     });
@@ -252,7 +252,7 @@ describe("QuickNotesApp", () => {
         typeBody(trailing);
         await advance(SAVE_DELAY);
         mocked.quickNoteGet.mockResolvedValue(PLANNING);
-        await fire(mocked.onNoteChanged, { day: "2026-10-24" });
+        await fire("note_changed",{ day: "2026-10-24" });
         expect(view().state.doc.toString()).toBe(`Hello${trailing}`);
         insertAtCaret("x");
         expect(view().state.doc.toString()).toBe(`Hello${trailing}x`);
@@ -263,7 +263,7 @@ describe("QuickNotesApp", () => {
         await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).type(titleInput(), " ");
         await advance(SAVE_DELAY);
         mocked.quickNoteGet.mockResolvedValue(PLANNING);
-        await fire(mocked.onNoteChanged, { day: "2026-10-24" });
+        await fire("note_changed",{ day: "2026-10-24" });
         expect(titleInput()).toHaveValue("Planning ");
       });
 
@@ -272,7 +272,7 @@ describe("QuickNotesApp", () => {
         act(() => view().dispatch({ changes: { from: 0, insert: "\n\nabc" }, selection: { anchor: 5 } }));
         await advance(SAVE_DELAY);
         mocked.quickNoteGet.mockResolvedValue({ ...PLANNING, body: "abc" });
-        await fire(mocked.onNoteChanged, { day: "2026-10-24" });
+        await fire("note_changed",{ day: "2026-10-24" });
         expect(view().state.doc.toString()).toBe("\n\nabc");
       });
     });
@@ -281,7 +281,7 @@ describe("QuickNotesApp", () => {
       await renderEditor({ ...PLANNING, body: "hello world" });
       placeCaret(5);
       mocked.quickNoteGet.mockResolvedValue({ ...PLANNING, body: "intro\nhello world" });
-      await fire(mocked.onNoteChanged, { day: "2026-10-24" });
+      await fire("note_changed",{ day: "2026-10-24" });
       expect(view().state.doc.toString()).toBe("intro\nhello world");
       act(() => view().dispatch(view().state.replaceSelection("X")));
       expect(view().state.doc.toString()).toBe("intro\nhelloX world");
@@ -291,7 +291,7 @@ describe("QuickNotesApp", () => {
       await renderEditor({ ...PLANNING, body: "hello world" });
       placeCaret(5);
       mocked.quickNoteGet.mockResolvedValue({ ...PLANNING, body: "hello world\nmore" });
-      await fire(mocked.onNoteChanged, { day: "2026-10-24" });
+      await fire("note_changed",{ day: "2026-10-24" });
       act(() => view().dispatch(view().state.replaceSelection("X")));
       expect(view().state.doc.toString()).toBe("helloX world\nmore");
     });
@@ -299,7 +299,7 @@ describe("QuickNotesApp", () => {
     it("does not send an outside change back as a save", async () => {
       await renderEditor();
       mocked.quickNoteGet.mockResolvedValue({ ...PLANNING, body: "Edited in Obsidian" });
-      await fire(mocked.onNoteChanged, { day: "2026-10-24" });
+      await fire("note_changed",{ day: "2026-10-24" });
       await advance(SAVE_DELAY);
       expect(mocked.quickNoteSave).not.toHaveBeenCalled();
     });
@@ -333,7 +333,7 @@ describe("QuickNotesApp", () => {
       it("does not replace the typed text when the note changes again", async () => {
         await refuseSave();
         mocked.quickNoteGet.mockResolvedValue({ ...PLANNING, body: "Edited again" });
-        await fire(mocked.onNoteChanged, { day: "2026-10-24" });
+        await fire("note_changed",{ day: "2026-10-24" });
         expect(editor()).toHaveTextContent("Hello typed");
       });
     });
@@ -382,7 +382,7 @@ describe("QuickNotesApp", () => {
   });
 
   describe("presenting", () => {
-    const present = (presenting: boolean) => fire(mocked.onQuickNotePresentation, { presenting });
+    const present = (presenting: boolean) => fire("quick_note_presentation",{ presenting });
 
     it("shows only the editable text, without the title and the save status", async () => {
       await renderEditor();

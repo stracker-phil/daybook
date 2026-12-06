@@ -8,6 +8,7 @@ vi.mock("./api", async (orig) => ({ ...(await orig<object>()), api: (await impor
 import App from "./App";
 import { api, EMPTY_UI_STATE, type HubView } from "./api";
 import { resetStore, useStore } from "./state/store";
+import { events, type EventPayloads } from "./test/apiMock";
 import { settings } from "./test/settings";
 
 const mocked = vi.mocked(api, true);
@@ -47,10 +48,10 @@ async function renderApp(patch: Parameters<typeof resetStore>[0] = {}) {
   await vi.waitFor(() => expect(mocked.takeLaunchEvents).toHaveBeenCalled());
 }
 
-/** The handler the app registered with a backend event, called as Rust would. */
-async function emit(listen: { mock: { calls: Array<[(...args: never[]) => void]> } }, ...args: unknown[]) {
-  await vi.waitFor(() => expect(listen.mock.calls.length).toBeGreaterThan(0));
-  act(() => listen.mock.calls.forEach(([handler]) => handler(...(args as never[]))));
+/** Fires a backend event once the app listens to it, as Rust would. */
+async function emit<E extends keyof EventPayloads>(event: E, payload: EventPayloads[E]) {
+  await vi.waitFor(() => expect(events.listening(event)).toBeGreaterThan(0));
+  events.emit(event, payload);
 }
 
 const sidebar = () => screen.queryByRole("complementary", { name: "Sidebar" });
@@ -115,20 +116,20 @@ describe("App", () => {
       expect(await screen.findByText("Good morning")).toBeInTheDocument();
     });
 
-    it.each([
-      ["onContextChanged", mocked.onContextChanged],
-      ["onNoteChanged", mocked.onNoteChanged],
-      ["onCalendarChanged", mocked.onCalendarChanged],
-      ["onCallChanged", mocked.onCallChanged],
-      ["onSlackChanged", mocked.onSlackChanged],
-      ["onWindowOpened", mocked.onWindowOpened],
-      ["onTimerChanged", mocked.onTimerChanged],
-      ["onMusicChanged", mocked.onMusicChanged],
-    ])("reloads the hub on %s", async (_name, listen) => {
+    it.each<[keyof EventPayloads]>([
+      ["context_changed"],
+      ["note_changed"],
+      ["calendar_changed"],
+      ["call_changed"],
+      ["slack_changed"],
+      ["window_opened"],
+      ["timer_changed"],
+      ["music_changed"],
+    ])("reloads the hub on %s", async (event) => {
       await renderApp();
       await screen.findByText("Good morning");
       mocked.hubView.mockResolvedValueOnce(hub({ title: "Good evening" }));
-      await emit(listen);
+      await emit(event, undefined as never);
       expect(await screen.findByText("Good evening")).toBeInTheDocument();
     });
 
@@ -140,7 +141,7 @@ describe("App", () => {
       const tools = () => within(screen.getByRole("navigation", { name: "Tools" }));
       await tools().findByRole("button", { name: /No status yet/ });
       mocked.hubView.mockResolvedValueOnce(statusRow("Taking a break", "break"));
-      await emit(mocked.onStatusChanged, { previous: "working", next: "break", first: false, since: "12:05", message: "", endOfDay: null });
+      await emit("status_changed", { previous: "working", next: "break", first: false, since: "12:05", message: "", endOfDay: null, messageSent: false, byActivity: false });
       expect(await tools().findByRole("button", { name: /Taking a break/ })).toBeInTheDocument();
     });
 
@@ -148,7 +149,7 @@ describe("App", () => {
       await renderApp();
       await screen.findByText("Good morning");
       mocked.hubView.mockResolvedValueOnce(hub({ title: "Good evening" }));
-      await emit(mocked.onSettingsChanged, settings({ accent: "blue" }));
+      await emit("settings_changed",settings({ accent: "blue" }));
       expect(await screen.findByText("Good evening")).toBeInTheDocument();
     });
 
@@ -169,7 +170,7 @@ describe("App", () => {
         await screen.findByText("Good morning");
         setVisibility("hidden");
         mocked.hubView.mockClear();
-        await emit(mocked.onStatusChanged, { previous: "working", next: "break", first: false, since: "12:05", message: "", endOfDay: null });
+        await emit("status_changed", { previous: "working", next: "break", first: false, since: "12:05", message: "", endOfDay: null, messageSent: false, byActivity: false });
         expect(mocked.hubView).not.toHaveBeenCalled();
       });
 
@@ -251,9 +252,9 @@ describe("App", () => {
 
     it("toggles when Rust announces toggle_inspector", async () => {
       await renderApp();
-      await emit(mocked.onToggleInspector);
+      await emit("toggle_inspector", undefined);
       expect(inspector()).not.toBeInTheDocument();
-      await emit(mocked.onToggleInspector);
+      await emit("toggle_inspector", undefined);
       expect(inspector()).toBeInTheDocument();
     });
 
@@ -261,24 +262,24 @@ describe("App", () => {
       await renderApp();
       await userEvent.keyboard("{Shift>}?{/Shift}");
       await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
-      await emit(mocked.onToggleInspector);
+      await emit("toggle_inspector", undefined);
       expect(inspector()).toBeInTheDocument();
     });
 
     it("ignores the native menu's toggle while a question waits for its answer", async () => {
       await renderApp();
-      await emit(mocked.onLinkQuestion, { id: "link-8", title: "Archive the Garden note?", text: "The link asks to archive Garden plans.", action: "Archive" });
+      await emit("link_question",{ id: "link-8", title: "Archive the Garden note?", text: "The link asks to archive Garden plans.", action: "Archive" });
       await screen.findByRole("alertdialog", { name: "Archive the Garden note?" });
-      await emit(mocked.onToggleInspector);
+      await emit("toggle_inspector", undefined);
       expect(inspector()).toBeInTheDocument();
     });
 
     it("toggles from the native menu again once the question is answered", async () => {
       await renderApp();
-      await emit(mocked.onLinkQuestion, { id: "link-9", title: "Archive the Garden note?", text: "The link asks to archive Garden plans.", action: "Archive" });
+      await emit("link_question",{ id: "link-9", title: "Archive the Garden note?", text: "The link asks to archive Garden plans.", action: "Archive" });
       await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
       await vi.waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
-      await emit(mocked.onToggleInspector);
+      await emit("toggle_inspector", undefined);
       expect(inspector()).not.toBeInTheDocument();
     });
 
@@ -287,14 +288,14 @@ describe("App", () => {
       mocked.getUiState.mockResolvedValueOnce({ ...EMPTY_UI_STATE, inspectorHidden: true });
       await renderApp();
       await vi.waitFor(() => expect(inspector()).not.toBeInTheDocument());
-      await emit(mocked.onShowActivityTab);
+      await emit("show_activity_tab", undefined);
       expect(inspector()).toBeInTheDocument();
       expect(within(inspector()!).getByRole("button", { name: "Activity" })).toHaveAttribute("aria-pressed", "true");
     });
 
     it("answers to the new key when the keybindings change", async () => {
       await renderApp();
-      await emit(mocked.onKeybindingsChanged, { "inspector.toggle": "Mod+Shift+J" });
+      await emit("keybindings_changed",{ "inspector.toggle": "Mod+Shift+J" });
       await userEvent.keyboard(TOGGLE_INSPECTOR);
       expect(inspector()).toBeInTheDocument();
       await userEvent.keyboard("{Meta>}{Shift>}j{/Shift}{/Meta}");
@@ -361,7 +362,7 @@ describe("App", () => {
   describe("backend settings", () => {
     it("uses the settings the backend announces as saved", async () => {
       await renderApp();
-      await emit(mocked.onSettingsChanged, settings({ accent: "blue", textSize: "large" }));
+      await emit("settings_changed",settings({ accent: "blue", textSize: "large" }));
       expect(useStore.getState().settings).toMatchObject({ accent: "blue", textSize: "large" });
     });
   });
@@ -381,7 +382,7 @@ describe("App", () => {
 
     it("asks the owner with the title, text and action Rust sends", async () => {
       await renderApp();
-      await emit(mocked.onLinkQuestion, question);
+      await emit("link_question",question);
       const sheet = await screen.findByRole("alertdialog", { name: "Archive the Garden note?" });
       expect(sheet).toHaveTextContent("The link asks to archive Garden plans.");
       expect(within(sheet).getByRole("button", { name: "Archive" })).toBeInTheDocument();
@@ -389,7 +390,7 @@ describe("App", () => {
 
     it("answers true when the owner presses the action", async () => {
       await renderApp();
-      await emit(mocked.onLinkQuestion, question);
+      await emit("link_question",question);
       await userEvent.click(await screen.findByRole("button", { name: "Archive" }));
       await vi.waitFor(() => expect(mocked.linkAnswer).toHaveBeenCalledWith("link-7", true));
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
@@ -397,7 +398,7 @@ describe("App", () => {
 
     it("answers false when the owner cancels", async () => {
       await renderApp();
-      await emit(mocked.onLinkQuestion, question);
+      await emit("link_question",question);
       await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
       await vi.waitFor(() => expect(mocked.linkAnswer).toHaveBeenCalledWith("link-7", false));
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
@@ -406,14 +407,14 @@ describe("App", () => {
     it("shows the error's message in a toast when the answer is rejected", async () => {
       mocked.linkAnswer.mockRejectedValueOnce({ kind: "io", message: "Note is locked", code: null });
       await renderApp();
-      await emit(mocked.onLinkQuestion, question);
+      await emit("link_question",question);
       await userEvent.click(await screen.findByRole("button", { name: "Archive" }));
       expect(await screen.findByRole("alert")).toHaveTextContent("Note is locked");
     });
 
     it("stays open and unanswered when the scrim is pressed", async () => {
       await renderApp();
-      await emit(mocked.onLinkQuestion, question);
+      await emit("link_question",question);
       const sheet = await screen.findByRole("alertdialog", { name: "Archive the Garden note?" });
       await userEvent.click(sheet.parentElement!);
       expect(screen.getByRole("alertdialog", { name: "Archive the Garden note?" })).toBeInTheDocument();
@@ -422,7 +423,7 @@ describe("App", () => {
 
     it("starts with focus on the primary action button", async () => {
       await renderApp();
-      await emit(mocked.onLinkQuestion, question);
+      await emit("link_question",question);
       const button = await screen.findByRole("button", { name: "Archive" });
       expect(button).toHaveFocus();
       expect(button).toHaveClass("btn--primary");
@@ -430,7 +431,7 @@ describe("App", () => {
 
     it("carries the stage marker of the link question", async () => {
       await renderApp();
-      await emit(mocked.onLinkQuestion, question);
+      await emit("link_question",question);
       const sheet = await screen.findByRole("alertdialog", { name: "Archive the Garden note?" });
       expect(sheet).toHaveAttribute("data-stage", "sheet:link-question");
     });

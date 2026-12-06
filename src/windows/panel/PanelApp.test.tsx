@@ -1,11 +1,12 @@
 import { MenuHost, PopUpButton } from "@burrow/ui";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type PanelSession } from "../../api";
+import { events } from "../../test/apiMock";
 import { linkItem, quickAccess } from "../../test/links";
 import { PanelApp } from "./PanelApp";
 
@@ -17,8 +18,7 @@ const button = () => screen.getByRole("button", { name: "A button" });
 const selected = () => screen.getAllByRole("option").find((o) => o.getAttribute("aria-selected") === "true")?.textContent;
 
 function pushSession(value: PanelSession | null) {
-  const handler = mocked.onPanelSession.mock.calls[0][0];
-  act(() => handler(value));
+  events.emit("panel_session", value);
 }
 
 async function renderWith(initial: PanelSession | null) {

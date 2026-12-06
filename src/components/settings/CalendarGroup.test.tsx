@@ -6,6 +6,7 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 
 import { api, type CalendarAccess } from "../../api";
 import { resetStore } from "../../state/store";
+import { events } from "../../test/apiMock";
 import { settings } from "../../test/settings";
 import { CalendarGroup } from "./CalendarGroup";
 
@@ -15,7 +16,6 @@ const DENIED_HINT = "Turn on access for Daybook in System Settings → Privacy &
 
 function renderGroup(access: CalendarAccess) {
   mocked.calendarInfo.mockResolvedValue({ access, calendars: access === "full-access" ? ["Work"] : [] });
-  mocked.onCalendarChanged.mockResolvedValue(() => {});
   resetStore({ settings: settings() });
   render(<CalendarGroup />);
 }
@@ -68,18 +68,13 @@ describe("CalendarGroup", () => {
   });
 
   it("reads the access again when the calendar changes", async () => {
-    let changed: () => void = () => {};
-    mocked.onCalendarChanged.mockImplementation(async (handler) => {
-      changed = handler;
-      return () => {};
-    });
     mocked.calendarInfo.mockResolvedValue({ access: "denied", calendars: [] });
     resetStore({ settings: settings() });
     render(<CalendarGroup />);
     await screen.findByRole("button", { name: "Open Privacy Settings" });
 
     mocked.calendarInfo.mockResolvedValue({ access: "full-access", calendars: [] });
-    changed();
+    events.emit("calendar_changed", undefined);
     expect(await screen.findByText("Allowed")).toBeInTheDocument();
   });
 });

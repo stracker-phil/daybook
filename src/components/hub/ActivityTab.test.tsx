@@ -7,6 +7,7 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 
 import { api, type DayActivity, type DayActivityCard, type HubView, type TimeTrackerDay } from "../../api";
 import { resetStore } from "../../state/store";
+import { events } from "../../test/apiMock";
 import { ActivityTab } from "./ActivityTab";
 
 const mocked = vi.mocked(api, true);
@@ -203,8 +204,7 @@ describe("ActivityTab", () => {
       await renderTab();
       await screen.findByText("Recorded");
       mocked.timetrackerDay.mockResolvedValue(day({ cards: [card({ title: "New work" })] }));
-      const onChange = mocked.onActivityChanged.mock.calls[0][0];
-      act(() => onChange());
+      events.emit("activity_changed", undefined);
       expect(await screen.findByText("New work")).toBeInTheDocument();
     });
 
@@ -214,8 +214,7 @@ describe("ActivityTab", () => {
         await renderTab();
         await screen.findByText("Recorded");
         mocked.timetrackerDay.mockResolvedValue(day({ cards: [card({ title: "While hidden" })] }));
-        const onChange = mocked.onActivityChanged.mock.calls[0][0];
-        act(() => onChange());
+        events.emit("activity_changed", undefined);
         await act(async () => {});
         expect(screen.queryByText("While hidden")).not.toBeInTheDocument();
         visibility.mockReturnValue("visible");

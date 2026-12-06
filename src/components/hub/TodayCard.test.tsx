@@ -6,6 +6,7 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 
 import { api, type FocusLine, type ReminderLine } from "../../api";
 import { resetStore } from "../../state/store";
+import { events } from "../../test/apiMock";
 import { TodayCard } from "./TodayCard";
 
 const mocked = vi.mocked(api, true);
@@ -91,9 +92,8 @@ describe("TodayCard", () => {
         renderCard({ reminder: command });
         act(() => screen.getByRole("button").blur());
         expect(screen.getByRole("button")).not.toHaveFocus();
-        await vi.waitFor(() => expect(mocked.onWindowOpened).toHaveBeenCalled());
-        const [[opened]] = mocked.onWindowOpened.mock.calls;
-        act(() => opened());
+        await vi.waitFor(() => expect(events.listening("window_opened")).toBeGreaterThan(0));
+        events.emit("window_opened", undefined);
         expect(screen.getByRole("button")).toHaveFocus();
       });
     });

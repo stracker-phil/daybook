@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api } from "../api";
+import { events } from "../test/apiMock";
 import { installStageHooks, perform } from "./hooks";
 import { useStageMeta } from "./meta";
 import type { StageActRequest, StageKeys } from "./types";
@@ -232,24 +233,18 @@ describe("perform", () => {
 });
 
 describe("installStageHooks", () => {
-  let collect: (request: string) => void;
-  let answer: (request: StageActRequest) => void;
+  const collect = (request: string) => events.emit("stage:collect", request);
+  const answer = (request: StageActRequest) => events.emit("stage:act", request);
+  let unlisten: Array<() => void> = [];
 
   beforeEach(async () => {
     vi.clearAllMocks();
     layOut();
-    mocked.onStageCollect.mockImplementation((handler) => {
-      collect = handler;
-      return Promise.resolve(() => undefined);
-    });
-    mocked.onStageAct.mockImplementation((handler) => {
-      answer = handler;
-      return Promise.resolve(() => undefined);
-    });
-    await installStageHooks("settings");
+    unlisten = await installStageHooks("settings");
   });
 
   afterEach(() => {
+    unlisten.forEach((stop) => stop());
     vi.restoreAllMocks();
     document.body.innerHTML = "";
   });

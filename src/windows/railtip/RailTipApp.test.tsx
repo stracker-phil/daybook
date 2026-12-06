@@ -1,10 +1,11 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
-import { api, type Choice, type RailPoint, type RailTipContent } from "../../api";
+import { api, type Choice, type RailTipContent } from "../../api";
+import { events } from "../../test/apiMock";
 import { RailTipApp } from "./RailTipApp";
 
 const mocked = vi.mocked(api, true);
@@ -29,22 +30,16 @@ function item(label: string, patch: Partial<Extract<Choice, { kind: "item" }>> =
   return { kind: "item", label, command: `do:${label}`, detail: null, checked: null, ...patch };
 }
 
-/** Delivers an event the way Rust emits it: the handler the page subscribed with. */
-function emit<T>(subscription: { mock: { calls: unknown[][] } }, payload: T) {
-  const handler = subscription.mock.calls.at(-1)![0] as (payload: T) => void;
-  act(() => handler(payload));
-}
-
 async function renderTip() {
   render(<RailTipApp />);
   await vi.waitFor(() => {
-    expect(mocked.onRailTipContent).toHaveBeenCalled();
-    expect(mocked.onRailTipPlaced).toHaveBeenCalled();
-    expect(mocked.onRailTipHidden).toHaveBeenCalled();
+    expect(events.listening("rail_tip_content")).toBeGreaterThan(0);
+    expect(events.listening("rail_tip_placed")).toBeGreaterThan(0);
+    expect(events.listening("rail_tip_hidden")).toBeGreaterThan(0);
   });
 }
 
-const showTip = (patch: Partial<RailTipContent> = {}) => emit(mocked.onRailTipContent, content(patch));
+const showTip = (patch: Partial<RailTipContent> = {}) => events.emit("rail_tip_content", content(patch));
 const phase = () => screen.getByRole("tooltip").getAttribute("data-phase");
 
 describe("RailTipApp", () => {
@@ -107,21 +102,21 @@ describe("RailTipApp", () => {
     it("opens when Rust places the content just rendered", async () => {
       await renderTip();
       showTip({ sequence: 3 });
-      emit(mocked.onRailTipPlaced, 3);
+      events.emit("rail_tip_placed",3);
       expect(phase()).toBe("open");
     });
 
     it("ignores a placement for another sequence", async () => {
       await renderTip();
       showTip({ sequence: 3 });
-      emit(mocked.onRailTipPlaced, 2);
+      events.emit("rail_tip_placed",2);
       expect(phase()).toBe("entering");
     });
 
     it("stays open when the next content arrives while open", async () => {
       await renderTip();
       showTip({ sequence: 1 });
-      emit(mocked.onRailTipPlaced, 1);
+      events.emit("rail_tip_placed",1);
       showTip({ sequence: 2 });
       expect(phase()).toBe("open");
     });
@@ -129,8 +124,8 @@ describe("RailTipApp", () => {
     it("hides when Rust hides the tip", async () => {
       await renderTip();
       showTip({ sequence: 1 });
-      emit(mocked.onRailTipPlaced, 1);
-      emit(mocked.onRailTipHidden, undefined);
+      events.emit("rail_tip_placed",1);
+      events.emit("rail_tip_hidden", undefined);
       expect(phase()).toBe("hidden");
     });
   });
@@ -200,7 +195,7 @@ describe("RailTipApp", () => {
   describe("pointer hover relayed by Rust", () => {
     function movePointer(over: HTMLElement | null) {
       vi.mocked(document.elementFromPoint).mockReturnValue(over);
-      emit<RailPoint | null>(mocked.onRailTipPointer, over ? { x: 1, y: 1 } : null);
+      events.emit("rail_tip_pointer",over ? { x: 1, y: 1 } : null);
     }
 
     it("marks the row under the point and clears the mark when the pointer leaves", async () => {
