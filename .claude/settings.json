@@ -15,5 +15,8 @@
       "Bash(pgrep:*)",
       "Bash(pkill -x daybook)"
     ]
+  },
+  "enabledPlugins": {
+    "burrow@burrow": true
   }
 }

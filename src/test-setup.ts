@@ -1,8 +1,27 @@
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, vi } from "vitest";
 import { cleanup } from "@testing-library/react";
+import {
+  closeMenu,
+  resetConfirm,
+  resetFocusFallback,
+  resetOverlays,
+  resetPageCommands,
+  resetPrompt,
+  resetToasts,
+} from "@burrow/ui";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  // @burrow/ui keeps window state in module scope.
+  closeMenu();
+  resetToasts();
+  resetConfirm();
+  resetPrompt();
+  resetOverlays();
+  resetPageCommands();
+  resetFocusFallback();
+});
 
 // The core install (scopes and settings pages), imported lazily so a test file's `vi.mock("../api")` is already in place when the store loads.
 beforeEach(async () => {

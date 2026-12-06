@@ -26,6 +26,8 @@ export default defineConfig(() => ({
     environment: "jsdom",
     setupFiles: ["./src/test-setup.ts"],
     globals: false,
+    // @burrow/ui ships TypeScript source: Vitest transforms it instead of loading it as Node code.
+    server: { deps: { inline: ["@burrow/ui"] } },
     // React's production build has no `act`; a shell exporting NODE_ENV=production would load it.
     env: { NODE_ENV: "test" },
     // Agent worktrees under .claude/ hold their own copies of the tests.

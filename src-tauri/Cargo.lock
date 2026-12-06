@@ -427,6 +427,39 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "72f5acc6cb2ba439de613abc23857ec3d78374d8ed5ac84e9d11336e87da8649"
 
 [[package]]
+name = "burrow-core"
+version = "0.8.0"
+source = "git+https://github.com/stracker-phil/burrow?tag=v0.8.0#347fb9d5ecaab55e2dc7a9bdfd90b601936d9240"
+dependencies = [
+ "chrono",
+ "libc",
+ "log",
+ "security-framework",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "ts-rs",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
+name = "burrow-tauri"
+version = "0.8.0"
+source = "git+https://github.com/stracker-phil/burrow?tag=v0.8.0#347fb9d5ecaab55e2dc7a9bdfd90b601936d9240"
+dependencies = [
+ "burrow-core",
+ "log",
+ "serde",
+ "tauri",
+ "tauri-plugin-autostart",
+ "tauri-plugin-log",
+ "ts-rs",
+ "url",
+]
+
+[[package]]
 name = "bytemuck"
 version = "1.25.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -868,6 +901,8 @@ version = "1.7.0"
 dependencies = [
  "base64 0.23.1",
  "block2",
+ "burrow-core",
+ "burrow-tauri",
  "chrono",
  "clap",
  "daybook",
