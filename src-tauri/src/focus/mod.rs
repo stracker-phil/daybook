@@ -157,6 +157,7 @@ pub async fn send_end_of_day_list(app: &AppHandle, body: &str, closing: &str) ->
 pub fn register(bus: &mut CommandBus<AppHandle>) {
     bus.add(
         Command::new("focus:open", "Today's Focus…")
+            .navigates()
             .help("Edit today's focus list")
             .needs_vault()
             .run(|app| async move {

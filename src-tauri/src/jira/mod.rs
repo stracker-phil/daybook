@@ -122,10 +122,12 @@ pub fn jira_suggestions(app: AppHandle) -> Vec<String> {
 
 pub fn register(bus: &mut CommandBus<AppHandle>) {
     bus.add(
-        Command::new("jira:open", "Open Jira Issue…").run(|app| async move {
-            window::panel::open(&app, VIEW, Value::Null).await;
-            Ok(())
-        }),
+        Command::new("jira:open", "Open Jira Issue…")
+            .navigates()
+            .run(|app| async move {
+                window::panel::open(&app, VIEW, Value::Null).await;
+                Ok(())
+            }),
     );
     bus.add_family(
         Command::new("jira:issue:", "Open a Jira issue")

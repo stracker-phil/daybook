@@ -315,6 +315,7 @@ fn topic_choices(app: &AppHandle) -> Vec<ArgChoice> {
 pub fn register(bus: &mut CommandBus<AppHandle>) {
     bus.add(
         Command::new("notes:quick", "Quick Notes…")
+            .navigates()
             .help("Write a topic of today's notes; brings an open editor forward")
             .needs_vault()
             .run(|app| async move {

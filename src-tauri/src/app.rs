@@ -46,6 +46,7 @@ pub fn start(
         .manage(shortcuts::Pause::default())
         .manage(tray::Shown::default())
         .manage(deep_link::PendingLinks::default())
+        .manage(crate::automation::link::LinkQuestions::default())
         .manage(http_api::HttpApi::default())
         .plugin(log_plugin())
         .plugin(init_logging(log_level))

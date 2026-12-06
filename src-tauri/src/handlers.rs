@@ -93,6 +93,7 @@ pub fn handlers() -> impl Fn(Invoke) -> bool + Send + Sync + 'static {
         vault::commands::vault_info,
         remote::remote_reply,
         automation::automation_info,
+        automation::link::link_answer,
         http_api::automation_new_token,
         stage::commands::stage_anchors,
         stage::commands::stage_done,

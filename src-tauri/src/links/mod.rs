@@ -156,15 +156,21 @@ fn link_choices(app: &AppHandle) -> Vec<ArgChoice> {
 }
 
 pub fn register(bus: &mut CommandBus<AppHandle>) {
-    bus.add(Command::new("links:open", "Links…").run(|app| async move {
-        window::panel::open(&app, VIEW, Value::Null).await;
-        Ok(())
-    }));
     bus.add(
-        Command::new("links:new", "New Link…").run(|app| async move {
-            window::panel::open(&app, VIEW, json!({ "new": true })).await;
-            Ok(())
-        }),
+        Command::new("links:open", "Links…")
+            .navigates()
+            .run(|app| async move {
+                window::panel::open(&app, VIEW, Value::Null).await;
+                Ok(())
+            }),
+    );
+    bus.add(
+        Command::new("links:new", "New Link…")
+            .navigates()
+            .run(|app| async move {
+                window::panel::open(&app, VIEW, json!({ "new": true })).await;
+                Ok(())
+            }),
     );
     bus.add_family(
         Command::new(PREFIX, "Open a link from Settings → Links")

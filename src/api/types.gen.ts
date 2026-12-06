@@ -758,6 +758,15 @@ export type LinkItem = { title: string, target: string, command: string,
 index: number, link: QuickLink, };
 
 /**
+ * A link's change, waiting for the owner's answer in the Daybook window.
+ */
+export type LinkQuestion = { id: string, title: string, text: string, 
+/**
+ * The confirm button's label.
+ */
+action: string, };
+
+/**
  * A Project Launcher or TimeTracker project: the id, and the name it had when linked.
  */
 export type LinkedProject = { id: string, name: string, };

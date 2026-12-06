@@ -16,6 +16,16 @@ pub enum Status {
     Off,
 }
 
+impl Status {
+    pub fn name(self) -> &'static str {
+        match self {
+            Status::Working => "Working",
+            Status::Break => "Break",
+            Status::Off => "Off",
+        }
+    }
+}
+
 /// One value per status.
 #[derive(Serialize, Clone, Debug, PartialEq, TS)]
 #[ts(export, export_to = "src/api/types.gen.ts")]

@@ -71,14 +71,9 @@ pub fn status_label(status: Option<Status>) -> &'static str {
 
 /// The action log's title of a status change: "Status changed: Working → Break", "Status set: Working".
 pub fn status_trigger(previous: Option<Status>, next: Status) -> String {
-    let name = |status| match status {
-        Status::Working => "Working",
-        Status::Break => "Break",
-        Status::Off => "Off",
-    };
     match previous {
-        Some(previous) => format!("Status changed: {} → {}", name(previous), name(next)),
-        None => format!("Status set: {}", name(next)),
+        Some(previous) => format!("Status changed: {} → {}", previous.name(), next.name()),
+        None => format!("Status set: {}", next.name()),
     }
 }
 

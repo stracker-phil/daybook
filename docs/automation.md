@@ -43,9 +43,16 @@ for the socket and the exit codes.
 
 ## Links
 
-`daybook://<action>?<params>` runs the same actions: `daybook://show`, `daybook://status?status=break&note=Lunch`,
-`daybook://command?id=journal:open`. Debug builds answer `daybook-debug://` instead. A link that starts Daybook
-waits until the page has loaded. A failure shows a notification.
+`daybook://<action>?<params>` takes the same actions, but a link changes nothing on its own
+([ADR 0056](adr/0056-links-navigate-and-prefill.md), `automation/link.rs`):
+- `daybook://show` and `daybook://state` run as from the CLI;
+- `daybook://command?id=journal:open` runs only a command marked `navigates` (it opens a window, a panel view,
+  a Settings page or a folder); any other is refused;
+- `daybook://status?status=break&note=Lunch` and `daybook://slack?…` open the Daybook window with a confirm
+  sheet naming the change (`link_question` event); it runs once the owner confirms (`link_answer`).
+
+Debug builds answer `daybook-debug://` instead. A link that starts Daybook waits until the page has loaded. A
+failure shows a notification.
 
 ## The HTTP API
 

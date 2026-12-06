@@ -14,7 +14,8 @@ notification (`notify.rs`). The managed `bus::Commands` holds the app's bus, fil
 
 - **Commands.** `Command::new(id, title)` gives a `Spec`: `.help(line)` (defaults to the title), `.hidden()`
   (left out of help and lists), `.needs_vault()`, `.quits()` (the app is gone afterwards, so a caller answers
-  first), `.enabled_when(check)`; then `.run(async fn)` or `.run_now(fn)` makes the `Command`. `bus.add`
+  first), `.navigates()` (only opens a window, page, form or folder: a `daybook://` link may run it, ADR
+  0056), `.enabled_when(check)`; then `.run(async fn)` or `.run_now(fn)` makes the `Command`. `bus.add`
   registers it; the same id again replaces it.
 - **Families.** `Command::new(prefix, title).family("<arg>")` with `.choices(fn)` (what the argument can be
   now, for the command line) and `.argument_from_words(fn)` (the argument from typed words), then `.run(async fn(host,
@@ -25,7 +26,7 @@ notification (`notify.rs`). The managed `bus::Commands` holds the app's bus, fil
   that report failures themselves; `run` logs an unknown id and reports a failure to the host.
   `bus::spawn(app, id)` runs one without waiting (menu clicks, global shortcuts); the page calls the Tauri
   command `run_command(id)`, which returns the failure.
-- **Reading.** `knows(id)`, `info(id)` (`Info`: title, help, hidden, needs_vault, quits; `daybook help <group>`
+- **Reading.** `knows(id)`, `info(id)` (`Info`: title, help, hidden, needs_vault, quits, navigates; `daybook help <group>`
   groups by the id's first word), `is_enabled(host, id)`, `family(prefix)`, `list()` in registration order, and
   `available(host)`, the `CommandStatus` menus and the palette filter by.
 

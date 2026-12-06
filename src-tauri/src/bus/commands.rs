@@ -39,11 +39,13 @@ fn creating_today(app: &AppHandle) -> bool {
 pub fn register(bus: &mut Bus) {
     bus.add(
         Command::new("app:settings", "Settings…")
+            .navigates()
             .help("Open Settings")
             .run_now(|app: &AppHandle| window::open_settings(app, None)),
     );
     bus.add_family(
         Command::new("settings:", "Open a Settings page")
+            .navigates()
             .family("<page>")
             .choices(settings_pages)
             .run(|app, page| async move { window::settings::open_page(&app, &page) }),
@@ -51,6 +53,7 @@ pub fn register(bus: &mut Bus) {
     // The prototype's spelling, kept for Stage scripts.
     bus.add_family(
         Command::new("settings:open:", "Open a Settings page")
+            .navigates()
             .hidden()
             .family("<page>")
             .choices(settings_pages)
@@ -63,15 +66,18 @@ pub fn register(bus: &mut Bus) {
     );
     bus.add(
         Command::new("app:data", "Show Data Folder")
+            .navigates()
             .help("Show Daybook's settings and state files in Finder")
             .run(|app| async move { commands::show_data_folder(app) }),
     );
     bus.add(
         Command::new("app:logs", "Open Log Folder")
+            .navigates()
             .run(|app| async move { commands::open_log_folder(app) }),
     );
     bus.add(
         Command::new("app:readme", "README")
+            .navigates()
             .help("Open the README")
             .run(|app| async move { help::open_readme(app) }),
     );
@@ -98,6 +104,7 @@ pub fn register(bus: &mut Bus) {
     );
     bus.add(
         Command::new("palette:open", "Command Palette…")
+            .navigates()
             .help("Open the command palette; again closes it")
             .run(|app| open_panel(app, "palette")),
     );

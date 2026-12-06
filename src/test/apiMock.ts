@@ -87,6 +87,7 @@ export function createApiMock(): typeof realApi {
     slackConnect: vi.fn().mockResolvedValue({ team: "Acme", user: "pat" }),
     slackTest: vi.fn().mockResolvedValue({ team: "Acme", user: "pat" }),
     slackDisconnect: vi.fn().mockResolvedValue(undefined),
+    linkAnswer: vi.fn().mockResolvedValue(undefined),
     automationInfo: vi.fn().mockResolvedValue({
       cli: { path: "/Users/pat/.local/bin/daybook", linked: true },
       api: { running: false, error: null, port: 27180 },
@@ -195,6 +196,7 @@ export function createApiMock(): typeof realApi {
     onMusicChanged: vi.fn(noUnlisten),
     onToggleInspector: vi.fn(noUnlisten),
     onShowActivityTab: vi.fn(noUnlisten),
+    onLinkQuestion: vi.fn(noUnlisten),
     onKeybindingsChanged: vi.fn(noUnlisten),
     onStageCollect: vi.fn(noUnlisten),
     onStageAct: vi.fn(noUnlisten),

@@ -101,6 +101,7 @@ async fn show(app: AppHandle, day: Option<NaiveDate>) -> AppResult<()> {
 pub fn register(bus: &mut CommandBus<AppHandle>) {
     bus.add(
         Command::new("timetracker:show", "Open in TimeTracker")
+            .navigates()
             .help("Show today in TimeTracker")
             .run(|app| show(app, None)),
     );

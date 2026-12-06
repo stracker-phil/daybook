@@ -347,6 +347,7 @@ pub fn register(bus: &mut CommandBus<AppHandle>) {
     );
     bus.add(
         Command::new("activity:switch", "Log Activity…")
+            .navigates()
             .help("Start TimeTracker's timer on what you work on")
             .run(|app| async move { open(&app, ActivityMode::Switch, None).await }),
     );

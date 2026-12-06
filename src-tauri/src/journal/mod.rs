@@ -161,6 +161,7 @@ fn group_choices(app: &AppHandle) -> Vec<ArgChoice> {
 pub fn register(bus: &mut CommandBus<AppHandle>) {
     bus.add(
         Command::new("journal:open", "Journal…")
+            .navigates()
             .help("Answer today's journal questions")
             .needs_vault()
             .run(|app| async move {
@@ -170,6 +171,7 @@ pub fn register(bus: &mut CommandBus<AppHandle>) {
     );
     bus.add_family(
         Command::new("journal:open:", "Open a journal group")
+            .navigates()
             .needs_vault()
             .family("<group>")
             .choices(group_choices)

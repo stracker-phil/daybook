@@ -285,6 +285,7 @@ pub fn register(bus: &mut CommandBus<AppHandle>) {
     undo::register(bus);
     bus.add(
         Command::new("context:switch", "Switch Context…")
+            .navigates()
             .help("Switch Context…: the switcher")
             .needs_vault()
             .run(|app| async move {

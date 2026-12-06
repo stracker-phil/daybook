@@ -1,4 +1,5 @@
-//! `daybook://<action>?<params>` links from other apps run the automation actions (docs/automation.md).
+//! `daybook://<action>?<params>` links from other apps run the automation actions as `automation::link`
+//! allows (docs/automation.md → Links).
 //! macOS hands a link to the running app, or starts it first; links wait until the page is ready. A
 //! failure shows as a notification, never in a window.
 
@@ -55,7 +56,7 @@ fn spawn(app: &AppHandle, url: String) {
     tauri::async_runtime::spawn(async move {
         let (action, outcome) = match parse_link(&url) {
             Ok((action, params)) => {
-                let outcome = automation::run(&app, &action, &params).await;
+                let outcome = automation::link::run_from_link(&app, &action, &params).await;
                 (action, outcome.map_err(|e| e.message))
             }
             Err(message) => ("link".to_string(), Err(message)),

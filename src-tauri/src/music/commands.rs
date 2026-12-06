@@ -89,10 +89,14 @@ fn entry_choices(app: &AppHandle) -> Vec<ArgChoice> {
 }
 
 pub fn register(bus: &mut CommandBus<AppHandle>) {
-    bus.add(Command::new("music:open", "Music…").run(|app| async move {
-        window::panel::open(&app, VIEW, Value::Null).await;
-        Ok(())
-    }));
+    bus.add(
+        Command::new("music:open", "Music…")
+            .navigates()
+            .run(|app| async move {
+                window::panel::open(&app, VIEW, Value::Null).await;
+                Ok(())
+            }),
+    );
     bus.add(
         Command::new("music:toggle", "Play or pause Music")
             .run(|app| async move { super::toggle(&app).await }),

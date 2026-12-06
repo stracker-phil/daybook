@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { api, toAppError, type LaunchEvent } from "./api";
+import { api, toAppError, type LaunchEvent, type LinkQuestion } from "./api";
+import { ConfirmHost } from "./components/ConfirmSheet";
 import { Dialogs } from "./components/Dialogs";
 import { Board } from "./components/hub/Board";
 import { Inspector } from "./components/hub/Inspector";
@@ -19,6 +20,17 @@ function handleLaunchEvents(events: LaunchEvent[]) {
   for (const event of events) {
     if (event.type === "error") toast("error", event.message);
     if (event.type === "notice") toast("info", event.message);
+  }
+}
+
+/** A link's change runs only after the owner confirms it here. */
+async function answerLink(question: LinkQuestion) {
+  const { confirm, toast } = useStore.getState();
+  const confirmed = await confirm({ title: question.title, text: question.text, action: question.action });
+  try {
+    await api.linkAnswer(question.id, confirmed);
+  } catch (e) {
+    toast("error", toAppError(e).message);
   }
 }
 
@@ -45,6 +57,7 @@ function useBackendEvents() {
       api.onKeybindingsChanged(applyKeybindings),
       api.onToggleInspector(toggleInspector),
       api.onShowActivityTab(showActivityTab),
+      api.onLinkQuestion((question) => void answerLink(question)),
       api.onContextChanged(reloadHub),
       api.onStatusChanged(reloadHub),
       api.onNoteChanged(reloadHub),
@@ -107,6 +120,7 @@ export default function App() {
         <Workspace />
       </div>
       <Dialogs />
+      <ConfirmHost />
       <Toasts />
     </>
   );

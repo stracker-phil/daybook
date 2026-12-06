@@ -44,6 +44,8 @@ pub struct Info<H> {
     pub needs_vault: bool,
     /// The app is gone once it ran, so a caller answers first.
     pub quits: bool,
+    /// Only shows a window, a page or a form, and writes nothing: a `daybook://` link may run it.
+    pub navigates: bool,
     pub(super) enabled: Option<Check<H>>,
 }
 
@@ -71,6 +73,11 @@ impl<H: Host> Spec<H> {
 
     pub fn quits(mut self) -> Self {
         self.info.quits = true;
+        self
+    }
+
+    pub fn navigates(mut self) -> Self {
+        self.info.navigates = true;
         self
     }
 
@@ -134,6 +141,7 @@ impl<H: Host> Command<H> {
                 hidden: false,
                 needs_vault: false,
                 quits: false,
+                navigates: false,
                 enabled: None,
             },
         }

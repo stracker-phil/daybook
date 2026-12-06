@@ -81,7 +81,8 @@ These rules hold everywhere in the code. Keep them when you change things.
 9. **The look is native** ([ADR 0011](adr/0011-native-macos-look.md)): system font, inset groups, a unified
    toolbar, AppKit control metrics ([ux.md](ux.md)).
 10. **Commands live in Rust** ([ADR 0017](adr/0017-commands-live-in-rust.md)). Menus, shortcuts, the palette,
-    the CLI and links run commands of one bus by id ([commands.md](commands.md)).
+    the CLI and links run commands of one bus by id ([commands.md](commands.md)); a link runs only commands
+    that navigate and asks before any change ([ADR 0056](adr/0056-links-navigate-and-prefill.md)).
 11. **Small feature modules** ([ADR 0034](adr/0034-small-feature-modules.md)): by feature, pure cores, a trait
     only where a second implementation exists, files under ~400 lines.
 12. **Debug runs on demo data** ([ADR 0033](adr/0033-the-debug-build-runs-on-demo-data.md)); nothing in the
@@ -170,7 +171,8 @@ Changing the accent, the main write path today:
   without showing the window.
 - **Launch requests are pulled, not pushed.** Rust queues `LaunchEvent`s (`Error`, `Notice`, `Activate`) and
   emits a bare `launch` event; the page calls `take_launch_events`, so it can't miss the request that started
-  the app. Deep links (`deep_link.rs`; only `daybook://show`) go through the same queue.
+  the app. Deep links (`deep_link.rs`) go through the same queue; what a link may do is `automation/link.rs`
+  ([ADR 0056](adr/0056-links-navigate-and-prefill.md)).
 - **Commands live in Rust.** Menus, global shortcuts and the palette run commands of one Rust bus by id;
   the page runs window-level commands through `run_command` and keeps its registry for keys inside a window
   ([commands.md](commands.md), [ADR 0017](adr/0017-commands-live-in-rust.md)).

@@ -572,6 +572,16 @@ mod tests {
     }
 
     #[test]
+    fn a_command_navigates_only_when_it_says_so() {
+        let mut bus = CommandBus::<TestHost>::default();
+        bus.add(Command::new("app:page", "Page").navigates().run_now(|_| {}));
+        bus.add(logging("plain"));
+
+        assert!(bus.info("app:page").unwrap().navigates);
+        assert!(!bus.info("plain").unwrap().navigates);
+    }
+
+    #[test]
     fn available_reports_what_exists_and_what_is_enabled_for_the_host() {
         let mut bus = CommandBus::default();
         bus.add(logging("hub:open"));

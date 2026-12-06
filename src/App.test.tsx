@@ -326,6 +326,42 @@ describe("App", () => {
     });
   });
 
+  describe("link questions", () => {
+    const question = { id: "link-7", title: "Archive the Garden note?", text: "The link asks to archive Garden plans.", action: "Archive" };
+
+    it("asks the owner with the title, text and action Rust sends", async () => {
+      await renderApp();
+      await emit(mocked.onLinkQuestion, question);
+      const sheet = await screen.findByRole("alertdialog", { name: "Archive the Garden note?" });
+      expect(sheet).toHaveTextContent("The link asks to archive Garden plans.");
+      expect(within(sheet).getByRole("button", { name: "Archive" })).toBeInTheDocument();
+    });
+
+    it("answers true when the owner presses the action", async () => {
+      await renderApp();
+      await emit(mocked.onLinkQuestion, question);
+      await userEvent.click(await screen.findByRole("button", { name: "Archive" }));
+      await vi.waitFor(() => expect(mocked.linkAnswer).toHaveBeenCalledWith("link-7", true));
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
+
+    it("answers false when the owner cancels", async () => {
+      await renderApp();
+      await emit(mocked.onLinkQuestion, question);
+      await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+      await vi.waitFor(() => expect(mocked.linkAnswer).toHaveBeenCalledWith("link-7", false));
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    });
+
+    it("shows the error's message in a toast when the answer is rejected", async () => {
+      mocked.linkAnswer.mockRejectedValueOnce({ kind: "io", message: "Note is locked", code: null });
+      await renderApp();
+      await emit(mocked.onLinkQuestion, question);
+      await userEvent.click(await screen.findByRole("button", { name: "Archive" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Note is locked");
+    });
+  });
+
   describe("command palette", () => {
     it("does not open in the window with ⌘K; it is an overlay window now", async () => {
       await renderApp();

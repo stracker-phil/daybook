@@ -120,6 +120,7 @@ async fn show(app: AppHandle, id: String) -> AppResult<()> {
 pub fn register(bus: &mut CommandBus<AppHandle>) {
     bus.add(
         Command::new("projects:open", "Projects…")
+            .navigates()
             .help("Projects… (their Project Launcher projects)")
             .run(|app| async move {
                 window::panel::open(&app, VIEW, Value::Null).await;

@@ -3,6 +3,7 @@
 //! them its own way.
 
 pub mod cli;
+pub mod link;
 mod request;
 pub mod state;
 

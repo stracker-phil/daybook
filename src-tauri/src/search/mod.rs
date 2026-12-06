@@ -163,6 +163,7 @@ fn scope_choices(app: &AppHandle) -> Vec<ArgChoice> {
 pub fn register(bus: &mut CommandBus<AppHandle>) {
     bus.add(
         Command::new("search:open", "Search Vault…")
+            .navigates()
             .help("Find notes and preview them")
             .needs_vault()
             .run(|app| async move {
@@ -176,6 +177,7 @@ pub fn register(bus: &mut CommandBus<AppHandle>) {
     );
     bus.add_family(
         Command::new("search:scope:", "Search Vault… in one scope")
+            .navigates()
             .needs_vault()
             .family("<scope>")
             .choices(scope_choices)

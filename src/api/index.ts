@@ -18,6 +18,7 @@ import type {
   EndOfDayAnswer,
   ErrorKind,
   FocusInfo,
+  LinkQuestion,
   HubView,
   JournalGroupAnswers,
   JournalInfo,
@@ -153,6 +154,8 @@ export const api = {
   stageAnchors: (reply: StageAnchorsReply) => invoke<void>("stage_anchors", { reply }),
   /** The page's answer to a `stage:act` request. */
   stageDone: (reply: StageActReply) => invoke<void>("stage_done", { reply }),
+  /** The owner's answer to a link's question: a confirmed change runs, a declined one is dropped. */
+  linkAnswer: (id: string, confirmed: boolean) => invoke<void>("link_answer", { id, confirmed }),
   /** Stores a new API token in the Keychain; scripts with the old one stop working. */
   automationNewToken: () => invoke<string>("automation_new_token"),
   /** Where the daily notes are and whether today's note and the Obsidian CLI were found. */
@@ -277,6 +280,8 @@ export const api = {
   onOpenSettings: (handler: (page: string) => void) => onPayload("open_settings", handler),
   /** To the Settings window while it is in front: ⌘F (Search) focuses its search field. */
   onSettingsFind: (handler: () => void): Promise<UnlistenFn> => listen("settings_find", handler),
+  /** To the Daybook window: a `daybook://` link asks to change something; it runs only once confirmed. */
+  onLinkQuestion: (handler: (question: LinkQuestion) => void) => onPayload("link_question", handler),
   /** To the Daybook window: show or hide the inspector column. */
   onToggleInspector: (handler: () => void): Promise<UnlistenFn> => listen("toggle_inspector", handler),
   /** Another context became current. */
