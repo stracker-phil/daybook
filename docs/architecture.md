@@ -340,11 +340,9 @@ scripts/dev/ scripts/*.sh    dev loop, demo screens, e2e and smoke checks; relea
 - **Navigation guard:** `burrow_tauri::navigation::guard()` (registered in `app.rs`) keeps every webview on
   the bundled pages (and the dev server in debug builds); a blocked navigation is logged, and web links open
   in the browser through `commands::open_url`.
-- **Native menu guard:** Burrow's `installNativeMenuGuard` in each page's `main.tsx` (the Daybook window,
-  Settings, the quick-notes editor, the rail and its tooltip) suppresses WebKit's context menu (Reload,
-  Inspect) outside text fields; Daybook's own menus are drawn in the page
-  ([ADR 0048](adr/0048-menus-are-drawn-in-the-page.md)). The overlay panel's `windows/panel/main.tsx` does not
-  install it yet.
+- **Native menu guard:** Burrow's `installNativeMenuGuard` in every page's `main.tsx` suppresses WebKit's
+  context menu (Reload, Inspect) outside text fields; Daybook's own menus are drawn in the page
+  ([ADR 0048](adr/0048-menus-are-drawn-in-the-page.md)).
 - **Hardened runtime:** the bundle is signed with it and `src-tauri/entitlements.plist`
   (`scripts/sign-app.sh`, [ADR 0036](adr/0036-builds-are-signed-with-an-apple-development-certificate.md)).
 

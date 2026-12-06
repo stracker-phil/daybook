@@ -1,6 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { MenuHost, TooltipHost } from "@burrow/ui";
+import { installNativeMenuGuard, MenuHost, TooltipHost } from "@burrow/ui";
 import { ErrorBoundary, LogWindowErrors } from "../../components/ErrorBoundary";
 import { applyInitialLook } from "../../lib/theme";
 import "../../styles";
@@ -9,6 +9,7 @@ import "./search/search.css";
 import { PanelApp } from "./PanelApp";
 import { installStageHooks } from "../../stage/hooks";
 
+installNativeMenuGuard();
 applyInitialLook();
 void installStageHooks("panel");
 
