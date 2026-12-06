@@ -2,13 +2,10 @@
 
 The reference for how Daybook looks and behaves. The design language is TimeTracker's, kept as it is: the look
 of a native macOS app, the token sets, the controls. Update this page with every change that builds or changes an
-item. Decisions: [ADR 0007](adr/0007-color-palettes.md) (token sets, no literals),
-[ADR 0009](adr/0009-three-schemes-four-palettes.md) (schemes and palettes),
+item. Decisions: [ADR 0026](adr/0026-the-daybook-window-follows-the-prototypes-look.md) (token sets, no literals,
+schemes and palettes, the native look, the Daybook window follows the prototype's look),
 [ADR 0010](adr/0010-a-scheme-per-system-mode.md) (a scheme per macOS mode),
-[ADR 0011](adr/0011-native-macos-look.md) (the native look),
-[ADR 0026](adr/0026-the-daybook-window-follows-the-prototypes-look.md) (the Daybook window follows the
-prototype's look), [ADR 0028](adr/0028-overlays-follow-the-prototype.md) (the overlay panel follows the
-prototype's look). Implementation (files, registries, CSS structure):
+[ADR 0028](adr/0028-overlays-follow-the-prototype.md) (the overlay panel follows the prototype's look). Implementation (files, registries, CSS structure):
 [frontend.md](frontend.md#styling).
 
 It covers the menu-bar menu, the Daybook window (sidebar, board, inspector), the overlay panel and its views,
@@ -21,7 +18,7 @@ the rail, the quick notes editor, the Settings window, dialogs, toasts and the n
   editors offer editor keys only (list continuation, indent), input is saved verbatim.
 - **Calm and native.** A daily companion, not a dev tool: generous spacing, no repeated information, no button
   for what a key already does. It reads as a macOS app beside Calendar and System Settings (unified toolbar, inset
-  groups, AppKit-sized controls; [ADR 0011](adr/0011-native-macos-look.md)), never as a web page. The sidebar
+  groups, AppKit-sized controls; [ADR 0026](adr/0026-the-daybook-window-follows-the-prototypes-look.md)), never as a web page. The sidebar
   of the Daybook window is dark in the Default scheme.
 - **Overlays never navigate.** Closing an overlay hands focus only to the app the owner looks at now; it never
   switches Spaces or brings back the app it opened over. Inside the window, closing a dialog returns the focus to
@@ -97,7 +94,7 @@ no space, so a gutter only adds an empty strip (an exception needs an ADR).
 
 ## Surfaces
 
-The window is a native macOS window ([ADR 0011](adr/0011-native-macos-look.md)): neutral greys, no tinted page,
+The window is a native macOS window ([ADR 0026](adr/0026-the-daybook-window-follows-the-prototypes-look.md)): neutral greys, no tinted page,
 no outlined cards.
 
 | Token | Used for |
@@ -335,7 +332,7 @@ use the prototype's px values instead, which the text size doesn't scale.
 
 ## Controls
 
-AppKit sizes and looks ([ADR 0011](adr/0011-native-macos-look.md)), in `styles/controls.css`:
+AppKit sizes and looks ([ADR 0026](adr/0026-the-daybook-window-follows-the-prototypes-look.md)), in `styles/controls.css`:
 
 | Kind | Class | Look |
 |---|---|---|

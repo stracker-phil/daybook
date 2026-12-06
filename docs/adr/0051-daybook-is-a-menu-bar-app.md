@@ -3,7 +3,7 @@
 ## Status
 
 Accepted (2026-11-12), implemented. Inherited from the family catalog (closing-keeps-running, option Menu-bar
-app; reference: TimeTracker ADR 0007). Records what `docs/ux.md` and `docs/windows.md` already described.
+app). Records what `docs/ux.md` and `docs/windows.md` already described.
 
 ## Context
 

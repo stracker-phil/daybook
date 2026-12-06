@@ -168,7 +168,7 @@ a call doesn't resume the timer.
 
 **The suggestion grows while the call runs.** `call_suggestion` (pure) checks, in order: the status is Working; the
 context has the Status feature; the call (cut at midnight) lasts 3 minutes or more. Every call that passes goes to
-TimeTracker ([ADR 0029](adr/0029-every-call-goes-to-timetracker.md)): when the title (or, for a generic "Meeting", the
+TimeTracker ([ADR 0032](adr/0032-a-call-pauses-the-timer-and-shows-while-it-runs.md)): when the title (or, for a generic "Meeting", the
 overlapping event's) names a current project by its name or a meeting word and that project is linked to TimeTracker,
 on its first link; otherwise without a project. On the first minute tick the running call passes, Daybook sends
 `timetracker record [--project <id>] --span <start>-<now> --note=<App> - <title> --source Daybook`: a stored
@@ -189,7 +189,7 @@ run stands in `dry-run` for the suggestion's id. Every outcome is logged.
 
 ## The Activity tab
 
-The inspector's Activity tab shows TimeTracker's day read-only ([ADR 0024](adr/0024-daybook-shows-timetrackers-day-read-only.md));
+The inspector's Activity tab shows TimeTracker's day read-only ([ADR 0043](adr/0043-the-activity-tab-shows-timetrackers-timesheet.md));
 it is offered (`ToolState::offers_day_activity`, `HubView.activityTab`) in a context with the Status feature while
 TimeTracker is installed. `timetracker_day { day }` runs `recordings <day> --json` and `suggestions <day> --json`
 (`client::recordings`, `client::suggestions`; reads, so debug builds run them too) and returns

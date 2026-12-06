@@ -11,7 +11,7 @@ shipped it builds and runs on **macOS on Apple Silicon** only; everything else i
 - Rust owns all logic; React only renders. Read [docs/architecture.md](docs/architecture.md) before changing
   code, and the page of the layer you touch ([docs/README.md](docs/README.md) is the index).
 - [CLAUDE.md](CLAUDE.md) and [.claude/rules/](.claude/rules/) are the maintainer's conventions (tests,
-  commits). Follow them in this repo; in a fork, keep what serves you.
+  commits, demo data). Follow them in this repo; in a fork, keep what serves you.
 - IPC types in `src/api/types.gen.ts` are generated from Rust with ts-rs (`bun run types`); never edit them.
 - The data is an Obsidian vault plus small JSON files in the config folder; there is no database
   ([ADR 0012](docs/adr/0012-vault-and-json-no-database.md)).
@@ -32,17 +32,21 @@ cd daybook
 git config --local commit.gpgsign false   # commits stay local and unsigned,
 git config --local user.signingkey ""      # whatever the global git config signs with
 bun install
-bun run build:app        # debug bundle: src-tauri/target/debug/bundle/macos/Daybook (Debug).app
-bun run release patch    # release bundle: src-tauri/target/release/bundle/macos/Daybook.app
+scripts/create-signing-cert.sh   # once per Mac without an Apple Development certificate (ADR 0036)
+bun run build:app                # debug bundle: src-tauri/target/debug/bundle/macos/Daybook (Debug).app
+bun run release patch            # release bundle: src-tauri/target/release/bundle/macos/Daybook.app
 ```
 
 The first Rust build takes several minutes. `bun run release major|minor|patch` needs a clean tree, moves the
 version, commits "Release X.Y.Z" and tags it locally
-([ADR 0035](docs/adr/0035-every-release-build-gets-a-new-version.md)); to build without a version, run
+([ADR 0044](docs/adr/0044-a-major-version-needs-the-owners-approval.md)); to build without a version, run
 `bun tauri build && scripts/install.sh`. Both install the build (`scripts/install.sh`): the app in
 `~/Applications` and the `daybook` command in `~/.local/bin` link to the release build (a `daybook` there that
 the script didn't link stays unless `scripts/install.sh --replace-cli`), and a running release app restarts on
-it. Debug builds are never installed; call them by path.
+it. Debug builds are never installed; call them by path or start them with `scripts/dev/launch.sh`. They keep
+their data in `~/Library/Application Support/com.philippstracker.daybook.debug/`, apart from the release
+build's, and start with made-up demo data (a scratch vault, made-up calendar events, a TimeTracker stand-in;
+[ADR 0033](docs/adr/0033-the-debug-build-runs-on-demo-data.md)).
 
 ## Verify
 
@@ -54,8 +58,7 @@ it. Debug builds are never installed; call them by path.
 | `bun run release patch` | `Daybook.app` in `src-tauri/target/release/bundle/`, a release commit and tag |
 
 Try the app: `scripts/dev/launch.sh` starts the debug build next to the terminal without taking focus. Its
-settings live in `~/Library/Application Support/com.philippstracker.daybook.debug/`, apart from the release
-build's `com.philippstracker.daybook/`, so the release app keeps running and its data stays untouched.
+own data folder and socket keep the release app running beside it, with its data untouched.
 [docs/testing.md](docs/testing.md) covers the suites and the scripts that drive the running app.
 
 ## Adapt

@@ -2,8 +2,9 @@
 
 ## Status
 
-Accepted (2026-11-10). Considered Taskboard ADR 0028 (Automatic, light or dark, with one palette each) and
-kept [0009](0009-three-schemes-four-palettes.md) and [0010](0010-a-scheme-per-system-mode.md).
+Accepted (2026-11-10). Considered the family catalog's appearance option Automatic / Light / Dark, one palette each
+(Taskboard's), and kept [0026](0026-the-daybook-window-follows-the-prototypes-look.md) and
+[0010](0010-a-scheme-per-system-mode.md) (appearance, option a scheme per macOS mode plus an accent).
 
 ## Context
 

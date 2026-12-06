@@ -68,8 +68,8 @@ These rules hold everywhere in the code. Keep them when you change things.
    `bun run lint` fails on drift. Never edit the generated file.
 5. **Panics unwind** ([ADR 0005](adr/0005-panic-unwind.md)). A bug fails one command, not the app. Locks
    are taken with the poison-tolerant helpers in `lock.rs`.
-6. **No color literal outside `src/styles/palettes/`** ([ADR 0007](adr/0007-color-palettes.md),
-   [ADR 0009](adr/0009-three-schemes-four-palettes.md), [ADR 0010](adr/0010-a-scheme-per-system-mode.md)).
+6. **No color literal outside `src/styles/palettes/`** ([ADR 0026](adr/0026-the-daybook-window-follows-the-prototypes-look.md),
+   [ADR 0010](adr/0010-a-scheme-per-system-mode.md)).
    Palettes are complete token sets; a Vitest scan enforces it.
 7. **One write path into the vault** ([ADR 0015](adr/0015-one-write-path-into-the-vault.md)). Only
    `vault::writer::NoteWriter::edit_note` writes into the vault; a change is a `NoteOp` applied by a pure
@@ -78,7 +78,7 @@ These rules hold everywhere in the code. Keep them when you change things.
 8. **Overlays never navigate** ([ADR 0016](adr/0016-overlays-never-navigate.md)). Overlays are a
    non-activating panel; closing one never switches Spaces or brings back an app the owner left
    ([windows.md](windows.md)).
-9. **The look is native** ([ADR 0011](adr/0011-native-macos-look.md)): system font, inset groups, a unified
+9. **The look is native** ([ADR 0026](adr/0026-the-daybook-window-follows-the-prototypes-look.md)): system font, inset groups, a unified
    toolbar, AppKit control metrics ([ux.md](ux.md)).
 10. **Commands live in Rust** ([ADR 0017](adr/0017-commands-live-in-rust.md)). Menus, shortcuts, the palette,
     the CLI and links run commands of one bus by id ([commands.md](commands.md)); a link runs only commands

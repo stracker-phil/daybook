@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-11-10). Matches Taskboard ADR 0043 (the palette runs the menus); Daybook already did it.
+Accepted (2026-11-10). Matches the family catalog (palette-runs-the-menus); Daybook already did it.
 
 ## Context
 

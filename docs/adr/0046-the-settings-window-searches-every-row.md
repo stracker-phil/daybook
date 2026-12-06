@@ -2,8 +2,7 @@
 
 ## Status
 
-Accepted (2026-11-12), implemented. Inherited from the family catalog (settings-window; reference: Launcher
-ADRs 0045/0046, Taskboard ADR 0010).
+Accepted (2026-11-12), implemented. Inherited from the family catalog (settings-window).
 
 ## Context
 

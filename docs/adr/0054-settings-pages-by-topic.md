@@ -2,8 +2,8 @@
 
 ## Status
 
-Accepted (2026-11-12), implemented. Supersedes in part [ADR 0049](0049-the-action-log-is-a-log-file.md):
-the action log's row moves from Settings → Status to Privacy & Data.
+Accepted (2026-11-12), implemented. Moves the action log's row of
+[ADR 0049](0049-the-action-log-is-a-log-file.md) from Settings → Status to Privacy & Data.
 
 ## Context
 

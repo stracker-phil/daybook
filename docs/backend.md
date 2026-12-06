@@ -12,7 +12,7 @@ the binary `daybook`. There is no database: the data is small JSON files in the 
    it mode 0700. This happens before Tauri starts, because the CLI and the socket need the path first. Debug
    builds use `com.philippstracker.daybook.debug` (as `tauri.debug.conf.json`), so the debug app has its own
    folder, socket, lock, settings and logs and never touches the release app's
-   ([ADR 0014](adr/0014-debug-build-has-its-own-data.md)). `APP_NAME` is `Daybook`, or `Daybook (Debug)` in debug
+   ([ADR 0033](adr/0033-the-debug-build-runs-on-demo-data.md)). `APP_NAME` is `Daybook`, or `Daybook (Debug)` in debug
    builds; the app menu and the tray tooltip use it.
    A debug build first answers `dev seed --yes [--vault <dir>]` itself (`demo::run_cli`, refused while the
    debug app runs); once it holds the instance lock and logging runs, `demo::seed_first_run` fills an empty
@@ -499,7 +499,7 @@ under the store's lock, so a save in between is never overwritten by an older co
 page's patch and follows renames against the current settings there; `autostart::set`, the TimeTracker and
 Project Launcher name follow-ups and the API token move change only their fields).
 
-Appearance is one scheme per macOS mode ([ADR 0009](adr/0009-three-schemes-four-palettes.md),
+Appearance is one scheme per macOS mode ([ADR 0026](adr/0026-the-daybook-window-follows-the-prototypes-look.md),
 [ADR 0010](adr/0010-a-scheme-per-system-mode.md)): `lightScheme`/`darkScheme` are `Scheme` (`default`, a dark
 sidebar beside light content; `light`; `dark`; defaults `default` and `dark`), `accent` is `system` or one of
 `ACCENTS` (else `system`), `textSize` is `small`, `medium` (default) or `large` (pixel sizes in the frontend's

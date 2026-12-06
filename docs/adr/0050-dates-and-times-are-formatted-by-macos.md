@@ -2,8 +2,7 @@
 
 ## Status
 
-Accepted (2026-11-12), implemented. Inherited from the family catalog (rust-formats-time-and-dates; reference:
-TimeTracker ADRs 0011/0025).
+Accepted (2026-11-12), implemented. Inherited from the family catalog (rust-formats-time-and-dates).
 
 ## Context
 

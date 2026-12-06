@@ -1350,7 +1350,7 @@ reminders: Array<ReminderRule>, rail: Rail, tools: Array<ToolPlacement>, hotkeys
 
 export type ShortcutOverview = { 
 /**
- * Whether this build registers global shortcuts (ADR 0018).
+ * Whether this build registers global shortcuts (ADR 0030).
  */
 registered: boolean, global: Array<GlobalShortcut>, menu: Array<MenuShortcut>, };
 

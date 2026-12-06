@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-11-10). Inherited from Taskboard ADR 0014. Writes down what `CLAUDE.md` already asked
+Accepted (2026-11-10). Inherited from the family catalog (small-feature-modules). Writes down what `CLAUDE.md` already asked
 ("refactor continuously") and how Daybook's modules are laid out.
 
 ## Context

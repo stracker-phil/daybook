@@ -38,7 +38,7 @@ pub trait StageHost: Send + Sync + 'static {
     fn commands(&self) -> Vec<StageCommand>;
     fn command_status(&self, id: &str) -> CommandStatus;
     fn run_command(&self, id: &str) -> impl Future<Output = Result<(), AutomationError>> + Send;
-    /// The global shortcuts as configured, registered or not (ADR 0018).
+    /// The global shortcuts as configured, registered or not (ADR 0030).
     fn hotkeys(&self) -> Hotkeys;
     /// The narrator's state, flat.
     fn state(&self) -> impl Future<Output = Map<String, Value>> + Send;

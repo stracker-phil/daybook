@@ -2,8 +2,7 @@
 
 ## Status
 
-Accepted (2026-11-12). Inherited from the family catalog (undo, option No undo, "Change back to X";
-reference: Taskboard ADR 0044).
+Accepted (2026-11-12). Inherited from the family catalog (undo, option No undo, "Change back to X").
 
 ## Context
 
@@ -20,8 +19,8 @@ TimeTracker through its CLI. It has no app-wide undo stack.
   app offers it.
 - The vault's history is Obsidian's and the owner's (file versions, their sync); Daybook never rewrites a note
   as a whole ([ADR 0015](0015-one-write-path-into-the-vault.md)).
-- Rejected: ops with inverses (TimeTracker 0010) for a data set that lives in files other apps edit; plan,
-  review and apply (DataBee 0007), which suits SQL, not notes.
+- Rejected: the catalog's other undo options: ops with inverses (TimeTracker's), for a data set that lives in
+  files other apps edit; plan, review and apply (DataBee's), which suits SQL, not notes.
 
 ## Consequences
 

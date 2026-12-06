@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-11-10). Inherited from Taskboard ADR 0049, with the entitlements Daybook needs and without
+Accepted (2026-11-10). Inherited from the family catalog (hardened-runtime), with the entitlements Daybook needs and without
 `style-src-elem`.
 
 ## Context

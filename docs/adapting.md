@@ -9,9 +9,8 @@ review changed files. This page lists what such changes touch.
 ## Identity
 
 The app's name and ids live in a few places. Change them together. Debug builds (`bun run build:app`) are a
-second app with their own name, identifier, data, socket and URL scheme, so they run beside the release app
-([ADR 0014](adr/0014-debug-build-has-its-own-data.md)), and they never read the owner's data
-([ADR 0033](adr/0033-the-debug-build-runs-on-demo-data.md)).
+second app with their own name, identifier, data, socket and URL scheme, so they run beside the release app and
+never read the owner's data ([ADR 0033](adr/0033-the-debug-build-runs-on-demo-data.md)).
 
 | What | Release | Debug | Where |
 |---|---|---|---|

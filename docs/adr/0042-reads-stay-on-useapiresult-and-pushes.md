@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted (2026-11-10). Considered and declined Taskboard ADR 0018 (reads through TanStack Query).
+Accepted (2026-11-10). Considered and declined the family catalog's reads option TanStack Query (Taskboard's);
+takes its option Store + pushes.
 
 ## Context
 

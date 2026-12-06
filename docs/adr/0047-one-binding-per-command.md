@@ -2,8 +2,7 @@
 
 ## Status
 
-Accepted (2026-11-12), implemented. Inherited from the family catalog (keyboard-first; reference: Launcher
-ADRs 0032/0045).
+Accepted (2026-11-12), implemented. Inherited from the family catalog (keyboard-first).
 
 ## Context
 

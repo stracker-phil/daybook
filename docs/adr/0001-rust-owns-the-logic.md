@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-10-24), implemented. Inherited from TimeTracker ADR 0001.
+Accepted (2026-10-24), implemented. Inherited from the family catalog (rust-owns-the-logic).
 
 ## Context
 

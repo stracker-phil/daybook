@@ -428,11 +428,11 @@ window's `--hairline`, `--wash` and `--wash-strong`), `sidebar.css`, `board.css`
   `--o2`, `--o3`, `--line`, `--fill` and `--sel` to the sidebar set, so shared controls follow it, and
   re-derives `--accent` from the hues of its tone.
 - **No color literals** (`#hex`, `rgb(`, `hsl(`) outside `styles/palettes/`
-  ([ADR 0007](adr/0007-color-palettes.md)); `styles/colors.test.ts` scans.
+  ([ADR 0026](adr/0026-the-daybook-window-follows-the-prototypes-look.md)); `styles/colors.test.ts` scans.
 - **Sizing.** Chrome is in rem: `html { font-size: var(--ui-font-size) }`, so the text size scales it; the
   Daybook window's board and sidebar and the overlay panel use the prototype's px values instead. Spacing
   uses `--space-*`, type the `--fs-*` scale; the toolbar height and the traffic lights are px.
-- **macOS look** ([ADR 0011](adr/0011-native-macos-look.md)). The sidebar spans the window's height under the
+- **macOS look** ([ADR 0026](adr/0026-the-daybook-window-follows-the-prototypes-look.md)). The sidebar spans the window's height under the
   traffic lights; without it the toolbar leaves `--traffic-lights` for them. `data-tauri-drag-region` marks
   draggable areas; `user-select: none` applies globally, inputs and `.selectable` opt back in. The body is
   transparent; `sidebar.css` makes the sidebar transparent where its tone matches `prefers-color-scheme`, so

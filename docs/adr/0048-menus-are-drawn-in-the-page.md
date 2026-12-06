@@ -2,10 +2,11 @@
 
 ## Status
 
-Accepted (2026-11-12), implemented. Inherited from the family catalog (menus-in-the-page; reference: Taskboard
-ADR 0034, TimeTracker ADR 0037). Supersedes the deferral of
-[ADR 0040](0040-one-menu-component-when-the-first-menu-comes.md): its trigger, the first pop-up button, had come
-with Settings' thirteen native `<select>`s.
+Accepted (2026-11-12), implemented. Inherited from the family catalog (menus-in-the-page).
+
+Updated (2026-12-06): folded in ADR 0040 (2026-11-10, one in-page menu component when the first menu comes);
+its deferral is under Rejected. Its trigger, the first pop-up button, had come with Settings' thirteen native
+`<select>`s.
 
 ## Context
 
@@ -22,8 +23,15 @@ captions or tiles, a look that differs from the app's, and nothing a test can dr
 - **`PopUpButton` replaces `<select>`** everywhere in the page.
 - **The menu bar and the menu-bar item stay native**, and so does the rail's right-click for now (a native menu
   of the rail's separate panel window).
-- Rejected: native `<select>` and native context menus in the page (no palette colors, captions or tiles; an IPC
-  call per menu); a `<Menu>` wrapper per control.
+
+## Rejected
+
+- **Native `<select>` and native context menus in the page:** no palette colors, captions or tiles; an IPC call
+  per menu.
+- **A `<Menu>` wrapper per control.**
+- **Defer the component until the first menu** (2026-11-10 to 2026-11-12): porting it before Daybook had an
+  in-page menu was unused code to maintain ([ADR 0034](0034-small-feature-modules.md)); left when Settings'
+  native `<select>`s turned out to be that first menu.
 
 ## Consequences
 

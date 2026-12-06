@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-10-24), implemented. Inherited from TimeTracker ADR 0003.
+Accepted (2026-10-24), implemented. Inherited from the family catalog (errors-as-kinds).
 
 Amended (2026-10-27): later steps added the kinds `network` ([ADR 0020](0020-network-only-to-listed-hosts.md))
 and `timetracker_not_running`, `timetracker_refused`, `timetracker_missing`

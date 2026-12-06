@@ -76,7 +76,7 @@ use crate::cli::{CliError, CliOutcome};
 use crate::ipc::IpcMessage;
 use crate::store::json_file::create_private_dir;
 
-/// The bundle identifier and config folder name; the debug build's own keeps its data apart (ADR 0014).
+/// The bundle identifier and config folder name; the debug build's own keeps its data apart (ADR 0033).
 const IDENTIFIER: &str = if cfg!(debug_assertions) {
     "com.philippstracker.daybook.debug"
 } else {
