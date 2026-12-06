@@ -1,8 +1,9 @@
+import { Group, Row } from "@burrow/ui";
 import { useEffect, useState } from "react";
 import { api, type SlackInfo } from "../../api";
 import { useApiResult } from "../../lib/useApiResult";
 import { fail } from "../../state/requests";
-import { ControlRow, Group, Row } from "./controls";
+import { ControlRow } from "./controls";
 
 /** Whether a token is stored, read again when the connection changes. */
 function useSlackInfo() {

@@ -23,6 +23,7 @@ function Harness({ initial }: { initial: Settings }) {
         save(patch);
         setS((current) => ({ ...current, ...patch }));
       }}
+      commit={async () => null}
     />
   );
 }
@@ -160,13 +161,14 @@ describe("AutomationPage", () => {
         expect(savedApi()).toMatchObject({ port: 65535 });
       });
 
-      it.each(["80", "1023", "65536"])("resets the field and saves nothing for the port %s", async (value) => {
+      it.each(["80", "1023", "65536"])("keeps the port %s with the range message and saves nothing", async (value) => {
         await renderPage();
         const port = screen.getByRole("spinbutton", { name: "Port" });
         await userEvent.clear(port);
         await userEvent.type(port, `${value}{Enter}`);
         expect(save).not.toHaveBeenCalled();
-        expect(port).toHaveValue(27180);
+        expect(port).toHaveValue(Number(value));
+        expect(await screen.findByRole("alert")).toHaveTextContent(/whole number from/);
       });
     });
 

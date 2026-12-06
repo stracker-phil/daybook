@@ -1,9 +1,10 @@
+import { Group, Row, Switch } from "@burrow/ui";
 import type { ReactNode } from "react";
 import { X } from "lucide-react";
 import { api, type AppRef, type CallsInfo, type Joining, type MeetingRule, type Missing, type OpenWith } from "../../api";
 import { attempt, fail } from "../../state/requests";
 import type { SettingsPageProps } from "../../registry/settingsPages";
-import { Checkbox, ControlRow, EntryFooter, FormRow, FormText, Group, LeadSwitch, Row, Switch, Unindexed } from "./controls";
+import { Checkbox, ControlRow, EntryFooter, FormRow, FormText, LeadSwitch, Unindexed } from "./controls";
 import { CommitInput } from "./fields";
 import { useListEditor } from "./listEditor";
 import { SlackStatusEditor } from "./SlackStatusField";

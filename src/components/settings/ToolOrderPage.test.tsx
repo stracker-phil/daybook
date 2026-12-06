@@ -21,6 +21,7 @@ function Harness({ initial }: { initial: Settings }) {
         save(patch);
         setS((current) => ({ ...current, ...patch }));
       }}
+      commit={async () => null}
     />
   );
 }
@@ -78,11 +79,14 @@ describe("ToolOrderPage", () => {
     expect(saved().slice(1)).toEqual(defaultTools().slice(1));
   });
 
-  it("keeps the Daybook tool out of its own window: Window is off and disabled, Rail still works", async () => {
+  it("keeps the Daybook tool out of its own window: Window is off and read-only, Rail still works", async () => {
     renderGroup();
     const hub = rows().findIndex((_, i) => labelAt(i) === "Daybook");
-    expect(rowAt(hub).getByRole("switch", { name: "Window" })).toBeDisabled();
-    expect(rowAt(hub).getByRole("switch", { name: "Window" })).not.toBeChecked();
+    const windowSwitch = rowAt(hub).getByRole("switch", { name: "Window" });
+    expect(windowSwitch).toHaveAttribute("aria-readonly", "true");
+    expect(windowSwitch).not.toBeChecked();
+    await userEvent.click(windowSwitch);
+    expect(windowSwitch).not.toBeChecked();
     await userEvent.click(rowAt(hub).getByRole("switch", { name: "Rail" }));
     expect(saved()[hub]).toEqual({ id: "hub", rail: false, window: false });
   });

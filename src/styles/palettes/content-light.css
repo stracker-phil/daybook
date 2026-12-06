@@ -6,6 +6,8 @@
   /* surfaces */
   --panel-bg: #ffffff;
   --window-bg: #f5f5f5;
+  /* the Settings page list, light whatever --window-bg Burrow's scheme tiles read */
+  --settings-nav-bg: #f5f5f5;
   --pop: #ffffff;
   --shade: #000000;
   --text: #262626;

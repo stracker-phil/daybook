@@ -5,6 +5,8 @@
   /* surfaces */
   --panel-bg: #1e1e1e;
   --window-bg: #252525;
+  /* the Settings page list */
+  --settings-nav-bg: #252525;
   --pop: #2c2c2c;
   --shade: #000000;
   --text: #e6e6e6;

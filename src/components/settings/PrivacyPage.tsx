@@ -1,9 +1,9 @@
-import { InlineAlert } from "@burrow/ui";
+import { Group, InlineAlert, Row } from "@burrow/ui";
 import { api } from "../../api";
 import { useApiResult } from "../../lib/useApiResult";
 import type { SettingsPageProps, SettingsRow } from "../../registry/settingsPages";
 import { runBusCommand } from "../../state/requests";
-import { Group, PathText, Row, Unindexed } from "./controls";
+import { PathText, Unindexed } from "./controls";
 
 export const PRIVACY_ROWS: SettingsRow[] = [
   { id: "privacy.mac", title: "On this Mac" },

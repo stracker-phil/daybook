@@ -24,6 +24,7 @@ function Harness({ initial }: { initial: Settings }) {
         save(patch);
         setS((current) => ({ ...current, ...patch }));
       }}
+      commit={async () => null}
     />
   );
 }

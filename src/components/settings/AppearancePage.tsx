@@ -1,8 +1,7 @@
-import { PopUpButton } from "@burrow/ui";
+import { Group, PopUpButton, Row, SegmentedRow } from "@burrow/ui";
 import { TEXT_SIZES, type Scheme } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { AccentSwatches } from "../Accent";
-import { Group, Row, Segmented } from "./controls";
 
 const SCHEME_LABELS: Record<Scheme, string> = { default: "Default", light: "Light", dark: "Dark" };
 
@@ -61,7 +60,7 @@ export function AppearancePage(props: SettingsPageProps) {
         </Row>
       </Group>
       <Group anchor="appearance.text" title="Text">
-        <Segmented anchor="appearance.text-size"
+        <SegmentedRow anchor="appearance.text-size"
           label="Text size"
           description="All text in the window. ⌘= and ⌘- step through the sizes."
           options={TEXT_SIZES.map((t) => t.size)}

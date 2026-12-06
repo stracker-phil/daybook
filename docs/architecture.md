@@ -95,10 +95,11 @@ These rules hold everywhere in the code. Keep them when you change things.
 Changing the accent, the main write path today:
 
 1. Settings → Appearance (`AppearancePage.tsx`, registered in `src/components/settings/pages.tsx`) calls
-   `set({ accent })`; `SettingsWindow` hands the patch to the `settings` slice's `saveSettings`.
+   `set({ accent })`; `SettingsWindow` hands the patch to the `settings` slice's `saveSettings` (a field Rust
+   checks commits through `commit` and `commitSettings`, which hand Rust's field error back to the field).
 2. The slice calls `api.updateSettings(patch)`, which invokes the Tauri command `update_settings`
    (`src/api/index.ts` is the only place that calls `invoke`).
-3. `commands::update_settings` drops `launchAtLogin`, checks `jira`, and under `SettingsStore::change` puts the
+3. `commands::update_settings` drops `launchAtLogin`, checks `jira` (a refused value is an `InvalidField`), and under `SettingsStore::change` puts the
    patch's parts onto the current settings (`Settings::patched`, so a part saved meanwhile stays), lets links
    and reminders follow renamed projects and journal groups, which sanitizes it
    (`Settings::sanitized`: an unknown accent becomes `system`), writes `settings.json` and returns the previous
@@ -234,13 +235,13 @@ src/
   api/index.ts types.gen.ts types.ts
   state/store.ts requests.ts slices/ (settings, ui, viewState, hub)
   commands/                  index (APP_COMMANDS: the windows' own keys as Burrow page commands; scopes `hub`, `quickNotes`), shortcutsSheet (the `?` sheet's open state), remote
-  components/                Sidebar, hub/ (Board, TodayCard, Events, DayTimeline, Inspector, TodoList, ActivityTab, ActivityCard), Toolbar, ShortcutsHost (Burrow's `?` sheet), Toasts (toastError), ErrorBoundary, settings/, …
+  components/                Sidebar, hub/ (Board, TodayCard, Events, DayTimeline, Inspector, TodoList, ActivityTab, ActivityCard), Toolbar, ShortcutsHost (Burrow's `?` sheet), Toasts (toastError), ErrorBoundary, settings/ (the pages on Burrow's SettingsWindow and blocks), …
   windows/panel/             the overlay page: PanelApp and a view per overlay (Palette, Context, Status, OfferOff, Focus, Journal, Wizard, QuickNotes, Links, Jira, Projects, Music, Activity, ShortcutList, Sample), parts/, search/
   windows/settings/          the Settings window's page: SettingsApp
   windows/quicknotes/        the quick-notes editor's page: QuickNotesApp, useQuickNote, MarkdownEditor, markdown
   windows/rail/ railtip/     the rail and its tooltip: RailApp, RailTipApp
   stage/                     the Stage hooks: anchors, actions (stage.md)
-  registry/settingsPages.ts
+  registry/settingsPages.ts  the Settings pages by id, in nav order
   lib/ styles/ test/
 docs/                        this folder; adr/ holds the decision records
 scripts/dev/ scripts/*.sh    dev loop, demo screens, e2e and smoke checks; release, install, stop, signing, clean build

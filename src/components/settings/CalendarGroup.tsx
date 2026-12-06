@@ -1,6 +1,6 @@
+import { Group, Row } from "@burrow/ui";
 import { api, type CalendarAccess, type CalendarInfo } from "../../api";
 import { fail } from "../../state/requests";
-import { Group, Row } from "./controls";
 import { useCalendarInfo } from "./useCalendarInfo";
 
 const HINTS: Partial<Record<CalendarAccess, string>> = {

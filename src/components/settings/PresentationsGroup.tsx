@@ -1,8 +1,8 @@
+import { Group, Row, Switch } from "@burrow/ui";
 import { api, type AutomationInfo } from "../../api";
 import { copyText } from "../../lib/clipboard";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { fail } from "../../state/requests";
-import { Group, Row, Switch } from "./controls";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -26,7 +26,7 @@ function PresentationsState({ info, on }: { info: AutomationInfo; on: boolean })
 }
 
 /** Settings → Automation: whether a presenter app such as Stage may find and drive Daybook. */
-export function PresentationsGroup({ s, set, info }: SettingsPageProps & { info: AutomationInfo }) {
+export function PresentationsGroup({ s, set, info }: Pick<SettingsPageProps, "s" | "set"> & { info: AutomationInfo }) {
   const reveal = () => void api.stageRevealFile().catch((e: unknown) => fail(e, "Couldn’t show the file"));
   return (
     <Group anchor="presentations.presentations"

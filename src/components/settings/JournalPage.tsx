@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { PopUpButton } from "@burrow/ui";
+import { Group, PopUpButton, Switch, TextField } from "@burrow/ui";
 import type { AnswerKind, JournalGroup, JournalQuestion } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
-import { AddButton, ControlRow, EntryFooter, Group, Switch, TextField } from "./controls";
+import { AddButton, ControlRow, EntryFooter } from "./controls";
 import { CommitInput } from "./fields";
 import { useListEditor } from "./listEditor";
 import { TimingFields } from "./TimingFields";

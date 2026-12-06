@@ -93,6 +93,17 @@ describe("RemindersPage", () => {
       expect(saved()[0]).toEqual({ kind: "meeting", enabled: true, minutesBefore: 15 });
     });
 
+    it.each(["241", "-5"])("shows the range message instead of snapping back for %s minutes", async (text) => {
+      renderPage();
+      const field = group("Upcoming meeting").getByRole("spinbutton", { name: "Minutes before" });
+      await userEvent.clear(field);
+      await userEvent.type(field, text);
+      await userEvent.tab();
+      expect(await group("Upcoming meeting").findByRole("alert")).toHaveTextContent("Enter a whole number from 0 to 240.");
+      expect(field).toHaveValue(Number(text));
+      expect(mocked.updateSettings).not.toHaveBeenCalled();
+    });
+
     it("offers the todo spans and saves the chosen one", async () => {
       renderPage(withTodosOn());
       const button = group("Open todos").getByRole("button", { name: "Todos from" });

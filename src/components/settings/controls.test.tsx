@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { EntryFooter, FormRow, FormText, LeadSwitch } from "./controls";
+import { DraftInput, EntryFooter, FormRow, FormText, LeadSwitch } from "./controls";
 import { ItemActions } from "./fields";
 
 describe("LeadSwitch", () => {
@@ -100,6 +100,60 @@ describe("FormText", () => {
     expect(onCommit).not.toHaveBeenCalled();
     await userEvent.tab();
     expect(onCommit).toHaveBeenLastCalledWith("ab");
+  });
+
+  it("shows a returned refusal as an alert and keeps the typed text", async () => {
+    render(<FormText label="Channel message" value="Away" onCommit={() => "Too long for this channel."} />);
+    await userEvent.type(screen.getByLabelText("Channel message"), "x{Enter}");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Too long for this channel.");
+    expect(screen.getByLabelText("Channel message")).toHaveValue("Awayx");
+  });
+
+  it("brings the saved value back on Escape and drops the refusal", async () => {
+    render(<FormText label="Channel message" value="Away" onCommit={() => "Too long for this channel."} />);
+    await userEvent.type(screen.getByLabelText("Channel message"), "x{Enter}");
+    await screen.findByRole("alert");
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByLabelText("Channel message")).toHaveValue("Away");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+describe("DraftInput", () => {
+  it.each(["0", "73", "1.5"])("refuses the number %s outside 1 to 72 with a message and does not commit it", async (text) => {
+    const onCommit = vi.fn();
+    render(<DraftInput aria-label="Size" type="number" min={1} max={72} value="12" onCommit={onCommit} />);
+    await userEvent.clear(screen.getByRole("spinbutton", { name: "Size" }));
+    await userEvent.type(screen.getByRole("spinbutton", { name: "Size" }), text);
+    await userEvent.tab();
+    expect(screen.getByRole("alert")).toHaveTextContent("Enter a whole number from 1 to 72.");
+    expect(screen.getByRole("spinbutton", { name: "Size" })).toHaveAttribute("aria-invalid", "true");
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it("commits a number inside the range", async () => {
+    const onCommit = vi.fn();
+    render(<DraftInput aria-label="Size" type="number" min={1} max={72} value="12" onCommit={onCommit} />);
+    await userEvent.clear(screen.getByRole("spinbutton", { name: "Size" }));
+    await userEvent.type(screen.getByRole("spinbutton", { name: "Size" }), "40{Enter}");
+    expect(onCommit).toHaveBeenLastCalledWith("40");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("shows the saved value again when a required field is emptied", async () => {
+    const onCommit = vi.fn();
+    render(<DraftInput aria-label="Name" required value="Standup" onCommit={onCommit} />);
+    await userEvent.clear(screen.getByRole("textbox", { name: "Name" }));
+    await userEvent.tab();
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Standup");
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it("keeps the text and shows the message when the commit returns one", async () => {
+    render(<DraftInput aria-label="Name" value="Standup" onCommit={() => "Name already used."} />);
+    await userEvent.type(screen.getByRole("textbox", { name: "Name" }), " 2{Enter}");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Name already used.");
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Standup 2");
   });
 });
 

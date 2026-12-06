@@ -1,6 +1,7 @@
+import { Group, Row, TextField } from "@burrow/ui";
 import type { TimeTrackerInfo } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
-import { Group, PathText, Row, TextField } from "./controls";
+import { PathText } from "./controls";
 import { openTimeTracker, useTimetrackerInfo } from "./useTimeTracker";
 
 function StateLabel({ info }: { info: TimeTrackerInfo }) {

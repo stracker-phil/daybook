@@ -34,7 +34,7 @@ async function renderPage({ meetings = {}, joining = {}, info = {} }: { meetings
   const s = settings({ meetings: { ...base.meetings, ...meetings }, joining: { ...base.joining, ...joining } });
   mocked.callsInfo.mockResolvedValue({ ...DEFAULT_INFO, ...info });
   const set = vi.fn();
-  render(<CallsPage s={s} set={set} />);
+  render(<CallsPage s={s} set={set} commit={async () => null} />);
   await screen.findByRole("switch", { name: "Watch apps" });
   return { s, set };
 }

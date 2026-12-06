@@ -1,6 +1,7 @@
+import { Row, Switch } from "@burrow/ui";
 import { useRef } from "react";
 import type { OpenEvent, Timing } from "../../api";
-import { Checkbox, ControlRow, Row, Switch } from "./controls";
+import { Checkbox, ControlRow } from "./controls";
 import { TimeRangeField } from "./fields";
 
 const NEW_DUE = { from: "09:00", to: "" };

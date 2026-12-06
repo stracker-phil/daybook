@@ -12,7 +12,7 @@ const mocked = vi.mocked(api, true);
 const set = vi.fn<(patch: Partial<Settings>) => void>();
 
 function renderPage(patch: Partial<Settings> = {}) {
-  render(<SearchPage s={settings(patch)} set={set} />);
+  render(<SearchPage s={settings(patch)} set={set} commit={async () => null} />);
 }
 
 const savedSearch = () => set.mock.lastCall![0].search!;

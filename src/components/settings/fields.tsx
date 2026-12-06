@@ -1,8 +1,7 @@
 /** Fields shared by the card-per-item settings pages. */
-import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import type { Context, ContextColor } from "../../api";
-import { BufferedInput } from "./controls";
+import { DraftInput } from "./controls";
 
 export const CONTEXT_COLORS: ContextColor[] = ["blue", "purple", "pink", "red", "orange", "yellow", "green", "teal", "graphite"];
 
@@ -71,24 +70,7 @@ export function DaysField({ label, days, onChange }: { label: string; days: numb
 
 /** An `HH:MM` field that saves on blur or ↵; saving per keystroke would garble the time mid-entry. */
 function TimeInput({ label, value, onCommit, openEnd }: { label: string; value: string; onCommit: (value: string) => void; openEnd?: boolean }) {
-  const [draft, setDraft] = useState(value);
-  useEffect(() => setDraft(value), [value]);
-  const commit = () => {
-    if (draft === value) return;
-    if (draft || openEnd) onCommit(draft);
-    else setDraft(value);
-  };
-  return (
-    <input
-      type="time"
-      className="input time"
-      aria-label={label}
-      value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && e.currentTarget.blur()}
-    />
-  );
+  return <DraftInput type="time" className="input time" aria-label={label} required={!openEnd} value={value} onCommit={onCommit} />;
 }
 
 /** With `openEnd`, the end may be cleared: the range then runs to the end of the day. */
@@ -154,7 +136,7 @@ export function CommitInput({ label, value, onCommit, placeholder, required, cla
   className?: string;
 }) {
   return (
-    <BufferedInput
+    <DraftInput
       className={["input", className].filter(Boolean).join(" ")}
       aria-label={label}
       placeholder={placeholder}

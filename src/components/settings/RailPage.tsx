@@ -1,8 +1,7 @@
-import { PopUpButton } from "@burrow/ui";
+import { Group, PopUpButton, Row, SegmentedRow, Switch } from "@burrow/ui";
 import type { Rail, RailCallEdge, RailCallPosition, RailEdges, RailHighlight, RailPosition, RailShape, RailSize, RailSpan, RailTheme } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { runBusCommand } from "../../state/requests";
-import { Group, Row, Segmented, Switch } from "./controls";
 
 const EDGE_LABELS: Record<RailEdges, string> = { right: "Right", left: "Left", both: "Both" };
 const SPAN_LABELS: Record<RailSpan, string> = { full: "Whole edge", rail: "Beside the rail" };
@@ -99,7 +98,7 @@ export function RailPage({ s, set }: SettingsPageProps) {
           checked={rail.enabled}
           onChange={(enabled) => change({ enabled })}
         />
-        <Segmented anchor="rail.edges"
+        <SegmentedRow anchor="rail.edges"
           label="Edges"
           description="With both, it opens on the edge you came to; the shortcut opens it on the side of the screen the pointer is on."
           options={optionsOf(EDGE_LABELS)}
@@ -116,7 +115,7 @@ export function RailPage({ s, set }: SettingsPageProps) {
           disabled={edgeOff}
           onChange={(triggerWidth) => change({ triggerWidth })}
         />
-        <Segmented anchor="rail.trigger-along"
+        <SegmentedRow anchor="rail.trigger-along"
           label="Trigger along"
           description="Beside the rail keeps the rest of the edge free, e.g. for scroll bars and hot corners."
           options={optionsOf(SPAN_LABELS)}
@@ -146,7 +145,7 @@ export function RailPage({ s, set }: SettingsPageProps) {
           checked={rail.showDuringMeetings}
           onChange={(showDuringMeetings) => change({ showDuringMeetings })}
         />
-        <Segmented anchor="rail.edge-during-a-call"
+        <SegmentedRow anchor="rail.edge-during-a-call"
           label="Edge during a call"
           description="A rail kept for a call sits on this edge, whatever Edges says."
           options={CALL_EDGES}
@@ -154,7 +153,7 @@ export function RailPage({ s, set }: SettingsPageProps) {
           disabled={noCall}
           onChange={(callEdge) => change({ callEdge })}
         />
-        <Segmented anchor="rail.position-during-a-call"
+        <SegmentedRow anchor="rail.position-during-a-call"
           label="Position during a call"
           description="Where on that edge, instead of Position below."
           options={optionsOf(CALL_POSITION_LABELS)}
@@ -165,8 +164,8 @@ export function RailPage({ s, set }: SettingsPageProps) {
         />
       </Group>
       <Group anchor="rail.rail-look" title="Look" description="The rail and its tooltips follow these.">
-        <Segmented anchor="rail.appearance" label="Appearance" options={THEMES} value={rail.theme} onChange={(theme) => change({ theme })} />
-        <Segmented anchor="rail.shape"
+        <SegmentedRow anchor="rail.appearance" label="Appearance" options={THEMES} value={rail.theme} onChange={(theme) => change({ theme })} />
+        <SegmentedRow anchor="rail.shape"
           label="Shape"
           description="Pill floats beside the edge, Docked sits flush against it, Floating icons drops the bar: each tool is its own round button."
           options={optionsOf(SHAPE_LABELS)}
@@ -174,8 +173,8 @@ export function RailPage({ s, set }: SettingsPageProps) {
           value={rail.shape}
           onChange={(shape) => change({ shape })}
         />
-        <Segmented anchor="rail.size" label="Size" options={SIZES} value={rail.size} onChange={(size) => change({ size })} />
-        <Segmented anchor="rail.hover-highlight"
+        <SegmentedRow anchor="rail.size" label="Size" options={SIZES} value={rail.size} onChange={(size) => change({ size })} />
+        <SegmentedRow anchor="rail.hover-highlight"
           label="Hover highlight"
           description="The button under the pointer, in your accent colour or grey."
           options={optionsOf(HIGHLIGHT_LABELS)}
@@ -183,7 +182,7 @@ export function RailPage({ s, set }: SettingsPageProps) {
           value={rail.highlight}
           onChange={(highlight) => change({ highlight })}
         />
-        <Segmented anchor="rail.position"
+        <SegmentedRow anchor="rail.position"
           label="Position"
           description="Where on the edge it appears. At the pointer centres it where you entered the edge."
           options={optionsOf(POSITION_LABELS)}

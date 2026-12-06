@@ -1,68 +1,13 @@
-/** Shared controls for settings pages: grouped cards and their rows. */
-import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
-import { SegmentedControl, type SegmentedControlProps } from "@burrow/ui";
-import { useScrollTarget } from "./scrollTarget";
-
-/** `anchor`: the id the page registers for this group (`SettingsPage` `rows`). */
-export function Group({ title, description, anchor, children }: { title?: string; description?: ReactNode; anchor?: string; children: ReactNode }) {
-  const ref = useScrollTarget<HTMLElement>(anchor);
-  return (
-    <section ref={ref} className="settings-group" data-anchor={anchor}>
-      {title && <h3>{title}</h3>}
-      {description && <p className="settings-group-desc">{description}</p>}
-      <div className="settings-card">{children}</div>
-    </section>
-  );
-}
+/** Daybook's own parts of Settings pages; the shared blocks come from `@burrow/ui`. */
+import { useId, type InputHTMLAttributes, type ReactNode } from "react";
+import { SwitchInput, useDraft, type FieldCommit } from "@burrow/ui";
 
 /** Rows that repeat per item or come from Rust as they are: the search finds their page, not each row. */
 export function Unindexed({ children }: { children: ReactNode }) {
   return <div className="settings-unindexed">{children}</div>;
 }
 
-interface RowProps {
-  label: string;
-  anchor?: string;
-  icon?: ReactNode;
-  description?: ReactNode;
-  htmlFor?: string;
-  /** The control goes below the label instead of beside it. */
-  stacked?: boolean;
-  /** Indented under the row above it, the switch it depends on. */
-  nested?: boolean;
-  /** Dimmed: it has no effect with the current settings. */
-  disabled?: boolean;
-  children?: ReactNode;
-}
-
 const rowClass = (...modifiers: (string | false | undefined)[]) => ["settings-row", ...modifiers].filter(Boolean).join(" ");
-
-export function Row({ label, anchor, icon, description, htmlFor, stacked, nested, disabled, children }: RowProps) {
-  const ref = useScrollTarget<HTMLDivElement>(anchor);
-  const content = icon ? (
-    <>
-      {icon}
-      <span>{label}</span>
-    </>
-  ) : (
-    label
-  );
-  return (
-    <div ref={ref} className={rowClass(stacked && "settings-row--stacked", nested && "settings-row--nested")} data-anchor={anchor} data-disabled={disabled || undefined}>
-      <div className="settings-row__text">
-        {htmlFor ? (
-          <label className="settings-row__label" htmlFor={htmlFor}>
-            {content}
-          </label>
-        ) : (
-          <div className={icon ? "settings-row__name" : "settings-row__label"}>{content}</div>
-        )}
-        {description && <div className="settings-row__description">{description}</div>}
-      </div>
-      <div className="settings-row__control">{children}</div>
-    </div>
-  );
-}
 
 /** A file path, `/Users/name/…` shortened to `~/…`, selectable for copying. */
 export function PathText({ path }: { path: string }) {
@@ -87,11 +32,6 @@ export function AddButton({ label, onClick }: { label: string; onClick: () => vo
 /** The last row of an item's card: what adds to it on the left, the item's own move and remove on the right. */
 export function EntryFooter({ children }: { children: ReactNode }) {
   return <div className="settings-row entry-footer">{children}</div>;
-}
-
-/** A bare switch; its label comes from the caller (a `<label>`, `htmlFor` or `aria-label`). */
-export function SwitchInput({ checked, onChange, ...input }: { id?: string; "aria-label"?: string; disabled?: boolean; checked: boolean; onChange: (on: boolean) => void }) {
-  return <input {...input} className="switch" type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />;
 }
 
 /** The switch that gates the block below it, with an optional accessory at the end. */
@@ -137,11 +77,11 @@ export function FormRow({ label, htmlFor, hint, children }: { label: string; htm
 }
 
 /** A text field as one line of a LeadSwitch block. */
-export function FormText({ label, value, placeholder, hint, onCommit }: { label: string; value: string; placeholder?: string; hint?: ReactNode; onCommit: (v: string) => void }) {
+export function FormText({ label, value, placeholder, hint, onCommit }: { label: string; value: string; placeholder?: string; hint?: ReactNode; onCommit: FieldCommit<string> }) {
   const id = useId();
   return (
     <FormRow label={label} htmlFor={id} hint={hint}>
-      <BufferedInput id={id} className="input" placeholder={placeholder} value={value} onCommit={onCommit} />
+      <DraftInput id={id} className="input" placeholder={placeholder} value={value} onCommit={onCommit} />
     </FormRow>
   );
 }
@@ -167,131 +107,56 @@ export function Checkbox({ label, checked, disabled, onChange, children }: { lab
   );
 }
 
-export function Switch({ label, anchor, description, checked, onChange, nested, disabled }: { label: string; anchor?: string; description?: ReactNode; checked: boolean; onChange: (v: boolean) => void; nested?: boolean; disabled?: boolean }) {
-  const id = useId();
-  return (
-    <Row label={label} anchor={anchor} description={description} htmlFor={id} nested={nested}>
-      <SwitchInput id={id} checked={checked} disabled={disabled} onChange={onChange} />
-    </Row>
-  );
-}
-
-export function Segmented<T extends string>({ label, anchor, description, nested, ...buttons }: SegmentedControlProps<T> & { anchor?: string; description?: ReactNode; nested?: boolean }) {
-  return (
-    <Row label={label} anchor={anchor} description={description} nested={nested} disabled={buttons.disabled}>
-      <SegmentedControl label={label} {...buttons} />
-    </Row>
-  );
-}
-
-type BufferedInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "type" | "min" | "max" | "required"> & {
+type DraftInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "type" | "min" | "max" | "required" | "onChange" | "onBlur" | "onKeyDown"> & {
   value: string;
-  onCommit: (v: string) => void;
-  type?: "text" | "number";
+  onCommit: FieldCommit<string>;
+  type?: "text" | "number" | "time";
+  /** A number's range; the field checks it before committing. */
   min?: number;
   max?: number;
   /** An empty value isn't saved; the field shows the saved one again. */
   required?: boolean;
 };
 
-/** Input that commits on blur or Enter, so half-typed values never reach the backend.
- *  Number spinner steps (input without typing) also commit, debounced, so they preview right away. */
-export function BufferedInput({ value, onCommit, type = "text", min, max, required, ...input }: BufferedInputProps) {
-  const [text, setText] = useState(value);
-  const stepTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => setText(value), [value]);
-  useEffect(() => () => clearTimeout(stepTimer.current), []);
+const isWhole = (text: string, min = -Infinity, max = Infinity) => {
+  const number = Number(text);
+  return text.trim() !== "" && Number.isInteger(number) && number >= min && number <= max;
+};
 
-  const isValid = (draft: string) => {
-    if (required && !draft.trim()) return false;
-    if (type !== "number") return true;
-    const n = Number(draft);
-    return draft.trim() !== "" && n >= (min ?? -Infinity) && n <= (max ?? Infinity);
-  };
-  const commit = (draft: string) => {
-    clearTimeout(stepTimer.current);
-    if (draft === value) return;
-    if (isValid(draft)) onCommit(draft);
-    else setText(value);
-  };
+/** The refusal for a number outside its range. */
+const rangeMessage = (min?: number, max?: number) =>
+  min !== undefined && max !== undefined ? `Enter a whole number from ${min} to ${max}.` : "Enter a whole number.";
 
+/** A bare input on `useDraft` for a field inside a line of its own: a refused value stays with its message. */
+export function DraftInput({ value, onCommit, type = "text", min, max, required, ...input }: DraftInputProps) {
+  const number = type === "number";
+  const errorId = useId();
+  const draft = useDraft({
+    value,
+    onCommit,
+    required: required || number,
+    commitSteps: number,
+    check: number ? (text) => (isWhole(text, min, max) ? null : rangeMessage(min, max)) : undefined,
+  });
   return (
-    <input
-      {...input}
-      type={type}
-      min={min}
-      max={max}
-      value={text}
-      onChange={(e) => {
-        const next = e.target.value;
-        setText(next);
-        // Typing reports an inputType; spinner clicks and arrow-key steps do not.
-        const typed = !!(e.nativeEvent as InputEvent).inputType;
-        if (type !== "number" || typed || !isValid(next)) return;
-        clearTimeout(stepTimer.current);
-        stepTimer.current = setTimeout(() => commit(next), 300);
-      }}
-      onBlur={() => commit(text)}
-      onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && commit(text)}
-    />
-  );
-}
-
-export function TextField({ label, anchor, description, value, onCommit, type = "text", min, max, suffix, placeholder, nested, required, wide }: {
-  label: string;
-  anchor?: string;
-  description?: ReactNode;
-  value: string;
-  onCommit: (v: string) => void;
-  type?: "text" | "number";
-  min?: number;
-  max?: number;
-  suffix?: string;
-  placeholder?: string;
-  nested?: boolean;
-  required?: boolean;
-  /** Room for a URL. */
-  wide?: boolean;
-}) {
-  const id = useId();
-  return (
-    <Row label={label} anchor={anchor} description={description} htmlFor={id} nested={nested}>
-      <div className="settings-input">
-        <BufferedInput
-          id={id}
-          className={["input", type === "number" && "number", wide && "wide"].filter(Boolean).join(" ")}
-          type={type}
-          min={min}
-          max={max}
-          required={required}
-          placeholder={placeholder}
-          value={value}
-          onCommit={onCommit}
-        />
-        {suffix && <span className="muted">{suffix}</span>}
-      </div>
-    </Row>
-  );
-}
-
-/** BufferedInput only commits a number within `min` and `max`. */
-export function NumberField({ value, onCommit, ...rest }: {
-  label: string;
-  anchor?: string;
-  description?: ReactNode;
-  value: number;
-  onCommit: (v: number) => void;
-  min: number;
-  max: number;
-  suffix?: string;
-  nested?: boolean;
-}) {
-  return (
-    <TextField
-      {...rest}
-      type="number"
-      value={String(value)}
-      onCommit={(text) => onCommit(Number(text))}
-    />
+    <>
+      <input
+        {...input}
+        type={type}
+        min={min}
+        max={max}
+        aria-invalid={draft.error ? true : undefined}
+        aria-describedby={draft.error ? errorId : undefined}
+        value={draft.text}
+        onChange={draft.onChange}
+        onBlur={draft.onBlur}
+        onKeyDown={draft.onKeyDown}
+      />
+      {draft.error && (
+        <span id={errorId} className="settings-field__error" role="alert">
+          {draft.error}
+        </span>
+      )}
+    </>
   );
 }

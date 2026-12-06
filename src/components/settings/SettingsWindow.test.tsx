@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { Workflow } from "lucide-react";
@@ -156,7 +156,7 @@ describe("SettingsWindow", () => {
         await userEvent.click(within(nav()).getByRole("button", { name: "Jira, Connections" }));
         expect(heading("Connections")).toBeInTheDocument();
         expect(scrolledTo()).toBe("jira");
-        expect(document.querySelector('[data-anchor="jira"]')).toHaveClass("flash");
+        expect(document.querySelector('[data-anchor="jira"]')).toHaveAttribute("data-found");
       });
 
       it("ranks labels that start with the query first, ignoring case", async () => {
@@ -208,9 +208,48 @@ describe("SettingsWindow", () => {
       it("focuses the search field when Search (⌘F) reaches the window", async () => {
         renderWindow();
         await vi.waitFor(() => expect(mocked.onSettingsFind).toHaveBeenCalled());
-        mocked.onSettingsFind.mock.calls.at(-1)![0]();
+        act(() => void mocked.onSettingsFind.mock.calls.at(-1)![0]());
         expect(searchField()).toHaveFocus();
       });
+    });
+
+    it("lists a page registered after the window opened", () => {
+      renderWindow("connections");
+      act(() => registerSettingsPage({ id: "late", group: "Demo group", label: "Late flow", icon: Workflow, Body: () => <p>Late body</p> }));
+      expect(navLabels()).toContain("Late flow");
+    });
+
+    it("marks each page button for Stage as settings-nav:<page>", async () => {
+      renderWindow("connections");
+      await vi.waitFor(() => expect(within(nav()).getByRole("button", { name: "Appearance" })).toHaveAttribute("data-stage", "settings-nav:appearance"));
+      expect(within(nav()).getByRole("button", { name: "Demo flow" })).toHaveAttribute("data-stage", "settings-nav:demo");
+    });
+  });
+
+  describe("asking for the same row again", () => {
+    it("washes the row again for a new request", () => {
+      const { rerender } = renderWindow("jira");
+      const row = () => document.querySelector('[data-anchor="jira"]');
+      expect(row()).toHaveAttribute("data-found");
+      row()?.removeAttribute("data-found");
+      rerender(<SettingsWindow request={{ id: "jira" }} onOpen={() => {}} />);
+      expect(row()).toHaveAttribute("data-found");
+    });
+
+    it("does not wash it again when the same request renders again", () => {
+      const request = { id: "jira" };
+      const { rerender } = renderWindow();
+      rerender(<SettingsWindow request={request} onOpen={() => {}} />);
+      document.querySelector('[data-anchor="jira"]')?.removeAttribute("data-found");
+      rerender(<SettingsWindow request={request} onOpen={() => {}} />);
+      expect(document.querySelector('[data-anchor="jira"]')).not.toHaveAttribute("data-found");
+    });
+  });
+
+  describe("page body", () => {
+    it("is marked for Stage as settings:<page>", () => {
+      renderWindow("appearance");
+      expect(document.querySelector('[data-stage="settings:appearance"]')).toBeInTheDocument();
     });
   });
 

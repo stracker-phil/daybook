@@ -1,8 +1,9 @@
+import { Group, Row, TextField } from "@burrow/ui";
 import { api } from "../../api";
 import { useApiResult } from "../../lib/useApiResult";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { fail } from "../../state/requests";
-import { Group, PathText, Row, TextField } from "./controls";
+import { PathText } from "./controls";
 
 const dailyNotePattern = ({ folder, format }: { folder: string; format: string }) => (folder ? `${folder}/${format}` : format);
 

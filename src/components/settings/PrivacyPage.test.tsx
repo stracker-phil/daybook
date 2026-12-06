@@ -11,6 +11,7 @@ import { settings } from "../../test/settings";
 import { PrivacyPage } from "./PrivacyPage";
 
 const mocked = vi.mocked(api, true);
+const commit = async () => null;
 
 describe("PrivacyPage", () => {
   beforeEach(() => {
@@ -20,7 +21,7 @@ describe("PrivacyPage", () => {
 
   it("names where settings, the vault and the tokens are kept", async () => {
     const s = settings({ vault: { ...settings().vault, path: "/Users/example/Obsidian/Demo" } });
-    render(<PrivacyPage s={s} set={() => {}} />);
+    render(<PrivacyPage s={s} set={() => {}} commit={commit} />);
     expect(await screen.findByText("~/Library/Application Support/com.example.daybook")).toBeInTheDocument();
     expect(screen.getByText("~/Obsidian/Demo")).toBeInTheDocument();
     expect(screen.getByText("Login Keychain, service com.example.daybook: slack-token, api-token.")).toBeInTheDocument();
@@ -28,12 +29,12 @@ describe("PrivacyPage", () => {
 
   it("says when no vault is chosen yet", async () => {
     const s = settings({ vault: { ...settings().vault, path: null } });
-    render(<PrivacyPage s={s} set={() => {}} />);
+    render(<PrivacyPage s={s} set={() => {}} commit={commit} />);
     expect(await screen.findByText("None chosen yet.")).toBeInTheDocument();
   });
 
   it("lists every host Daybook talks to with what it receives", async () => {
-    render(<PrivacyPage s={settings()} set={() => {}} />);
+    render(<PrivacyPage s={settings()} set={() => {}} commit={commit} />);
     expect(await screen.findByText("chat.example.com")).toBeInTheDocument();
     expect(screen.getByText("Your status text and the channel names you pick.")).toBeInTheDocument();
     expect(screen.getByText("music.example.com")).toBeInTheDocument();
@@ -43,7 +44,7 @@ describe("PrivacyPage", () => {
   describe("when the info cannot be read", () => {
     it("shows an alert with the reason", async () => {
       mocked.aboutInfo.mockRejectedValueOnce({ kind: "io", message: "Info broke", code: null });
-      render(<PrivacyPage s={settings()} set={() => {}} />);
+      render(<PrivacyPage s={settings()} set={() => {}} commit={commit} />);
       const alert = await screen.findByRole("alert");
       expect(alert).toHaveTextContent("Couldn't read what Daybook keeps.");
       expect(alert).toHaveTextContent("Info broke");
@@ -51,7 +52,7 @@ describe("PrivacyPage", () => {
 
     it("reads it again when Try Again is pressed", async () => {
       mocked.aboutInfo.mockRejectedValueOnce({ kind: "io", message: "Info broke", code: null });
-      render(<PrivacyPage s={settings()} set={() => {}} />);
+      render(<PrivacyPage s={settings()} set={() => {}} commit={commit} />);
       await userEvent.click(await screen.findByRole("button", { name: "Try Again" }));
       expect(await screen.findByText("chat.example.com")).toBeInTheDocument();
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -62,7 +63,7 @@ describe("PrivacyPage", () => {
     const logRow = async () => within((await screen.findByText("Action log")).closest(".settings-row") as HTMLElement);
 
     it("names Actions.log and opens the log folder through app:logs", async () => {
-      render(<PrivacyPage s={settings()} set={() => {}} />);
+      render(<PrivacyPage s={settings()} set={() => {}} commit={commit} />);
       const row = await logRow();
       expect(row.getByText(/Actions\.log/)).toBeInTheDocument();
       await userEvent.click(row.getByRole("button", { name: "Open Log Folder" }));
@@ -71,7 +72,7 @@ describe("PrivacyPage", () => {
 
     it("toasts an error when the log folder can't be opened", async () => {
       mocked.runCommand.mockRejectedValue({ kind: "io", message: "Gone", code: null });
-      render(<PrivacyPage s={settings()} set={() => {}} />);
+      render(<PrivacyPage s={settings()} set={() => {}} commit={commit} />);
       await userEvent.click((await logRow()).getByRole("button", { name: "Open Log Folder" }));
       await vi.waitFor(() => expect(shownToasts()[0]?.message).toBe("Couldn't open the log folder: Gone"));
     });

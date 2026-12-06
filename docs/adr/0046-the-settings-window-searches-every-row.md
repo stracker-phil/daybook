@@ -14,13 +14,14 @@ finds a setting by its own name, as System Settings does.
 
 - **Every page registers its rows** (`SettingsPage.rows`: `id` = the anchor, `title` = the label, `keywords`,
   `under`), and every labelled `Row` and `Group` carries the same `anchor`. `searchIndex.test.tsx` renders each
-  page and fails on an anchor without an entry, an entry without its row, or a title that isn't the label.
+  page and fails on an anchor without an entry, an entry without its row, or a title that isn't the label
+  (Burrow's `settingsIndexProblems`).
 - **Rows with their own names per item, or straight from Rust** (diagnostics, hosts, tools, daily-note
   sections, call services) sit in `Unindexed`; the search finds their page. Rows that repeat per item under a
   fixed label (a context's Color) are indexed once and reveal the first.
 - **Typing replaces the page list with one ranked list of pages and rows**, in the palette's order (label starts
-  with the query, a word starts with it, every word, letters in order). The page ranks with `lib/rank.ts`: the
-  rows live in the page, and Rust's `palette/rank.rs` would cost an IPC round trip per keystroke for the same
+  with the query, a word starts with it, every word, letters in order). The page ranks with Burrow's
+  `searchSettings` (since 2026-12-06; `lib/rank.ts` before): the rows live in the page, and Rust's `palette/rank.rs` would cost an IPC round trip per keystroke for the same
   answer. A row hit is two lines (page, row); picking one opens its page scrolled to the row and washes it in
   the accent once, again on every pick; `under` is revealed while the row itself isn't shown.
 - **⌘F focuses the search** while Settings is in front: the app menu owns the key (Search Vault), so

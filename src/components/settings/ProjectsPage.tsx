@@ -1,7 +1,8 @@
+import { Group, Row, Switch, TextField } from "@burrow/ui";
 import type { ReactNode } from "react";
 import type { Project } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
-import { AddButton, EntryFooter, Group, Row, Switch, TextField } from "./controls";
+import { AddButton, EntryFooter } from "./controls";
 import { ToggleChips, contextChoices, joinList, parseList, type Choice } from "./fields";
 import { useListEditor } from "./listEditor";
 import { LauncherProjectsField, useLauncherProjects, type Launcher } from "./LauncherProjectsField";
@@ -19,7 +20,7 @@ function ProjectCard({ project, projects, contexts, launcher, timetracker, actio
 }) {
   return (
     <Group title={project.active ? project.name : `${project.name} (inactive)`}>
-      <TextField anchor="projects.name" label="Name" value={project.name} onCommit={(name) => name.trim() && onChange({ name: name.trim() })} />
+      <TextField anchor="projects.name" label="Name" required value={project.name} onCommit={(name) => onChange({ name: name.trim() })} />
       <Switch anchor="projects.active" label="Active" description="Off: no longer offered for new entries." checked={project.active} onChange={(active) => onChange({ active })} />
       {contexts.length > 1 && (
         <Row anchor="projects.contexts" label="Contexts" description="Offered only while one of these is current. None selected: every context.">

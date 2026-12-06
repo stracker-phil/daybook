@@ -1,7 +1,8 @@
+import { Group, Row } from "@burrow/ui";
 import { CircleAlert, CircleCheck, CircleX, Info, type LucideIcon } from "lucide-react";
 import { api, type DiagnosticGroup, type DiagnosticRow } from "../../api";
 import { fail } from "../../state/requests";
-import { Group, Row, Unindexed } from "./controls";
+import { Unindexed } from "./controls";
 
 const TONES: Record<DiagnosticRow["tone"], { icon: LucideIcon; label: string }> = {
   ok: { icon: CircleCheck, label: "OK" },

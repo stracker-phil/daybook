@@ -58,19 +58,28 @@ pub fn browser_url(jira: &Jira, key: &str) -> Option<String> {
     Some(format!("{base}{slash}{key}"))
 }
 
-/// The Jira settings as saved: trimmed, the prefix in capitals; a URL or prefix that can't work is refused.
+fn refused(field: &str, message: &str) -> AppError {
+    AppError::InvalidField {
+        field: field.into(),
+        message: message.into(),
+    }
+}
+
+/// The Jira settings as saved: trimmed, the prefix in capitals; a URL or prefix that can't work is refused
+/// as a field error.
 pub fn checked_settings(jira: Jira) -> AppResult<Jira> {
     let base_url = jira.base_url.trim().to_string();
     if !base_url.is_empty() && !ORIGIN.is_match(&base_url) {
-        return Err(AppError::InvalidInput(
-            "The Jira URL must start with https://, e.g. https://example.atlassian.net/browse/"
-                .into(),
+        return Err(refused(
+            "jira.baseUrl",
+            "The Jira URL must start with https://, e.g. https://example.atlassian.net/browse/",
         ));
     }
     let default_prefix = jira.default_prefix.trim().to_uppercase();
     if !default_prefix.is_empty() && !PREFIX.is_match(&default_prefix) {
-        return Err(AppError::InvalidInput(
-            "The default prefix must be a project key like QRS.".into(),
+        return Err(refused(
+            "jira.defaultPrefix",
+            "The default prefix must be a project key like QRS.",
         ));
     }
     Ok(Jira {
@@ -94,6 +103,13 @@ mod tests {
         match result {
             Err(AppError::InvalidInput(message)) => message,
             other => panic!("expected InvalidInput, got {other:?}"),
+        }
+    }
+
+    fn invalid_field(result: AppResult<impl std::fmt::Debug>) -> (String, String) {
+        match result {
+            Err(AppError::InvalidField { field, message }) => (field, message),
+            other => panic!("expected InvalidField, got {other:?}"),
         }
     }
 
@@ -226,8 +242,12 @@ mod tests {
             "https:// x",
         ] {
             assert_eq!(
-                invalid_input_message(checked_settings(jira(base, "QRS"))),
-                "The Jira URL must start with https://, e.g. https://example.atlassian.net/browse/",
+                invalid_field(checked_settings(jira(base, "QRS"))),
+                (
+                    "jira.baseUrl".to_string(),
+                    "The Jira URL must start with https://, e.g. https://example.atlassian.net/browse/"
+                        .to_string()
+                ),
                 "{base:?}"
             );
         }
@@ -237,8 +257,11 @@ mod tests {
     fn a_prefix_that_is_no_project_key_is_refused() {
         for prefix in ["1AB", "P-C", "P C", "ÄB"] {
             assert_eq!(
-                invalid_input_message(checked_settings(jira("", prefix))),
-                "The default prefix must be a project key like QRS.",
+                invalid_field(checked_settings(jira("", prefix))),
+                (
+                    "jira.defaultPrefix".to_string(),
+                    "The default prefix must be a project key like QRS.".to_string()
+                ),
                 "{prefix:?}"
             );
         }

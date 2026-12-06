@@ -61,12 +61,12 @@ Nothing jumps from one state to another (Burrow's `motion.css` and `styles/motio
 small fades), `--motion-base` 150ms (fades, toggles, overlays, toast exit), `--motion-slow` 200ms (the rail and
 its tooltip sliding in), `--motion-idle` 500ms (the rail settling), `--motion-pulse` and `--motion-pulse-long`
 (the running activity, the current timeline block); easings `--ease-out`, `--ease-in`, `--ease-in-out` and
-`--ease-spring` (the rail), `--motion-highlight` 1200ms (a found row's accent wash, `.flash`). No
+`--ease-spring` (the rail), `--motion-highlight` 1200ms (a found row's accent wash, `data-found`). No
 literal durations elsewhere; `lib/motion.ts` `motionMs` reads a token for a timer that waits for a transition.
 Under `prefers-reduced-motion` movement is instant, fades are short and the pulses and washes stop.
 
-A Settings row found by the search washes in the accent once (`.flash`, restarted on every pick;
-`components/settings/scrollTarget.ts`). Popovers rise in and fade out, inert while leaving; a disclosure
+A Settings row found by the search washes in the accent once (Burrow's `data-found`, restarted on every pick;
+Daybook's `settings-found` keyframes in `styles/motion.css` make it stronger). Popovers rise in and fade out, inert while leaving; a disclosure
 animates its height, its rows fade and what's below glides; a view switch is instant. The family's helpers
 (`usePresence`, `useGlide`, `useListGlide`, `useHeightGlide`, `useFlash`, the `.motion-off` class; Taskboard
 `src/lib/motion.ts`) come over with their first caller.
@@ -102,12 +102,13 @@ no outlined cards.
 |---|---|
 | `--sidebar-bg` | the sidebar, full height, under the window buttons; the window's sidebar material instead where the scheme's sidebar tone matches the macOS mode |
 | `--panel-bg` | content: the window background under the toolbar and the view |
-| `--window-bg` | the Settings page list |
+| `--window-bg` | the window behind content; Burrow's scheme tiles |
+| `--settings-nav-bg` | the Settings page list |
 | `--pop` | overlays inside a window: popovers, context menus, dialogs, toasts (the overlay panel is translucent material, see [Overlays](#overlays)) |
 | `--fill-subtle` | inset groups (System Settings style): the Settings cards |
 
 Separators are `--border` hairlines (`--sidebar-line` beside the sidebar). Bars inside content stay on `--panel-bg`.
-Grouped content is an **inset group** (`.settings-card`): `--fill-subtle`, a 12px radius, no border, 16px side
+Grouped content is an **inset group** (Burrow's `Group`, `.settings-group__card`): `--fill-subtle`, a 12px radius, no border, 16px side
 padding, rows divided by very light hairlines, no hover fill on plain rows; its heading (13px
 semibold `--text`) sits above it, outside the fill. In the Default scheme the dark sidebar is opaque; in the
 Light scheme in light mode and the Dark scheme in dark mode the sidebar is transparent, so the window's
@@ -239,7 +240,8 @@ appears outside them (`src/styles/colors.test.ts`).
 | Token | Light | Dark | Role |
 |---|---|---|---|
 | `--panel-bg` | `#ffffff` | `#1e1e1e` | content surface, the window background |
-| `--window-bg` | `#f5f5f5` | `#252525` | the Settings page list |
+| `--window-bg` | `#f5f5f5` | `#252525` | the window behind content; Burrow's scheme tiles |
+| `--settings-nav-bg` | `#f5f5f5` | `#252525` | the Settings page list, light in the Default scheme whatever `--window-bg` is |
 | `--pop` | `#ffffff` | `#2c2c2c` | overlays |
 | `--text`, `--text-strong` | `#262626`, black | `#e6e6e6`, white | primary text (`--text-secondary`, `--text-muted` derive from it); titles and pressed segments |
 | `--fill-subtle`, `--fill-hover`, `--fill-pressed` | black at 3.5, 5.5 and 10% | white at 4.5, 8 and 14% | translucent fills over any surface: inset groups; hover bezels, the segmented track, search fields, key caps; pressed bezels, the switch track |
@@ -603,7 +605,7 @@ Results are the overlay's rows with Glaze's command items' 8px radius; the activ
 ## Settings
 
 - A window of its own (880 × 720, at least 760 × 560), on the pointer's screen; Esc, ⌘W and the close button
-  hide it, and it reopens on the page it showed. It has the System Settings layout: the page list on `--window-bg`
+  hide it, and it reopens on the page it showed. It has the System Settings layout (Burrow's `SettingsWindow`): the page list on `--settings-nav-bg`
   (`.settings-nav`, 190px wide, Glaze's sidebar: a drag strip for the window buttons and a search field stay
   put, only the list below scrolls; 26px rows under small `--text-muted` group headings, so the 18 pages fit 720px
   without scrolling; the current page filled with the accent, its text and icon `--text-on-accent`, grey
@@ -617,26 +619,31 @@ Results are the overlay's rows with Glaze's command items' 8px radius; the activ
   the page list with one list of matching pages and rows, ranked like the palette (`lib/rank.ts`: the label
   starts with the query, then a word of it, then every word, then the letters in order); keywords are synonyms,
   descriptions aren't searched. A row hit is two lines: the page as listed, the row's title below. ↵ opens the
-  first hit; a click or ↵ opens the page scrolled to the row and washes it in the accent once (`.flash`), again
+  first hit; a click or ↵ opens the page scrolled to the row and washes it in the accent once (`data-found`), again
   on every pick; a row only a switch or a choice shows reveals the row it waits under (`under`) while it isn't
   on screen. The first Esc clears the search. ⌘F, the app menu's Search key, focuses the field while Settings
   is in front (`settings_find`). Each page registers its rows (`SettingsPage.rows`; core pages in
   `components/settings/searchRows.ts`), every labelled `Row` and `Group` has the same `anchor`, and
-  `searchIndex.test.tsx` fails on an anchor without an entry, an entry without its row or a title that isn't
-  the label. Rows that repeat per item with their own names, or come from Rust as they are (diagnostics, the
+  `searchIndex.test.tsx` (Burrow's `settingsIndexProblems`) fails on an anchor without an entry, an entry
+  without its row or a title that isn't the label. Rows that repeat per item with their own names, or come from Rust as they are (diagnostics, the
   hosts), sit in `Unindexed`: the search finds their page.
-- Settings save the whole model, which Rust repairs instead of rejecting (ADR 0013), so a field never shows a
-  field error; a failed save is a toast.
-- The controls follow Glaze's: a group (`Group`, `.settings-group`) is a 13px semibold `--text` heading, indented
-  to the card's content, over its inset group (`.settings-card`, 12px radius, 16px side padding); each row
+- Settings save the parts a change touches; loads repair, and a value Rust refuses on save comes back as a field
+  error (ADR 0013): the field keeps the typed text, framed in `--danger-text`, with Rust's message under it in
+  `--danger-text` (`--fs-meta`), until the next commit that succeeds or Escape, which brings the saved value back.
+  A number outside its range is refused the same way before it reaches Rust. Any other failed save is a toast.
+- The controls follow Glaze's on Burrow's blocks: a group (`Group`, `.settings-group`) is a 13px semibold `--text`
+  heading (`.settings-group__title`), indented to the card's content, over its inset group
+  (`.settings-group__card`, 12px radius, 16px side padding); each row
   (`Row`, `.settings-row`, 14px above and below, at least 48px, very light hairlines between rows) has the
   label and, 4px below it, its description
   (`--fs-meta`, `--text-secondary`, at most 27rem wide, balanced lines) on the left and the control on the right, hairlines
   between rows. A stacked row
-  (`.stacked`) puts the control under the label; a row that depends on a switch sits indented under it
-  (`.nested`). Number fields and number popups share one width. Counts use tabular figures; paths, bundle ids and
+  (`stacked`) puts the control under the label; a row that depends on a switch sits indented under it
+  (`nested`); a switch that has no effect now dims its row (`disabled`), a fixed value shows at full strength
+  (`readOnly`). Text fields are 156px wide (`--settings-field-width`), wide ones 260px; number fields and
+  number popups share one width. Counts use tabular figures; paths, bundle ids and
   commands are mono and selectable. A failed load or a scope problem is Burrow's `InlineAlert` in the page's column.
-- A group may carry a description under its heading (`.settings-group-desc`, `--fs-meta`, `--text-secondary`). A lookup
+- A group may carry a description under its heading (`.settings-group__description`, `--fs-meta`, `--text-secondary`). A lookup
   reads Found in `--positive-text` or Missing in `--warning-text` (`.settings-state`).
 - Pages register in `registry/settingsPages.ts`, in five groups by topic: **Setup** (Connections, Contexts,
   Projects: what Daybook works with), **Your Day** (Workday, Calls, Absences, Reminders: what happens during the

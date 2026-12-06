@@ -9,7 +9,7 @@ import { RoutinesPage } from "./RoutinesPage";
 const set = vi.fn<(patch: Partial<Settings>) => void>();
 
 function renderPage(patch: Partial<Settings> = {}) {
-  render(<RoutinesPage s={settings(patch)} set={set} />);
+  render(<RoutinesPage s={settings(patch)} set={set} commit={async () => null} />);
 }
 
 const size = (routines: Routine[]) => routines.length + routines.reduce((n, r) => n + r.steps.length, 0);
@@ -24,6 +24,7 @@ function StructuralHost() {
         set(patch);
         setCurrent((prev) => (patch.routines && size(patch.routines) !== size(prev.routines) ? { ...prev, ...patch } : prev));
       }}
+      commit={async () => null}
     />
   );
 }

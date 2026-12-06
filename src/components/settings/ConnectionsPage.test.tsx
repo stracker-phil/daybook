@@ -22,7 +22,7 @@ describe("ConnectionsPage", () => {
   });
 
   it("renders the Vault, Obsidian CLI, Calendar, Slack, Jira and TimeTracker groups", async () => {
-    render(<ConnectionsPage s={settings()} set={() => {}} />);
+    render(<ConnectionsPage s={settings()} set={() => {}} commit={async () => null} />);
     for (const title of ["Vault", "Obsidian CLI", "Calendar", "Slack", "Jira", "TimeTracker"]) {
       expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
     }

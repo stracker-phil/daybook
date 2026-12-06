@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { RotateCcw, Search, X } from "lucide-react";
-import { chordLabel, chordOfEvent, formatBinding, usePageCommands, type KeyLike, type PageCommand } from "@burrow/ui";
+import { chordLabel, chordOfEvent, formatBinding, Group, type KeyLike, type PageCommand, Row, usePageCommands } from "@burrow/ui";
 import { api } from "../../api";
 import type { Keybindings } from "../../api";
 import { useApiResult } from "../../lib/useApiResult";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { useStore } from "../../state/store";
 import { InsetField } from "../Field";
-import { Group, Row } from "./controls";
 import { GlobalShortcuts, MenuShortcuts } from "./GlobalShortcuts";
 import { ShortcutRecorder } from "./ShortcutRecorder";
 import { confirmReassign, SlotButton } from "./shortcutControls";

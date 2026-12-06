@@ -86,10 +86,11 @@ describe("ContextsPage", () => {
       expect(savedContext("work").name).toBe("Job");
     });
 
-    it("keeps the name when it is emptied", async () => {
+    it("shows the saved name again when it is emptied", async () => {
       renderPage();
       await userEvent.clear(work().getByRole("textbox", { name: "Name" }));
       await userEvent.tab();
+      expect(work().getByRole("textbox", { name: "Name" })).toHaveValue("Work");
       expect(mocked.updateSettings).not.toHaveBeenCalled();
     });
 
@@ -155,13 +156,15 @@ describe("ContextsPage", () => {
       expect(priv().queryByRole("spinbutton", { name: "Check-ins" })).not.toBeInTheDocument();
     });
 
-    it("saves the minutes rounded", async () => {
+    it("keeps minutes that aren't whole with the range message and saves nothing", async () => {
       renderPage();
       const field = work().getByRole("spinbutton", { name: "Check-ins" });
       await userEvent.clear(field);
       await userEvent.type(field, "20.6");
       await userEvent.tab();
-      expect(savedContext("work").checkInMinutes).toBe(21);
+      expect(field).toHaveValue(20.6);
+      expect(await work().findByRole("alert")).toHaveTextContent(/whole number from/);
+      expect(mocked.updateSettings).not.toHaveBeenCalled();
     });
 
     it("saves 0 to turn check-ins off", async () => {

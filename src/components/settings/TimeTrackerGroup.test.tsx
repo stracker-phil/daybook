@@ -17,7 +17,7 @@ const info = (patch: Partial<TimeTrackerInfo> = {}): TimeTrackerInfo => ({ path:
 
 function renderGroup(path = "") {
   const s = settings();
-  render(<TimeTrackerGroup s={{ ...s, timetracker: { ...s.timetracker, path } }} set={set} />);
+  render(<TimeTrackerGroup s={{ ...s, timetracker: { ...s.timetracker, path } }} set={set} commit={async () => null} />);
 }
 
 describe("TimeTrackerGroup", () => {

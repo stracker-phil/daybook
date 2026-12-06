@@ -1,9 +1,9 @@
-import { InlineAlert } from "@burrow/ui";
+import { Group, InlineAlert, Row } from "@burrow/ui";
 import { api } from "../../api";
 import { useApiResult } from "../../lib/useApiResult";
 import type { SettingsRow } from "../../registry/settingsPages";
 import { runBusCommand } from "../../state/requests";
-import { Group, PathText, Row } from "./controls";
+import { PathText } from "./controls";
 
 export const ABOUT_ROWS: SettingsRow[] = [
   { id: "about.version", title: "Version" },

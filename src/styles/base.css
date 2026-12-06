@@ -15,11 +15,6 @@ html { background: transparent; }
 
 /* A `.scroller` is its own stacking context, so overlays render outside them (menus and modals portal to <body>). */
 
-/* Inset groups (docs/ux.md, Surfaces): each screen's own rule sets only its padding. */
-.settings-card {
-  background: var(--fill-subtle); border-radius: var(--radius);
-}
-
 .hint { font-size: var(--fs-meta); color: var(--text-muted); }
 .muted { color: var(--text-secondary); }
 /* Burrow's `.mono` sets the font; Daybook's adds tabular numerals. */

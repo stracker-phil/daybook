@@ -164,10 +164,10 @@ the page list's order; `SECTIONS` the former pages that are now a group of one (
 `jira`, `timetracker` on Connections); `RENAMED` the former ids of renamed pages (`workflows` → `workday`,
 `status` → `diagnostics`), which `current_id` resolves first; `page_of` maps any of them to its page. `settings:<page>` takes both and refuses anything else (`not_found`); a
 section's id reaches the page as is, which scrolls to that group. The palette lists one "Settings: <Title>"
-entry per page and per section; renamed ids aren't listed. The page's own search finds every row and opens it without Rust
+entry per page and per section; renamed ids aren't listed. The page's own search (Burrow's `SettingsWindow`) finds every row and opens it without Rust
 ([frontend.md](frontend.md#settings)). While Settings is in front, Search (⌘F, `search:open`) emits
 `settings_find` to it instead of opening the vault search (`settings::find_in_page`), which focuses the
-Settings search field.
+Settings search field (Burrow's `focusSettingsSearch`).
 
 ## Quick notes editor
 

@@ -1,7 +1,7 @@
-import { PopUpButton } from "@burrow/ui";
+import { Group, PopUpButton, Row, TextField } from "@burrow/ui";
 import type { DailyNote, DailySection, HeadingLevel, SectionPlacement } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
-import { Group, Row, TextField, Unindexed } from "./controls";
+import { Unindexed } from "./controls";
 import { CommitInput, ItemActions, moveItem } from "./fields";
 
 const SECTION_NAMES: Record<DailySection, string> = {

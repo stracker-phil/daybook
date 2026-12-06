@@ -69,10 +69,11 @@ describe("ProjectsPage", () => {
       expect(saved().map((p) => p.name)).toEqual(["Internal", "Hooli"]);
     });
 
-    it("keeps the name when it is emptied", async () => {
+    it("shows the saved name again when it is emptied", async () => {
       renderPage();
       await userEvent.clear(oscorp().getByRole("textbox", { name: "Name" }));
       await userEvent.tab();
+      expect(oscorp().getByRole("textbox", { name: "Name" })).toHaveValue("Oscorp");
       expect(mocked.updateSettings).not.toHaveBeenCalled();
     });
 

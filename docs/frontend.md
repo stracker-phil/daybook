@@ -113,7 +113,7 @@ not the store's: `toast` and `confirm` from `@burrow/ui`.
 
 | Slice | Holds |
 |---|---|
-| `settings` | `settings` (`null` until loaded), `keybindings`, `loadSettings` (settings and keybindings in parallel; keybindings fall back to `{}`), `applySettings(settings)` (settings Rust saved elsewhere, from `settings_changed`), `saveSettings(patch, { quiet? })` (sends only the changed parts, stores the merged settings `api.updateSettings` returns, toasts "Settings saved" unless `quiet`), `saveKeybindings(bindings)` (stores Rust's answer and calls Burrow's `setBindingOverrides`), `applyKeybindings(bindings)` (the same for bindings saved in the other window), `setLaunchAtLogin(enabled)` (`api.autostartSet`, then patches `settings.launchAtLogin` so a later save keeps it; resolves whether it is on now, `null` on a toasted failure) |
+| `settings` | `settings` (`null` until loaded), `keybindings`, `loadSettings` (settings and keybindings in parallel; keybindings fall back to `{}`), `applySettings(settings)` (settings Rust saved elsewhere, from `settings_changed`), `saveSettings(patch, { quiet? })` (sends only the changed parts, stores the merged settings `api.updateSettings` returns, toasts "Settings saved" unless `quiet`), `commitSettings(patch)` (the same, quiet, for a field's commit: resolves to Rust's field error or `null`, see [Field errors](#field-errors)), `saveKeybindings(bindings)` (stores Rust's answer and calls Burrow's `setBindingOverrides`), `applyKeybindings(bindings)` (the same for bindings saved in the other window), `setLaunchAtLogin(enabled)` (`api.autostartSet`, then patches `settings.launchAtLogin` so a later save keeps it; resolves whether it is on now, `null` on a toasted failure) |
 | `viewState` | `uiState` (`UiState` from Rust: `sidebarHidden`, `inspectorHidden`, `hidePastEvents`, `collapsedTodoGroups`, `inspectorTab`; `EMPTY_UI_STATE` until it loads), `loadUiState`, `toggleSidebar`, `toggleInspector`, `toggleHidePastEvents`, `toggleTodoGroup(label)`, `setInspectorTab(tab)`, `showActivityTab` |
 | `hub` | `hub` (the `HubView`, `null` until loaded), `shownDay` (`null`: today, so the window follows midnight), `loadHub` (`api.hubView(shownDay)`; one load at a time, with one more after it when something asked meanwhile; a stale answer for a day no longer shown is dropped, and an answer that is today resets `shownDay`), `showDay(day)` |
 
@@ -168,20 +168,19 @@ own (`src/<module>/`) with an `api.ts`, its slice (`registerSlice`), its scopes 
 function called from `installModules(window)`. Removing a module is deleting its folder and its line; the core
 never imports a module. Daybook has no module yet.
 
-`registry/settingsPages.ts` holds the Settings pages by id and the search over their rows
+`registry/settingsPages.ts` holds the Settings pages by id
 ([ADR 0046](adr/0046-the-settings-window-searches-every-row.md)). `registerSettingsPage({ id, group, label, icon,
 intro?, Body, order?, keywords?, rows? })` adds or replaces one; `Body` gets `SettingsPageProps` (`s`, the
-settings, and `set(patch)`), and a page that keeps its own state ignores them. `rows` (`SettingsRow`: `id` = the
-row's or group's `anchor`, `title` = its label or heading, `keywords`, `under` = the row to reveal while this one
-isn't shown) lists everything the page shows under an anchor; the core pages' rows are in
-`components/settings/searchRows.ts`, kept in step by `searchIndex.test.tsx`. `settingsPages()` returns the pages
-in nav order: by group (`GROUP_ORDER`: Setup, Obsidian, Workflows, System; other groups follow by name), then
+settings; `set(patch)`, a quiet save; and `commit(patch)`, the save for a field whose value Rust checks, which
+resolves to Rust's field error), and a page that keeps its own state ignores them. `rows` (Burrow's
+`SettingsRow`: `id` = the row's or group's `anchor`, `title` = its label or heading, `keywords`, `under` = the row
+to reveal while this one isn't shown) lists everything the page shows under an anchor; the core pages' rows are
+in `components/settings/searchRows.ts`, kept in step by `searchIndex.test.tsx` (Burrow's
+`settingsIndexProblems`). `settingsPages()` returns the pages in nav order, the same array until a page
+registers: by group (`GROUP_ORDER`: Setup, Your Day, Obsidian, Tools, System; other groups follow by name), then
 `order`, then label. A page's id is also in Rust's `window::settings::PAGES`, which `settings:<page>` and the
-palette read; a former page (Rust's `SECTIONS`) is now a group whose anchor is that id. `settingsGroups()` groups
-the pages for the nav; `searchSettings(query)` ranks pages and rows with `lib/rank.ts` (page: label, then group
-and keywords; row: title, then keywords); `resolveSettingsPage(id)` returns the named page, the page holding the
-named row, or the first one; and `useSettingsPagesVersion()` re-renders a caller when a page registers, so a
-module may register after the window opened.
+palette read; a former page (Rust's `SECTIONS`) is now a group whose anchor is that id. `useSettingsPages()`
+re-renders a caller when a page registers, so a module may register after the window opened.
 
 ## Commands
 
@@ -364,31 +363,49 @@ Settings' search and fields, the menu's search, the link adder and Burrow's page
 
 ## Settings
 
-`components/settings/SettingsWindow.tsx` fills the Settings window: a nav of `settingsGroups()` under a drag
-strip for the window buttons, with a search field on top (`SettingsNav`: typing replaces the list with
-`searchSettings(query)`, a row hit two lines, page and row; Enter opens the first hit; the first Escape clears;
-`api.onSettingsFind`, ⌘F while Settings is in front, focuses the field), and the shown page's title (a drag
-region), `intro` and `Body`. `set(patch)` saves the current settings with the patch through `saveSettings`
-quietly, so every change applies at once. The window shows a `SettingsRequest` (`{ id }`, a new object per
-request, from `?page=`, `open_settings` or a click): the id may name a row or group, `resolveSettingsPage` returns
-the page holding it, and `ScrollTarget` (`scrollTarget.ts`, `useScrollTarget`) scrolls the element with that
-`anchor` into view and washes it once (`.flash`), or its `under` row while it isn't shown.
-`controls.tsx` holds the shared rows: `Unindexed` (rows the search finds by their page only), `Group` (with an
-optional `description` and `anchor`), `Row` (`anchor`, `stacked`,
-`nested`, `disabled`), `Switch` (optionally `disabled`), `Segmented`, `BufferedInput` (commits on blur or Enter; number spinner steps debounced),
-`TextField` (a row with a `BufferedInput`) and `NumberField`; `fields.tsx` the card-per-item fields (`ColorField`,
-`ToggleChips` (a few options picked as chips, the chosen ones filled; `contextChoices` titles the contexts), `DaysField` (weekday chips), `TimeRangeField`, `CommitInput` (trimmed, on blur or Enter), `ItemActions` (↑ ↓ when given `onMove`, and a trash icon when given `onRemove`, named Move Up, Move Down and the remove label), `moveItem`, `replaceItem`); `listEditor.tsx` `useListEditor(list, save)` gives a list's `change`, `move`, `remove`, `add` and `actions(index, removeLabel?)`, each saving the whole list, and `key(index)`, a row key that follows its item through moves and removals; `controls.tsx` also has `ControlRow` (controls without a label: a repeating item's lines, or a value right under its switch), `EntryFooter` (an item card's last row: Add on the left, its `ItemActions` at the end), `AddButton` (adds an item below a list of cards), `PathText` (a path with `~/`, selectable) and `SwitchInput` (a bare switch labelled by the caller);
+`components/settings/SettingsWindow.tsx` fills the Settings window with Burrow's `SettingsWindow` (`@burrow/ui`,
+its `docs/ui.md` → Settings): the page list grouped under a drag strip with its search (typing replaces the list
+with the ranked pages and rows, a row hit two lines; Enter opens the first hit; the first Escape clears), and the
+shown page's title (a drag region), `intro` and body. Each registered page becomes one Burrow page, kept while its
+registration stays: the title is its `label`, the icon its lucide icon, and the component a wrapper that reads the
+settings from the store and renders `Body` with `s`, `set` (`saveSettings` quietly, so every change applies at
+once) and `commit` (`commitSettings`) inside `.settings-page`, Stage's `settings:<page>`. A `MutationObserver`
+marks Burrow's nav buttons (`data-page`) as Stage's `settings-nav:<page>`. `api.onSettingsFind` (⌘F while
+Settings is in front) calls Burrow's `focusSettingsSearch`. The window shows a `SettingsRequest` (`{ id }`, a new
+object per request, from `?page=`, `open_settings` or a click): Burrow's `resolveSettingsTarget` turns the id into
+the page and the row, and a row becomes the `reveal` (one object per request), which scrolls the element with that
+`anchor` into view and washes it once (`data-found`), or its `under` row while it isn't shown; a picked search hit
+is revealed by Burrow itself. Nothing renders until the settings are loaded.
+
+A page's blocks are Burrow's: `Group` (heading, `description`, `anchor`), `Row` (`anchor`, `icon`, `stacked`,
+`nested`, `disabled`), `Switch` (a disabled one dims its row), `SwitchInput` (`readOnly` for a fixed value: the
+Daybook tool's Window switch), `SegmentedRow`, and the fields `TextField` and `NumberField`, which commit on blur
+or Return through `onCommit` and keep a refused value with its message under the field
+([D7](#field-errors)). `controls.tsx` holds Daybook's own parts: `Unindexed` (rows the search finds by their page
+only), `DraftInput` (a bare input on Burrow's `useDraft` for a field inside a line: commits on blur or Enter,
+number steps after a pause, a number outside `min`/`max` or a refusal stays with its message after the field),
+`ControlRow` (controls without a label: a repeating item's lines, or a value right under its switch),
+`EntryFooter` (an item card's last row: Add on the left, its `ItemActions` at the end), `AddButton` (adds an item
+below a list of cards), `PathText` (a path with `~/`, selectable), `LeadSwitch` (a workflow block: switch, name or
+`title`, `accessory`, then a `.form-grid`), `FormRow` (a small label and a left-aligned control with an optional
+`hint`) and `FormText` (a `DraftInput` as a `FormRow`), which lay out the Workday page, call detection, absence
+rules and reminders; `InlineSwitch` (a switch with its text to the right, a `FormRow` control) and `Checkbox` (a
+checkbox with its label, `.check`). `fields.tsx` holds the card-per-item fields: `ColorField`, `ToggleChips` (a
+few options picked as chips, the chosen ones filled; `contextChoices` titles the contexts), `DaysField` (weekday
+chips), `TimeRangeField` (two `DraftInput` times; `openEnd` lets the end be cleared), `CommitInput` (a
+`DraftInput` that saves its trimmed text), `ItemActions` (↑ ↓ when given `onMove`, and a trash icon when given
+`onRemove`, named Move Up, Move Down and the remove label), `moveItem`, `replaceItem`; `listEditor.tsx`
+`useListEditor(list, save)` gives a list's `change`, `move`, `remove`, `add` and `actions(index, removeLabel?)`,
+each saving the whole list, and `key(index)`, a row key that follows its item through moves and removals.
 `SlackStatusField.tsx` `SlackStatusEditor`, a Slack status to set: a Slack-like bar (`aria-label` Edit Slack
 status) that opens Emoji, Status text and Presence on one line and the Keep the status checkbox below (emoji and
-text disabled while it is checked). `controls.tsx` `LeadSwitch` (a workflow block: switch, name or `title`,
-`accessory`, then a `.form-grid`), `FormRow` (a small label and a left-aligned control with an optional `hint`)
-and `FormText` lay out the Workday page, call detection, absence rules and reminders; `InlineSwitch` is a switch with its
-text to the right (a `FormRow` control) and `Checkbox` a checkbox with its label (`.check`).
+text disabled while it is checked).
+
 `pages.tsx` registers the core pages (`registerCoreSettingsPages`):
 
 | Group | Page (id; sections) | Holds |
 |---|---|---|
-| Setup | Connections (`connections`; `vault`, `calendar`, `slack`, `jira`, `timetracker`) | `ConnectionsPage`, a group each. `VaultGroups`: Vault (the folder through `api.chooseFolder`, its name, the daily notes' folder and format and today's note from `api.vaultInfo`) and Obsidian CLI (its state and a custom path). `CalendarGroup`: the calendar access with Allow Access… or Open Privacy Settings (`useCalendarInfo`: `api.calendarInfo`, read again on `calendar_changed`). `SlackGroup`: not connected, the user token field and Connect (`api.slackConnect`); connected, the identity, Test Connection (`api.slackTest`) and Remove Token (`api.slackDisconnect`); `api.slackInfo`, read again on `slack_changed` ([slack.md](slack.md)). `JiraGroup`: Browser fallback URL (used when Taskboard is missing or can't show the issue, with an example of where 6805 opens) and Default project; Rust validates both on save. `TimeTrackerGroup`: the command line tool (state, version, path; Open TimeTracker when it isn't running); the project card adds `TimeTrackerProjectsField` (linked TimeTracker projects with a colour dot and client, type-to-add through the shared `LinkAdder`, matching project or client names) |
+| Setup | Connections (`connections`; `vault`, `calendar`, `slack`, `jira`, `timetracker`) | `ConnectionsPage`, a group each. `VaultGroups`: Vault (the folder through `api.chooseFolder`, its name, the daily notes' folder and format and today's note from `api.vaultInfo`) and Obsidian CLI (its state and a custom path). `CalendarGroup`: the calendar access with Allow Access… or Open Privacy Settings (`useCalendarInfo`: `api.calendarInfo`, read again on `calendar_changed`). `SlackGroup`: not connected, the user token field and Connect (`api.slackConnect`); connected, the identity, Test Connection (`api.slackTest`) and Remove Token (`api.slackDisconnect`); `api.slackInfo`, read again on `slack_changed` ([slack.md](slack.md)). `JiraGroup`: Browser fallback URL (used when Taskboard is missing or can't show the issue, with an example of where 6805 opens) and Default project; Rust validates both on save and a refused value shows its field error ([Field errors](#field-errors)). `TimeTrackerGroup`: the command line tool (state, version, path; Open TimeTracker when it isn't running); the project card adds `TimeTrackerProjectsField` (linked TimeTracker projects with a colour dot and client, type-to-add through the shared `LinkAdder`, matching project or client names) |
 | Setup | Contexts (`contexts`), Projects (`projects`) | one card per item (`ContextsPage`, `ProjectsPage`); a context's calendars are checkboxes of this Mac's calendars (`ContextCalendars`), a chosen one missing here stays listed; its last row, "Rail at the screen edge" (`railAtEdge`), is disabled and off while Rail → Show at the screen edge is off for every context |
 | Your Day | Workday (`workday`; former `workflows`) | `WorkdayPage`: "When you pick a status" (the Slack channel, then a `LeadSwitch` block per status: its workflow switch in `slack.manualWorkflows`, its suggested channel message in `statusMessages`, the first Working's, Off's "Ask first" = `endOfDay.enabled`; the Slack channel and each status's Slack status, `SlackStatusField`) and "End-of-day check" (reminder, question, link, the messages for yes and not yet; the required ones ignore an empty value) ([status.md](status.md#settings)); "Daily focus" (`focus.enabled`, `focus.endOfDayTitle`) |
 | Your Day | Calls (`calls`) | `CallsPage` (`useCallsInfo`: `api.callsInfo`, read again on `call_changed` and window focus): Call detection (`calls.detection`) (Watch apps = `meetings.detection`; Now with Check Now running `meetings:check`; Accessibility, Allowed or Allow Access…, warning while an enabled trigger without a built-in check can't read titles; Automation after a refusal), then a `LeadSwitch` block per trigger in the same card (its switch, "During a [name] call" or "While [name] is running", ↑ ↓ and trash; the built-in check's text or the macOS app with Choose… and the window title; its Slack status), Add <missing built-in> and Add Other App… (`api.callsPickApp`), then Joining a call (`joining`: Start first with remove buttons and Add App…, the app per service with Use Default and Choose…) ([presence-and-calls.md](presence-and-calls.md)) |
@@ -398,17 +415,29 @@ text to the right (a `FormRow` control) and `Checkbox` a checkbox with its label
 | Obsidian | Routines (`routines`) | `RoutinesPage`: a card per routine (Name, with two or more contexts the Contexts as `ToggleChips`, `TimingFields`; then one line per item: Item and its `ItemActions`, Link and the weekday chips below; an `EntryFooter` with Add Item and the routine's `ItemActions`); Add Routine. A new routine gets its id from its name in Rust on save ([routines.md](routines.md)) |
 | Obsidian | Journal (`journal`) | `JournalPage`: a card per group (Name, Callout type, Folded, `TimingFields`: the due switch and window, "Opens by itself"; then one line per question: Question, Answer kind and its `ItemActions`, the Hint below; an `EntryFooter` with Add Question and the group's `ItemActions`); Add Group. A renamed group keeps its reminder rule (`journal::follow_renamed_groups` on save) |
 | Obsidian | Search (`search`) | `SearchPage`: one row per scope (Scope name, Folders and scopes as a comma list, Move Up/Down, Remove Scope), Add Scope (the first free `scope<n>`), the problems from `api.searchScopes()`; Never search: Excluded folders as a comma list |
-| Tools | Tool Order (`tools`) | `ToolOrderPage`: every tool in order with its `TOOL_INFO` (`toolInfo.ts`: label, description, icon), Rail and Window switches (Window off for the Daybook tool), Move Up and Move Down |
+| Tools | Tool Order (`tools`) | `ToolOrderPage`: every tool in order with its `TOOL_INFO` (`toolInfo.ts`: label, description, icon), Rail and Window switches (the Daybook tool's Window switch is read-only), Move Up and Move Down |
 | Tools | Rail (`rail`) | `RailPage`: ("Show or Hide the Rail" runs `rail:toggle`), Showing the Rail (show at the edge, edges, trigger zone and span, delays, during meetings with the call's edge and position), Look (appearance, shape, size, highlight, position, captions, fade when idle), Tooltips (delay, choices) |
 | Tools | Links (`links`) | `LinksPage`: one card "Quick access", a line per link (title; collapsed to a summary of its rules; details: URL, Context and Project `ToggleChips`, `LinkRuleFields`: weekdays, time window, meeting with its window and lead minutes; Pinned), Move Up/Down, Remove Link, Add Link |
 | Tools | Music (`music`) | `MusicPage`: one card "Playlists and stations", one line per entry (Name, Kind, the source: a playlist from the library or by name, an artist found with the search, or an Apple Music link; Shuffle for a playlist; ↑ ↓ and trash), then Add Entry and Load My Playlists. The context card adds `ContextMusicFields` (during a call, pause on Break and Done for today, start with the workday, resume) |
 | System | General (`general`) | `LaunchAtLoginSwitch`: checked from `api.autostartStatus()` through `useApiResult` (the LaunchAgent, not the stored setting), changed through `setLaunchAtLogin` |
-| System | Appearance (`appearance`) | `AppearancePage`: Look: "Light mode scheme" and "Dark mode scheme", stacked rows of three tiles each (`SchemePicker`, a miniature window per scheme carrying its `data-scheme`, pressed for `lightScheme` or `darkScheme`), Accent (`AccentSwatches withSystem`); Text: Text size (`Segmented` over `TEXT_SIZES`); Day timeline: Starts at and Ends at (`timeline.firstHour`, `lastHour`) |
+| System | Appearance (`appearance`) | `AppearancePage`: Look: "Light mode scheme" and "Dark mode scheme", stacked rows of three tiles each (`SchemePicker`, a miniature window per scheme carrying its `data-scheme`, pressed for `lightScheme` or `darkScheme`), Accent (`AccentSwatches withSystem`); Text: Text size (`SegmentedRow` over `TEXT_SIZES`); Day timeline: Starts at and Ends at (`timeline.firstHour`, `lastHour`) |
 | System | Shortcuts (`shortcuts`) | `ShortcutsPage`: Global shortcuts from `api.shortcutOverview()` (`GlobalShortcuts`: each marked Global, recorded in Settings notation by `shortcutFromKeyEvent`, saved into `settings.hotkeys`, a conflict with macOS, another global shortcut or a menu key shown as "Also used by …"; a note when this build registers none), the app menu's keys read-only (`MenuShortcuts`), then the page commands of every window with their scope (a search field, the conflicts; recorded in page notation, an X removes, a reset arrow drops an override; saved through `saveKeybindings`). Both use `ShortcutRecorder` (`data-recording`; shortcuts pause meanwhile; ⌫ clears, Escape cancels) |
 | System | Automation (`automation`) | `AutomationPage`: the `daybook` command (path, linked, a test command with Copy, examples), the HTTP API (switch, state, port, the token with Copy and New Token, curl examples), then `PresentationsGroup` (Allow presentations, its state, the discovery file with Show in Finder, the Stage register command with Copy, the last presenter request; [stage.md](stage.md)); `api.automationInfo()` through `useApiResult`, again when a switch or the port changes and every 3 s while open |
 | System | Privacy & Data (`privacy`) | `PrivacyPage`: from `api.aboutInfo()` (`about_info`): On this Mac (the config dir, the vault path, the Keychain service and accounts of the tokens), then Sent elsewhere (each host of `net::HOSTS` with what it receives, `Unindexed`; the sibling apps through their CLIs; the Action log row naming `Actions.log` with Open Log Folder, `app:logs`) |
 | System | Diagnostics (`diagnostics`; former `status`) | `DiagnosticsPage`: diagnostics from `api.diagnosticsGet()` (a card per group, each row's tone icon and optional command button; reloaded on show and focus) |
 | System | About (`about`) | `AboutPage`: name and version, the data folder with Show in Finder (`app:data`) and the log folder with Open Log Folder (`app:logs`), from `api.aboutInfo()` |
+
+### Field errors
+
+Loads repair; a save Rust refuses answers with `AppError::InvalidField` (`field.path`, `field.message`;
+[ADR 0013](adr/0013-one-settings-model-imported-once.md)). Today that is Connections → Jira: a Browser fallback URL
+that doesn't start with `https://` (or `http://`) and a Default project that isn't a project key
+(`jira::checked_settings`, paths `jira.baseUrl` and `jira.defaultPrefix`). Those fields commit through
+`commit` → `commitSettings`, which resolves to Rust's message through `refusalOf` (`state/requests.ts`, Burrow's
+request helpers with `fieldMessageOf`: the `field.message` of an `invalid_input` error); any other failure is
+toasted and its "Could not save settings" stays under the field. The field keeps the typed text with a red frame
+and the message in `--danger-text` under it; a new edit and commit, Escape (the saved value comes back) or a
+save that succeeds clears it.
 
 ## Styling
 
@@ -445,7 +474,7 @@ window's `--hairline`, `--wash` and `--wash-strong`), `sidebar.css`, `board.css`
 - **Burrow's styles.** Daybook's own rules are unlayered, so they win over Burrow's `burrow` layer whatever
   their specificity; an element rule that must stay under Burrow's classes goes into `@layer reset`
   (`base.css`). Where Daybook renders a Burrow class (`.btn--primary`, `.segmented__btn`, `.toast__text`,
-  `.sheet`, `.toast`, `.tooltip`, `.inline-alert`, `.menu__check`, `.sidebar__*`, `.settings__*`, `.settings-nav__*`, `.settings-row__*`,
+  `.sheet`, `.toast`, `.tooltip`, `.inline-alert`, `.menu__check`, `.sidebar__*`, `.settings__*`, `.settings-nav__*`, `.settings-group__*`, `.settings-row__*`, `.settings-field__*`,
   `.settings-tile*`, `.settings-accent*`, `.settings-status*`, `.crash__*`) its stylesheet sets only what differs
   from Burrow's rule. A box that scrolls carries Burrow's `.scroller` (`.scroller--x` sideways only); no
   Daybook rule sets `overflow: auto` or `scroll`.

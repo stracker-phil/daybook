@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,15 +9,19 @@ import { settings } from "../../test/settings";
 import { JiraGroup } from "./JiraGroup";
 
 const set = vi.fn<(patch: Partial<Settings>) => void>();
+const commit = vi.fn<(patch: Partial<Settings>) => Promise<string | null>>();
 
 function renderGroup(jira: Partial<Jira> = {}) {
-  render(<JiraGroup s={settings({ jira: { baseUrl: "", defaultPrefix: "", ...jira } })} set={set} />);
+  render(<JiraGroup s={settings({ jira: { baseUrl: "", defaultPrefix: "", ...jira } })} set={set} commit={commit} />);
 }
 
-const saved = () => set.mock.lastCall![0].jira!;
+const saved = () => commit.mock.lastCall![0].jira!;
 
 describe("JiraGroup", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    commit.mockResolvedValue(null);
+  });
 
   it("is titled Jira", () => {
     renderGroup();
@@ -61,6 +65,36 @@ describe("JiraGroup", () => {
       renderGroup({ baseUrl: "https://x/browse/" });
       await userEvent.type(screen.getByRole("textbox", { name: "Default project" }), " QRS {Enter}");
       expect(saved()).toEqual({ baseUrl: "https://x/browse/", defaultPrefix: "QRS" });
+    });
+
+    it("saves through commit, not set", async () => {
+      renderGroup();
+      await userEvent.type(screen.getByRole("textbox", { name: "Default project" }), "QRS{Enter}");
+      expect(set).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("a refused value", () => {
+    const message = "The Jira URL must start with https://example.com";
+
+    it("keeps the typed URL with the message under it", async () => {
+      commit.mockResolvedValue(message);
+      renderGroup();
+      const field = screen.getByRole("textbox", { name: "Browser fallback URL" });
+      await userEvent.type(field, "ftp://x{Enter}");
+      expect(await screen.findByRole("alert")).toHaveTextContent(message);
+      expect(field).toHaveValue("ftp://x");
+    });
+
+    it("clears the message once a later value is saved", async () => {
+      commit.mockResolvedValueOnce(message);
+      renderGroup();
+      const field = screen.getByRole("textbox", { name: "Browser fallback URL" });
+      await userEvent.type(field, "ftp://x{Enter}");
+      await screen.findByRole("alert");
+      await userEvent.clear(field);
+      await userEvent.type(field, "https://x/browse/{Enter}");
+      await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
     });
   });
 });

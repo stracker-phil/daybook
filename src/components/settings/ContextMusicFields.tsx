@@ -1,8 +1,7 @@
-import { PopUpButton } from "@burrow/ui";
+import { PopUpButton, Row, Switch } from "@burrow/ui";
 import type { Context, ContextMusic, MusicEntry, OnCall } from "../../api";
 import { entryLabel } from "../../lib/music";
-import { Row, Switch } from "./controls";
-import { CommitInput } from "./fields";
+import { DraftInput } from "./controls";
 
 const ON_CALL: { value: OnCall; label: string }[] = [
   { value: "nothing", label: "Keep playing" },
@@ -29,14 +28,14 @@ export function ContextMusicFields({ context, entries, onChange }: { context: Co
           {music.onCall === "lower" && (
             <>
               <span className="muted">to</span>
-              <CommitInput
-                label="Volume during a call in percent"
-                className="number music-call-volume"
+              <DraftInput
+                type="number"
+                aria-label="Volume during a call in percent"
+                className="input music-call-volume"
+                min={0}
+                max={100}
                 value={String(music.callVolume)}
-                onCommit={(text) => {
-                  const volume = Number(text);
-                  if (text && volume >= 0 && volume <= 100) patch({ callVolume: Math.round(volume) });
-                }}
+                onCommit={(text) => patch({ callVolume: Number(text) })}
               />
               <span className="muted">%</span>
             </>

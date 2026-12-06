@@ -1,9 +1,8 @@
 import { RotateCcw } from "lucide-react";
-import { chordLabel, KeyCaps } from "@burrow/ui";
+import { chordLabel, Group, KeyCaps, Row } from "@burrow/ui";
 import type { GlobalShortcut, MenuShortcut, Settings, ShortcutOverview } from "../../api";
 import { findShortcutConflict, shortcutFromKeyEvent, SYSTEM_SHORTCUTS } from "../../lib/shortcuts";
 import type { SettingsPageProps } from "../../registry/settingsPages";
-import { Group, Row } from "./controls";
 import { ShortcutRecorder } from "./ShortcutRecorder";
 import { confirmReassign, SlotButton } from "./shortcutControls";
 import { globalKeyChange } from "./shortcutRows";
@@ -21,7 +20,7 @@ function fixedConflict(shortcut: string, overview: ShortcutOverview) {
 }
 
 /** System-wide shortcuts, stored in `Settings.hotkeys` in Settings notation. */
-export function GlobalShortcuts({ overview, s, set }: SettingsPageProps & { overview: ShortcutOverview }) {
+export function GlobalShortcuts({ overview, s, set }: Pick<SettingsPageProps, "s" | "set"> & { overview: ShortcutOverview }) {
   const record = async ({ action, title }: GlobalShortcut, shortcut: string) => {
     const change = globalKeyChange(action, shortcut, overview.global, s.hotkeys);
     if (!change) return;

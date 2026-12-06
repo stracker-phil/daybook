@@ -1,7 +1,7 @@
-import { PopUpButton } from "@burrow/ui";
+import { Group, PopUpButton } from "@burrow/ui";
 import type { ReminderRule, Settings, TimeWindow, TodoSpan } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
-import { BufferedInput, ControlRow, EntryFooter, FormRow, Group, LeadSwitch } from "./controls";
+import { ControlRow, DraftInput, EntryFooter, FormRow, LeadSwitch } from "./controls";
 import { TimeRangeField } from "./fields";
 import { useListEditor } from "./listEditor";
 
@@ -44,7 +44,7 @@ function RuleFields({ rule, s, onChange }: { rule: ReminderRule; s: Settings; on
     case "meeting":
       return (
         <FormRow label="Minutes before" hint="Minutes before the meeting starts, then while it runs.">
-          <BufferedInput
+          <DraftInput
             className="input number"
             type="number"
             aria-label="Minutes before"

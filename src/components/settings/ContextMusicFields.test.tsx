@@ -44,7 +44,7 @@ function renderFields(context: Context, music: Partial<ContextMusic> = {}, entri
 }
 
 const savedMusic = () => change.mock.lastCall![0].music!;
-const volume = () => screen.getByRole("textbox", { name: "Volume during a call in percent" });
+const volume = () => screen.getByRole("spinbutton", { name: "Volume during a call in percent" });
 
 describe("ContextMusicFields", () => {
   beforeEach(() => vi.clearAllMocks());
@@ -70,28 +70,38 @@ describe("ContextMusicFields", () => {
       renderFields(work);
       await choose("Music during a call", label);
       expect(savedMusic()).toMatchObject({ onCall: value, resume: true });
-      expect(screen.queryByRole("textbox", { name: "Volume during a call in percent" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("spinbutton", { name: "Volume during a call in percent" })).not.toBeInTheDocument();
     });
 
     it("shows the volume for Lower the volume", () => {
       renderFields(work, { onCall: "lower", callVolume: 2 });
-      expect(volume()).toHaveValue("2");
+      expect(volume()).toHaveValue(2);
     });
 
-    it("saves a volume from 0 to 100, rounded", async () => {
+    it.each([
+      ["41", 41],
+      ["0", 0],
+      ["100", 100],
+    ])("saves the volume %s", async (text, expected) => {
       renderFields(work);
       await userEvent.clear(volume());
-      await userEvent.type(volume(), "40.6{Enter}");
-      expect(savedMusic().callVolume).toBe(41);
-      await userEvent.clear(volume());
-      await userEvent.type(volume(), "0{Enter}");
-      expect(savedMusic().callVolume).toBe(0);
+      await userEvent.type(volume(), `${text}{Enter}`);
+      expect(savedMusic().callVolume).toBe(expected);
     });
 
-    it.each(["101", "-1", "loud", ""])("ignores the volume %j", async (text) => {
+    it.each(["101", "150", "-1", "40.6"])("shows the range message and does not save the volume %j", async (text) => {
       renderFields(work);
       await userEvent.clear(volume());
-      if (text) await userEvent.type(volume(), text);
+      await userEvent.type(volume(), text);
+      await userEvent.tab();
+      expect(await screen.findByRole("alert")).toHaveTextContent("Enter a whole number from 0 to 100.");
+      expect(volume()).toHaveValue(Number(text));
+      expect(change).not.toHaveBeenCalled();
+    });
+
+    it("does not save an emptied volume", async () => {
+      renderFields(work);
+      await userEvent.clear(volume());
       await userEvent.tab();
       expect(change).not.toHaveBeenCalled();
     });

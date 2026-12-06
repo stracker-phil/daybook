@@ -1,3 +1,4 @@
+import { Group, NumberField, Row, Switch } from "@burrow/ui";
 import { useEffect, useState } from "react";
 import { api, type AutomationInfo } from "../../api";
 import { copyText } from "../../lib/clipboard";
@@ -5,7 +6,6 @@ import { useApiResult } from "../../lib/useApiResult";
 import { isVisible, onShown } from "../../lib/visible";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { fail } from "../../state/requests";
-import { Group, NumberField, Row, Switch } from "./controls";
 import { PresentationsGroup } from "./PresentationsGroup";
 
 const TEST_COMMAND = "daybook help";

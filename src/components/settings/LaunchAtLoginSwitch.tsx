@@ -1,8 +1,8 @@
+import { Switch } from "@burrow/ui";
 import { useState } from "react";
 import { api } from "../../api";
 import { useApiResult } from "../../lib/useApiResult";
 import { useStore } from "../../state/store";
-import { Switch } from "./controls";
 
 /** Shows whether the LaunchAgent is installed (not the stored setting) and switches it. */
 export function LaunchAtLoginSwitch() {

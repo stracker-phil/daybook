@@ -1,6 +1,7 @@
+import { Group, Row, Switch, TextField } from "@burrow/ui";
 import type { EndOfDay, Status } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
-import { ControlRow, FormRow, FormText, Group, InlineSwitch, LeadSwitch, Row, Switch, TextField } from "./controls";
+import { ControlRow, FormRow, FormText, InlineSwitch, LeadSwitch } from "./controls";
 import { SlackStatusEditor } from "./SlackStatusField";
 
 const STATUSES: { status: Status; label: string }[] = [

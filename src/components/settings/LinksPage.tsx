@@ -1,9 +1,10 @@
+import { Group, Row, Switch } from "@burrow/ui";
 import { useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { QuickLink } from "../../api";
 import { orNull, ruleSummary } from "../../lib/linkRules";
 import type { SettingsPageProps } from "../../registry/settingsPages";
-import { EntryFooter, Group, Row, Switch } from "./controls";
+import { EntryFooter } from "./controls";
 import { CommitInput, DaysField, ItemActions, ToggleChips, contextChoices, moveItem, type Choice } from "./fields";
 import { useListEditor } from "./listEditor";
 import { LinkMeetingFields, LinkTimeFields } from "./LinkRuleFields";

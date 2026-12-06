@@ -2,7 +2,11 @@
 /* Burrow's settings.css lays out the window (`.settings`, `.settings-nav__*`, `.settings__*`) and the rows
    (`.settings-row__*`); these are Daybook's differences, Glaze's look. Nothing fades in: a page or a search result
    shows at once. */
-.settings { background: none; }
+.settings { --settings-field-width: calc(156 * var(--px)); background: none; }
+/* Holds Burrow's window for Stage's marks without a box of its own. */
+.settings-host { display: contents; }
+/* A page's groups under its intro, as far apart as Burrow spaces them in the page. */
+.settings-page { display: flex; flex-direction: column; gap: var(--settings-group-gap); }
 /* The strip under the window buttons, a drag region, as tall as the title strip beside it. */
 .settings-nav__strip { height: calc(var(--toolbar-height) - var(--space-4)); }
 .settings-nav__group { gap: 2px; animation: none; }
@@ -18,9 +22,7 @@
 .settings__body { animation: none; }
 .settings__intro { color: var(--text); }
 .settings__intro strong { font-weight: 600; color: var(--text-strong); }
-.settings-group > .settings-card { margin-top: var(--space-1); }
-.settings-group h3 { margin: 0 0 0 var(--space-4); font-size: var(--fs-body); font-weight: 600; color: var(--text); }
-.settings-group-desc { margin: 0 0 0 var(--space-4); font-size: var(--fs-meta); color: var(--text-secondary); line-height: 1.35; text-wrap: pretty; }
+.settings-group__description { font-size: var(--fs-meta); }
 /* Found / Missing next to a path or a lookup. */
 .settings-state { font-size: var(--fs-meta); font-weight: 500; }
 .settings-state.found { color: var(--positive-text); }
@@ -28,8 +30,6 @@
 .settings-state.failed { color: var(--danger-text); }
 /* Commands and examples to read and copy. */
 .code-block { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--fill-hover); font-family: var(--font-mono); font-size: var(--fs-meta); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-/* An inset group, as in System Settings: a quiet fill, no border, hairlines between rows from the text's edge. */
-.settings-card { padding: 0 var(--space-4); border-radius: var(--radius-lg); }
 /* A stacked row keeps its controls on one line under the label. */
 .settings-row--stacked .settings-row__control { flex-direction: row; align-items: center; }
 /* A row that depends on the switch above it: indented and joined to it, without a hairline between. */
@@ -55,6 +55,9 @@
    tiles that fill with the accent and a tick. */
 .settings__pane .input { height: 2.462rem; padding: 0 var(--space-3); border-radius: 0.769rem; background: transparent; }
 .settings__pane .input:focus { box-shadow: inset 0 0 0 1px var(--text-secondary); }
+/* A value the field or Rust refused: a red frame, the message under the field (Burrow's `.settings-field__error`). */
+.settings__pane .input[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--danger-text); }
+.settings-field__error { font-size: var(--fs-meta); }
 .settings__pane .input:disabled { opacity: 0.5; }
 .settings__pane .item-actions .icon-btn { width: var(--settings-control-h); height: var(--settings-control-h); border-radius: var(--settings-control-radius); }
 .choice-list > .btn { align-self: flex-start; }
@@ -82,11 +85,7 @@
 .segmented.chips .segmented__btn[aria-pressed="true"] { background: var(--accent); color: var(--text-on-accent); box-shadow: none; }
 .settings-row__control .popup-button.preset { width: 13.538rem; }
 .settings-input { display: flex; align-items: center; gap: var(--space-2); }
-.settings-input .input { width: 12rem; }
-.settings-input .input.wide { width: 20rem; }
 .inline-switch { display: flex; align-items: center; gap: var(--space-2); }
-/* Number fields and number selects share one width, so the minutes of a page line up. */
-.settings-input .input.number { width: 6.5rem; text-align: right; }
 .settings-search { flex: none; }
 /* Marks a shortcut that works in every app. */
 .shortcut-clash { color: var(--warning-text); }
@@ -202,7 +201,7 @@
 .music-line .item-actions { margin-left: auto; }
 .music-note { flex: none; font-size: var(--fs-meta); }
 .music-error { flex: 1; min-width: 0; }
-.settings-input .input.music-call-volume { width: 3.692rem; }
+.settings-input .input.music-call-volume { width: 3.692rem; text-align: right; }
 /* Settings → Diagnostics: diagnostics values with their tone. The label keeps the room it had: the value never
    truncates. */
 .settings-status { gap: var(--space-1); color: var(--text-secondary); }

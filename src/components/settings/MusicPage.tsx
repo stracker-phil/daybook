@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
-import { PopUpButton } from "@burrow/ui";
+import { Group, PopUpButton } from "@burrow/ui";
 import { api, toAppError, type ArtistMatch, type ArtistSearch, type MusicEntry, type MusicKind } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
-import { Checkbox, ControlRow, EntryFooter, Group } from "./controls";
+import { Checkbox, ControlRow, EntryFooter } from "./controls";
 import { CommitInput } from "./fields";
 import { useListEditor } from "./listEditor";
 

@@ -1,8 +1,7 @@
 import { useRef } from "react";
-import { PopUpButton } from "@burrow/ui";
+import { NumberField, PopUpButton, Row, Switch } from "@burrow/ui";
 import type { MinuteRange, QuickLink } from "../../api";
 import { clockTime, EVENT_WINDOWS, minutesOf } from "../../lib/linkRules";
-import { NumberField, Row, Switch } from "./controls";
 import { CommitInput, TimeRangeField } from "./fields";
 
 const NEW_TIME: MinuteRange = { from: 9 * 60, to: 17 * 60 };

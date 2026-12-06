@@ -1,5 +1,6 @@
+import { Row } from "@burrow/ui";
 import type { CalendarInfo } from "../../api";
-import { Checkbox, Row } from "./controls";
+import { Checkbox } from "./controls";
 
 /** The calendars whose events count while a context is current; chosen ones missing on this Mac stay listed. */
 export function ContextCalendars({ info, chosen, onChange }: { info: CalendarInfo; chosen: string[]; onChange: (calendars: string[]) => void }) {

@@ -1,23 +1,19 @@
-/** Settings pages by id and the search over their rows (ADR 0046). Core and modules register their own pages;
- *  the Settings window reads them here. */
+/** Settings pages by id (ADR 0046). Core and modules register their own pages; the Settings window hands them to
+ *  Burrow's `SettingsWindow`, which lists and searches them. */
 import { useSyncExternalStore, type ComponentType, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
+import type { SettingsRow } from "@burrow/ui";
 import type { Settings } from "../api";
-import { ranked } from "../lib/rank";
+
+export type { SettingsRow };
 
 export interface SettingsPageProps {
   s: Settings;
+  /** Saves the patch quietly; a failure is toasted. */
   set: (patch: Partial<Settings>) => void;
-}
-
-/** A row or group the search finds: `id` is its `anchor`, `title` its label or heading. */
-export interface SettingsRow {
-  id: string;
-  title: string;
-  /** More words the search finds the row by. */
-  keywords?: string[];
-  /** The anchor to reveal while the row isn't shown, e.g. a field only a switch or a choice adds. */
-  under?: string;
+  /** Saves the patch for a field's `onCommit`: resolves to Rust's message for a value it refuses, which the field
+   *  shows under itself while keeping the typed text (ADR 0013). */
+  commit: (patch: Partial<Settings>) => Promise<string | null>;
 }
 
 export interface SettingsPage {
@@ -41,12 +37,13 @@ const GROUP_ORDER = ["Setup", "Your Day", "Obsidian", "Tools", "System"];
 
 const pages = new Map<string, SettingsPage>();
 const listeners = new Set<() => void>();
-let version = 0;
+/** The pages in nav order, sorted once per registration so readers get the same array until the next one. */
+let sorted: readonly SettingsPage[] | null = null;
 
 /** Adds a page, or replaces the one with the same id. */
 export function registerSettingsPage(page: SettingsPage): void {
   pages.set(page.id, page);
-  version += 1;
+  sorted = null;
   listeners.forEach((notify) => notify());
 }
 
@@ -64,42 +61,10 @@ function compare(a: SettingsPage, b: SettingsPage): number {
   return a.label.localeCompare(b.label);
 }
 
-/** Every page in nav order: by group, then `order`, then label. */
-export function settingsPages(): SettingsPage[] {
-  return [...pages.values()].sort(compare);
-}
-
-export const findRow = (page: SettingsPage, id: string | undefined) => page.rows?.find((row) => row.id === id);
-
-/** The named page, the page holding the named row, or the first when the name is absent or unknown. */
-export function resolveSettingsPage(id: string | undefined): SettingsPage | undefined {
-  const all = settingsPages();
-  return all.find((p) => p.id === id) ?? all.find((p) => findRow(p, id)) ?? all[0];
-}
-
-/** A search hit: its page, and the row that matched, if any. */
-export interface SettingsMatch {
-  page: SettingsPage;
-  row?: SettingsRow;
-}
-
-/** Every page and row matching `query`, best first (`rankMatch`). */
-export function searchSettings(query: string): SettingsMatch[] {
-  const entries = settingsPages().flatMap((page): SettingsMatch[] => [{ page }, ...(page.rows ?? []).map((row) => ({ page, row }))]);
-  return ranked(entries, query, ({ page, row }) =>
-    row ? [row.title, (row.keywords ?? []).join(" ")] : [page.label, [page.group, ...(page.keywords ?? [])].join(" ")],
-  );
-}
-
-/** The page list under its group headings. */
-export function settingsGroups(): { group: string; pages: SettingsPage[] }[] {
-  const groups: { group: string; pages: SettingsPage[] }[] = [];
-  for (const page of settingsPages()) {
-    const last = groups.at(-1);
-    if (last?.group === page.group) last.pages.push(page);
-    else groups.push({ group: page.group, pages: [page] });
-  }
-  return groups;
+/** Every page in nav order: by group, then `order`, then label. The same array until a page registers. */
+export function settingsPages(): readonly SettingsPage[] {
+  sorted ??= [...pages.values()].sort(compare);
+  return sorted;
 }
 
 function subscribe(listener: () => void) {
@@ -107,7 +72,8 @@ function subscribe(listener: () => void) {
   return () => void listeners.delete(listener);
 }
 
-/** Re-renders the caller when a page is registered, so a module may register after the window opened. */
-export function useSettingsPagesVersion(): number {
-  return useSyncExternalStore(subscribe, () => version);
+/** The pages in nav order, re-rendering the caller when a page registers, so a module may register after the
+ *  window opened. */
+export function useSettingsPages(): readonly SettingsPage[] {
+  return useSyncExternalStore(subscribe, settingsPages);
 }

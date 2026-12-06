@@ -51,6 +51,16 @@ describe("AbsencesPage", () => {
       expect(lastSaved().statusRules.rules).toEqual([{ ...rules().rules[0], hours: 12 }, rules().rules[1]]);
     });
 
+    it.each(["0", "1441"])("shows the range message instead of snapping back for %s hours", async (text) => {
+      renderPage();
+      const hours = rule(8).getByRole("spinbutton", { name: "Hours before" });
+      await replace(hours, text);
+      await userEvent.keyboard("{Enter}");
+      expect(await rule(8).findByRole("alert")).toHaveTextContent("Enter a whole number from 1 to 1440.");
+      expect(hours).toHaveValue(Number(text));
+      expect(mocked.updateSettings).not.toHaveBeenCalled();
+    });
+
     it("saves the Slack status of a rule", async () => {
       renderPage();
       await userEvent.click(rule(8).getByRole("button", { name: "Edit Slack status" }));

@@ -1,10 +1,10 @@
 import { useRef, type ReactNode } from "react";
-import { PopUpButton } from "@burrow/ui";
+import { Group, NumberField, PopUpButton, Row, Switch, TextField } from "@burrow/ui";
 import type { CalendarInfo, Context, Feature, MusicEntry, WorkHours } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { ContextCalendars } from "./ContextCalendars";
 import { ContextMusicFields } from "./ContextMusicFields";
-import { AddButton, Checkbox, EntryFooter, Group, NumberField, Row, Switch, TextField } from "./controls";
+import { AddButton, Checkbox, EntryFooter } from "./controls";
 import { CONTEXT_COLORS, ColorField, DaysField, TimeRangeField, titleOf } from "./fields";
 import { useListEditor } from "./listEditor";
 import { useCalendarInfo } from "./useCalendarInfo";
@@ -68,7 +68,7 @@ function ContextCard({ context, scopes, calendars, music, railAtEdge, actions, o
   const toggle = (feature: Feature, on: boolean) => onChange({ features: on ? [...context.features, feature] : context.features.filter((f) => f !== feature) });
   return (
     <Group title={titleOf(context)}>
-      <TextField anchor="contexts.name" label="Name" value={context.name} onCommit={(name) => name.trim() && onChange({ name: name.trim() })} />
+      <TextField anchor="contexts.name" label="Name" required value={context.name} onCommit={(name) => onChange({ name: name.trim() })} />
       <TextField anchor="contexts.emoji" label="Emoji" description="Before the context's name everywhere, and in the menu bar." value={context.label} onCommit={(label) => onChange({ label })} />
       <Row anchor="contexts.features" label="Features" stacked>
         <div className="check-row">

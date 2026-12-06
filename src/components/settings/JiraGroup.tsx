@@ -1,6 +1,6 @@
+import { Group, TextField } from "@burrow/ui";
 import type { Jira } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
-import { Group, TextField } from "./controls";
 
 const DEFAULT_PREFIX = "QRS";
 
@@ -10,8 +10,9 @@ function exampleUrl({ baseUrl, defaultPrefix }: Jira): string | null {
   return `${baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`}${defaultPrefix || DEFAULT_PREFIX}-6805`;
 }
 
-/** Connections → Jira. Rust checks both fields on save; a rejected value shows as the save's error. */
-export function JiraGroup({ s, set }: SettingsPageProps) {
+/** Connections → Jira. Rust checks both fields on save; a refused value stays in its field with Rust's message
+ *  under it. */
+export function JiraGroup({ s, commit }: SettingsPageProps) {
   const jira = s.jira;
   const example = exampleUrl(jira);
   const fallbackHint = example ? `Issue 6805 then opens ${example}` : "The part of an issue link before the key.";
@@ -23,14 +24,14 @@ export function JiraGroup({ s, set }: SettingsPageProps) {
         placeholder="https://example.atlassian.net/browse/"
         wide
         value={jira.baseUrl}
-        onCommit={(baseUrl) => set({ jira: { ...jira, baseUrl: baseUrl.trim() } })}
+        onCommit={(baseUrl) => commit({ jira: { ...jira, baseUrl: baseUrl.trim() } })}
       />
       <TextField anchor="jira.default-project"
         label="Default project"
         description="Used when you type only a number."
         placeholder={DEFAULT_PREFIX}
         value={jira.defaultPrefix}
-        onCommit={(defaultPrefix) => set({ jira: { ...jira, defaultPrefix: defaultPrefix.trim() } })}
+        onCommit={(defaultPrefix) => commit({ jira: { ...jira, defaultPrefix: defaultPrefix.trim() } })}
       />
     </Group>
   );
