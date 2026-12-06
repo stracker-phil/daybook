@@ -176,6 +176,18 @@ describe("LauncherProjectsField", () => {
       expect(saved("Oscorp").launcherProjects).toEqual([{ id: "m1", name: "Proj 01" }]);
     });
 
+    it("highlights the match the mouse moves over, and Enter adds it", async () => {
+      mocked.launcherProjects.mockResolvedValue(answer(many));
+      renderPage([project({ name: "Oscorp" })]);
+      const input = await card("Oscorp").findByRole("textbox", { name: "Add a Launcher project" });
+      await userEvent.type(input, "proj");
+      await userEvent.hover(card("Oscorp").getByRole("option", { name: "Proj 03" }));
+      expect(card("Oscorp").getByRole("option", { name: "Proj 03" })).toHaveAttribute("aria-selected", "true");
+      expect(card("Oscorp").getByRole("option", { name: "Proj 00" })).toHaveAttribute("aria-selected", "false");
+      await userEvent.keyboard("{Enter}");
+      expect(saved("Oscorp").launcherProjects).toEqual([{ id: "m3", name: "Proj 03" }]);
+    });
+
     it("adds a clicked match", async () => {
       mocked.launcherProjects.mockResolvedValue(answer(many));
       renderPage([project({ name: "Oscorp" })]);

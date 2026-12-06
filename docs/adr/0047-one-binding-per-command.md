@@ -15,8 +15,9 @@ and the rows were one list with the scope as a description.
 - **One binding per command.** Recording a key another command holds where both can run (overlapping scopes;
   for global shortcuts any other global shortcut) asks first: "⌘K is used by “…”. Give it to “…” instead?"
   with Cancel and Reassign. Reassign moves the key and leaves the other command without one, in one save
-  (`keybindings.json` or `Settings.hotkeys`). Keys macOS or the app menu hold can't be taken; they still show
-  "Also used by …".
+  (`keybindings.json` or `Settings.hotkeys`). A global shortcut macOS or the app menu also holds is saved
+  with "Also used by …" under its row (updated 2026-12-06: Burrow's `ShortcutsPage` gets no `refuse`, so
+  nothing stricter than before).
 - **Reset only off the default.** A row shows Reset while its key differs from its default (global defaults
   come from Rust, `GlobalShortcut.default_shortcut`); recording the default removes the override. A hidden
   Reset keeps its slot.
@@ -27,5 +28,4 @@ and the rows were one list with the scope as a description.
 
 ## Consequences
 
-- `components/ConfirmSheet.tsx` and the `confirm` store slice exist for questions like this one; Settings
-  mounts `ConfirmHost`.
+- The question is Burrow's `confirm()`; Settings mounts Burrow's `ConfirmHost`.

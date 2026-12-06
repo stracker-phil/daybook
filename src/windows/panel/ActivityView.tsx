@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, toAppError, type ActivitySession, type ActivitySuggestion, type ErrorKind, type TimerChanged, type TtState } from "../../api";
 import { ActivityIcon, GROUPS, ProjectPicker, SuggestionList, TimerRow, keepFocus, timerChoices } from "./ActivityParts";
 import { fuzzyFilter } from "./fuzzy";
-import { useActiveScroll } from "./listKeys";
+import { useKeyScroll } from "./listKeys";
 import { ESCAPE_HINT, PanelFooter, PanelInput, PanelPrompt, ProjectKeys, type PanelHint } from "./parts";
 import { useActivityKeys } from "./useActivityKeys";
 import { useCheckInTimeout } from "./useCheckInTimeout";
@@ -75,7 +75,7 @@ export function ActivityView({ session }: { session: ActivitySession }) {
   const shown = pickOf(picked);
   const note = picked?.note ?? typed;
   const shownProject = session.projects.find((project) => project.name === shown.project);
-  const activeRef = useActiveScroll<HTMLLIElement>(current);
+  const { ref: activeRef, keyMoved } = useKeyScroll<HTMLLIElement>();
   // Display only; Rust decides what happens (`activity/pick.rs`).
   const sameNote = (other: string | null | undefined) => (other ?? "").trim() === note.trim();
   const sameTimer = !shownProject?.timerRow || shown.ttProjectId === (timer?.projectId ?? null);
@@ -147,7 +147,10 @@ export function ActivityView({ session }: { session: ActivitySession }) {
     project: shown.project,
     timers: timerChoices(shownProject),
     pickedTimer: shown.ttProjectId,
-    highlight: setHighlighted,
+    highlight: (index) => {
+      setHighlighted(index);
+      keyMoved();
+    },
     pickProject,
     pickTimer,
     submit: () => submit(note, shown, picked ?? origin),

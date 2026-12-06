@@ -1,7 +1,7 @@
 import { Fragment, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { api, toAppError } from "../../api";
-import { cycle, useActiveScroll } from "./listKeys";
+import { cycle, useKeyScroll } from "./listKeys";
 import { PanelFooter, PanelInput, PanelList, PanelOption, SectionHeader, type PanelHint } from "./parts";
 
 export interface CommandRow {
@@ -90,7 +90,7 @@ export function ShortcutListView<T extends CommandRow>(props: ShortcutListViewPr
   const current = Math.max(0, keys.indexOf(selected ?? alwaysShown ?? ""));
   const currentRow: T | undefined = shown[current];
   const onExtra = current === shown.length;
-  const activeRef = useActiveScroll<HTMLLIElement>(keys[current]);
+  const { ref: activeRef, keyMoved } = useKeyScroll<HTMLLIElement>();
   const error = runError ?? loadError;
 
   const select = (index: number) => setState({ query, selected: keys[index] });
@@ -108,6 +108,7 @@ export function ShortcutListView<T extends CommandRow>(props: ShortcutListViewPr
     if (step && keys.length > 0) {
       e.preventDefault();
       select(cycle(current, step, keys.length));
+      keyMoved();
     } else if (e.key === "Enter") {
       e.preventDefault();
       openCurrent();
@@ -124,7 +125,10 @@ export function ShortcutListView<T extends CommandRow>(props: ShortcutListViewPr
         aria-label={inputLabel}
         placeholder={placeholder}
         value={query}
-        onChange={(e) => setState({ query: e.target.value, selected: null })}
+        onChange={(e) => {
+          setState({ query: e.target.value, selected: null });
+          keyMoved();
+        }}
         onKeyDown={onKeyDown}
       />
       <PanelList className="shortcut-list" aria-label={label}>

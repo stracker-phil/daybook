@@ -48,9 +48,23 @@ Inherited from Taskboard, for every control, list and overlay:
   a routine step stays in place, ticked (`WizardView`).
 - **Controls keep their size.** A toggle shows its state in color, never by adding an icon or text that changes
   its width. Buttons that only sometimes apply keep their slot, so their neighbors don't move.
+- **Hovering never moves anything.** Hover changes colour only, never layout, scroll position or order. In the
+  overlay panel's lists only a moved pointer highlights a row (`onMouseMove`, never `onMouseEnter`), so rows that
+  slide under a resting pointer while typing or scrolling keep the keyboard's highlight; a list scrolls the
+  highlighted row into view only for a key (`useKeyScroll` in `windows/panel/listKeys.ts`: ↑↓, typing), never
+  for the pointer or a click. Search goes further: the pointer never moves its highlight, a click does.
 - **Nothing jumps.** What appears fades in, what leaves fades out (toasts: Burrow's `Toasts`), what moves
-  glides and a changing height animates; see [Motion](#motion).
+  glides and a changing height animates; see [Motion](#motion). Burrow's `useListGlide` measures rows relative
+  to the list's scroll position, so scrolling or re-rendering a scrolled list glides no row. A window resize
+  may move things at once.
 - **Folding into "…" follows the window width only**, never a click.
+- **Stable in time.** A view of one entity is keyed by it (`key={id}`), so a draft, a scroll position or an open
+  form never shows under another; a list's state is keyed by id. The previous results stay while the next ones
+  load, and ↵ waits for the new ones (the palette, Search, the quick-notes picker); an error leaves with the
+  thing it was about; a selection leaves with its rows.
+- **One action, one run.** A double click, a held key or the same action from a button, a key and the palette
+  sends a write once: ↵ ignores `e.repeat`, and the in-flight guard sits in the action (the quick-notes picker's
+  open, Music's play), not on the button.
 
 Before finishing a UI change, click every new or changed control twice in the debug app and run
 `scripts/dev/e2e.sh` (`.claude/rules/stable-controls.md`).
@@ -92,6 +106,11 @@ stacking context: it has Burrow's `.scroller` class (`overflow: auto; isolation:
 scroller's bar never stays behind while an outer box scrolls; overlays render outside them. A scroller sits
 below its titlebar row, so its bar never reaches the window buttons. No `scrollbar-gutter`: overlay bars take
 no space, so a gutter only adds an empty strip (an exception needs an ADR).
+
+`.scroller` is the only rule that makes a box scroll: no other selector sets `overflow` to `auto` or `scroll`. A
+strip that scrolls sideways adds `.scroller--x` (Search's code blocks, `NotePreview`), one that shows no bar
+`.scroller--bare`. `overflow: hidden` for clipping and ellipses stays allowed. `src/styles/scrollRules.test.ts`
+runs Burrow's `scrollRuleProblems` over every stylesheet under `src/`.
 
 ## Surfaces
 
@@ -413,6 +432,28 @@ answered (a link's change). Tab cycles inside it in reading
 order: fields first, then Cancel and the default button; the first control, or the one a dialog marks with
 `autoFocus`, has the focus, and closing returns it to where it was.
 
+- **Toasts wait to be seen.** A toast's time ([Components](#components)) runs only while its window shows:
+  Burrow's `Toasts` pauses it while the document is hidden (`useDocumentVisible`), so an error raised while the
+  Daybook window or Settings is closed to the menu bar still shows when it opens. The overlay panel, the rail
+  and the quick-notes editor have no toasts: the panel shows an error in its footer, the editor in its status
+  line, and what they can't show goes to the log.
+- **Asking first.** A question is Burrow's `confirm()` (`ConfirmHost` in the Daybook window and Settings): its
+  text names what goes and what stays, Cancel and Escape keep everything. It asks before a link changes
+  Daybook (`App.tsx`, [ADR 0056](adr/0056-links-navigate-and-prefill.md)) and before a key moves from the
+  command that holds it ([ADR 0047](adr/0047-one-binding-per-command.md)). Removing a link in its overlay
+  doesn't ask: the footer offers Undo (⌘Z) instead. Remove on a Settings card (a context, a project, a routine,
+  a journal group, a workflow block) removes it at once.
+- **The scrim.** A press on the scrim cancels a sheet, as Cancel does, except a question that must be answered
+  (a link's change, `dismissOnScrim: false`). The overlay panel has no scrim: a click outside closes it, except
+  the quick-notes editor, which is a window of its own.
+- **Nothing blanks.** A view keeps what it shows until the next is loaded: another day's board replaces the
+  shown one only once it is there (`loadHub`), a reloading list keeps its rows. There is no skeleton: the
+  Daybook window's first load reads local files and is there before 250 ms would pass, so the board stays empty
+  until then.
+- **Empty states** say why in a few words, in `--text-muted`, and offer one button per narrowing that clears it:
+  the palette's "No links match “…”." has Search All Groups, which drops the prefix and keeps the words. Nothing
+  says "No results" before something is typed.
+
 The native WebKit context menu is suppressed outside text fields (Burrow's `installNativeMenuGuard`).
 
 Daybook's own overlay panel (a non-activating window over other apps), the rail and the quick notes editor are
@@ -591,11 +632,14 @@ closes it. The field reads "Search commands, links, projects, music and contexts
 its first six; typing ranks the matches (the name's start, then a word's start, then every word somewhere,
 then the letters in order) and shows eight per group. Groups: Commands, Links, Projects, Music, Contexts. A
 first character narrows to one group and lists all of it: `>` commands, `#` links, `/` projects, `:` music,
-`@` contexts; the footer has a button per prefix. A command reads as its menu path (`Music: Pause`), with
+`@` contexts; the footer has a button per prefix. With nothing found, a typed query reads "No results.", a
+prefix "No links match “…”." (or "No links yet." with the prefix alone) with Search All Groups, which keeps the
+words and drops the prefix; with nothing typed nothing is said. A command reads as its menu path (`Music: Pause`), with
 its global shortcut as a key cap; a link names its project as detail, a current context or playlist says
 "Current". Disabled commands are absent.
 
-↑ ↓ move, ↵ or a click runs, Esc closes. A pick that brings a window or another app forward (the Daybook
+↑ ↓ move (wrapping) and scroll the row into view, ↵ or a click runs, Esc closes; a moving pointer highlights
+the row under it but never scrolls the list. A pick that brings a window or another app forward (the Daybook
 window, Settings, a note, a link) closes the palette first and leaves that in front; a pick that opens another
 overlay replaces the palette; anything else runs and the palette closes, handing focus back to where you were.
 Results are the overlay's rows with Glaze's command items' 8px radius; the active one takes the context's tint
@@ -628,9 +672,12 @@ Results are the overlay's rows with Glaze's command items' 8px radius; the activ
   without its row or a title that isn't the label. Rows that repeat per item with their own names, or come from Rust as they are (diagnostics, the
   hosts), sit in `Unindexed`: the search finds their page.
 - Settings save the parts a change touches; loads repair, and a value Rust refuses on save comes back as a field
-  error (ADR 0013): the field keeps the typed text, framed in `--danger-text`, with Rust's message under it in
-  `--danger-text` (`--fs-meta`), until the next commit that succeeds or Escape, which brings the saved value back.
-  A number outside its range is refused the same way before it reaches Rust. Any other failed save is a toast.
+  error (ADR 0013, [frontend.md](frontend.md#field-errors)): Burrow's draft fields (`TextField`, `NumberField`,
+  `DraftField` on `useDraft`) keep the typed text, framed in `--danger-text`, with Rust's message under it in
+  `--danger-text` (`--fs-meta`), until a new edit and commit, a save that succeeds or Escape, which brings the
+  saved value back. A number outside its range is refused the same way before it reaches Rust. Any other failed
+  save of a field is toasted and leaves "Could not save settings" under the field; a failed save of any other
+  control is a toast.
 - The controls follow Glaze's on Burrow's blocks: a group (`Group`, `.settings-group`) is a 13px semibold `--text`
   heading (`.settings-group__title`), indented to the card's content, over its inset group
   (`.settings-group__card`, 12px radius, 16px side padding); each row
@@ -675,17 +722,23 @@ Results are the overlay's rows with Glaze's command items' 8px radius; the activ
   emoji, the text in white, a divider and the presence. Clicking it opens Emoji, Status text and Presence on
   one line with Keep the status as a checkbox below. Shortcuts groups its rows by where the key works: "In every app" (the
   global shortcuts), "In every Daybook window" (the app menu's fixed keys), then each window's own ("In every
-  window", "In the Daybook window", "In the quick notes editor"); Burrow's key field records the next key, Escape
-  stops, ⌫ unbinds. One binding per command: a key another command holds asks first ("⌘K is used by …",
-  Reassign) and then moves it, leaving the other without a key, in one save; a key macOS or the app menu holds
-  shows "Also used by …" in `--warning-text`. Reset shows only while a key differs from its default (its slot
-  stays when hidden); recording the default resets it ([ADR 0047](adr/0047-one-binding-per-command.md)). A concept with several items gets a page with one card per item;
+  window", "In the Daybook window", "In the quick notes editor") (Burrow's `ShortcutsPage`). The filter on top
+  narrows the rows by title, description and group; rows and groups keep their order. Burrow's key field records
+  the next key, Escape stops, ⌫ unbinds; while it records, the global shortcuts and the menu's keys rest. One
+  binding per command: a key another command holds asks first ("⌘K is used by …", Reassign) and then moves it,
+  leaving the other without a key, in one save. A global shortcut macOS or the app menu also holds is kept, and
+  its row says why it may not fire ("Also used by …" in place of its description) rather than refusing it. Reset
+  shows only while a key differs from its default, Remove while there is a key; both keep their slot when
+  hidden, so the key field never moves; recording the default resets it
+  ([ADR 0047](adr/0047-one-binding-per-command.md)). A concept with several items gets a page with one card per item;
   a fixed list (sections, tools) moves its rows up and down.
 - A scheme tile (Burrow's `SchemePicker`, `.settings-tile`) is a miniature window in the scheme's look; the chosen
   one is ringed in the accent by a shadow. There is no Logging page: Help → Open Log Folder opens the logs and `--log-level` sets
   their level for a run.
-- Status shows the diagnostics, then an Action log group: one row naming `Actions.log` (what Daybook sent to
-  Obsidian, Slack and TimeTracker, and why) with Open Log Folder. The log itself is read in the file, not in
+- Diagnostics shows Rust's checks on Burrow's `DiagnosticsGroups`: values only, an icon only for ok, warning
+  and error; a click on a value copies it and says so in a toast, and while hovered or focused a clipboard icon
+  takes the tone icon's place (`StatusValue`). Privacy & Data has the Action log row naming `Actions.log` (what
+  Daybook sent to Obsidian, Slack and TimeTracker, and why) with Open Log Folder. The log itself is read in the file, not in
   Settings ([ADR 0049](adr/0049-the-action-log-is-a-log-file.md)).
 
 ## Menus
@@ -698,11 +751,16 @@ pop-up button, which mark focus their own way.
 - **Placement and look.** A context menu opens at the mouse, a pop-up button's menu under its button, starting
   on the current choice; both flip at the window's edges and stay inside it. On `--panel-bg` with a hairline
   border, `--radius-lg` and `--shadow-popover`; `--menu-row-h` rows; the highlighted row is filled with the accent
-  (`--menu-highlight`, its text `--menu-highlight-text`); a choice's check sits before its text; captions in
-  `--text-muted`, separators as hairlines; it rises in over `--motion-slow`.
+  (`--menu-highlight`, its text `--menu-highlight-text`), as in a macOS menu: the owner chose the accent over a
+  grey highlight; a choice's check sits before its text; a disabled row in `--text-muted`, a destructive one
+  (`danger`) in `--danger-text`; captions in `--text-muted`, separators as hairlines; it rises in over
+  `--motion-slow`.
 - **Closing.** Escape, a press outside, a scroll, leaving the window, resizing it or picking a row close it; the
   focus goes back to where it was. Opening the same button's menu again closes it.
-- **Keys.** ↑↓ move, letters jump to the next row starting with them, ↵ picks, → and ← open and close a submenu.
+- **Keys.** ↑↓ move and wrap around at both ends, skipping disabled rows; Home and End jump to the first and last
+  row; letters jump to the next row starting with them; ↵ or Space picks; → and ← open and close a submenu.
+  While a menu has the focus the window's own keys rest: it takes every key but `?` and the text size keys
+  ([Keys](#keys)).
 - **Accessibility.** `menu`, `menuitem`, `menuitemradio` (a choice, with its check) and `menuitemcheckbox` (a
   switch); a pop-up button is a `button` with `aria-haspopup="menu"` named by its label.
 - **Long lists** get a search field, focused when the menu opens, that narrows the rows (`search` on
@@ -725,13 +783,19 @@ Close stays below it.
 
 Rules of the page's keys (Burrow's `keyVerdict`):
 
-- No key acts while an input method composes text.
+- No key acts while an input method composes text, and the Return that confirms composed text is not a command:
+  every list and field handler returns on `e.nativeEvent.isComposing`.
 - Bare keys never fire in text fields; there only ⌘ and ⌃ combinations and Escape do.
 - While a sheet, popover or menu is open, only `?` and the text size keys run (`aboveOverlays`); every other key
   belongs to it.
 - ↩ and Space on a focused button, link or checkbox activate it.
 - A held key repeats only the text size steps.
-- A command has one binding.
+- A command has one binding, and the owner's key always wins: a default never replaces a key the owner set. No
+  menu item carries a rebindable key that an accelerator couldn't show (the family's `Copy Value (Y)` case):
+  the app menu's keys are fixed, page commands have no menu items, and a global shortcut shows on its menu-bar
+  item as the owner set it.
+- Escape closes only the topmost overlay: a menu before its sheet, a sheet before its window, a field's draft
+  (Settings' search, the link adder) before the window.
 - `Tab` is never bound: it moves the keyboard focus, and dialogs keep it inside (see [Overlays](#overlays)).
 
 | Command | Label | Default key | Scope |
@@ -769,6 +833,9 @@ does not exist yet is left out, a disabled one is greyed out.
 | Edit | Undo, Redo; Cut, Copy, Paste, Select All (native) |
 | Window | Minimize, Zoom, Bring All to Front (native) |
 | Help | Show Data Folder (`app:data`), Open Log Folder (`app:logs`), README (`app:readme`); Sample Overlay, Sample Overlay (Sticky) in debug builds |
+
+There is no View menu: the family keeps it for window appearance only, and Daybook's appearance lives in
+Settings → Appearance, its text size on ⌘= ⌘- ⌘0 and its sidebar and inspector on page keys (⌃⌘S, ⌃⌘I).
 
 ⌘Q only closes the window in front, as ⌘W does: Daybook keeps running in the menu bar, and Quit is in the
 menu-bar menu.

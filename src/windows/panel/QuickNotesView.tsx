@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { NotebookPen, Plus } from "lucide-react";
 import { api, toAppError, type QuickNoteTopics, type TopicRow } from "../../api";
+import { useKeyScroll } from "./listKeys";
 import { ESCAPE_HINT, PanelFooter, PanelInput, PanelList, PanelOption } from "./parts";
 
 const STEPS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
@@ -16,7 +17,7 @@ export function QuickNotesView() {
   const opening = useRef(false);
   const [active, setActive] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const activeRef = useRef<HTMLLIElement>(null);
+  const { ref: activeRef, keyMoved } = useKeyScroll<HTMLLIElement>();
 
   useEffect(() => {
     let current = true;
@@ -25,6 +26,7 @@ export function QuickNotesView() {
         if (!current) return;
         setData({ query, topics: next });
         setActive(0);
+        keyMoved();
         if (openWhenListed.current) {
           openWhenListed.current = false;
           open(next.rows[0]);
@@ -37,12 +39,7 @@ export function QuickNotesView() {
     return () => {
       current = false;
     };
-  }, [query]);
-
-  useEffect(() => {
-    // jsdom has no scrollIntoView.
-    activeRef.current?.scrollIntoView?.({ block: "nearest" });
-  }, [active]);
+  }, [query, keyMoved]);
 
   const topics = data?.topics;
   const rows = topics?.rows ?? [];
@@ -64,6 +61,7 @@ export function QuickNotesView() {
     if (step && rows.length > 0) {
       e.preventDefault();
       setActive((i) => (i + step + rows.length) % rows.length);
+      keyMoved();
     } else if (e.key === "Enter") {
       e.preventDefault();
       if (e.repeat) return;

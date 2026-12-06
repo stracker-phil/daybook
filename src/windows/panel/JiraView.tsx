@@ -3,7 +3,7 @@ import { useState, type KeyboardEvent } from "react";
 import { History, Ticket } from "lucide-react";
 import { api, toAppError } from "../../api";
 import { fuzzyFilter } from "./fuzzy";
-import { cycle, useActiveScroll } from "./listKeys";
+import { cycle, useKeyScroll } from "./listKeys";
 import { ESCAPE_HINT, PanelFooter, PanelInput, PanelList, PanelOption, PanelPrompt, SectionHeader, type PanelHint } from "./parts";
 
 const MAX_SUGGESTIONS = 8;
@@ -22,7 +22,7 @@ export function JiraView() {
   const visible = fuzzyFilter(suggestions ?? [], typed).slice(0, MAX_SUGGESTIONS);
   const current = highlighted < visible.length ? highlighted : -1;
   const value = current >= 0 ? visible[current] : typed;
-  const activeRef = useActiveScroll<HTMLLIElement>(current);
+  const { ref: activeRef, keyMoved } = useKeyScroll<HTMLLIElement>();
 
   const open = (input: string) => {
     if (input.trim()) api.jiraOpen(input).catch((e) => setError(toAppError(e).message));
@@ -35,6 +35,7 @@ export function JiraView() {
       e.preventDefault();
       // The typed text sits before the suggestions as position -1, so the cycle runs over one more place.
       if (visible.length > 0) setHighlighted(cycle(current + 1, step, visible.length + 1) - 1);
+      keyMoved();
     } else if (e.key === "Enter") {
       e.preventDefault();
       open(value);

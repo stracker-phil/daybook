@@ -77,10 +77,51 @@ describe("PaletteView", () => {
       expect(await screen.findByRole("img", { name: "⌃⌥⌘J" })).toBeInTheDocument();
     });
 
-    it("says so when nothing matches", async () => {
+    it("says so when typed text matches nothing", async () => {
       mocked.paletteQuery.mockResolvedValue({ prefix: null, prefixes: PREFIXES, groups: [] });
       render(<PaletteView />);
+      await userEvent.type(search(), "zzz");
       expect(await screen.findByText("No results.")).toBeInTheDocument();
+    });
+
+    it("shows no message while nothing is typed and there are no entries", async () => {
+      mocked.paletteQuery.mockResolvedValue({ prefix: null, prefixes: PREFIXES, groups: [] });
+      render(<PaletteView />);
+      await vi.waitFor(() => expect(mocked.paletteQuery).toHaveBeenCalledWith(""));
+      await screen.findByRole("button", { name: /Commands/ });
+      expect(screen.queryByText("No results.")).not.toBeInTheDocument();
+    });
+
+    describe("when a prefix leaves nothing", () => {
+      const NO_LINKS: PaletteResults = { prefix: PREFIXES[1], prefixes: PREFIXES, groups: [] };
+
+      beforeEach(() => {
+        mocked.paletteQuery.mockImplementation(async (query) => (query.startsWith("@") ? NO_LINKS : ALL));
+      });
+
+      it("names the text and offers to search all groups", async () => {
+        render(<PaletteView />);
+        await userEvent.type(search(), "@foo");
+        expect(await screen.findByText("No links match “foo”.")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Search All Groups" })).toBeInTheDocument();
+      });
+
+      it("searches the text without the prefix when Search All Groups is clicked", async () => {
+        render(<PaletteView />);
+        await userEvent.type(search(), "@foo");
+        await userEvent.click(await screen.findByRole("button", { name: "Search All Groups" }));
+        expect(search()).toHaveValue("foo");
+        await option(/Open Settings/);
+      });
+
+      it("says there are none yet for the prefix alone, and the button clears the field", async () => {
+        render(<PaletteView />);
+        await userEvent.type(search(), "@");
+        expect(await screen.findByText("No links yet.")).toBeInTheDocument();
+        await userEvent.click(screen.getByRole("button", { name: "Search All Groups" }));
+        expect(search()).toHaveValue("");
+        await option(/Open Settings/);
+      });
     });
 
     it("shows the new results after typing", async () => {
@@ -158,9 +199,27 @@ describe("PaletteView", () => {
     it("runs nothing on Enter without results", async () => {
       mocked.paletteQuery.mockResolvedValue({ prefix: null, prefixes: PREFIXES, groups: [] });
       render(<PaletteView />);
+      await userEvent.type(search(), "zzz");
       await screen.findByText("No results.");
       await userEvent.keyboard("{Enter}");
       expect(mocked.paletteRun).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("pointer", () => {
+    it("highlights the row the mouse moves over", async () => {
+      await renderPalette();
+      await userEvent.hover(await option(/Team wiki/));
+      expect(selected()).toBe("Team wikiWork");
+    });
+
+    it("lets the arrow keys continue from the row the mouse highlighted", async () => {
+      await renderPalette();
+      await userEvent.hover(await option(/Open Hub/));
+      await userEvent.keyboard("{ArrowDown}");
+      expect(selected()).toBe("Team wikiWork");
+      await userEvent.keyboard("{ArrowUp}{ArrowUp}");
+      expect(selected()).toBe("Open Settings⌘,");
     });
   });
 

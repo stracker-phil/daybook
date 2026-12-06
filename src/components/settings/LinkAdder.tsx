@@ -102,7 +102,7 @@ export function LinkAdder<T extends Named>({ candidates, label, noun, placeholde
               aria-selected={i === current}
               className={i === current ? "launcher-match active" : "launcher-match"}
               onMouseDown={(e) => e.preventDefault()}
-              onMouseEnter={() => setActive(i)}
+              onMouseMove={() => setActive(i)}
               onClick={() => add(item)}
             >
               {renderMatch(item)}

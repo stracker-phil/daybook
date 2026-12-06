@@ -2,7 +2,7 @@ import { useEffect, useState, type KeyboardEvent } from "react";
 import { Music } from "lucide-react";
 import { api, toAppError, type MusicEntry, type MusicListItem, type MusicState } from "../../api";
 import { entryLabel } from "../../lib/music";
-import { cycle, useActiveScroll } from "./listKeys";
+import { cycle, useKeyScroll } from "./listKeys";
 import { CLOSE_HINT, CurrentMarker, PanelFooter, PanelInput, PanelList, PanelOption, type PanelHint } from "./parts";
 
 const VOLUME_STEP = 10;
@@ -75,7 +75,7 @@ export function MusicView() {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const shown = (entries ?? []).filter((entry) => words.every((word) => entry.name.toLowerCase().includes(word)));
   const current = Math.min(selected, Math.max(0, shown.length - 1));
-  const activeRef = useActiveScroll<HTMLLIElement>(current);
+  const { ref: activeRef, keyMoved } = useKeyScroll<HTMLLIElement>();
 
   const act = (request: Promise<MusicState>) =>
     request.then(
@@ -121,6 +121,7 @@ export function MusicView() {
     } else if (step && !e.metaKey && shown.length > 0) {
       e.preventDefault();
       setSelected(cycle(current, step, shown.length));
+      keyMoved();
     } else if (e.key === "Enter") {
       e.preventDefault();
       play(shown[current]);
@@ -138,6 +139,7 @@ export function MusicView() {
         onChange={(e) => {
           setQuery(e.target.value);
           setSelected(0);
+          keyMoved();
         }}
         onKeyDown={onKeyDown}
       />

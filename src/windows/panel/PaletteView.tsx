@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type Ref } f
 import { KeyCaps } from "@burrow/ui";
 import { Command, FolderOpen, Layers, Link2, Music, type LucideIcon } from "lucide-react";
 import { api, toAppError, type PaletteEntry, type PaletteKind, type PalettePrefix, type PaletteResults } from "../../api";
+import { useKeyScroll } from "./listKeys";
 import { PanelFooter, PanelInput, PanelKey, PanelList, PanelOption, SectionHeader } from "./parts";
 
 const ICONS: Record<PaletteKind, LucideIcon> = {
@@ -31,7 +32,7 @@ function PaletteRow({ entry, icon: Icon, active, activeRef, onHover, onRun }: Ro
       icon={Icon}
       data-stage={`palette:${entry.command.toLowerCase().replace(/[^a-z0-9:]+/g, "-")}`}
       data-stage-label={entry.label}
-      onMouseEnter={onHover}
+      onMouseMove={onHover}
       onClick={onRun}
     >
       <span className="grow-text">{entry.label}</span>
@@ -65,6 +66,25 @@ function PrefixFooter({ prefixes, active, onPick }: { prefixes: PalettePrefix[];
   );
 }
 
+/** Says why nothing shows, only once something is typed; a prefix that narrowed everything away offers to drop it. */
+function EmptyResults({ typed, prefix, onClear }: { typed: string; prefix: PalettePrefix | null; onClear: (text: string) => void }) {
+  const text = (prefix ? typed.slice(prefix.char.length) : typed).trim();
+  if (!prefix && !text) return null;
+  const group = prefix?.label.toLowerCase();
+  let message = "No results.";
+  if (prefix) message = text ? `No ${group} match “${text}”.` : `No ${group} yet.`;
+  return (
+    <li role="presentation" className="panel-empty">
+      {message}
+      {prefix && (
+        <button type="button" tabIndex={-1} className="link-btn" onMouseDown={(e) => e.preventDefault()} onClick={() => onClear(text)}>
+          Search All Groups
+        </button>
+      )}
+    </li>
+  );
+}
+
 /** Everything Daybook can do, searchable; Rust lists and ranks it, a prefix narrows it to one kind. */
 export function PaletteView() {
   const [query, setQuery] = useState("");
@@ -72,7 +92,7 @@ export function PaletteView() {
   const [answered, setAnswered] = useState<string | null>(null);
   const [active, setActive] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const activeRef = useRef<HTMLLIElement>(null);
+  const { ref: activeRef, keyMoved } = useKeyScroll<HTMLLIElement>();
 
   useEffect(() => {
     let current = true;
@@ -82,6 +102,7 @@ export function PaletteView() {
         setResults(next);
         setAnswered(query);
         setActive(0);
+        keyMoved();
       },
       (e) => {
         if (current) setError(toAppError(e).message);
@@ -90,12 +111,7 @@ export function PaletteView() {
     return () => {
       current = false;
     };
-  }, [query]);
-
-  useEffect(() => {
-    // jsdom has no scrollIntoView.
-    activeRef.current?.scrollIntoView?.({ block: "nearest" });
-  }, [active, results]);
+  }, [query, keyMoved]);
 
   const groups = results?.groups ?? [];
   const entries = groups.flatMap((group) => group.entries);
@@ -128,6 +144,7 @@ export function PaletteView() {
     if (step && entries.length > 0) {
       e.preventDefault();
       setActive((i) => (i + step + entries.length) % entries.length);
+      keyMoved();
     } else if (e.key === "Enter") {
       e.preventDefault();
       if (e.repeat) return;
@@ -168,7 +185,7 @@ export function PaletteView() {
             })}
           </Fragment>
         ))}
-        {results && entries.length === 0 && <li className="panel-empty">No results.</li>}
+        {results && entries.length === 0 && answered !== null && <EmptyResults typed={answered} prefix={prefix} onClear={changeQuery} />}
       </PanelList>
       <PanelFooter error={error}>{!error && <PrefixFooter prefixes={results?.prefixes ?? []} active={prefix} onPick={changeQuery} />}</PanelFooter>
     </div>
