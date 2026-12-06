@@ -101,6 +101,15 @@ pub enum ErrorKind {
     TimetrackerMissing,
 }
 
+/// Runs blocking work (a file, a spawned program, a system call) on the blocking pool.
+pub async fn blocking<T: Send + 'static>(
+    work: impl FnOnce() -> AppResult<T> + Send + 'static,
+) -> AppResult<T> {
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .map_err(|e| AppError::Io(format!("The work stopped: {e}")))?
+}
+
 impl From<std::io::Error> for AppError {
     fn from(e: std::io::Error) -> Self {
         AppError::Io(e.to_string())

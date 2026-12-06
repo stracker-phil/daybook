@@ -182,23 +182,26 @@ pub fn calls_info(app: AppHandle) -> CallsInfo {
 /// Accessibility: macOS's prompt the first time, then its privacy settings. Automation: its privacy
 /// settings (the first script already asked). Returns whether Accessibility is allowed now.
 #[tauri::command]
-pub fn calls_request_access(app: AppHandle, permission: Missing) -> AppResult<bool> {
-    let pane = match permission {
-        Missing::Accessibility => {
-            if access::is_trusted() {
-                return Ok(true);
+pub async fn calls_request_access(app: AppHandle, permission: Missing) -> AppResult<bool> {
+    crate::error::blocking(move || {
+        let pane = match permission {
+            Missing::Accessibility => {
+                if access::is_trusted() {
+                    return Ok(true);
+                }
+                if !calls(&app).prompted.swap(true, Ordering::SeqCst) {
+                    return Ok(access::prompt());
+                }
+                access::ACCESSIBILITY_SETTINGS
             }
-            if !calls(&app).prompted.swap(true, Ordering::SeqCst) {
-                return Ok(access::prompt());
-            }
-            access::ACCESSIBILITY_SETTINGS
-        }
-        Missing::Automation => access::AUTOMATION_SETTINGS,
-    };
-    app.opener()
-        .open_url(pane, None::<&str>)
-        .map_err(|e| AppError::Io(format!("Couldn't open the privacy settings: {e}")))?;
-    Ok(access::is_trusted())
+            Missing::Automation => access::AUTOMATION_SETTINGS,
+        };
+        app.opener()
+            .open_url(pane, None::<&str>)
+            .map_err(|e| AppError::Io(format!("Couldn't open the privacy settings: {e}")))?;
+        Ok(access::is_trusted())
+    })
+    .await
 }
 
 /// An app chosen in the file panel (in /Applications), with its bundle id; `None` when cancelled.

@@ -18,10 +18,13 @@ pub fn stage_done(app: AppHandle, reply: ActReply) {
 }
 
 #[tauri::command]
-pub fn stage_reveal_file(app: AppHandle) -> AppResult<()> {
-    let file = super::stage_file(&app)
-        .ok_or_else(|| AppError::NotFound("Finder couldn't show the file.".into()))?;
-    app.opener()
-        .reveal_item_in_dir(file)
-        .map_err(|e| AppError::Io(e.to_string()))
+pub async fn stage_reveal_file(app: AppHandle) -> AppResult<()> {
+    crate::error::blocking(move || {
+        let file = super::stage_file(&app)
+            .ok_or_else(|| AppError::NotFound("Finder couldn't show the file.".into()))?;
+        app.opener()
+            .reveal_item_in_dir(file)
+            .map_err(|e| AppError::Io(e.to_string()))
+    })
+    .await
 }

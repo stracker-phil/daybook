@@ -151,7 +151,8 @@ and `http_api::HttpApi`.
 
 Registered in `handlers.rs` (`handlers()`, one `generate_handler!` list; the dev commands carry
 `#[cfg(debug_assertions)]`). Commands stay thin; logic lives in
-its module. The table lists the app-wide ones; each feature page lists its own: journal, quick notes, todos and
+its module. A sync command runs on the main thread, so one that touches a file, spawns a program or asks the
+system is `async` and does that work through `error::blocking` (the blocking pool). The table lists the app-wide ones; each feature page lists its own: journal, quick notes, todos and
 the vault ([vault.md](vault.md#commands)), routines ([routines.md](routines.md)), music
 ([music.md](music.md#commands)), search ([search.md](search.md)), TimeTracker and activity
 ([timetracker.md](timetracker.md)), Stage ([stage.md](stage.md)), the rail and the overlay
@@ -160,7 +161,7 @@ the vault ([vault.md](vault.md#commands)), routines ([routines.md](routines.md))
 | Command | Args | Returns | Errors |
 |---|---|---|---|
 | `get_settings` | – | `Settings` | – |
-| `update_settings` | `settings: Settings`; `launchAtLogin` is kept as stored (only `autostart_set` changes it) | `Settings` (repaired by `from_json`); emits `settings_changed` | `io`; `invalid_input` for a bad Jira URL or prefix |
+| `update_settings` | `patch`: the top-level parts of `Settings` that changed, merged into the stored ones (`Settings::patched`); `launchAtLogin` is ignored (only `autostart_set` changes it) | `Settings` (repaired by `from_json`); emits `settings_changed` | `io`; `invalid_input` for a bad Jira URL or prefix |
 | `get_keybindings` / `set_keybindings` | – / `bindings: Keybindings` | `Keybindings` (sanitized); `set_keybindings` emits `keybindings_changed` | `io` |
 | `get_ui_state` / `set_ui_state` | – / `ui: UiState` | `UiState` | `io` |
 | `autostart_set` (`autostart.rs`) | `enabled: bool` | `bool`: whether the LaunchAgent is installed now; also saves `settings.launchAtLogin` | `io` |
@@ -494,8 +495,8 @@ path, so nothing the page or a hand edit sends can break the app, and only inval
 dropped on the next save. `SettingsStore::update` returns `(previous, saved)` from one lock; every save emits
 `settings_changed` with the saved settings. Code that changes a part of the settings goes through
 `SettingsStore::change` (`commands::change_settings` applies the result): the edit runs on the current settings
-under the store's lock, so a save in between is never overwritten by an older copy (`update_settings` keeps
-launch at login and follows renames against the current settings there; `autostart::set`, the TimeTracker and
+under the store's lock, so a save in between is never overwritten by an older copy (`update_settings` merges the
+page's patch and follows renames against the current settings there; `autostart::set`, the TimeTracker and
 Project Launcher name follow-ups and the API token move change only their fields).
 
 Appearance is one scheme per macOS mode ([ADR 0009](adr/0009-three-schemes-four-palettes.md),

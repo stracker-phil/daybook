@@ -232,12 +232,12 @@ describe("app commands", () => {
   describe("zoom", () => {
     it("saves the next larger text size on Cmd+=", async () => {
       await press("{Meta>}={/Meta}");
-      expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ textSize: "large" }));
+      expect(mocked.updateSettings).toHaveBeenLastCalledWith({ textSize: "large" });
     });
 
     it("saves the next smaller text size on Cmd+-", async () => {
       await press("{Meta>}-{/Meta}");
-      expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ textSize: "small" }));
+      expect(mocked.updateSettings).toHaveBeenLastCalledWith({ textSize: "small" });
     });
 
     it.each([
@@ -252,7 +252,7 @@ describe("app commands", () => {
     it("returns to the default size with zoom.reset", () => {
       resetStore({ settings: settings({ textSize: "large" }) });
       runCommand("zoom.reset");
-      expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ textSize: DEFAULT_TEXT_SIZE }));
+      expect(mocked.updateSettings).toHaveBeenLastCalledWith({ textSize: DEFAULT_TEXT_SIZE });
     });
 
     it("has no key for zoom.reset, since Cmd+0 belongs to the native menu", () => {
@@ -262,7 +262,7 @@ describe("app commands", () => {
     it("still zooms while a dialog is open", async () => {
       resetStore({ settings: settings({ textSize: "medium" }), dialog: OPEN_DIALOG });
       await press("{Meta>}={/Meta}");
-      expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ textSize: "large" }));
+      expect(mocked.updateSettings).toHaveBeenLastCalledWith({ textSize: "large" });
     });
   });
 });

@@ -33,7 +33,7 @@ export function registerCoreScopes() {
 
 function saveTextSize(textSize: TextSize) {
   const s = useStore.getState();
-  if (s.settings && s.settings.textSize !== textSize) void s.saveSettings({ ...s.settings, textSize }, { quiet: true });
+  if (s.settings && s.settings.textSize !== textSize) void s.saveSettings({ textSize }, { quiet: true });
 }
 
 /** The next text size step; past the smallest or largest it stays. */

@@ -16,7 +16,7 @@ function renderPage(patch: Partial<Settings> = {}) {
   render(<SettingsWindow request={{ id: "absences" }} onOpen={() => {}} />);
 }
 
-const lastSaved = () => mocked.updateSettings.mock.lastCall![0];
+const lastSaved = () => mocked.updateSettings.mock.lastCall![0] as Pick<Settings, "statusRules">;
 const field = (name: string) => screen.getByRole("textbox", { name });
 const rules = () => settings().statusRules;
 const rule = (hours: number) => within(screen.getByRole("switch", { name: `Absence within ${hours} hours` }).closest(".lead-block") as HTMLElement);

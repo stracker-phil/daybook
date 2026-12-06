@@ -23,7 +23,7 @@ const withTodosOn = (patch: Partial<Extract<ReminderRule, { kind: "todos" }>> = 
 
 const group = (title: string) => within(screen.getByRole("switch", { name: title }).closest(".lead-block") as HTMLElement);
 const switchOf = (title: string) => screen.getByRole("switch", { name: title });
-const saved = () => mocked.updateSettings.mock.lastCall![0].reminders;
+const saved = () => mocked.updateSettings.mock.lastCall![0].reminders!;
 
 describe("RemindersPage", () => {
   beforeEach(() => vi.clearAllMocks());

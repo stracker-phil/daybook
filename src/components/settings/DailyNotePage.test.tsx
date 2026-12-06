@@ -17,7 +17,7 @@ function renderPage(patch: Partial<DailyNote> = {}) {
   render(<SettingsWindow request={{ id: "daily-note" }} onOpen={() => {}} />);
 }
 
-const saved = () => mocked.updateSettings.mock.lastCall![0].dailyNote;
+const saved = () => mocked.updateSettings.mock.lastCall![0].dailyNote!;
 const level = (section: string) => popUp(`${section} heading level`);
 const levelNames = () => screen.getAllByRole("button", { name: /heading level$/ }).map((b) => b.getAttribute("aria-label"));
 const text = (section: string) => screen.getByRole("textbox", { name: `${section} heading text` });

@@ -11,7 +11,7 @@ use crate::events::{KEYBINDINGS_CHANGED_EVENT, SETTINGS_CHANGED_EVENT};
 use crate::launch::LaunchEvent;
 use crate::state::AppState;
 use crate::store::keybindings::Keybindings;
-use crate::store::settings::Settings;
+use crate::store::settings::{Jira, Settings};
 use crate::store::ui_state::UiState;
 use crate::{calls, jira, journal, projects, rail, shortcuts, timetracker, tray};
 
@@ -59,12 +59,18 @@ pub fn apply_settings(app: &AppHandle, previous: Option<&Settings>, saved: &Sett
 pub async fn update_settings(
     app: AppHandle,
     state: State<'_, AppState>,
-    mut settings: Settings,
+    mut patch: serde_json::Map<String, serde_json::Value>,
 ) -> AppResult<Settings> {
-    settings.jira = jira::checked_settings(settings.jira)?;
+    // The page sends only the parts it changed, so what Rust saved meanwhile (a link, a project link,
+    // a cleared token) stays.
+    if let Some(raw) = patch.get("jira") {
+        let checked = jira::checked_settings(Jira::read(Some(raw)))?;
+        patch.insert("jira".into(), serde_json::to_value(checked)?);
+    }
+    // Only `autostart::set` changes launch at login.
+    patch.remove("launchAtLogin");
     change_settings(&app, &state, move |current| {
-        // Only `autostart::set` changes launch at login; the page's copy may predate its last toggle.
-        settings.launch_at_login = current.launch_at_login;
+        let mut settings = current.patched(&patch);
         projects::follow_projects(&current.projects, &settings.projects, &mut settings.links);
         journal::follow_renamed_groups(
             &current.journal,
@@ -136,8 +142,8 @@ pub async fn set_ui_state(state: State<'_, AppState>, ui: UiState) -> AppResult<
 }
 
 #[tauri::command]
-pub fn open_log_folder(app: AppHandle) -> AppResult<()> {
-    open_folder(&app, app.path().app_log_dir())
+pub async fn open_log_folder(app: AppHandle) -> AppResult<()> {
+    crate::error::blocking(move || open_folder(&app, app.path().app_log_dir())).await
 }
 
 pub fn show_data_folder(app: AppHandle) -> AppResult<()> {
@@ -159,13 +165,16 @@ pub fn is_web_url(url: &str) -> bool {
 }
 
 #[tauri::command]
-pub fn open_url(app: AppHandle, url: String) -> AppResult<()> {
+pub async fn open_url(app: AppHandle, url: String) -> AppResult<()> {
     if !is_web_url(&url) {
         return Err(AppError::InvalidInput(format!("Not a web link: {url}")));
     }
-    app.opener()
-        .open_url(url, None::<&str>)
-        .map_err(|e| AppError::Io(e.to_string()))
+    crate::error::blocking(move || {
+        app.opener()
+            .open_url(url, None::<&str>)
+            .map_err(|e| AppError::Io(e.to_string()))
+    })
+    .await
 }
 
 /// The native folder panel, which can also create a folder; `None` when the user cancels.

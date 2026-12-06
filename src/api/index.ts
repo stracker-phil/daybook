@@ -81,7 +81,8 @@ function onPayload<T>(event: string, handler: (payload: T) => void): Promise<Unl
 export const api = {
   getSettings: () => invoke<Settings>("get_settings"),
   /** Returns the settings as Rust saved them (repaired by `Settings::from_json`). */
-  updateSettings: (settings: Settings) => invoke<Settings>("update_settings", { settings }),
+  /** Only the parts that changed: Rust merges them into the stored settings. */
+  updateSettings: (patch: Partial<Settings>) => invoke<Settings>("update_settings", { patch }),
   getKeybindings: () => invoke<Keybindings>("get_keybindings"),
   setKeybindings: (bindings: Keybindings) => invoke<Keybindings>("set_keybindings", { bindings }),
   getUiState: () => invoke<UiState>("get_ui_state"),

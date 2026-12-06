@@ -145,6 +145,6 @@ pub async fn todo_complete(app: AppHandle, file: String, line: u32, text: String
 
 /// Opens a todo's note in Obsidian; `file` is relative to the vault.
 #[tauri::command]
-pub fn todo_open(app: AppHandle, file: String) -> AppResult<()> {
-    open_note(&app, &file)
+pub async fn todo_open(app: AppHandle, file: String) -> AppResult<()> {
+    crate::error::blocking(move || open_note(&app, &file)).await
 }

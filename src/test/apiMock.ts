@@ -9,9 +9,14 @@ const CLOSED_MUSIC: MusicState = { entries: [], player: "closed", track: null, v
 
 /** An `api` where every call resolves to a valid default; override per test with mockResolvedValue. */
 export function createApiMock(): typeof realApi {
-  return {
+  // Patches pile up on whatever `getSettings` resolves to, as Rust merges them into the stored settings.
+  let saved: Partial<Settings> = {};
+  const mock: typeof realApi = {
     getSettings: vi.fn().mockResolvedValue(settings()),
-    updateSettings: vi.fn(async (s: Settings) => s),
+    updateSettings: vi.fn(async (patch: Partial<Settings>) => {
+      saved = { ...saved, ...patch };
+      return { ...(await mock.getSettings()), ...saved };
+    }),
     getKeybindings: vi.fn().mockResolvedValue({}),
     setKeybindings: vi.fn(async (bindings: Keybindings) => bindings),
     getUiState: vi.fn().mockResolvedValue(EMPTY_UI_STATE),
@@ -201,4 +206,5 @@ export function createApiMock(): typeof realApi {
     onStageCollect: vi.fn(noUnlisten),
     onStageAct: vi.fn(noUnlisten),
   };
+  return mock;
 }

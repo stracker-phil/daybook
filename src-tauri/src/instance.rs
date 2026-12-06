@@ -30,13 +30,8 @@ pub fn forward_or_lock(
     }
 }
 
-/// Whether an app holds the instance lock of `config_dir`.
-pub fn is_running(config_dir: &Path) -> bool {
-    matches!(lock_instance(config_dir), Ok(None))
-}
-
-/// `None` when another process holds the lock.
-fn lock_instance(dir: &Path) -> std::io::Result<Option<File>> {
+/// `None` when another process holds the lock; dropping the file releases it.
+pub fn lock_instance(dir: &Path) -> std::io::Result<Option<File>> {
     let file = File::options()
         .create(true)
         .truncate(false)

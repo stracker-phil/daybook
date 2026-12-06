@@ -44,7 +44,7 @@ async function renderPage(overview: Partial<ShortcutOverview> = {}, hotkeys: Rec
 }
 
 const field = (title: string) => screen.getByRole("button", { name: new RegExp(`shortcut for ${title}$`) });
-const savedHotkeys = () => mocked.updateSettings.mock.lastCall![0].hotkeys;
+const savedHotkeys = () => mocked.updateSettings.mock.lastCall![0].hotkeys!;
 const rowOf = (title: string) => within(screen.getByText(title).closest<HTMLElement>(".settings-row")!);
 const groupOf = (title: string) => within(screen.getByRole("heading", { name: title }).closest<HTMLElement>("section")!);
 

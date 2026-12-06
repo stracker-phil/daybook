@@ -38,7 +38,8 @@ pub enum NetError {
 
 #[derive(Clone)]
 pub struct Http {
-    client: reqwest::Client,
+    /// `None` when it couldn't start: every request fails.
+    client: Option<reqwest::Client>,
     hosts: &'static [&'static str],
 }
 
@@ -51,14 +52,9 @@ impl Http {
             .https_only(!cfg!(test))
             .user_agent(concat!("Daybook/", env!("CARGO_PKG_VERSION")))
             .build()
-            .unwrap_or_else(|e| {
-                log::warn!("The HTTP client fell back to its defaults: {e}");
-                reqwest::Client::builder()
-                    .redirect(reqwest::redirect::Policy::none())
-                    .https_only(!cfg!(test))
-                    .build()
-                    .unwrap_or_default()
-            });
+            // Only a broken TLS backend fails here; a client without these checks is no fallback.
+            .inspect_err(|e| log::error!("The HTTP client couldn't start: {e}"))
+            .ok();
         Self { client, hosts }
     }
 
@@ -71,9 +67,13 @@ impl Http {
         self.hosts.contains(&host) && (url.scheme() == "https" || local_test_server)
     }
 
-    fn checked(&self, url: &Url) -> Result<(), NetError> {
+    fn checked(&self, url: &Url) -> Result<&reqwest::Client, NetError> {
+        let client = self
+            .client
+            .as_ref()
+            .ok_or_else(|| NetError::Request("The HTTP client couldn't start".into()))?;
         if self.allows(url) {
-            Ok(())
+            Ok(client)
         } else {
             Err(NetError::NotAllowed(url.host_str().unwrap_or("").into()))
         }
@@ -86,9 +86,8 @@ impl Http {
         bearer: &str,
         form: &[(&str, &str)],
     ) -> Result<Vec<u8>, NetError> {
-        self.checked(url)?;
-        let sent = self
-            .client
+        let client = self.checked(url)?;
+        let sent = client
             .post(url.clone())
             .bearer_auth(bearer)
             .form(form)
@@ -99,8 +98,8 @@ impl Http {
 
     /// The body of a 2xx answer, without credentials.
     pub async fn get(&self, url: &Url) -> Result<Vec<u8>, NetError> {
-        self.checked(url)?;
-        let sent = self.client.get(url.clone()).send().await;
+        let client = self.checked(url)?;
+        let sent = client.get(url.clone()).send().await;
         answer_body(sent).await
     }
 }

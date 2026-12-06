@@ -95,10 +95,13 @@ pub async fn search_asset(app: AppHandle, path: String) -> AppResult<String> {
 
 /// Closes the overlay, leaving focus to Obsidian, and opens the note there.
 #[tauri::command]
-pub fn search_open(app: AppHandle, path: String) -> AppResult<()> {
-    guard(&path)?;
-    window::panel::close(&app, true);
-    open_note(&app, &path)
+pub async fn search_open(app: AppHandle, path: String) -> AppResult<()> {
+    crate::error::blocking(move || {
+        guard(&path)?;
+        window::panel::close(&app, true);
+        open_note(&app, &path)
+    })
+    .await
 }
 
 /// The note's wikilink, e.g. `[[Plan]]`.
@@ -121,13 +124,16 @@ fn is_openable(url: &str) -> bool {
 }
 
 #[tauri::command]
-pub fn search_open_url(app: AppHandle, url: String) -> AppResult<()> {
-    if !is_openable(&url) {
-        return Err(AppError::InvalidInput("Unsupported link".into()));
-    }
-    app.opener()
-        .open_url(url, None::<&str>)
-        .map_err(|e| AppError::Io(e.to_string()))
+pub async fn search_open_url(app: AppHandle, url: String) -> AppResult<()> {
+    crate::error::blocking(move || {
+        if !is_openable(&url) {
+            return Err(AppError::InvalidInput("Unsupported link".into()));
+        }
+        app.opener()
+            .open_url(url, None::<&str>)
+            .map_err(|e| AppError::Io(e.to_string()))
+    })
+    .await
 }
 
 #[cfg(test)]

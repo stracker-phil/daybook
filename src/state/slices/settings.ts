@@ -9,8 +9,8 @@ export interface SettingsSlice {
   loadSettings: () => Promise<void>;
   /** Takes settings Rust saved elsewhere (`settings_changed`). */
   applySettings: (settings: Settings) => void;
-  /** `quiet` skips the toast, for settings that apply as they change. */
-  saveSettings: (settings: Settings, opts?: { quiet?: boolean }) => Promise<void>;
+  /** Saves the parts in `patch`; `quiet` skips the toast, for settings that apply as they change. */
+  saveSettings: (patch: Partial<Settings>, opts?: { quiet?: boolean }) => Promise<void>;
   saveKeybindings: (bindings: Keybindings) => Promise<void>;
   /** Takes shortcut overrides saved in another window (`keybindings_changed`). */
   applyKeybindings: (bindings: Keybindings) => void;
@@ -36,9 +36,9 @@ export const settingsSlice: Slice<SettingsSlice> = {
       set({ settings });
     },
 
-    async saveSettings(settings, opts) {
+    async saveSettings(patch, opts) {
       try {
-        set({ settings: await api.updateSettings(settings) });
+        set({ settings: await api.updateSettings(patch) });
         if (!opts?.quiet) get().toast("success", "Settings saved");
       } catch (e) {
         fail(e, "Could not save settings");
@@ -48,7 +48,6 @@ export const settingsSlice: Slice<SettingsSlice> = {
     async setLaunchAtLogin(enabled) {
       try {
         const launchAtLogin = await api.autostartSet(enabled);
-        // Rust stored the choice; the copy here must match, or the next settings save would undo it.
         const settings = get().settings;
         if (settings) set({ settings: { ...settings, launchAtLogin } });
         return launchAtLogin;

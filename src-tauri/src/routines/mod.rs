@@ -170,8 +170,8 @@ pub async fn routine_step(app: AppHandle, id: String, index: u32, done: bool) ->
 
 /// Opens an item's link: a URL, or a vault path in Obsidian.
 #[tauri::command]
-pub fn routine_open_link(app: AppHandle, link: String) -> AppResult<()> {
-    open_target(&app, &link)
+pub async fn routine_open_link(app: AppHandle, link: String) -> AppResult<()> {
+    crate::error::blocking(move || open_target(&app, &link)).await
 }
 
 fn routine_choices(app: &AppHandle) -> Vec<ArgChoice> {

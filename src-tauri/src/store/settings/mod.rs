@@ -165,6 +165,17 @@ impl Settings {
         }
     }
 
+    /// These settings with each top-level part named in `patch` replaced, repaired like a loaded file.
+    pub fn patched(&self, patch: &serde_json::Map<String, Value>) -> Self {
+        let Ok(mut value) = serde_json::to_value(self) else {
+            return self.clone();
+        };
+        if let Some(fields) = value.as_object_mut() {
+            fields.extend(patch.iter().map(|(key, part)| (key.clone(), part.clone())));
+        }
+        Self::from_json(&value)
+    }
+
     /// Repairs values set in Rust the same way as a loaded file.
     pub fn sanitized(self) -> Self {
         match serde_json::to_value(&self) {
@@ -380,6 +391,95 @@ mod tests {
         assert_eq!(
             stored, expected,
             "src/test/default-settings.json is stale; run the test with UPDATE_FIXTURES=1"
+        );
+    }
+
+    fn patch(value: Value) -> serde_json::Map<String, Value> {
+        value.as_object().unwrap().clone()
+    }
+
+    fn link(title: &str, target: &str) -> QuickLink {
+        QuickLink::read(&json!({ "title": title, "target": target })).unwrap()
+    }
+
+    #[test]
+    fn a_part_not_named_in_the_patch_keeps_its_current_value() {
+        let current = settings(|s| {
+            s.links = vec![link("Docs", "https://example.com/docs")];
+            s.accent = "teal".into();
+        });
+
+        let patched = current.patched(&patch(json!({ "textSize": "large" })));
+
+        assert_eq!(
+            patched,
+            settings(|s| {
+                s.links = vec![link("Docs", "https://example.com/docs")];
+                s.accent = "teal".into();
+                s.text_size = TextSize::Large;
+            })
+        );
+    }
+
+    #[test]
+    fn a_part_named_in_the_patch_is_replaced_whole() {
+        let current = settings(|s| s.links = vec![link("Docs", "https://example.com/docs")]);
+
+        let patched = current.patched(&patch(json!({
+            "links": [{ "title": "Wiki", "target": "https://example.com/wiki" }],
+            "launchAtLogin": true,
+        })));
+
+        assert_eq!(
+            patched.links,
+            vec![link("Wiki", "https://example.com/wiki")]
+        );
+        assert!(patched.launch_at_login);
+    }
+
+    #[test]
+    fn an_empty_patch_changes_nothing() {
+        let current = settings(|s| s.links = vec![link("Docs", "https://example.com/docs")]);
+
+        assert_eq!(current.patched(&serde_json::Map::new()), current);
+    }
+
+    #[test]
+    fn an_invalid_value_in_a_patch_is_repaired_like_a_loaded_file() {
+        let current = settings(|s| {
+            s.text_size = TextSize::Large;
+            s.links = vec![link("Docs", "https://example.com/docs")];
+        });
+
+        for (key, bad) in [
+            ("accent", json!("chartreuse")),
+            ("textSize", json!("huge")),
+            ("launchAtLogin", json!("yes")),
+        ] {
+            let patched = current.patched(&patch(json!({ key: bad })));
+
+            let defaults = Settings::default();
+            assert_eq!(
+                serde_json::to_value(&patched).unwrap()[key],
+                serde_json::to_value(&defaults).unwrap()[key],
+                "{key}"
+            );
+            assert_eq!(patched.links, current.links, "{key}");
+        }
+    }
+
+    #[test]
+    fn a_link_without_a_target_in_a_patch_is_dropped() {
+        let patched = Settings::default().patched(&patch(json!({
+            "links": [
+                { "title": "Empty", "target": "" },
+                { "title": "Docs", "target": "https://example.com/docs" },
+            ],
+        })));
+
+        assert_eq!(
+            patched.links,
+            vec![link("Docs", "https://example.com/docs")]
         );
     }
 

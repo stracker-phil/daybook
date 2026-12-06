@@ -95,12 +95,12 @@ These rules hold everywhere in the code. Keep them when you change things.
 Changing the accent, the main write path today:
 
 1. Settings → Appearance (`AppearancePage.tsx`, registered in `src/components/settings/pages.tsx`) calls
-   `set({ accent })`; `SettingsWindow` merges the patch and calls the `settings` slice's `saveSettings` with
-   the edited `Settings`.
-2. The slice calls `api.updateSettings(settings)`, which invokes the Tauri command `update_settings`
+   `set({ accent })`; `SettingsWindow` hands the patch to the `settings` slice's `saveSettings`.
+2. The slice calls `api.updateSettings(patch)`, which invokes the Tauri command `update_settings`
    (`src/api/index.ts` is the only place that calls `invoke`).
-3. `commands::update_settings` keeps the stored `launchAtLogin`, checks `jira`, lets links and reminders follow
-   renamed projects and journal groups, and hands it to `SettingsStore::update`, which sanitizes it
+3. `commands::update_settings` drops `launchAtLogin`, checks `jira`, and under `SettingsStore::change` puts the
+   patch's parts onto the current settings (`Settings::patched`, so a part saved meanwhile stays), lets links
+   and reminders follow renamed projects and journal groups, which sanitizes it
    (`Settings::sanitized`: an unknown accent becomes `system`), writes `settings.json` and returns the previous
    and the saved value.
 4. `commands::settings_saved` applies what changed outside the store: `apply_settings` (`settings_effects`:
@@ -225,7 +225,7 @@ src-tauri/
   src/help.rs                Help menu targets outside the app (the README)
   src/autostart.rs           launch at login
   src/vault/                 daily notes: location, note edits, ops, writer, bounded reads, pending changes, Obsidian CLI, watcher (vault.md)
-  src/clock.rs process.rs    HH:MM, time windows, `iso_day`/`parse_day`; child processes with a timeout
+  src/clock.rs process.rs    HH:MM, time windows, `iso_day`/`parse_day`; child processes through `burrow_core::process`
   src/dev.rs                 debug builds only: window frame, background launch, eval, demo events
   src/demo/                  debug builds only: the demo seed and `dev seed` (ADR 0033)
   src/test_support/          test helpers behind cfg(test) / feature test-util

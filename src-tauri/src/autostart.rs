@@ -35,12 +35,14 @@ pub fn apply(app: &AppHandle, enabled: bool) -> AppResult<()> {
 
 /// Applies the choice, then stores it in the settings; returns whether it is on now.
 pub async fn set(app: &AppHandle, state: &AppState, enabled: bool) -> AppResult<bool> {
-    apply(app, enabled)?;
+    let handle = app.clone();
+    crate::error::blocking(move || apply(&handle, enabled)).await?;
     commands::change_settings(app, state, move |settings| {
         settings.launch_at_login = enabled;
     })
     .await?;
-    Ok(status(app))
+    let handle = app.clone();
+    crate::error::blocking(move || Ok(status(&handle))).await
 }
 
 #[tauri::command]
@@ -52,7 +54,8 @@ pub async fn autostart_set(
     set(&app, &state, enabled).await
 }
 
+/// Reads the LaunchAgent's file, so it runs on the blocking pool.
 #[tauri::command]
-pub fn autostart_status(app: AppHandle) -> bool {
-    status(&app)
+pub async fn autostart_status(app: AppHandle) -> AppResult<bool> {
+    crate::error::blocking(move || Ok(status(&app))).await
 }

@@ -23,7 +23,7 @@ const card = (title: string) => within(screen.getByRole("heading", { name: title
 const work = () => card("[W] Work");
 const priv = () => card("[P] Private");
 
-const saved = () => mocked.updateSettings.mock.lastCall![0].contexts;
+const saved = () => mocked.updateSettings.mock.lastCall![0].contexts!;
 const savedContext = (id: string) => saved().find((c) => c.id === id)!;
 
 describe("ContextsPage", () => {

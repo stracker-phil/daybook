@@ -116,11 +116,7 @@ export function SettingsWindow({ request, onOpen }: { request: SettingsRequest; 
   useStageMeta({ section: page?.id });
   if (!settings || !page) return null;
 
-  const set = (patch: Partial<Settings>) => {
-    // The latest save, not this render's: two patches can land before the next render.
-    const current = useStore.getState().settings;
-    if (current) void save({ ...current, ...patch }, { quiet: true });
-  };
+  const set = (patch: Partial<Settings>) => void save(patch, { quiet: true });
   const { Body } = page;
 
   return (

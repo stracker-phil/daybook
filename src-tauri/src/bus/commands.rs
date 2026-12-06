@@ -73,7 +73,7 @@ pub fn register(bus: &mut Bus) {
     bus.add(
         Command::new("app:logs", "Open Log Folder")
             .navigates()
-            .run(|app| async move { commands::open_log_folder(app) }),
+            .run(|app| async move { commands::open_log_folder(app).await }),
     );
     bus.add(
         Command::new("app:readme", "README")

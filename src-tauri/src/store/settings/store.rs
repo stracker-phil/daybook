@@ -276,6 +276,35 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_patch_saved_through_change_keeps_every_part_it_does_not_name() {
+        let dir = temp_config_dir();
+        let store = SettingsStore::open(dir.path());
+        store
+            .update(settings(|s| s.accent = "blue".into()))
+            .await
+            .unwrap();
+        let patch = serde_json::json!({ "textSize": "large" })
+            .as_object()
+            .unwrap()
+            .clone();
+
+        let (previous, saved) = store
+            .change(move |current| *current = current.patched(&patch))
+            .await
+            .unwrap();
+
+        assert_eq!(previous.text_size, TextSize::Medium);
+        assert_eq!(
+            saved,
+            settings(|s| {
+                s.accent = "blue".into();
+                s.text_size = TextSize::Large;
+            })
+        );
+        assert_eq!(SettingsStore::open(dir.path()).get(), saved);
+    }
+
+    #[tokio::test]
     async fn a_change_is_sanitized_before_it_is_saved() {
         let dir = temp_config_dir();
         let store = SettingsStore::open(dir.path());

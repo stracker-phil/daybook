@@ -21,7 +21,7 @@ function renderPage(patch: Partial<Settings> = {}) {
 const card = (title: string) => within(screen.getByRole("heading", { name: title }).closest("section")!);
 const oscorp = () => card("Oscorp");
 
-const saved = () => mocked.updateSettings.mock.lastCall![0].projects;
+const saved = () => mocked.updateSettings.mock.lastCall![0].projects!;
 const savedProject = (name: string) => saved().find((p) => p.name === name)!;
 
 describe("ProjectsPage", () => {

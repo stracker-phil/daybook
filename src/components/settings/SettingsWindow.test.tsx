@@ -8,7 +8,7 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 
 import { api } from "../../api";
 import { registerSettingsPage } from "../../registry/settingsPages";
-import { resetStore } from "../../state/store";
+import { resetStore, useStore } from "../../state/store";
 import { settings } from "../../test/settings";
 import { SettingsWindow } from "./SettingsWindow";
 import { choose, popUpOptions, popUpValue } from "../../test/popUp";
@@ -236,16 +236,23 @@ describe("SettingsWindow", () => {
       expect(schemes("Dark mode scheme").getByRole("button", { name: "Light" })).toHaveAttribute("aria-pressed", "false");
     });
 
-    it("saves the clicked tile as the light scheme and leaves the dark one unchanged", async () => {
+    it("saves the clicked tile as the light scheme and sends nothing else", async () => {
       renderAppearance({ lightScheme: "default", darkScheme: "dark" });
       await userEvent.click(schemes("Light mode scheme").getByRole("button", { name: "Dark" }));
-      expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ lightScheme: "dark", darkScheme: "dark" }));
+      expect(mocked.updateSettings).toHaveBeenLastCalledWith({ lightScheme: "dark" });
     });
 
-    it("saves the clicked tile as the dark scheme and leaves the light one unchanged", async () => {
+    it("saves the clicked tile as the dark scheme and sends nothing else", async () => {
       renderAppearance({ lightScheme: "default", darkScheme: "dark" });
       await userEvent.click(schemes("Dark mode scheme").getByRole("button", { name: "Light" }));
-      expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ lightScheme: "default", darkScheme: "light" }));
+      expect(mocked.updateSettings).toHaveBeenLastCalledWith({ darkScheme: "light" });
+    });
+
+    it("keeps both schemes when the light and the dark one are changed in quick succession", async () => {
+      renderAppearance({ lightScheme: "default", darkScheme: "default" });
+      await userEvent.click(schemes("Light mode scheme").getByRole("button", { name: "Dark" }));
+      await userEvent.click(schemes("Dark mode scheme").getByRole("button", { name: "Light" }));
+      await vi.waitFor(() => expect(useStore.getState().settings).toEqual(expect.objectContaining({ lightScheme: "dark", darkScheme: "light" })));
     });
 
     describe("Text size", () => {
@@ -265,7 +272,7 @@ describe("SettingsWindow", () => {
       it("saves the clicked size", async () => {
         renderAppearance();
         await userEvent.click(sizes().getByRole("button", { name: "Small" }));
-        expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ textSize: "small" }));
+        expect(mocked.updateSettings).toHaveBeenLastCalledWith({ textSize: "small" });
       });
 
       it("shows no pixel sizes", () => {
@@ -296,26 +303,26 @@ describe("SettingsWindow", () => {
       it("saves the chosen start and keeps the end", async () => {
         renderAppearance({ timeline: { firstHour: 0, lastHour: 24 } });
         await choose("Starts at", hourLabel(8));
-        expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ timeline: { firstHour: 8, lastHour: 24 } }));
+        expect(mocked.updateSettings).toHaveBeenLastCalledWith({ timeline: { firstHour: 8, lastHour: 24 } });
       });
 
       it("saves the chosen end and keeps the start", async () => {
         renderAppearance({ timeline: { firstHour: 6, lastHour: 24 } });
         await choose("Ends at", hourLabel(20));
-        expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ timeline: { firstHour: 6, lastHour: 20 } }));
+        expect(mocked.updateSettings).toHaveBeenLastCalledWith({ timeline: { firstHour: 6, lastHour: 20 } });
       });
     });
 
     it("saves the accent of the clicked swatch", async () => {
       renderAppearance();
       await userEvent.click(screen.getByRole("button", { name: "Accent teal" }));
-      expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ accent: "teal" }));
+      expect(mocked.updateSettings).toHaveBeenLastCalledWith({ accent: "teal" });
     });
 
     it("saves the system accent when the System swatch is clicked", async () => {
       renderAppearance();
       await userEvent.click(screen.getByRole("button", { name: "Accent system" }));
-      expect(mocked.updateSettings).toHaveBeenLastCalledWith(expect.objectContaining({ accent: "system" }));
+      expect(mocked.updateSettings).toHaveBeenLastCalledWith({ accent: "system" });
     });
 
     it("marks the current accent as pressed", () => {

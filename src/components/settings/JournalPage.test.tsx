@@ -21,7 +21,7 @@ const card = (title: string) => within(screen.getByRole("heading", { name: title
 const morgen = () => card("Dawn");
 const gesundheit = () => card("Health");
 
-const saved = () => mocked.updateSettings.mock.lastCall![0].journal;
+const saved = () => mocked.updateSettings.mock.lastCall![0].journal!;
 const savedGroup = (title: string) => saved().find((g) => g.title === title)!;
 const groupButton = (within_: ReturnType<typeof card>, name: string) => within_.getAllByRole("button", { name }).at(-1)!;
 

@@ -17,7 +17,7 @@ function renderPage(patch: Partial<Settings> = {}) {
   render(<SettingsWindow request={{ id: "workday" }} onOpen={() => {}} />);
 }
 
-const lastSaved = () => mocked.updateSettings.mock.lastCall![0];
+const lastSaved = () => mocked.updateSettings.mock.lastCall![0] as Settings;
 const field = (name: string) => screen.getByRole("textbox", { name });
 const blockOf = (switchName: string) => within(screen.getByRole("switch", { name: switchName }).closest(".lead-block") as HTMLElement);
 const message = (status: string) => blockOf(status).getByRole("textbox", { name: "Channel message" });
