@@ -15,8 +15,9 @@ the binary `daybook`. There is no database: the data is small JSON files in the 
    ([ADR 0014](adr/0014-debug-build-has-its-own-data.md)). `APP_NAME` is `Daybook`, or `Daybook (Debug)` in debug
    builds; the app menu and the tray tooltip use it.
    A debug build first answers `dev seed --yes [--vault <dir>]` itself (`demo::run_cli`, refused while the
-   debug app runs), and once it holds the instance lock, `demo::seed_first_run` fills an empty data folder
-   with the demo seed ([ADR 0033](adr/0033-the-debug-build-runs-on-demo-data.md), [testing.md](testing.md)).
+   debug app runs); once it holds the instance lock and logging runs, `demo::seed_first_run` fills an empty
+   data folder with the demo seed ([ADR 0033](adr/0033-the-debug-build-runs-on-demo-data.md),
+   [testing.md](testing.md)).
 2. **CLI.** `cli::parse(std::env::args_os())` returns:
    - `Exit { message }`: `--version`; printed, exit 0.
    - `Run { hidden, log_level }`: no words; becomes `IpcMessage::Activate { hidden }`.
@@ -33,16 +34,14 @@ the binary `daybook`. There is no database: the data is small JSON files in the 
    25 × 200 ms while that process starts up, then fails with `Another Daybook is starting but does not
    answer`. When the lock can't be taken at all (an I/O error), the launch fails (exit 2): without it a
    second process could open and repair the data beside the running app.
-4. **`AppState`.** `AppState::open(&config_dir)` opens every JSON store. The log level is the CLI
-   `--log-level`, else Info (`LogLevel::default`), so logging never starts at `Trace`.
-5. **`app::start`** (`app.rs`) builds Tauri with `.manage(state)` first, then `remote::Bridge`, the overlay's
+4. **`app::start`** (`app.rs`) builds Tauri with `remote::Bridge`, the overlay's
    `Panel`, the feature services (`calls::Calls`, `wizard::Wizard`, `presence::Presence`, `slack::Slack`,
    `music::Music`, `timetracker::TimeTrackerService`, `activity::Activity`, `rail::RailState`), the command bus
    (`bus::Commands`, filled by `commands_bus`), `shortcuts::Pause`, `tray::Shown`, `deep_link::PendingLinks` and
    `http_api::HttpApi`:
-   - plugins: `log_plugin()` (stdout plus a rotating file in the log dir, 3 × 5 MiB, local timestamps,
-     `tao`/`wry` capped at Warn, `tauri_runtime_wry` at Info), `init_logging(level)` (sets the effective
-     level right after the log plugin's setup, whose dispatch level caps every later change), opener, the
+   - plugins: Burrow's log plugins ([Logging](#logging)), then `burrow_tauri::log::after_logging`, whose
+     setup opens the stores (`app::open_state`: the debug demo seed or the release build's prototype import,
+     then `AppState::open`) and manages `AppState`, so whatever they log reaches the log; then opener, the
      navigation guard (`window::navigation::guard`, [Content security policy](#content-security-policy)),
      dialog, deep-link, global shortcut, notification, autostart (`MacosLauncher::LaunchAgent` with `--hidden`);
    - `on_menu_event` → `menu::clicked` (every item's id is a command id, [commands.md](commands.md));
@@ -576,8 +575,8 @@ folder (`app:logs`). An event is a trigger (its title:
   takes it along (`carry`, `carry_sync`, `action_log::spawn`), and the call broadcast carries its trigger
   (`calls::Announced`), so what Slack, TimeTracker and music do for a call joins one event.
 - `mod.rs`: one process-wide `ActionLog` set by `install` (logging does nothing before it and in tests). It
-  writes each record as an info message with the log target `action_log::TARGET`, which `app::log_plugin`
-  sends to `Actions.log` only (same rotation as the main log, kept out of it and of stdout); nothing is
+  writes each record as an info message with the log target `action_log::TARGET`, which
+  `burrow_tauri::log::log_builder_routing` sends to `Actions.log` only (same rotation as the main log, kept out of it and of stdout); nothing is
   persisted. `ActionLog::open` removes the `action-log.json` earlier versions kept. Hooks are one line at each
   writer: note ops (`NoteOp::describe`; a waiting entry turns done when `Pending::drain` writes it), Slack status
   and messages (failures also kept as `slack::last_error`), TimeTracker writes (`timetracker/logged.rs`; a debug
@@ -599,17 +598,20 @@ that panics or stops halfway never leaves them set.
 
 ## Logging
 
-`tauri-plugin-log` writes to stdout and to Tauri's `app_log_dir`, `~/Library/Logs/com.philippstracker.daybook/`,
-rotating 3 files of 5 MiB, local timestamps. `run` creates that folder 0700 (`create_private_dir`) before the
-plugin does. Records with the target `actions` go to `Actions.log` in the same
-folder instead, with the same rotation ([Action log](#action-log)). The level is Info, or `--log-level` for that run (`app::start`
-passes it to `init_logging`); there is no setting. `open_log_folder` (Help → Open Log Folder) opens the
+Burrow's log plugins (`burrow_tauri::log`, registered in this order): `private_log_dir` makes
+`~/Library/Logs/com.philippstracker.daybook/` 0700 and its log file 0600 before anything opens it; the log
+plugin from `log_builder_routing(action_log::TARGET, "Actions")` writes stdout and `Daybook.log`, rotating 3
+files of 5 MiB with local timestamps, and sends records with the target `actions` to `Actions.log` only
+([Action log](#action-log)); `init_logging` sets the level: Info, or `--log-level` for that run; there is no
+setting. Nothing opens before them: the stores open in `after_logging`. A `settings.json` that was there and
+had to be moved aside (`AppState::open`) adds a launch notice, since it held the vault path. `open_log_folder` (Help → Open Log Folder) opens the
 folder. Text from `log_frontend_error` (target `frontend`) is cut to 4 KiB on a character boundary and its
 `\n`/`\r` escaped (`sanitize_log_text`), so the page cannot flood or forge log lines. Messages from other
 processes are logged by kind only (a malformed line by serde's error category and column, a handler's error
 message through `sanitize_log_text`); a deep link is logged without its URL, an unknown link action unnamed.
 The app log names things by kind, id, count and length, never by their text: no meeting titles, note text,
-project, context or Slack names, status texts or note paths (`NoteOp::kind`, `WriteError::kind`,
+project, context or Slack names, status texts, note paths or paths under the home folder (a store's file by
+its name, a command family by its prefix, an error by its kind) (`NoteOp::kind`, `WriteError::kind`,
 `slack::decide::logged_status`, `ErrorKind` for errors whose message quotes such text). `Actions.log` is the
 record of what was sent and keeps its descriptions.
 

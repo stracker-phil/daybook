@@ -150,6 +150,10 @@ impl<H: Host> CommandBus<H> {
         let found = self
             .find(id)
             .ok_or_else(|| AppError::NotFound(format!("Unknown command “{id}”.")))?;
+        Self::start_found(&found, host, id)
+    }
+
+    fn start_found(found: &Found<'_, H>, host: H, id: &str) -> AppResult<RunFuture> {
         if !enabled(found.info, &host) {
             return Err(AppError::InvalidInput(format!(
                 "“{id}” isn't available right now."
@@ -169,12 +173,18 @@ impl<H: Host> CommandBus<H> {
 
     /// Logs an unknown id; a failure is logged and reported by the host.
     pub async fn run(&self, host: H, id: &str) {
-        if !self.knows(id) {
-            log::warn!("Unknown command: {id}");
+        let Some(found) = self.find(id) else {
+            log::warn!("Unknown command");
             return;
-        }
-        if let Err(e) = self.run_or_err(host.clone(), id).await {
-            log::error!("{id} failed: {e}");
+        };
+        // A family's argument can be the owner's text (a topic, a title): only the command is named.
+        let command = &id[..found.argument];
+        let outcome = match Self::start_found(&found, host.clone(), id) {
+            Ok(run) => run.await,
+            Err(e) => Err(e),
+        };
+        if let Err(e) = outcome {
+            log::error!("{command} failed ({:?})", e.kind());
             host.report_failure(id, &e);
         }
     }

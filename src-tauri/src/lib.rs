@@ -74,8 +74,6 @@ use std::path::PathBuf;
 
 use crate::cli::{CliError, CliOutcome};
 use crate::ipc::IpcMessage;
-use crate::state::AppState;
-use crate::store::import;
 use crate::store::json_file::create_private_dir;
 
 /// The bundle identifier and config folder name; the debug build's own keeps its data apart (ADR 0014).
@@ -103,12 +101,7 @@ fn config_dir() -> PathBuf {
     home().join("Library/Application Support").join(IDENTIFIER)
 }
 
-/// Tauri's `app_log_dir` for the identifier, known before the app is built.
-fn log_dir() -> PathBuf {
-    home().join("Library/Logs").join(IDENTIFIER)
-}
-
-fn home() -> PathBuf {
+pub(crate) fn home() -> PathBuf {
     std::env::home_dir()
         .unwrap_or_else(|| fail("Cannot locate the home directory for Daybook's settings"))
 }
@@ -123,11 +116,6 @@ pub fn run() {
     let config_dir = config_dir();
     if let Err(e) = create_private_dir(&config_dir) {
         eprintln!("Cannot create {}: {e}", config_dir.display());
-    }
-    // Before the log plugin creates it with default modes: the log names what Daybook did.
-    let log_dir = log_dir();
-    if let Err(e) = create_private_dir(&log_dir) {
-        eprintln!("Cannot create {}: {e}", log_dir.display());
     }
     let socket = config_dir.join(SOCKET_NAME);
     #[cfg(debug_assertions)]
@@ -185,24 +173,14 @@ pub fn run() {
         0
     };
 
+    // Held while the app runs: the stores open later, inside the app (`app::open_state`).
     let _instance_lock = instance::forward_or_lock(&config_dir, &socket, &message, exit_code);
-    // The debug build never sees the owner's data, the prototype's included; it starts on the demo seed
-    // (ADR 0033).
-    #[cfg(debug_assertions)]
-    demo::seed_first_run(&config_dir, &home());
-    let prototype_import = if cfg!(debug_assertions) {
-        None
-    } else {
-        import::prototype_dir().and_then(|prototype| import::run(&prototype, &config_dir))
-    };
-
     app::start(
-        AppState::open(&config_dir),
+        config_dir,
         socket,
         message,
         log_level.unwrap_or_default(),
         hidden,
-        prototype_import,
     );
 }
 

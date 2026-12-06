@@ -19,7 +19,7 @@ use crate::slack::SlackFiles;
 use crate::status::Statuses;
 use crate::store::json_store::JsonStore;
 use crate::store::keybindings::KeybindingsStore;
-use crate::store::settings::SettingsStore;
+use crate::store::settings::{SETTINGS_FILE, SettingsStore};
 use crate::store::ui_state::UiStateStore;
 use crate::todos::NotesIndex;
 use crate::vault::DailyNotes;
@@ -48,10 +48,16 @@ pub struct AppState {
     pub action_log: Arc<ActionLog>,
 }
 
+/// `settings.json` holds the vault path, the only way to the owner's data.
+const SETTINGS_MOVED_ASIDE: &str = "Daybook couldn't read its settings and started with the defaults. \
+     The old file is in the data folder (Help → Show Data Folder), its name ending in .corrupt.";
+
 impl AppState {
     pub fn open(config_dir: &Path) -> Self {
         crate::action_log::remove_retired_file(config_dir);
-        Self {
+        let settings_file = config_dir.join(SETTINGS_FILE);
+        let had_settings = settings_file.exists();
+        let state = Self {
             settings: SettingsStore::open(config_dir),
             keybindings: KeybindingsStore::open(config_dir),
             ui_state: UiStateStore::open(config_dir),
@@ -71,6 +77,56 @@ impl AppState {
             check_in_pause: CheckInPause::open(config_dir),
             current_activity: CurrentActivity::open(config_dir),
             action_log: ActionLog::open(),
+        };
+        if had_settings && !settings_file.exists() {
+            state.launches.notice(SETTINGS_MOVED_ASIDE.into());
         }
+        state
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::launch::LaunchEvent;
+    use crate::test_support::temp_config_dir;
+
+    fn launch_notices(dir: &Path) -> Vec<String> {
+        AppState::open(dir)
+            .launches
+            .take_events()
+            .into_iter()
+            .filter_map(|event| match event {
+                LaunchEvent::Notice { message } => Some(message),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn an_unreadable_settings_file_gives_one_launch_notice_about_the_defaults_and_the_backup() {
+        let dir = temp_config_dir();
+        std::fs::write(dir.path().join(SETTINGS_FILE), "{ not json").unwrap();
+
+        let notices = launch_notices(dir.path());
+
+        assert_eq!(notices.len(), 1);
+        assert!(notices[0].contains("defaults"), "{}", notices[0]);
+        assert!(notices[0].contains(".corrupt"), "{}", notices[0]);
+    }
+
+    #[test]
+    fn a_readable_settings_file_gives_no_launch_notice() {
+        let dir = temp_config_dir();
+        std::fs::write(dir.path().join(SETTINGS_FILE), r#"{"accent": "teal"}"#).unwrap();
+
+        assert!(launch_notices(dir.path()).is_empty());
+    }
+
+    #[test]
+    fn a_first_launch_without_a_settings_file_gives_no_launch_notice() {
+        let dir = temp_config_dir();
+
+        assert!(launch_notices(dir.path()).is_empty());
     }
 }

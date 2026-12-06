@@ -112,10 +112,10 @@ pub fn publish(app: &AppHandle, port: u16) {
         }
         match discovery::write(&file, &record) {
             Ok(()) => {
-                log::info!("Discoverable by Stage: {}", file.display());
+                log::info!("Discoverable by Stage");
                 current.file = Some(file);
             }
-            Err(e) => log::warn!("Couldn't write {}: {e}", file.display()),
+            Err(e) => log::warn!("Couldn't write the Stage discovery file ({:?})", e.kind()),
         }
     });
 }
@@ -134,7 +134,7 @@ pub fn unpublish(app: &AppHandle) {
     };
     let file = discovery::file_in(&discovery::folder(&home), &stage.hub.app.id);
     if let Err(e) = discovery::remove(&file) {
-        log::warn!("Couldn't remove {}: {e}", file.display());
+        log::warn!("Couldn't remove the Stage discovery file ({:?})", e.kind());
     }
 }
 

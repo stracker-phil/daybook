@@ -22,6 +22,8 @@ use crate::state::AppState;
 
 /// The log target whose records go to `Actions.log` only (`app::log_plugin`).
 pub const TARGET: &str = "actions";
+/// `Actions.log` in the log folder, beside the app's own log.
+pub const FILE_NAME: &str = "Actions";
 /// Where earlier versions kept the log; removed on startup.
 const RETIRED_FILE: &str = "action-log.json";
 

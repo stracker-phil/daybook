@@ -21,7 +21,7 @@ fn today_text(state: &AppState, settings: &Settings) -> Option<String> {
         .notes
         .read_note(settings, state.notes.today())
         .unwrap_or_else(|e| {
-            log::warn!("Couldn't read today's note: {e}");
+            log::warn!("Couldn't read today's note ({:?})", e.kind());
             None
         })
 }

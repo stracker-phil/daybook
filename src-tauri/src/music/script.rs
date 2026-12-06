@@ -77,7 +77,7 @@ fn run(program: &str, args: Vec<String>, timeout: Duration, subject: &str) -> Ap
     match process::run(Path::new(program), &args, timeout) {
         Ok(output) if output.success => Ok(output.stdout.trim().to_string()),
         Ok(output) => {
-            log::warn!("{subject} failed: {}", output.stderr.trim());
+            log::warn!("{subject} failed (exit code {:?})", output.code);
             Err(failure(&output.stderr))
         }
         Err(e) => {

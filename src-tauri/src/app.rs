@@ -5,7 +5,6 @@ use std::time::Duration;
 
 use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
-use tauri_plugin_log::{RotationStrategy, Target, TargetKind, TimezoneStrategy};
 
 use crate::cli::LogLevel;
 use crate::handlers::handlers;
@@ -19,19 +18,16 @@ use crate::{
     vault, window, wizard,
 };
 
-const MAX_LOG_BYTES: u128 = 5 * 1024 * 1024;
 const EXIT_RESTORE: Duration = Duration::from_secs(3);
 
 pub fn start(
-    state: AppState,
+    config_dir: PathBuf,
     socket: PathBuf,
     initial: IpcMessage,
     log_level: LogLevel,
     hidden: bool,
-    import: Option<Import>,
 ) {
     tauri::Builder::default()
-        .manage(state)
         .manage(remote::Bridge::default())
         .manage(window::panel::Panel::default())
         .manage(calls::Calls::default())
@@ -48,8 +44,17 @@ pub fn start(
         .manage(deep_link::PendingLinks::default())
         .manage(crate::automation::link::LinkQuestions::default())
         .manage(http_api::HttpApi::default())
-        .plugin(log_plugin())
-        .plugin(init_logging(log_level))
+        .plugin(burrow_tauri::log::private_log_dir())
+        .plugin(
+            burrow_tauri::log::log_builder_routing(action_log::TARGET, action_log::FILE_NAME)
+                .build(),
+        )
+        .plugin(burrow_tauri::log::init_logging(log_level.into()))
+        // Opening the stores can log (a broken file moved aside), so it waits for the log.
+        .plugin(burrow_tauri::log::after_logging(move |app| {
+            app.manage(open_state(&config_dir));
+            Ok(())
+        }))
         .plugin(tauri_plugin_opener::init())
         .plugin(crate::window::navigation::guard())
         .plugin(tauri_plugin_dialog::init())
@@ -73,7 +78,6 @@ pub fn start(
             let state = app.state::<AppState>();
             app.set_menu(menu::build(app.handle())?)?;
             state.launches.push(initial);
-            report_import(&state, import);
             action_log::install(app.handle());
             commands::apply_settings(app.handle(), None, &state.settings.get());
             vault::commands::install(app.handle());
@@ -160,8 +164,24 @@ fn commands_bus() -> bus::Commands {
     bus::Commands(commands)
 }
 
-/// Logs the prototype import and tells the page what came over.
-fn report_import(state: &AppState, import: Option<Import>) {
+/// The debug build starts on the demo seed and never sees the owner's data, the prototype's included
+/// (ADR 0033); the release build imports the prototype's settings once.
+fn prepare_data(config_dir: &Path) -> Option<Import> {
+    // `demo` exists in debug builds only; the import stays compiled in both, so neither build warns.
+    #[cfg(debug_assertions)]
+    crate::demo::seed_first_run(config_dir, &crate::home());
+    if cfg!(debug_assertions) {
+        None
+    } else {
+        crate::store::import::prototype_dir()
+            .and_then(|prototype| crate::store::import::run(&prototype, config_dir))
+    }
+}
+
+/// Fills the data folder on a first launch, opens the stores and tells the page what an import brought.
+fn open_state(config_dir: &Path) -> AppState {
+    let import = prepare_data(config_dir);
+    let state = AppState::open(config_dir);
     match import {
         Some(Import::Imported(report)) => {
             log::info!("{}", report.log_text());
@@ -170,39 +190,7 @@ fn report_import(state: &AppState, import: Option<Import>) {
         Some(Import::Failed(e)) => log::warn!("Importing the prototype's settings failed: {e}"),
         None => {}
     }
-}
-
-fn log_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
-    tauri_plugin_log::Builder::new()
-        .targets([
-            Target::new(TargetKind::Stdout).filter(|meta| meta.target() != action_log::TARGET),
-            Target::new(TargetKind::LogDir { file_name: None })
-                .filter(|meta| meta.target() != action_log::TARGET),
-            Target::new(TargetKind::LogDir {
-                file_name: Some("Actions".into()),
-            })
-            .filter(|meta| meta.target() == action_log::TARGET),
-        ])
-        .rotation_strategy(RotationStrategy::KeepSome(3))
-        .max_file_size(MAX_LOG_BYTES)
-        .timezone_strategy(TimezoneStrategy::UseLocal)
-        // The dispatch caps every later `log::set_max_level`, so it lets everything through;
-        // `init_logging` sets the effective level.
-        .level(log::LevelFilter::Trace)
-        .level_for("tao", log::LevelFilter::Warn)
-        .level_for("wry", log::LevelFilter::Warn)
-        .level_for("tauri_runtime_wry", log::LevelFilter::Info)
-        .build()
-}
-
-/// Runs after `log_plugin`'s setup, which raises the max level to `Trace`, and applies the effective level.
-fn init_logging(level: LogLevel) -> tauri::plugin::TauriPlugin<tauri::Wry> {
-    tauri::plugin::Builder::new("log-level")
-        .setup(move |_, _| {
-            log::set_max_level(level.into());
-            Ok(())
-        })
-        .build()
+    state
 }
 
 #[cfg(debug_assertions)]
@@ -222,7 +210,7 @@ fn start_ipc(handle: AppHandle, socket: &Path) {
     let listener = match ipc::bind(socket) {
         Ok(listener) => listener,
         Err(e) => {
-            log::warn!("Cannot listen on {}: {e}", socket.display());
+            log::warn!("Cannot listen on the socket ({:?})", e.kind());
             return;
         }
     };

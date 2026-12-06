@@ -218,7 +218,7 @@ async fn read_off_thread<T: Default + Send + 'static>(
     blocking(move || read(&handle, &reading, day))
         .await
         .unwrap_or_else(|e| {
-            log::warn!("Couldn't read {what} of {day}: {e}");
+            log::warn!("Couldn't read {what} of {day} ({:?})", e.kind());
             T::default()
         })
 }

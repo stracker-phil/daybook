@@ -269,7 +269,7 @@ async fn handle(app: AppHandle, mut stream: TcpStream, port: u16) {
     if let Err(e) = &result
         && e.status >= 500
     {
-        log::warn!("HTTP API request failed: {}", e.message);
+        log::warn!("HTTP API request failed ({})", e.status);
     }
     let _ = stream.write_all(&response(result)).await;
     let _ = stream.shutdown().await;

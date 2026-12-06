@@ -115,7 +115,7 @@ async fn show(app: &AppHandle, target: Target) {
     match target {
         Target::Routine(id) => {
             if let Err(e) = routines::open(app, &id).await {
-                log::warn!("Couldn't open the routine {id}: {e}");
+                log::warn!("Couldn't open a routine ({:?})", e.kind());
             }
         }
         Target::Journal(group) => {

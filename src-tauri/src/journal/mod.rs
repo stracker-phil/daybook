@@ -66,7 +66,7 @@ pub fn progress_of(app: &AppHandle, settings: &Settings, day: NaiveDate) -> Vec<
     } else {
         read_day(app, settings, day).map_or_else(
             |e| {
-                log::warn!("Couldn't read the journal of {day}: {e}");
+                log::warn!("Couldn't read the journal of {day} ({:?})", e.kind());
                 unanswered()
             },
             |(groups, _)| groups,

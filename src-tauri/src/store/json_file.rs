@@ -47,12 +47,13 @@ impl JsonFile {
 
     pub fn load<T: DeserializeOwned + Default>(&self) -> T {
         let reason = match fs::read(&self.path) {
-            Ok(raw) => match serde_json::from_slice(&raw) {
+            Ok(raw) => match serde_json::from_slice::<T>(&raw) {
                 Ok(value) => return value,
-                Err(e) => format!("invalid JSON ({e})"),
+                // serde's message quotes the file's text; its position is enough.
+                Err(e) => format!("invalid JSON (line {}, column {})", e.line(), e.column()),
             },
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return T::default(),
-            Err(e) => format!("unreadable ({e})"),
+            Err(e) => format!("unreadable ({:?})", e.kind()),
         };
         self.quarantine(&reason);
         T::default()
@@ -63,13 +64,14 @@ impl JsonFile {
         match fs::rename(&self.path, &backup) {
             Ok(()) => log::warn!(
                 "{} is {reason}; moved to {}",
-                self.path.display(),
-                backup.display()
+                file_name(&self.path),
+                file_name(&backup)
             ),
             Err(e) => {
                 log::error!(
-                    "{} is {reason} and cannot be moved aside ({e}); it will not be saved over",
-                    self.path.display()
+                    "{} is {reason} and cannot be moved aside ({:?}); it will not be saved over",
+                    file_name(&self.path),
+                    e.kind()
                 );
                 self.poisoned.store(true, Ordering::Relaxed);
             }
@@ -138,6 +140,12 @@ pub fn write_new(path: &Path, bytes: &[u8], mode: u32) -> std::io::Result<()> {
     file.set_permissions(fs::Permissions::from_mode(mode))?;
     file.write_all(bytes)?;
     file.sync_all()
+}
+
+/// Log lines name a file, never its folder under the home folder.
+fn file_name(path: &Path) -> String {
+    path.file_name()
+        .map_or_else(String::new, |name| name.to_string_lossy().into_owned())
 }
 
 #[cfg(test)]
