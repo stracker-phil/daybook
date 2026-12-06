@@ -23,7 +23,7 @@ pub const INSPECTOR: MenuKey = key("view:toggleInspector", "ctrl+cmd+i");
 /// The quick-notes editor's own key (its page binds `quickNotes.present`); not in the app menu.
 pub const PRESENT_QUICK_NOTE: MenuKey = key("notes:present", "alt+cmd+p");
 
-/// The app menu's keys with the title of the menu that holds each (`menu::build`), in menu order.
+/// The app menu's keys with the title of the menu that holds each (`menu::menus`), in menu order.
 pub const MENU_ITEMS: [(&str, &MenuKey); 7] = [
     (crate::APP_NAME, &SETTINGS),
     (crate::APP_NAME, &CLOSE_WITH_Q),

@@ -65,10 +65,8 @@ pub fn refresh(app: &AppHandle) {
     let title = menu_bar_title(&state, Local::now().naive_local());
     let entries = entries(app, &state);
     // Menu calls from another thread wait for the main thread, so `Shown` is only locked there.
-    on_main_thread(app, move |app| {
-        crate::menu::sync_enabled(app);
-        show(app, title, entries)
-    });
+    crate::menu::refresh(app);
+    on_main_thread(app, move |app| show(app, title, entries));
 }
 
 /// Puts back what the menu shows after macOS ticked a check item by itself on a click.

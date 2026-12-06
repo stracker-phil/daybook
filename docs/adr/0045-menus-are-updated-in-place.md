@@ -18,8 +18,10 @@ redraw it, which flickers.
   enabled (`set_enabled`) and checked (`set_checked`) states, and the tray title.
 - **They are rebuilt only when their items or keys change**: a pure diff (`menu::update::changes`) compares
   the shown entries with the next ones and returns either the item changes or "rebuild". The app menu is
-  rebuilt only while a shortcut is recorded (its native keys have to go).
-- Menu changes run on the main thread, where `tray::Shown` keeps the shown entries and the menu.
+  Burrow's `MenuSpec` table shown through its `MenuBar`, whose `Plan::update_from` makes the same choice; it
+  is rebuilt when a shortcut recording starts or ends (its keys rest and macOS's own items go meanwhile).
+- Menu changes run on the main thread, where `tray::Shown` keeps the tray's shown entries and the menu, and
+  `MenuBar` the app menu's plan.
 - Rejected: rebuilding on every change (flicker, stale state between rebuilds); comparing and rebuilding
   only when something differs (still rebuilds for every tick and checkmark).
 

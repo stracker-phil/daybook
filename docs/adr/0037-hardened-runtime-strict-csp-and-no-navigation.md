@@ -24,7 +24,8 @@ another page in a webview.
   `<base>` or form targets. Inline styles stay allowed (`style-src 'self' 'unsafe-inline'`): CodeMirror, the
   quick-notes editor, injects its theme and highlighting as `<style>` elements, which Taskboard's
   `style-src-elem 'self'` blocks. `devCsp` gets the same.
-- **No navigation.** A plugin on every webview (`window/navigation.rs`) allows only the app's own pages;
+- **No navigation.** A plugin on every webview (Burrow's `burrow_tauri::navigation::guard`, formerly
+  `window/navigation.rs`) allows only the app's own pages;
   anything else is blocked and logged. Web links already open in the browser.
 
 ## Alternatives

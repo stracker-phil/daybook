@@ -1,7 +1,9 @@
-//! The Settings window: a regular window of its own, built on first use and hidden on close, so it
-//! reopens on the page it showed.
+//! The Settings window: Burrow's `SettingsWindow`, a regular window of its own built on first use and
+//! hidden on close, so it reopens on the page it showed. Daybook moves it to the pointer's screen before
+//! showing it, and keeps its page ids.
 
-use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use burrow_tauri::settings_window::SettingsWindow;
+use tauri::{AppHandle, Emitter, WebviewWindow};
 
 use super::native;
 use crate::error::{AppError, AppResult};
@@ -79,36 +81,14 @@ pub fn page_of(id: &str) -> Option<&'static str> {
         })
 }
 
-fn url(page: Option<&str>) -> WebviewUrl {
-    let query = page.map(|page| format!("?page={page}")).unwrap_or_default();
-    WebviewUrl::App(format!("src/windows/settings/index.html{query}").into())
-}
-
-fn build(app: &AppHandle, page: Option<&str>) -> tauri::Result<WebviewWindow> {
-    WebviewWindowBuilder::new(app, LABEL, url(page))
-        .title("Settings")
-        .inner_size(880.0, 720.0)
-        .min_inner_size(760.0, 560.0)
-        .maximizable(false)
-        .visible(false)
-        .title_bar_style(tauri::TitleBarStyle::Overlay)
-        .hidden_title(true)
-        .traffic_light_position(tauri::LogicalPosition::new(20.0, 22.0))
-        .build()
-}
-
-fn find_or_build(app: &AppHandle, page: Option<&str>) -> Option<WebviewWindow> {
-    if let Some(window) = app.get_webview_window(LABEL) {
-        if let Some(page) = page
-            && let Err(e) = window.emit_to(LABEL, OPEN_SETTINGS_EVENT, page)
-        {
-            log::warn!("Couldn't show the Settings page {page}: {e}");
-        }
-        return Some(window);
-    }
-    build(app, page)
-        .inspect_err(|e| log::warn!("Couldn't open Settings: {e}"))
-        .ok()
+/// Burrow's Settings window with Daybook's label, page and event, at the family's size.
+fn settings_window() -> SettingsWindow {
+    SettingsWindow::new(
+        LABEL,
+        "Settings",
+        "src/windows/settings/index.html",
+        OPEN_SETTINGS_EVENT,
+    )
 }
 
 fn show_on_pointer_screen(app: &AppHandle, window: WebviewWindow) {
@@ -130,7 +110,7 @@ fn show_on_pointer_screen(app: &AppHandle, window: WebviewWindow) {
 /// Shows Settings on the pointer's screen, at `page` when given (else where it was), and brings it forward.
 pub fn open(app: &AppHandle, page: Option<&str>) {
     let page = page.map(current_id);
-    let Some(window) = find_or_build(app, page) else {
+    let Some(window) = settings_window().prepare(app, page) else {
         return;
     };
     super::set_dock_icon(app, true);

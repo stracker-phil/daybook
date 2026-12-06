@@ -125,7 +125,7 @@ pub fn shortcuts_pause(app: AppHandle, paused: bool) {
         return;
     }
     apply(&app);
-    menu::rebuild(&app);
+    menu::refresh(&app);
 }
 
 #[cfg(test)]

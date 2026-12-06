@@ -1,11 +1,11 @@
 //! The app's windows: the Daybook window here, Settings in `settings`, the overlay panel in `panel`, the
 //! quick-notes editor in `quick_notes` (presenting in `presentation`), and the native window behaviour
-//! they share (`display`, `front_app`, `native`). `navigation` keeps every webview on the app's pages.
+//! they share (`display`, `front_app`, `native`). Burrow's `navigation` keeps every webview on the app's
+//! pages (registered in `app.rs`).
 
 pub mod display;
 pub mod front_app;
 pub(crate) mod native;
-pub mod navigation;
 pub mod panel;
 pub mod presentation;
 pub mod quick_notes;
@@ -22,7 +22,7 @@ pub(crate) const MAIN: &str = "main";
 /// scripts/dev never steal focus.
 fn bring_to_front(window: &WebviewWindow) {
     #[cfg(debug_assertions)]
-    if crate::dev::background() {
+    if burrow_tauri::dev::background(crate::dev::PREFIX) {
         return;
     }
     // Failing only means the window is gone; there is nothing left to bring forward.

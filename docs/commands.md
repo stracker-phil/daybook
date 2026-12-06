@@ -132,18 +132,20 @@ and `enabled`, `Radio`, `Info`, `Submenu`, `Separator`); `menu/choices.rs` turns
 - `tray::refresh(app)` brings the title and menu up to date item by item, rebuilding only when items or keys
   changed ([ADR 0045](adr/0045-menus-are-updated-in-place.md)): after a settings save, a note event, a status
   change, every minute (`status::start`) and a menu click (which first puts back a check item macOS ticked
-  itself). It also enables and disables the app menu's items (`menu::sync_enabled`).
+  itself). It also brings the app menu's enabled states up to date (`menu::refresh`).
 
 ## App menu
 
-`menu/mod.rs` `build`: Daybook (About, Settings… ⌘,, Services, Hide, Hide Others, Show All, Close Window
-⌘Q), File (Command Palette… ⌘K, Search Vault… ⌘F, Journal… ⌘J, Daybook ⌘0, Close Window ⌘W), Edit, Window
-and Help (Show Data Folder, Open Log Folder, README; the sample overlays in debug builds). Items run bus commands and are left
-out while their command is unknown, greyed while it is disabled. Their keys come from `MENU_ITEMS` in
-`menu/command_shortcuts.rs` (with the menu that holds each), in Settings notation, through `shortcuts::accelerator` (Burrow's `keys::Chord`). ⌘Q only closes the
-window in front; quitting is in the menu-bar menu. While a shortcut is recorded (`shortcuts_pause`) the menu
-is only Daybook → Settings…, without keys, since native items always carry theirs. `menu::clicked` runs any
-menu item's command.
+`menu/mod.rs` `menus`, as Burrow's `MenuSpec` table: Daybook (About, Settings… ⌘,, Services, Hide, Hide
+Others, Show All, Close Window ⌘Q), File (Command Palette… ⌘K, Search Vault… ⌘F, Journal… ⌘J, Daybook ⌘0,
+Close Window ⌘W), Edit, Window and Help (Show Data Folder, Open Log Folder, README; the sample overlays in
+debug builds). Items run bus commands and are left out while their command is unknown, greyed while it is
+disabled (Burrow's `plan_with`; `menu::refresh` shows the plan through Burrow's `MenuBar`). Their keys are
+the fixed ones of `menu/command_shortcuts.rs` (`MENU_ITEMS` lists them with the menu that holds each), in
+Settings notation; the owner cannot rebind them. ⌘Q only closes the window in front; quitting is in the
+menu-bar menu. While a shortcut is recorded (`shortcuts_pause`) the plan has `keys_paused`: no item carries
+its key and macOS's own items (About, Services, Hide…, Edit's and Window's), which always carry theirs, are
+left out, while every menu keeps its title. `menu::clicked` runs any menu item's command.
 
 ## Global shortcuts
 
@@ -186,4 +188,4 @@ ranks and runs.
    `app.rs` `commands_bus`.
 2. If the menu-bar menu or palette should offer it, fill the feature's part of `ToolState` in
    `tools::snapshot`; the tool's entries in `menu/model.rs` already name the ids the prototype used.
-3. A key in the app menu goes into `MENU_ITEMS` and `menu::build`; a global shortcut into `hotkey_commands`.
+3. A key in the app menu goes into `command_shortcuts.rs` (`MENU_ITEMS`, `COMMAND_SHORTCUTS`) and `menu::menus`; a global shortcut into `hotkey_commands`.

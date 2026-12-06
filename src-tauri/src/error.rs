@@ -6,6 +6,7 @@ use burrow_core::json_file::SaveError;
 use burrow_core::keybindings::KeyError;
 use burrow_core::process::RunError;
 use burrow_core::secrets::SecretError;
+use burrow_tauri::autostart::AutostartError;
 use serde::{Deserialize, Serialize, Serializer};
 use ts_rs::TS;
 
@@ -126,7 +127,7 @@ fn from_burrow(class: ErrorClass, message: String) -> AppError {
     }
 }
 
-burrow_core::from_burrow_errors!(AppError, from_burrow; SaveError, SecretError, RunError, KeyError);
+burrow_core::from_burrow_errors!(AppError, from_burrow; SaveError, SecretError, RunError, KeyError, AutostartError);
 
 /// By hand rather than by class: a disabled command is the caller's mistake to the page, not a file error.
 impl From<BusError> for AppError {
@@ -287,6 +288,20 @@ mod tests {
                 },
                 "{message}"
             );
+        }
+    }
+
+    #[test]
+    fn autostart_errors_convert_to_io() {
+        let cases = [
+            AutostartError::Failed("agent not writable".into()),
+            AutostartError::DebugBuild,
+        ];
+        for source in cases {
+            let message = source.to_string();
+            let err = AppError::from(source);
+            assert_eq!(err, AppError::Io(message.clone()), "{message}");
+            assert_eq!(err.kind(), ErrorKind::Io, "{message}");
         }
     }
 

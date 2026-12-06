@@ -150,8 +150,8 @@ Changing the accent, the main write path today:
   in the menu bar. Every show moves it to the pointer's screen. Quit only from the tray menu, the app menu's Quit Daybook, or `daybook quit`
   ([backend: window lifecycle](backend.md#window-lifecycle)). A Dock click shows the window again; showing a
   hidden window emits `window_opened`.
-- **Settings** is a regular window of its own (`window/settings.rs`, page `src/windows/settings/`), built on first
-  use and hidden on close; `settings:<page>` opens a page ([windows.md](windows.md#settings)).
+- **Settings** is a regular window of its own (`window/settings.rs` on Burrow's `SettingsWindow`, page
+  `src/windows/settings/`), built on first use and hidden on close; `settings:<page>` opens a page ([windows.md](windows.md#settings)).
 - **Overlay.** A non-activating panel (`window/panel/`) with its own page (`src/windows/panel/`) renders one view
   at a time over any app, on the pointer's screen ([windows.md](windows.md)).
 - **Quick notes editor.** A small floating window (`window/quick_notes.rs`, page `src/windows/quicknotes/`) that
@@ -168,8 +168,8 @@ Changing the accent, the main write path today:
   joining in the chosen app ([presence-and-calls.md](presence-and-calls.md)).
 - **Status.** Working, Break and Off live in `status-memory.json`; a change is announced as `status_changed`,
   which other features listen to ([status.md](status.md)).
-- **Launch at login** through `tauri-plugin-autostart` (a LaunchAgent) with `--hidden`, so the app starts
-  without showing the window.
+- **Launch at login** through Burrow's `autostart` (a LaunchAgent) with `--hidden`, so the app starts
+  without showing the window; the debug build has a LaunchAgent of its own.
 - **Launch requests wait until the page listens.** Rust holds `LaunchEvent`s (`Error`, `Notice`, `Activate`)
   in Burrow's `LaunchQueue` until the page calls `launch_listen` (Burrow's `useLaunchEvents`), then emits each
   as a `launch` event, so the page can't miss the request that started the app; a page that loads again holds
@@ -222,14 +222,15 @@ src-tauri/
   src/shortcuts/             global shortcuts, accelerator names (Burrow's keys::Chord), the Shortcuts page's overview
   src/tray.rs notify.rs      menu-bar item, notifications
   src/deep_link.rs           daybook:// links
-  src/window/                the Daybook window, Settings (settings.rs), the overlay panel (panel/), the quick-notes editor and its presentation, screens, focus hand-back, the navigation guard (navigation.rs) (windows.md)
-  src/menu/                  app menu (mod.rs), its keys (command_shortcuts.rs), the menu-bar menu model (model.rs)
+  src/window/                the Daybook window, Settings (settings.rs), the overlay panel (panel/), the quick-notes editor and its presentation, screens, focus hand-back (windows.md); the navigation guard is Burrow's
+  src/menu/                  app menu as Burrow's MenuSpec, shown through its MenuBar (mod.rs), its keys (command_shortcuts.rs), the menu-bar menu model (model.rs)
   src/help.rs                Help menu targets outside the app (the README)
-  src/autostart.rs           launch at login
+  src/autostart.rs           launch at login (Burrow's autostart, the debug build's own LaunchAgent)
   src/vault/                 daily notes: location, note edits, ops, writer, bounded reads, pending changes, Obsidian CLI, watcher (vault.md)
   src/clock.rs process.rs    HH:MM, time windows, `iso_day`/`parse_day`; child processes through `burrow_core::process`
-  src/dev.rs                 debug builds only: window frame, background launch, eval, demo events
+  src/dev.rs                 debug builds only: the `DAYBOOK` prefix for Burrow's dev (window frame, background launch, eval), demo events, dev commands
   src/demo/                  debug builds only: the demo seed and `dev seed` (ADR 0033)
+  tests/no_network.rs        no network crate but reqwest's stack (ADR 0020), on Burrow's no_network
 src/
   main.tsx modules.ts App.tsx
   api/index.ts types.gen.ts types.ts

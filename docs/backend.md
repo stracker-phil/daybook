@@ -38,13 +38,14 @@ the binary `daybook`. There is no database: the data is small JSON files in the 
 4. **`app::start`** (`app.rs`) builds Tauri with `remote::Bridge`, the overlay's
    `Panel`, the feature services (`calls::Calls`, `wizard::Wizard`, `presence::Presence`, `slack::Slack`,
    `music::Music`, `timetracker::TimeTrackerService`, `activity::Activity`, `rail::RailState`), the command bus
-   (`bus::Commands`, filled by `commands_bus`), `shortcuts::Pause`, `tray::Shown`, `deep_link::PendingLinks` and
+   (`bus::Commands`, filled by `commands_bus`), `shortcuts::Pause`, Burrow's `menu::MenuBar`, `tray::Shown`, `deep_link::PendingLinks` and
    `http_api::HttpApi`:
    - plugins: Burrow's log plugins ([Logging](#logging)), then `burrow_tauri::log::after_logging`, whose
      setup opens the stores (`app::open_state`: the debug demo seed or the release build's prototype import,
      then `AppState::open`) and manages `AppState`, so whatever they log reaches the log; then opener, the
-     navigation guard (`window::navigation::guard`, [Content security policy](#content-security-policy)),
-     dialog, deep-link, global shortcut, notification, autostart (`MacosLauncher::LaunchAgent` with `--hidden`);
+     navigation guard (`burrow_tauri::navigation::guard`, [Content security policy](#content-security-policy)),
+     dialog, deep-link, global shortcut, notification, autostart (`autostart::plugin`,
+     [Launch at login](#launch-at-login));
    - `on_page_load`: when the main window's page starts loading, `launch::hold` holds launch events until it
      listens again ([Launch queue](#launch-queue));
    - `on_menu_event` → `menu::clicked` (every item's id is a command id, [commands.md](commands.md));
@@ -54,14 +55,14 @@ the binary `daybook`. There is no database: the data is small JSON files in the 
    Before the builder, `app::start` binds the socket (`burrow_core::ipc::bind` with the instance lock), so a
    client connecting while the app builds waits instead of finding no instance.
 
-   Then `setup` runs: it logs the version, sets the app menu (`menu::build`), sends the initial launch
+   Then `setup` runs: it logs the version, shows the app menu (`menu::refresh`), sends the initial launch
    message's event (`launch::send`), reports the prototype import (`report_import`: the log and a launch notice,
    see [Prototype import](#prototype-import)), installs the action log, calls
    `commands::apply_settings(app, None, &settings)`, installs the vault service, search, the tray
    (`tray::install`) and the global shortcuts (`shortcuts::apply`), then each feature (calendar, presence, the
    scheduler, the wizard, status, Slack, music, TimeTracker, activity; calls after every follower subscribed;
    status rules, notifications), builds the overlay, installs the quick-notes presentation and the rail,
-   applies `DAYBOOK_WINDOW_FRAME` in debug builds (`apply_dev_frame`), serves the socket
+   applies `DAYBOOK_WINDOW_FRAME` in debug builds (`apply_dev_frame`, Burrow's `dev::window_frame` and `dev::place`), serves the socket
    (`serve_ipc`: Burrow's `ipc::serve` with `remote::Remote`; a bind error is logged and the app runs without
    handoff), registers `deep_link::listen`,
    installs Stage and the HTTP API, and shows the window in front (`window::show_main`) unless started with
@@ -87,9 +88,12 @@ changed HTTP API, tells TimeTracker and calls, refreshes the tray and emits `set
 
 ### Launch at login
 
-`autostart.rs` wraps `tauri-plugin-autostart` (`MacosLauncher::LaunchAgent`, started with `--hidden`; the
-agent lives in `~/Library/LaunchAgents`). The LaunchAgent is the truth and `settings.launchAtLogin` mirrors
-it: `status(app)` asks the plugin, `apply(app, enabled)` installs or removes the agent (`io` on failure), and
+`autostart.rs` wraps Burrow's `autostart` (a LaunchAgent through `tauri-plugin-autostart`, started with
+`--hidden`; the agent lives in `~/Library/LaunchAgents`). `plugin()` is `autostart::plugin_with_debug_agent`,
+so the debug build has a LaunchAgent of its own named after its product name (`Daybook (Debug)`) and never
+touches the installed app's. The LaunchAgent is the truth and `settings.launchAtLogin` mirrors it:
+`status(app)` is `autostart::is_on`, `apply(app, enabled)` is `autostart::set` (its `AutostartError` becomes
+`io` through `from_burrow_errors!`), and
 `set(app, state, enabled)` applies, then saves the setting through `commands::save_settings` and returns
 `status`. The agent records the bundle path at enable time: after moving the app, turn it off and on again.
 
@@ -101,14 +105,14 @@ runs; a later launch or the tray shows it.
 The main window is declared in `tauri.conf.json`: label `main`, title Daybook, 1200 × 800 (minimum 900 ×
 560), invisible until setup shows it, overlay title bar with hidden title, traffic lights at 20/28,
 transparent background with the `sidebar` vibrancy effect (`followsWindowActiveState`). The overlay panel
-(`window/panel/`) is built at setup, the Settings window (`window/settings.rs`) on first use; every window (`main`,
+(`window/panel/`) is built at setup, the Settings window (`window/settings.rs`, Burrow's `SettingsWindow`) on first use; every window (`main`,
 `panel`, `settings`, `quicknotes`, `rail`, `railtip`) shares the capability `capabilities/default.json`. Window behaviour,
 the overlay and focus hand-back: [windows.md](windows.md).
 
 | Event | Result |
 |---|---|
 | close button / ⌘W and ⌘Q (`window:close`, `window::close_focused`), Esc in a window (`window.close`) | the window in front hides (`window::close_requested`); with the last regular window the Dock icon goes and an active Daybook hands focus to the app with the topmost visible window (`window::native::focus_topmost_app`); the tray keeps running. With the overlay in front it closes instead |
-| `app:settings`, `settings:<page>`, the sidebar gear, Choose Vault… | `window::settings::open`: the Settings window on the pointer's screen, at the page, in front; the Dock icon shows |
+| `app:settings`, `settings:<page>`, the sidebar gear, Choose Vault… | `window::settings::open`: Burrow's `SettingsWindow::prepare` builds the window or sends it the page, then Daybook moves it to the pointer's screen, shows it in front; the Dock icon shows |
 | last window closed (`ExitRequested { code: None }`) | prevented |
 | "Open Daybook" (`hub:open`), a second `daybook` launch, `daybook focus`, Dock icon click (`RunEvent::Reopen`) | `window::show_main`: the Dock icon returns, the window moves to the pointer's screen, show, unminimize, focus |
 | `daybook show` | `window::show_main_in_background`: shown without taking focus |
@@ -118,7 +122,7 @@ the overlay and focus hand-back: [windows.md](windows.md).
 
 `show_main_in_background` emits `window_opened` when the window was hidden before (`main_visible`).
 `window/mod.rs` never sets the window theme, so its native appearance follows macOS (the page draws every surface
-opaquely). `bring_to_front` does nothing with `DAYBOOK_BACKGROUND=1` in debug builds.
+opaquely). `bring_to_front` does nothing with `DAYBOOK_BACKGROUND=1` in debug builds (Burrow's `dev::background`).
 
 ## AppState
 
@@ -320,7 +324,7 @@ Every message is logged by type (`IpcMessage::kind`, never the contents).
 | `quit` | `app.exit(0)` 200 ms after replying (`QUIT_DELAY`), so the reply reaches the sender | `null` |
 | `status` | `remote::status_report` | `StatusReport` |
 | `cli { words, json }` | `automation::cli::answer`: parses the words and runs the action or command | `CliReply` |
-| `eval { js }` | `dev::eval` ([Dev hooks](#dev-hooks)) | `null` |
+| `eval { js }` | Burrow's `dev::eval` ([Dev hooks](#dev-hooks)) | `null` |
 
 A message that starts the app is sent to the launch queue in `setup` instead, so `show` and `focus` reach
 the page as `activate` once it listens.
@@ -562,10 +566,14 @@ again, since the prototype's `slack-token.bin` is encrypted for it alone); `Impo
 
 ## Native menu
 
-`menu/mod.rs` builds the app menu from bus commands with the keys of `menu/command_shortcuts.rs`; items whose
-command is unknown are left out. It is built once; `menu::sync_enabled` enables and disables its items in
-place on every `tray::refresh` ([ADR 0045](adr/0045-menus-are-updated-in-place.md)), and `menu::rebuild`
-replaces it only while a shortcut is recorded. The menus, keys and clicks: [commands.md](commands.md#app-menu); the keys also
+`menu/mod.rs` writes the app menu as Burrow's table (`menu::menus`: `MenuSpec`, `Item`, `Native`) with the
+fixed keys of `menu/command_shortcuts.rs`. `menu::refresh` resolves it with `plan_with` against the bus (items
+whose command is unknown are left out, each item gets its enabled state) and shows the plan through Burrow's
+`MenuBar`, managed state: states change in place, the bar is built again only when items or keys change
+([ADR 0045](adr/0045-menus-are-updated-in-place.md)). It runs at setup, on every `tray::refresh` and from
+`shortcuts_pause`: while Settings records a shortcut (`shortcuts::paused`) the plan has `keys_paused`, so no
+item carries its key and macOS's own items (About, Hide, Edit's, Window's) are left out; the menus keep their
+titles. The menu-bar menu (the tray) stays Daybook's (`tray.rs`, `menu/model.rs`). The menus, keys and clicks: [commands.md](commands.md#app-menu); the keys also
 in [ux.md](ux.md#menu-bar).
 
 - **README.** Help → README runs `app:readme` (`help::open_readme`): the `README.md` bundled as a resource
@@ -660,18 +668,24 @@ error travels as `IpcError { kind, message }` (`From<AppError>`).
 
 ## Dev hooks
 
-`dev.rs` is compiled into debug builds only (`#[cfg(debug_assertions)]` on the module and its call sites), so
-scripts in `scripts/dev/` can drive the app without disturbing the user:
+Burrow's `dev` and Daybook's `dev.rs` are compiled into debug builds only (`#[cfg(debug_assertions)]` on the
+modules and their call sites), so scripts in `scripts/dev/` can drive the app without disturbing the user.
+Burrow's functions take Daybook's prefix, `dev::PREFIX` (`DAYBOOK`):
 
-- `window_frame()`: `DAYBOOK_WINDOW_FRAME="x,y,width,height"` (logical points) places the main window at
-  startup (`app::apply_dev_frame`); anything but four finite numbers with a positive size is ignored.
-- `background()`: `DAYBOOK_BACKGROUND=1` keeps `window::bring_to_front` from taking focus.
-- `eval(app, js)`: runs `IpcMessage::Eval` (sent by `scripts/dev/js.sh`) in the main window, or in the window
-  named by a first line `@<label>`.
+- `dev::window_frame(PREFIX)`: `DAYBOOK_WINDOW_FRAME="x,y,width,height"` (logical points) places the main
+  window at startup (`app::apply_dev_frame` with `dev::place`); anything but four finite numbers with a
+  positive size is ignored.
+- `dev::background(PREFIX)`: `DAYBOOK_BACKGROUND=1` keeps `window::bring_to_front` from taking focus.
+- `dev::eval(app, window::MAIN, js)`: runs `IpcMessage::Eval` (sent by `scripts/dev/js.sh`) in the main
+  window, or in the window named by a first line `@<label>`.
+
+Daybook's own, in `dev.rs`:
+
 - `demo_events(from, to)`: the made-up events `calendar/mod.rs` shows instead of EventKit
   ([ADR 0033](adr/0033-the-debug-build-runs-on-demo-data.md)): `scripts/dev/demo/events.json`, compiled in,
-  or the file in `DAYBOOK_DEMO_EVENTS`; `DAYBOOK_REAL_CALENDAR=1` reads the calendar (`events_from` with an
-  `EventSource`).
+  or the file in `DAYBOOK_DEMO_EVENTS` (`dev::var`); `DAYBOOK_REAL_CALENDAR=1` reads the calendar
+  (`dev::flag`; `events_from` with an `EventSource`).
+- the commands `dev_edit_today_note` and `dev_wizard_fire` ([Tauri commands](#tauri-commands)).
 
 `DAYBOOK_DEV_TERMINAL` (`scripts/dev/launch.sh`) and `DAYBOOK_SIGN_IDENTITY` (`scripts/sign-app.sh`) are read
 by the scripts, not by the app.
@@ -702,7 +716,6 @@ dev-dependency on itself turns on for integration tests ([ADR 0006](adr/0006-tes
 | `tauri-plugin-opener` | web links, the log folder, the README, Finder reveal |
 | `tauri-plugin-dialog` | the folder panel |
 | `tauri-plugin-deep-link` | `daybook://` links |
-| `tauri-plugin-autostart` | launch at login (LaunchAgent) |
 | `tauri-plugin-global-shortcut` | global shortcuts ([commands.md](commands.md#global-shortcuts)) |
 | `tauri-plugin-notification` | notifications (`notify.rs`): failed commands nobody waits for |
 | `reqwest` (rustls, form) | the only HTTP client, in `net.rs` ([ADR 0020](adr/0020-network-only-to-listed-hosts.md)) |
@@ -724,7 +737,8 @@ dev-dependency on itself turns on for integration tests ([ADR 0006](adr/0006-tes
 | `regex` | note edits ([vault.md](vault.md#sections)) |
 | `tempfile` (dev, and optional behind `test-util`) | store, socket and README tests |
 
-No database. The only network access is `net.rs`. The library builds as `rlib`. The release profile uses LTO,
+No database. The only network access is `net.rs`; `tests/no_network.rs` (Burrow's `no_network`) fails when a
+network crate other than `reqwest` and its hyper stack is declared or resolved, a server crate included. The library builds as `rlib`. The release profile uses LTO,
 `codegen-units = 1`, `opt-level = 3` and strip, and keeps `panic = "unwind"` ([ADR 0005](adr/0005-panic-unwind.md)). The toolchain is
 pinned to stable in `rust-toolchain.toml`; edition 2024.
 
@@ -742,6 +756,6 @@ pinned to stable in `rust-toolchain.toml`; edition 2024.
 `app.security.devCsp` applies under `tauri dev`: the same, plus inline scripts and Vite's HMR websocket on
 `localhost:1420`/`1421`.
 
-Every webview also gets the navigation guard (`window/navigation.rs`, registered in `app.rs`): a navigation to
+Every webview also gets Burrow's navigation guard (`burrow_tauri::navigation::guard`, registered in `app.rs`): a navigation to
 anything but the bundled pages (and the dev server in debug builds) is blocked and logged; web links open in
 the browser through `open_url`.

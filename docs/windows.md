@@ -6,7 +6,7 @@ in.
 | Window | Label | Kind | Level | Focus |
 |---|---|---|---|---|
 | Daybook window | `main` | regular window (`tauri.conf.json`) | normal | takes focus and activates Daybook; brings the Dock icon |
-| Settings | `settings` | regular window (`window/settings.rs`), built on first use | normal | takes focus and activates Daybook; brings the Dock icon |
+| Settings | `settings` | regular window (`window/settings.rs`, Burrow's `SettingsWindow`), built on first use | normal | takes focus and activates Daybook; brings the Dock icon |
 | Overlay | `panel` | non-activating `NSPanel` (`window/panel/`) | pop-up menu (101), sticky views floating (3) | takes the keyboard without activating Daybook |
 | Quick notes editor | `quicknotes` | regular window (`window/quick_notes.rs`), built on first use | floating | takes focus and activates Daybook; no Dock icon; stays open on blur |
 | Rail | `rail` | inert `NSPanel` (`rail/`), built hidden at start | floating (3), on every Space and over full-screen apps | never takes focus; clicks land without activating Daybook |
@@ -15,10 +15,9 @@ in.
 | File | Holds |
 |---|---|
 | `mod.rs` | the Daybook window: show (on the pointer's screen), hide, the Dock icon; closing a regular window |
-| `settings.rs` | the Settings window, its page ids (`PAGES`) and former pages (`SECTIONS`, `page_of`) |
+| `settings.rs` | the Settings window (Burrow's `SettingsWindow`, moved to the pointer's screen), its page ids (`PAGES`) and former pages (`SECTIONS`, `page_of`) |
 | `quick_notes.rs` | the quick-notes editor window: open on a topic, focus, hide with its frame kept |
 | `presentation.rs` | the quick-notes editor's presentation mode ([Presentation](#quick-notes-editor)) |
-| `navigation.rs` | `guard`: keeps every webview on the app's own pages (`is_app_page`); web links open in the browser ([ADR 0037](adr/0037-hardened-runtime-strict-csp-and-no-navigation.md)) |
 | `display.rs` | pure geometry: `Rect`, `Screen`, `frame_on_display`, `screen_at`, `top_center` |
 | `front_app.rs` | `FrontApp` and the pure close decision `hand_back` |
 | `native.rs` | AppKit: screens, the pointer, window frames, the frontmost app, activating and hiding apps |
@@ -29,6 +28,10 @@ in.
 | `panel/handshake.rs` | `Handshake`: waits per session for the page's answer |
 | `panel/native.rs` | the panel class swap and its Space, level, opacity and key calls |
 | `panel/commands.rs` | the Tauri commands |
+
+Every webview gets Burrow's navigation guard (`burrow_tauri::navigation::guard`, registered in `app.rs`):
+only the app's own pages load; web links open in the browser
+([ADR 0037](adr/0037-hardened-runtime-strict-csp-and-no-navigation.md)).
 
 ## What needed objc2
 
@@ -153,11 +156,12 @@ its windows are hidden.
 `window::settings::open(app, page)` (`app:settings` without a page, `settings:<page>` with one; the sidebar
 gear and Choose Vault… too):
 
-1. The first time it builds the window: `Settings`, 880 × 720 (at least 760 × 560), not maximizable, an
-   overlay title bar with hidden title and the traffic lights at 20/22, loading
-   `src/windows/settings/index.html?page=<page>`.
+1. Burrow's `SettingsWindow::prepare` (`settings_window()`: label `settings`, the page, `open_settings`) builds
+   the window hidden the first time: `Settings`, 880 × 720 (at least 760 × 560), not maximizable, an overlay
+   title bar with hidden title and the traffic lights at 20/22, loading
+   `src/windows/settings/index.html?page=<page>` (percent-encoded).
 2. Later it sends the page as `open_settings`; without a page the window stays where it was.
-3. It shows the Dock icon, moves the window to the pointer's screen, shows it and brings it forward.
+3. Daybook shows the Dock icon, moves the window to the pointer's screen, shows it and brings it forward.
 
 Closing hides the window, so it keeps its page and scroll. `PAGES` lists every page id with its title in
 the page list's order; `SECTIONS` the former pages that are now a group of one (`vault`, `calendar`, `slack`,

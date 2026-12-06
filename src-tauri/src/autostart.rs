@@ -1,36 +1,30 @@
-//! Launch at login: a LaunchAgent written by `tauri-plugin-autostart` that starts the app with
-//! `--hidden`. The LaunchAgent is the truth; `settings.launchAtLogin` mirrors it and is applied
-//! again on every start (`commands::apply_settings`).
+//! Launch at login through Burrow's `autostart`: a LaunchAgent written by `tauri-plugin-autostart` that
+//! starts the app with `--hidden`. The LaunchAgent is the truth; `settings.launchAtLogin` mirrors it and
+//! is applied again on every start (`commands::apply_settings`).
 
-use tauri::{AppHandle, State};
-use tauri_plugin_autostart::ManagerExt;
+use burrow_tauri::autostart;
+use tauri::plugin::TauriPlugin;
+use tauri::{AppHandle, State, Wry};
 
 use crate::commands;
-use crate::error::{AppError, AppResult};
+use crate::error::AppResult;
 use crate::state::AppState;
+
+/// Burrow's plugin, started with `--hidden`; the debug build gets a LaunchAgent of its own under its
+/// product name, so trying launch at login there never touches the installed app's.
+pub fn plugin() -> TauriPlugin<Wry> {
+    autostart::plugin_with_debug_agent(&["--hidden"], crate::APP_NAME)
+}
 
 /// Whether the LaunchAgent is installed.
 pub fn status(app: &AppHandle) -> bool {
-    app.autolaunch().is_enabled().unwrap_or(false)
+    autostart::is_on(app)
 }
 
 /// Installs or removes the LaunchAgent unless it already matches.
 pub fn apply(app: &AppHandle, enabled: bool) -> AppResult<()> {
-    if status(app) == enabled {
-        return Ok(());
-    }
-    let autolaunch = app.autolaunch();
-    let result = if enabled {
-        autolaunch.enable()
-    } else {
-        autolaunch.disable()
-    };
-    result.map_err(|e| {
-        AppError::Io(format!(
-            "Couldn't turn launch at login {}: {e}",
-            if enabled { "on" } else { "off" }
-        ))
-    })
+    autostart::set(app, enabled)?;
+    Ok(())
 }
 
 /// Applies the choice, then stores it in the settings; returns whether it is on now.

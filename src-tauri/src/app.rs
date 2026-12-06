@@ -8,7 +8,6 @@ use std::time::Duration;
 use burrow_core::instance::InstanceLock;
 use tauri::webview::PageLoadEvent;
 use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
-use tauri_plugin_autostart::MacosLauncher;
 
 use crate::cli::LogLevel;
 use crate::handlers::handlers;
@@ -50,6 +49,7 @@ pub fn start(
         .manage(rail::RailState::default())
         .manage(commands_bus())
         .manage(shortcuts::Pause::default())
+        .manage(burrow_tauri::menu::MenuBar::new())
         .manage(tray::Shown::default())
         .manage(deep_link::PendingLinks::default())
         .manage(crate::automation::link::LinkQuestions::default())
@@ -66,15 +66,12 @@ pub fn start(
             Ok(())
         }))
         .plugin(tauri_plugin_opener::init())
-        .plugin(crate::window::navigation::guard())
+        .plugin(burrow_tauri::navigation::guard())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_notification::init())
-        .plugin(tauri_plugin_autostart::init(
-            MacosLauncher::LaunchAgent,
-            Some(vec!["--hidden"]),
-        ))
+        .plugin(crate::autostart::plugin())
         .on_page_load(|webview, payload| {
             if payload.event() == PageLoadEvent::Started && webview.label() == window::MAIN {
                 launch::hold(webview.app_handle());
@@ -91,7 +88,7 @@ pub fn start(
         .setup(move |app| {
             log::info!("Daybook {} started", env!("CARGO_PKG_VERSION"));
             let state = app.state::<AppState>();
-            app.set_menu(menu::build(app.handle())?)?;
+            menu::refresh(app.handle());
             if let Some(event) = LaunchEvent::from_message(initial) {
                 launch::send(app.handle(), event);
             }
@@ -213,14 +210,14 @@ fn open_state(config_dir: &Path) -> AppState {
 
 #[cfg(debug_assertions)]
 fn apply_dev_frame(app: &tauri::App) {
-    let (Some((x, y, w, h)), Some(window)) = (
-        crate::dev::window_frame(),
+    use burrow_tauri::dev;
+    let (Some(frame), Some(window)) = (
+        dev::window_frame(crate::dev::PREFIX),
         app.get_webview_window(crate::window::MAIN),
     ) else {
         return;
     };
-    let _ = window.set_position(tauri::LogicalPosition::new(x, y));
-    let _ = window.set_size(tauri::LogicalSize::new(w, h));
+    dev::place(&window, frame);
 }
 
 /// Without the socket the app still runs, only without single-instance handoff.

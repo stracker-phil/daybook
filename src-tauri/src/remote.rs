@@ -159,7 +159,7 @@ pub async fn handle(app: AppHandle, message: IpcMessage) -> HandlerResult {
         }
         #[cfg(debug_assertions)]
         IpcMessage::Eval { js } => {
-            crate::dev::eval(&app, &js);
+            burrow_tauri::dev::eval(&app, window::MAIN, &js);
             Ok(serde_json::Value::Null)
         }
     }

@@ -38,7 +38,11 @@ launch and commit at the end of every step.
 - **Helpers** are in `test_support` (Burrow's `burrow_core::test_util`, re-exported in `lib.rs`): `temp_config_dir`,
   a fresh 0700 temp dir standing in for the config dir. They compile with `cfg(test)` or the `test-util` feature
   ([ADR 0006](adr/0006-test-doubles-behind-test-util.md)); the crate lists itself as a dev-dependency with
-  `test-util`, so integration tests in `src-tauri/tests/` (none yet) would see them.
+  `test-util`, so integration tests in `src-tauri/tests/` see them.
+- **Network decision:** `src-tauri/tests/no_network.rs` runs Burrow's `no_network` checks
+  (`declared_network_dependencies_with`, `resolved_network_crates_with`, `cargo tree --offline`) with a few
+  extra crate names, and pins the result to `reqwest` and its hyper stack ([ADR 0020](adr/0020-network-only-to-listed-hosts.md)):
+  a new network or server crate fails it. It runs with the Rust tests.
 - **Prototype oracles:** when a step ports a prototype module, its Vitest tests (`P/tests/`) become Rust tests
   of the ported module and are its acceptance test.
 - **Socket tests** (`ipc.rs`) bind Burrow's socket in a temp dir with an instance lock, serve it with a
@@ -104,8 +108,8 @@ scripts/dev/js.sh 'daybook.getState().setInspectorTab("activity")'
 scripts/dev/js.sh 'daybook.getState().toggleSidebar()'
 ```
 
-`launch.sh` sets `DAYBOOK_WINDOW_FRAME` and `DAYBOOK_BACKGROUND=1`. Rust reads both in `dev.rs`, a module
-compiled into debug builds only. JavaScript eval over the socket is compiled out of release builds as well.
+`launch.sh` sets `DAYBOOK_WINDOW_FRAME` and `DAYBOOK_BACKGROUND=1`. Rust reads both through Burrow's `dev`
+with the prefix in `dev.rs` (`PREFIX`), modules compiled into debug builds only. JavaScript eval over the socket is compiled out of release builds as well.
 Never use AppleScript clicks or keystrokes to drive the app; they need focus.
 
 ### Signing
