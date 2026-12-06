@@ -1,19 +1,20 @@
-import { useEffect, useRef } from "react";
-import { api } from "../../api";
+import { useEffect, useRef, useState } from "react";
+import { api, type Settings } from "../../api";
 import { handleKeydown, setQuickNoteLoaded } from "../../commands";
-import { applyAppearance, useSystemDark } from "../../lib/theme";
+import { useSettingsLook } from "../../lib/theme";
 import { useStore } from "../../state/store";
 import { MarkdownEditor, type MarkdownEditorHandle } from "./MarkdownEditor";
 import { usePresentationFont, usePresenting } from "./presentation";
 import { useQuickNote, type SaveStatus } from "./useQuickNote";
 
 function useAppearance() {
-  const dark = useSystemDark();
+  const [settings, setSettings] = useState<Settings | null>(null);
   useEffect(() => {
-    void api.getSettings().then((settings) => applyAppearance(settings, dark), () => {});
-    const unlisten = api.onSettingsChanged((settings) => applyAppearance(settings, dark));
+    void api.getSettings().then(setSettings, () => {});
+    const unlisten = api.onSettingsChanged(setSettings);
     return () => void unlisten.then((fn) => fn()).catch(() => {});
-  }, [dark]);
+  }, []);
+  useSettingsLook(settings);
 }
 
 const STATUS_TEXT: Record<Exclude<SaveStatus["kind"], "error">, string> = {

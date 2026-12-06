@@ -1,80 +1,62 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-
-const system = vi.hoisted(() => {
-  const state = { dark: false };
-  window.matchMedia = ((query: string) => ({
-    get matches() {
-      return state.dark;
-    },
-    media: query,
-    onchange: null,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    addListener: () => {},
-    removeListener: () => {},
-    dispatchEvent: () => false,
-  }));
-  return state;
-});
-
-import { applyAppearance, applyInitialLook, resolveLook, schemeLook } from "./theme";
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { applyInitialLook, applySettingsLook, schemesOf, useSettingsLook } from "./theme";
 import { settings } from "../test/settings";
 
-type Scheme = "default" | "light" | "dark";
+const root = document.documentElement;
+const originalMatchMedia = window.matchMedia;
 
-describe("schemeLook", () => {
-  it.each<[Scheme, string, string]>([
-    ["default", "light", "dark"],
-    ["light", "light", "light"],
-    ["dark", "dark", "dark"],
-  ])("gives the %s scheme %s content and a %s sidebar", (scheme, content, sidebar) => {
-    expect(schemeLook(scheme)).toEqual({ content, sidebar });
+function installMatchMedia(dark: boolean) {
+  const listeners = new Set<() => void>();
+  const media = {
+    matches: dark,
+    addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+    removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
+  };
+  window.matchMedia = vi.fn(() => media) as unknown as typeof window.matchMedia;
+  return {
+    switchTo(nowDark: boolean) {
+      media.matches = nowDark;
+      listeners.forEach((listener) => listener());
+    },
+  };
+}
+
+beforeEach(() => {
+  delete root.dataset.scheme;
+  delete root.dataset.accent;
+  root.style.removeProperty("--ui-font-size");
+  root.style.removeProperty("--data-font-size");
+});
+
+afterEach(() => {
+  window.matchMedia = originalMatchMedia;
+});
+
+const split = settings({ lightScheme: "default", darkScheme: "light", accent: "teal" });
+
+describe("schemesOf", () => {
+  it("pairs the light and dark mode schemes of the settings", () => {
+    expect(schemesOf({ lightScheme: "light", darkScheme: "default" })).toEqual({ light: "light", dark: "default" });
   });
 });
 
-describe("resolveLook", () => {
-  it.each<[Scheme, Scheme, boolean, string, string]>([
-    ["default", "dark", false, "light", "dark"],
-    ["default", "dark", true, "dark", "dark"],
-    ["light", "light", false, "light", "light"],
-    ["light", "light", true, "light", "light"],
-    ["dark", "default", false, "dark", "dark"],
-    ["dark", "default", true, "light", "dark"],
-    ["default", "default", false, "light", "dark"],
-    ["default", "default", true, "light", "dark"],
-    ["dark", "dark", false, "dark", "dark"],
-    ["light", "dark", false, "light", "light"],
-    ["light", "dark", true, "dark", "dark"],
-    ["dark", "light", false, "dark", "dark"],
-    ["dark", "light", true, "light", "light"],
-  ])("light %s and dark %s (system dark: %s) give %s content and a %s sidebar", (lightScheme, darkScheme, systemDark, content, sidebar) => {
-    expect(resolveLook({ lightScheme, darkScheme }, systemDark)).toEqual({ content, sidebar });
-  });
-});
-
-describe("applyAppearance", () => {
-  const root = document.documentElement;
-
-  it("sets the tones of the light mode scheme while macOS is light", () => {
-    applyAppearance(settings({ lightScheme: "default", darkScheme: "light" }), false);
-    expect(root.dataset.content).toBe("light");
-    expect(root.dataset.sidebar).toBe("dark");
+describe("applySettingsLook", () => {
+  it("sets the light mode scheme while macOS is light", () => {
+    installMatchMedia(false);
+    applySettingsLook(split);
+    expect(root.dataset.scheme).toBe("default");
   });
 
-  it("sets the tones of the dark mode scheme while macOS is dark", () => {
-    applyAppearance(settings({ lightScheme: "default", darkScheme: "light" }), true);
-    expect(root.dataset.content).toBe("light");
-    expect(root.dataset.sidebar).toBe("light");
-  });
-
-  it("makes everything dark when the light mode scheme is Dark", () => {
-    applyAppearance(settings({ lightScheme: "dark" }), false);
-    expect(root.dataset.content).toBe("dark");
-    expect(root.dataset.sidebar).toBe("dark");
+  it("sets the dark mode scheme while macOS is dark", () => {
+    installMatchMedia(true);
+    applySettingsLook(split);
+    expect(root.dataset.scheme).toBe("light");
   });
 
   it("sets the accent", () => {
-    applyAppearance(settings({ accent: "teal" }), false);
+    installMatchMedia(false);
+    applySettingsLook(settings({ accent: "teal" }));
     expect(root.dataset.accent).toBe("teal");
   });
 
@@ -83,39 +65,98 @@ describe("applyAppearance", () => {
     ["medium", "13px", "12px"],
     ["large", "15px", "14px"],
   ] as const)("sets the %s text size as %s for the interface and %s for data", (textSize, ui, data) => {
-    applyAppearance(settings({ textSize }), false);
+    installMatchMedia(false);
+    applySettingsLook(settings({ textSize }));
     expect(root.style.getPropertyValue("--ui-font-size")).toBe(ui);
     expect(root.style.getPropertyValue("--data-font-size")).toBe(data);
+  });
+
+  it("falls back to the medium text size for an unknown one", () => {
+    installMatchMedia(false);
+    applySettingsLook(settings({ textSize: "huge" as never }));
+    expect(root.style.getPropertyValue("--ui-font-size")).toBe("13px");
+    expect(root.style.getPropertyValue("--data-font-size")).toBe("12px");
+  });
+});
+
+describe("useSettingsLook", () => {
+  it("sets the light mode scheme and the accent while macOS is light", () => {
+    installMatchMedia(false);
+    renderHook(() => useSettingsLook(split));
+    expect(root.dataset.scheme).toBe("default");
+    expect(root.dataset.accent).toBe("teal");
+  });
+
+  it("sets the dark mode scheme while macOS is dark", () => {
+    installMatchMedia(true);
+    renderHook(() => useSettingsLook(split));
+    expect(root.dataset.scheme).toBe("light");
+  });
+
+  it("follows a macOS change between light and dark", () => {
+    const system = installMatchMedia(false);
+    renderHook(() => useSettingsLook(split));
+    act(() => system.switchTo(true));
+    expect(root.dataset.scheme).toBe("light");
+    act(() => system.switchTo(false));
+    expect(root.dataset.scheme).toBe("default");
+  });
+
+  it("applies a changed scheme setting", () => {
+    installMatchMedia(false);
+    const { rerender } = renderHook(({ s }) => useSettingsLook(s), { initialProps: { s: split } });
+    rerender({ s: settings({ lightScheme: "dark", accent: "red" }) });
+    expect(root.dataset.scheme).toBe("dark");
+    expect(root.dataset.accent).toBe("red");
+  });
+
+  it.each([
+    ["small", "12px", "11px"],
+    ["large", "15px", "14px"],
+  ] as const)("sets the %s text size as %s for the interface and %s for data", (textSize, ui, data) => {
+    installMatchMedia(false);
+    renderHook(() => useSettingsLook(settings({ textSize })));
+    expect(root.style.getPropertyValue("--ui-font-size")).toBe(ui);
+    expect(root.style.getPropertyValue("--data-font-size")).toBe(data);
+  });
+
+  it("falls back to the medium text size for an unknown one", () => {
+    installMatchMedia(false);
+    renderHook(() => useSettingsLook(settings({ textSize: "huge" as never })));
+    expect(root.style.getPropertyValue("--ui-font-size")).toBe("13px");
+  });
+
+  it("uses the default scheme in light mode and the system accent until settings load", () => {
+    installMatchMedia(false);
+    renderHook(() => useSettingsLook(null));
+    expect(root.dataset.scheme).toBe("default");
+    expect(root.dataset.accent).toBe("system");
+  });
+
+  it("uses the dark scheme in dark mode until settings load", () => {
+    installMatchMedia(true);
+    renderHook(() => useSettingsLook(null));
+    expect(root.dataset.scheme).toBe("dark");
+    expect(root.dataset.accent).toBe("system");
   });
 });
 
 describe("applyInitialLook", () => {
-  const root = document.documentElement;
-  afterEach(() => {
-    system.dark = false;
+  it("uses the default scheme while macOS is light", () => {
+    installMatchMedia(false);
+    applyInitialLook();
+    expect(root.dataset.scheme).toBe("default");
   });
 
-  it("uses the Default scheme while macOS is light", () => {
-    system.dark = false;
-    delete root.dataset.content;
-    delete root.dataset.sidebar;
+  it("uses the dark scheme while macOS is dark", () => {
+    installMatchMedia(true);
     applyInitialLook();
-    expect(root.dataset.content).toBe("light");
-    expect(root.dataset.sidebar).toBe("dark");
+    expect(root.dataset.scheme).toBe("dark");
   });
 
   it("follows the macOS accent", () => {
-    delete root.dataset.accent;
+    installMatchMedia(false);
     applyInitialLook();
     expect(root.dataset.accent).toBe("system");
-  });
-
-  it("uses the Dark scheme while macOS is dark", () => {
-    system.dark = true;
-    delete root.dataset.content;
-    delete root.dataset.sidebar;
-    applyInitialLook();
-    expect(root.dataset.content).toBe("dark");
-    expect(root.dataset.sidebar).toBe("dark");
   });
 });

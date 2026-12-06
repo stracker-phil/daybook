@@ -107,8 +107,8 @@ Changing the accent, the main write path today:
    `launchAtLogin`, through `autostart::apply`), the daily-notes watcher, search, global shortcuts, the rail,
    the HTTP API, TimeTracker, calls and the tray; then it emits `settings_changed`.
 5. The saved `Settings` comes back as the command's result; the slice stores it, and each window's root
-   (`App`, `SettingsApp`, the overlay and the quick-notes editor) calls `applyAppearance` (`lib/theme.ts`),
-   which sets `data-content`, `data-sidebar`, `data-accent` and the font sizes on `<html>`.
+   (`App`, `SettingsApp`, the overlay and the quick-notes editor) calls `useSettingsLook` or `applySettingsLook` (`lib/theme.ts`),
+   which set `data-scheme`, `data-accent` and the font sizes on `<html>` through Burrow's appearance.
 
 ## A CLI request, end to end
 

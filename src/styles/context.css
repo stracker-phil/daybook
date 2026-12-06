@@ -1,15 +1,15 @@
 /* A context's colour as `--context` (text, dots, pills) and `--context-tint` (selection, highlights), on any element
    with `data-context`; the root carries the current context's, and the sidebar takes it in its own tone. Built from
    the palettes' hues, so each scheme keeps its contrast (docs/ux.md, Context colours). */
-[data-context="blue"], [data-context="blue"] .sidebar { --context: var(--a-blue); }
-[data-context="purple"], [data-context="purple"] .sidebar { --context: var(--a-purple); }
-[data-context="pink"], [data-context="pink"] .sidebar { --context: var(--a-magenta); }
-[data-context="red"], [data-context="red"] .sidebar { --context: var(--a-red); }
-[data-context="orange"], [data-context="orange"] .sidebar { --context: var(--a-orange); }
-[data-context="yellow"], [data-context="yellow"] .sidebar { --context: var(--a-gold); }
+[data-context="blue"], [data-context="blue"] .sidebar { --context: var(--accent-hue-blue); }
+[data-context="purple"], [data-context="purple"] .sidebar { --context: var(--accent-hue-purple); }
+[data-context="pink"], [data-context="pink"] .sidebar { --context: var(--accent-hue-magenta); }
+[data-context="red"], [data-context="red"] .sidebar { --context: var(--accent-hue-red); }
+[data-context="orange"], [data-context="orange"] .sidebar { --context: var(--accent-hue-orange); }
+[data-context="yellow"], [data-context="yellow"] .sidebar { --context: var(--accent-hue-gold); }
 [data-context="green"], [data-context="green"] .sidebar { --context: var(--a-green); }
-[data-context="teal"], [data-context="teal"] .sidebar { --context: var(--a-teal); }
-[data-context="graphite"], [data-context="graphite"] .sidebar { --context: var(--a-graphite); }
+[data-context="teal"], [data-context="teal"] .sidebar { --context: var(--accent-hue-teal); }
+[data-context="graphite"], [data-context="graphite"] .sidebar { --context: var(--accent-hue-graphite); }
 /* `--context-text` caps the lightness like `--accent-text`, so yellow stays readable on light surfaces; `--on-context`
    is the mark on a context fill: white as macOS draws checkboxes, near-black only on yellow. */
 [data-context], [data-context] .sidebar {

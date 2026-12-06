@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api, type ActivitySession, type OfferOff, type PanelSession, type StatusRequest } from "../../api";
 import { useTabTrap } from "../../lib/useTabTrap";
-import { applyAppearance, systemIsDark } from "../../lib/theme";
+import { applySettingsLook } from "../../lib/theme";
 import { useContextColor } from "../../lib/useContextColor";
 import { handlePanelKeydown, installPanelCommands } from "./commands";
 import { DRAG_REGION } from "./dragRegion";
@@ -80,7 +80,7 @@ export function PanelApp() {
   }, []);
 
   useEffect(() => {
-    if (session) void api.getSettings().then((settings) => applyAppearance(settings, systemIsDark()), () => {});
+    if (session) void api.getSettings().then(applySettingsLook, () => {});
   }, [session]);
 
   // Rendered: report the height so the window opens at its size, then the first painted frame.

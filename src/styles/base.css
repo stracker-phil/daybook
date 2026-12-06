@@ -33,14 +33,14 @@ input, textarea, .selectable { user-select: text; -webkit-user-select: text; }
 
 /* Inset groups (docs/ux.md, Surfaces): each screen's own rule sets only its padding. */
 .settings-card {
-  background: var(--fill-quiet); border-radius: var(--radius);
+  background: var(--fill-subtle); border-radius: var(--radius);
 }
 
-.hint { font-size: var(--fs-meta); color: var(--o3); }
-.muted { color: var(--o2); }
+.hint { font-size: var(--fs-meta); color: var(--text-muted); }
+.muted { color: var(--text-secondary); }
 .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-.o2 { color: var(--o2); }
-.o3 { color: var(--o3); }
+.o2 { color: var(--text-secondary); }
+.o3 { color: var(--text-muted); }
 .spacer { flex: 1; }
 .grow-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dimmed { opacity: 0.55; }

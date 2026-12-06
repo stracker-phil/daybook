@@ -1,5 +1,5 @@
 /* The light sidebar of the Light scheme: macOS's light sidebar grey. */
-[data-sidebar="light"] {
+[data-scheme="light"] {
   --sidebar-bg: #ebebeb;
   --sidebar-text: #262626;
   --sidebar-strong: #000000;

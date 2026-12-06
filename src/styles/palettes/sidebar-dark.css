@@ -1,5 +1,5 @@
 /* The dark sidebar, as the prototype draws it: #212121 with white labels and icons. */
-[data-sidebar="dark"] {
+[data-scheme="default"], [data-scheme="dark"] {
   --sidebar-bg: #212121;
   --sidebar-text: #ffffff;
   --sidebar-strong: #ffffff;

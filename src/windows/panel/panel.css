@@ -6,9 +6,9 @@
 .panel-root, .panel-card {
   --fg: var(--text-strong);
   --text: var(--fg);
-  --o2: color-mix(in srgb, var(--fg) 60%, transparent);
-  --o3: color-mix(in srgb, var(--fg) 40%, transparent);
-  --line: color-mix(in srgb, var(--fg) 10%, transparent);
+  --text-secondary: color-mix(in srgb, var(--fg) 60%, transparent);
+  --text-muted: color-mix(in srgb, var(--fg) 40%, transparent);
+  --border: color-mix(in srgb, var(--fg) 10%, transparent);
   --list-selection: color-mix(in srgb, var(--fg) 10%, transparent);
   --control-subtle: color-mix(in srgb, var(--fg) 5%, transparent);
 }
@@ -23,23 +23,23 @@
   position: absolute; top: 0; left: 0; right: 0; z-index: 10; display: flex; justify-content: center; height: 10px;
   opacity: 0; transition: opacity var(--motion-base) var(--ease-out);
 }
-.panel-grabber::before { content: ""; width: 36px; height: 4px; margin-top: 4px; border-radius: 999px; background: var(--line); }
+.panel-grabber::before { content: ""; width: 36px; height: 4px; margin-top: 4px; border-radius: 999px; background: var(--border); }
 .panel-root:hover .panel-grabber { opacity: 1; }
 
 /* ---------- shared parts (parts/) ---------- */
 /* The prompt: tight above a field, 8px above anything else. */
-.panel-heading { padding: 12px 16px 8px; font-size: 11px; line-height: 14px; font-weight: 500; color: var(--o2); }
+.panel-heading { padding: 12px 16px 8px; font-size: 11px; line-height: 14px; font-weight: 500; color: var(--text-secondary); }
 .panel-heading:has(+ .palette-input) { padding-bottom: 0; }
 
-.palette-input { flex: none; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 8px 0 16px; color: var(--o2); }
+.palette-input { flex: none; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 8px 0 16px; color: var(--text-secondary); }
 .palette-input > svg { flex: none; width: 20px; height: 20px; }
 .palette-input input {
   flex: 1; min-width: 0; height: 100%; padding: 0; border: none; outline: none; background: none;
   font-size: 16px; line-height: 22px; color: var(--text);
 }
-.palette-input input::placeholder { color: var(--o3); }
+.palette-input input::placeholder { color: var(--text-muted); }
 
-.palette-list { list-style: none; margin: 0; padding: 4px 6px; max-height: 400px; overflow: auto; border-top: 1px solid var(--line); outline: none; }
+.palette-list { list-style: none; margin: 0; padding: 4px 6px; max-height: 400px; overflow: auto; border-top: 1px solid var(--border); outline: none; }
 .palette-list > li:not(.palette-section) {
   display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px; border-radius: 6px;
   font-size: 13px; line-height: 18px; color: var(--text); cursor: default;
@@ -47,8 +47,8 @@
 .palette-list > li > svg { flex: none; width: 16px; height: 16px; }
 .palette-list li.active { background: var(--list-selection); }
 .palette-list.tint li.active { background: var(--context-tint, var(--list-selection)); }
-.palette-list > li.palette-section { padding: 8px 10px 4px; font-size: 11px; line-height: 14px; font-weight: 500; color: var(--o3); }
-.panel-number, .context-number { flex: none; width: 32px; font-size: 13px; color: var(--o3); font-variant-numeric: tabular-nums; }
+.palette-list > li.palette-section { padding: 8px 10px 4px; font-size: 11px; line-height: 14px; font-weight: 500; color: var(--text-muted); }
+.panel-number, .context-number { flex: none; width: 32px; font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .panel-number.narrow { width: 20px; }
 
 /* `.current-pill` until every view uses `CurrentMarker`. */
@@ -57,22 +57,22 @@
   background: var(--context-tint); color: var(--context-text);
 }
 
-.palette-foot { flex: none; display: flex; align-items: center; gap: 16px; padding: 8px 16px; border-top: 1px solid var(--line); font-size: 11px; line-height: 16px; color: var(--o3); }
+.palette-foot { flex: none; display: flex; align-items: center; gap: 16px; padding: 8px 16px; border-top: 1px solid var(--border); font-size: 11px; line-height: 16px; color: var(--text-muted); }
 .panel-footer-status { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .panel-hint { display: flex; flex: none; align-items: center; gap: 6px; }
 .panel-key {
-  box-sizing: border-box; height: 16px; min-width: 16px; padding: 0 4px; border: 1px solid var(--line); border-radius: 4px;
-  font-family: var(--font-mono); font-size: 11px; line-height: 14px; text-align: center; color: var(--o3); white-space: nowrap;
+  box-sizing: border-box; height: 16px; min-width: 16px; padding: 0 4px; border: 1px solid var(--border); border-radius: 4px;
+  font-family: var(--font-mono); font-size: 11px; line-height: 14px; text-align: center; color: var(--text-muted); white-space: nowrap;
 }
 .panel-key.enter { padding-bottom: 2px; line-height: 12px; }
-.palette-error { color: var(--style-red); }
-.project-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 8px 16px; font-size: 11px; line-height: 16px; color: var(--o3); }
+.palette-error { color: var(--danger-text); }
+.project-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 8px 16px; font-size: 11px; line-height: 16px; color: var(--text-muted); }
 
 /* Segmented controls in the overlay: a subtle track, the picked segment accent-filled (the panel is key). */
 .panel-card .segmented { box-sizing: border-box; height: 28px; padding: 2px; gap: 2px; border-radius: 8px; background: var(--control-subtle); }
 .panel-card .segmented button { height: 24px; padding: 0 8px; border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--text); }
 .panel-card .segmented button:active:not([aria-pressed="true"]) { background: var(--control-subtle); }
-.panel-card .segmented button[aria-pressed="true"] { background: var(--accent); box-shadow: none; color: var(--on-accent); }
+.panel-card .segmented button[aria-pressed="true"] { background: var(--accent); box-shadow: none; color: var(--text-on-accent); }
 
 /* ---------- views ---------- */
 /* The palette: Glaze's command items (8px radius, 6px 8px padding) in groups padded 8px. It keeps one height while
@@ -80,7 +80,7 @@
 .command-palette .palette-results { height: 400px; max-height: none; padding: 12px 14px; }
 .command-palette .palette-results > li:not(.palette-section) { min-height: 0; padding: 6px 8px; border-radius: 8px; }
 .command-palette .palette-results > li.palette-section:not(:first-child) { margin-top: 16px; }
-.command-palette .palette-results > li.panel-empty { justify-content: center; padding: 24px 8px; color: var(--o3); }
+.command-palette .palette-results > li.panel-empty { justify-content: center; padding: 24px 8px; color: var(--text-muted); }
 .command-palette .panel-footer-status:empty { display: none; }
 .palette-detail { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
 .palette-prefix { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: none; background: none; color: inherit; font: inherit; cursor: default; }
@@ -94,7 +94,7 @@
 .panel-buttons { display: flex; align-items: center; gap: 8px; }
 .panel-card .panel-buttons .btn { height: 32px; padding: 0 12px; gap: 6px; border-radius: 8px; }
 .panel-buttons .btn-primary .panel-key {
-  border-color: color-mix(in srgb, var(--on-accent) 40%, transparent); color: color-mix(in srgb, var(--on-accent) 80%, transparent);
+  border-color: color-mix(in srgb, var(--text-on-accent) 40%, transparent); color: color-mix(in srgb, var(--text-on-accent) 80%, transparent);
 }
 
 /* The focus list: a plain monospace editor; the projects ⌘1…9 insert below it. */
@@ -105,7 +105,7 @@
   display: block; width: 100%; padding: 8px 16px; border: none; outline: none; resize: none;
   background: none; color: var(--text); font-family: var(--font-mono); font-size: 13px; line-height: 20px; box-sizing: border-box;
 }
-.focus-editor textarea::placeholder { color: var(--o3); }
+.focus-editor textarea::placeholder { color: var(--text-muted); }
 .focus-editor .project-keys { padding: 0 16px 12px; }
 
 /* The journal: one group's questions, each with its answers as rows; the form scrolls past ~480px. */
@@ -123,9 +123,9 @@
   flex: 1; min-width: 0; padding: var(--space-1) 0; border: none; outline: none; background: none;
   color: var(--text); font: inherit; line-height: 1.5;
 }
-.journal-row[data-done="true"] input:not([type="checkbox"]) { color: var(--o2); text-decoration: line-through; }
+.journal-row[data-done="true"] input:not([type="checkbox"]) { color: var(--text-secondary); text-decoration: line-through; }
 .journal-text { display: block; width: 100%; resize: none; box-sizing: border-box; }
-.journal-row input::placeholder, .journal-text::placeholder { color: var(--o3); }
+.journal-row input::placeholder, .journal-text::placeholder { color: var(--text-muted); }
 
 /* A routine's checklist: 40px rows without a rule above, a round check per item (green once ticked), ticked items
    struck through. */
@@ -138,35 +138,35 @@
 .wizard-list .icon-btn { width: 24px; height: 24px; }
 .wizard-check {
   flex: none; display: flex; align-items: center; justify-content: center; width: 18px; height: 18px;
-  border: 1px solid var(--line); border-radius: 50%; box-sizing: border-box;
+  border: 1px solid var(--border); border-radius: 50%; box-sizing: border-box;
 }
 .wizard-list li[data-done="true"] .wizard-check { border-color: transparent; background: var(--a-green); color: var(--on-system-accent); }
-.wizard-list li[data-done="true"] .wizard-title { color: var(--o3); text-decoration: line-through; }
+.wizard-list li[data-done="true"] .wizard-title { color: var(--text-muted); text-decoration: line-through; }
 
 /* Quick notes: today's topics, deeper levels indented. 50vh would be of the overlay's own height. */
 .quick-topics { max-height: 384px; }
 .quick-topics > li:not(.palette-section) { gap: 8px; }
-.quick-topic-level { flex: none; color: var(--o3); font-variant-numeric: tabular-nums; }
+.quick-topic-level { flex: none; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 
 /* Links and Projects: twelve rows before the list scrolls. 50vh would be of the overlay's own height. */
 .shortcut-list { max-height: 472px; }
-.quick-topics > li.panel-empty, .shortcut-list > li.panel-empty { min-height: 0; padding: 8px 10px; color: var(--o3); }
+.quick-topics > li.panel-empty, .shortcut-list > li.panel-empty { min-height: 0; padding: 8px 10px; color: var(--text-muted); }
 
-.shortcut-list .link-edit { flex: none; width: 24px; height: 24px; color: var(--o2); opacity: 0; transition: opacity var(--motion-fast) var(--ease-out); }
+.shortcut-list .link-edit { flex: none; width: 24px; height: 24px; color: var(--text-secondary); opacity: 0; transition: opacity var(--motion-fast) var(--ease-out); }
 .shortcut-list li:is(:hover, .active) .link-edit { opacity: 1; }
 
 /* The link form: labelled lines; what doesn't apply keeps its place, greyed or hidden. */
 .link-form { outline: none; }
 .link-form-body { display: flex; flex-direction: column; gap: 10px; max-height: 480px; padding: 4px 16px 16px; }
 .link-form-row { display: flex; align-items: flex-start; gap: 12px; font-size: 13px; line-height: 18px; }
-.link-form-label { flex: none; width: 56px; padding-top: 5px; color: var(--o2); }
+.link-form-label { flex: none; width: 56px; padding-top: 5px; color: var(--text-secondary); }
 .link-form-controls { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .link-form-row input {
   box-sizing: border-box; height: 28px; padding: 0 8px; border: none; border-radius: 8px; outline: none;
   background: var(--control-subtle); color: var(--text); font: inherit;
 }
 .link-form-row input:focus-visible { box-shadow: var(--focus-ring); }
-.link-form-row input::placeholder { color: var(--o3); }
+.link-form-row input::placeholder { color: var(--text-muted); }
 .link-form-row :is(input, .segmented button):disabled { opacity: 0.4; }
 .palette-list.link-notes { flex: none; margin-left: 62px; padding: 0; border-top: none; }
 .palette-list.link-notes > li { min-height: 28px; }
@@ -181,10 +181,10 @@
 
 /* Jira: the prompt over the field, the last week's keys below it. */
 .jira-suggestions { max-height: 320px; }
-.jira-suggestions.palette-list > li.panel-empty, .music-list.palette-list > li.panel-empty { color: var(--o3); }
+.jira-suggestions.palette-list > li.panel-empty, .music-list.palette-list > li.panel-empty { color: var(--text-muted); }
 
 /* Music: what plays and Music's volume over the entries; ten rows before the list scrolls. */
-.music-state { display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-top: 1px solid var(--line); font-size: 11px; line-height: 14px; }
+.music-state { display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-top: 1px solid var(--border); font-size: 11px; line-height: 14px; }
 .music-volume { display: flex; flex: none; align-items: center; gap: 8px; }
 .music-volume-track { width: 64px; height: 4px; overflow: hidden; border-radius: 999px; background: var(--control-subtle); }
 .music-volume-fill { display: block; height: 100%; border-radius: 999px; background: var(--context, var(--accent)); }
@@ -197,12 +197,12 @@
 .activity-view .palette-input { flex-wrap: wrap; height: auto; min-height: 48px; }
 .activity-view .palette-input input { flex: 1 1 160px; height: 48px; }
 .activity-picker { flex: 0 1 auto; display: flex; align-items: center; height: 48px; min-width: 0; }
-.activity-timer { flex: none; display: flex; align-items: center; gap: 8px; padding: 0 8px 10px 16px; color: var(--o2); }
+.activity-timer { flex: none; display: flex; align-items: center; gap: 8px; padding: 0 8px 10px 16px; color: var(--text-secondary); }
 .activity-timer > svg { flex: none; width: 20px; height: 20px; }
 .activity-view .segmented { display: flex; min-width: 0; max-width: 100%; }
 .activity-view .segmented button { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .activity-suggestions { max-height: 320px; }
-.activity-suggestions.palette-list > li.panel-empty { color: var(--o3); }
-.activity-view .project-keys { border-top: 1px solid var(--line); }
+.activity-suggestions.palette-list > li.panel-empty { color: var(--text-muted); }
+.activity-view .project-keys { border-top: 1px solid var(--border); }
 .activity-view .palette-list + .project-keys { border-top: none; }
 .activity-tt { display: flex; align-items: center; gap: var(--space-3); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

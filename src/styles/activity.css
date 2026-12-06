@@ -2,7 +2,7 @@
    suggestion filled from the project's shade `--rec`; the fill and text keep 4.5:1 for every shade. */
 .activity { display: flex; flex-direction: column; gap: var(--space-3); }
 .activity-head { display: flex; flex-direction: column; gap: 2px; padding: 0 var(--space-1); }
-.activity-label { font-size: var(--fs-meta); font-weight: 600; color: var(--o2); }
+.activity-label { font-size: var(--fs-meta); font-weight: 600; color: var(--text-secondary); }
 .activity-total { font-size: var(--fs-heading); font-weight: 700; color: var(--text-strong); font-variant-numeric: tabular-nums; }
 .activity-empty { margin: 0; padding: 0 var(--space-1); }
 .activity-state { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: 0 var(--space-2); }
@@ -36,7 +36,7 @@
 .activity-card.suggested {
   background: repeating-linear-gradient(
     135deg, color-mix(in oklab, var(--block-fill) 70%, transparent) 0 12px, color-mix(in oklab, var(--block-fill) 50%, transparent) 12px 24px
-  ), var(--bg);
+  ), var(--panel-bg);
 }
 
 /* A running timer: a pulsing dot in the top corner. */

@@ -1,10 +1,11 @@
-/* Light content: the macOS light window, white with neutral greys; any element can carry it (Settings previews). */
-[data-content="light"] {
+/* Light content, for the Default and Light schemes: the macOS light window, white with neutral greys. Keyed on
+   `data-scheme`, which `<html>` carries and any element can (the Settings previews). */
+[data-scheme="default"], [data-scheme="light"] {
   color-scheme: light;
 
   /* surfaces */
-  --bg: #ffffff;
-  --chrome: #f5f5f5;
+  --panel-bg: #ffffff;
+  --window-bg: #f5f5f5;
   --pop: #ffffff;
   --shade: #000000;
   --text: #262626;
@@ -12,10 +13,10 @@
 
   /* translucent fills over any surface: quaternary (inset groups), tertiary (hover bezels, tracks), secondary
      (pressed bezels) */
-  --fill-quiet: rgba(0, 0, 0, 0.035);
-  --fill: rgba(0, 0, 0, 0.055);
-  --fill-strong: rgba(0, 0, 0, 0.1);
-  --line: rgba(0, 0, 0, 0.12);
+  --fill-subtle: rgba(0, 0, 0, 0.035);
+  --fill-hover: rgba(0, 0, 0, 0.055);
+  --fill-pressed: rgba(0, 0, 0, 0.1);
+  --border: rgba(0, 0, 0, 0.12);
 
   /* controls: push buttons, fields, the pressed segment, switch thumbs */
   --control: #ffffff;
@@ -26,8 +27,8 @@
   --raised: #ffffff;
   --knob: #ffffff;
 
-  --shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 12px 36px rgba(0, 0, 0, 0.18);
-  --shadow-small: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 0.5px 2px rgba(0, 0, 0, 0.2);
+  --shadow-popover: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 12px 36px rgba(0, 0, 0, 0.18);
+  --shadow-raised: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 0.5px 2px rgba(0, 0, 0, 0.2);
 
   /* the app's tooltip (TooltipHost): small and dark in both modes */
   --tooltip-bg: #27272a;
@@ -49,25 +50,38 @@
 
   /* white on the macOS accent */
   --on-system-accent: #ffffff;
+
+  /* derived from the tokens above and the accent (theme.css sets `--accent` from `data-accent`) */
+  --text-secondary: color-mix(in srgb, var(--text) 68%, transparent);
+  --text-muted: color-mix(in srgb, var(--text) 52%, transparent);
+  --hairline: color-mix(in srgb, var(--text) 6%, transparent);
+  --danger-text: var(--accent-hue-red);
+  --warning-text: var(--accent-hue-gold);
+  --accent: AccentColor;
+  /* the accent as text: no lighter than the palette allows, so it stays readable on light surfaces */
+  --accent-text: oklch(from var(--accent) min(l, var(--accent-text-max-l)) c h);
+  /* text on an accent fill: white on the deep hues, near-black on the light ones (yellow, orange, green, teal) */
+  --text-on-accent: oklch(from var(--accent) clamp(0.2, (0.69 - l) * 1000, 1) 0 0);
+  --focus-ring-color: color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 /* The hues for this tone (Apple's system colours), on its content and on a sidebar of the same tone (the Default
    scheme puts a dark sidebar beside light content): the accent and context hues, green and the success tint. Text
-   on a hue's fill is derived in theme.css. */
-[data-content="light"], [data-sidebar="light"] .sidebar {
+   on the accent's fill is derived above (`--text-on-accent`). */
+[data-scheme="default"], [data-scheme="light"], [data-scheme="light"] .sidebar {
   --accent-text-max-l: 0.56;
-  --a-orange: #ff9500;
-  --a-gold: #ffcc00;
-  --a-red: #ff3b30;
-  --a-magenta: #ff2d55;
-  --a-purple: #af52de;
-  --a-indigo: #5856d6;
-  --a-blue: #007aff;
-  --a-teal: #30b0c7;
-  --a-graphite: #8e8e93;
+  --accent-hue-orange: #ff9500;
+  --accent-hue-gold: #ffcc00;
+  --accent-hue-red: #ff3b30;
+  --accent-hue-magenta: #ff2d55;
+  --accent-hue-purple: #af52de;
+  --accent-hue-indigo: #5856d6;
+  --accent-hue-blue: #007aff;
+  --accent-hue-teal: #30b0c7;
+  --accent-hue-graphite: #8e8e93;
   --a-green: #34c759;
   /* text on a context fill: white, near-black on the light yellow */
   --on-hue: #ffffff;
   --on-light-hue: #161616;
-  --style-green: #24853a;
+  --positive-text: #24853a;
 }

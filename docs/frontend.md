@@ -33,7 +33,7 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
       (`showActivityTab`).
    4. It adds a capture-phase `keydown` to `handleKeydown`, `error` and `unhandledrejection` to an error
       toast ("Unexpected error: …"), and `beforeunload` to `flushUiState`.
-7. `applyAppearance(settings, systemDark)` runs whenever the settings or the OS appearance change;
+7. `useSettingsLook(settings)` applies the appearance whenever the settings or the OS appearance change;
    `useContextColor()` (`lib/useContextColor.ts`) puts the current context's colour on the root, as Settings
    and the overlay do ([ux.md](ux.md#contexts)).
 8. `trackWindowFocus()` (`lib/windowFocus.ts`) keeps `window-blurred` on `<html>` while the window isn't key;
@@ -396,7 +396,7 @@ text to the right (a `FormRow` control) and `Checkbox` a checkbox with its label
 | Tools | Links (`links`) | `LinksPage`: one card "Quick access", a line per link (title; collapsed to a summary of its rules; details: URL, Context and Project `ToggleChips`, `LinkRuleFields`: weekdays, time window, meeting with its window and lead minutes; Pinned), Move Up/Down, Remove Link, Add Link |
 | Tools | Music (`music`) | `MusicPage`: one card "Playlists and stations", one line per entry (Name, Kind, the source: a playlist from the library or by name, an artist found with the search, or an Apple Music link; Shuffle for a playlist; ↑ ↓ and trash), then Add Entry and Load My Playlists. The context card adds `ContextMusicFields` (during a call, pause on Break and Done for today, start with the workday, resume) |
 | System | General (`general`) | `LaunchAtLoginSwitch`: checked from `api.autostartStatus()` through `useApiResult` (the LaunchAgent, not the stored setting), changed through `setLaunchAtLogin` |
-| System | Appearance (`appearance`) | `AppearancePage`: Look: "Light mode scheme" and "Dark mode scheme", stacked rows of three tiles each (`SchemePicker`, a miniature window per scheme drawn with `schemeLook`, pressed for `lightScheme` or `darkScheme`), Accent (`AccentSwatches withSystem`); Text: Text size (`Segmented` over `TEXT_SIZES`); Day timeline: Starts at and Ends at (`timeline.firstHour`, `lastHour`) |
+| System | Appearance (`appearance`) | `AppearancePage`: Look: "Light mode scheme" and "Dark mode scheme", stacked rows of three tiles each (`SchemePicker`, a miniature window per scheme carrying its `data-scheme`, pressed for `lightScheme` or `darkScheme`), Accent (`AccentSwatches withSystem`); Text: Text size (`Segmented` over `TEXT_SIZES`); Day timeline: Starts at and Ends at (`timeline.firstHour`, `lastHour`) |
 | System | Shortcuts (`shortcuts`) | `ShortcutsPage`: Global shortcuts from `api.shortcutOverview()` (`GlobalShortcuts`: each marked Global, recorded in Settings notation by `shortcutFromKeyEvent`, saved into `settings.hotkeys`, a conflict with macOS, another global shortcut or a menu key shown as "Also used by …"; a note when this build registers none), the app menu's keys read-only (`MenuShortcuts`), then the page commands of every window with their scope (a search field, the conflicts; recorded in page notation, an X removes, a reset arrow drops an override; saved through `saveKeybindings`). Both use `ShortcutRecorder` (`data-recording`; shortcuts pause meanwhile; ⌫ clears, Escape cancels) |
 | System | Automation (`automation`) | `AutomationPage`: the `daybook` command (path, linked, a test command with Copy, examples), the HTTP API (switch, state, port, the token with Copy and New Token, curl examples), then `PresentationsGroup` (Allow presentations, its state, the discovery file with Show in Finder, the Stage register command with Copy, the last presenter request; [stage.md](stage.md)); `api.automationInfo()` through `useApiResult`, again when a switch or the port changes and every 3 s while open |
 | System | Privacy & Data (`privacy`) | `PrivacyPage`: from `api.aboutInfo()` (`about_info`): On this Mac (the config dir, the vault path, the Keychain service and accounts of the tokens), then Sent elsewhere (each host of `net::HOSTS` with what it receives, `Unindexed`; the sibling apps through their CLIs; the Action log row naming `Actions.log` with Open Log Folder, `app:logs`) |
@@ -416,16 +416,19 @@ window's `--hairline`, `--wash` and `--wash-strong`), `sidebar.css`, `board.css`
 `search/search.css`. Icons come from `lucide-react`. Token names and roles are in
 [ux.md](ux.md#appearance-and-tokens).
 
-- **Appearance.** `applyAppearance` picks `lightScheme` or `darkScheme` by `prefers-color-scheme` through
-  `resolveLook` and `schemeLook` (Default: light content beside a dark sidebar; Light and Dark: one tone for
-  both), sets `data-content` and `data-sidebar` on `<html>`, `data-accent` from `accent`, and
-  `--ui-font-size` and `--data-font-size` from the `textSize` entry of `TEXT_SIZES`. `useSystemDark` re-renders
-  on a macOS switch. `system` maps `--accent` to WebKit's `AccentColor` and `--on-accent` to
+- **Appearance.** `lib/theme.ts` maps the settings onto Burrow's appearance (`@burrow/ui`, `theme/`):
+  `schemesOf` turns `lightScheme` and `darkScheme` into a scheme per macOS mode, and `useSettingsLook` (each
+  window root: `App`, `SettingsApp`, the quick-notes editor) or `applySettingsLook` (the overlay, once per
+  session) set `data-scheme` (`default`, `light`, `dark`) and `data-accent` on `<html>` and `--ui-font-size` and
+  `--data-font-size` from the `textSize` entry of `TEXT_SIZES` (`applyTextSize`). Burrow follows a macOS
+  switch. `applyInitialLook` paints the defaults (Default in light mode, Dark in dark mode) before the first
+  render. The rail and its tooltip pass their own Look (`system`, `light`, `dark`) to `useAppearance`
+  (`windows/rail/railLook.ts`). `system` maps `--accent` to WebKit's `AccentColor` and `--text-on-accent` to
   `--on-system-accent`. The native window theme is never set, so it follows macOS
-  ([ADR 0010](adr/0010-a-scheme-per-system-mode.md)). The palettes match `[data-content="light|dark"]` and
-  `[data-sidebar="light|dark"]`, so any element can preview a look (the scheme tiles do).
+  ([ADR 0010](adr/0010-a-scheme-per-system-mode.md)). The palettes match `[data-scheme="…"]` on any element, so
+  any element can preview a scheme (the scheme tiles do).
 - **Sidebar tokens.** The sidebar uses `--sidebar-*` only; inside `.sidebar`, `theme.css` maps `--text`,
-  `--o2`, `--o3`, `--line`, `--fill` and `--sel` to the sidebar set, so shared controls follow it, and
+  `--text-secondary`, `--text-muted`, `--border`, `--fill-hover` and `--sel` to the sidebar set, so shared controls follow it, and
   re-derives `--accent` from the hues of its tone.
 - **No color literals** (`#hex`, `rgb(`, `hsl(`) outside `styles/palettes/`
   ([ADR 0026](adr/0026-the-daybook-window-follows-the-prototypes-look.md)); `styles/colors.test.ts` scans.
@@ -464,7 +467,7 @@ window's `--hairline`, `--wash` and `--wash-strong`), `sidebar.css`, `board.css`
   `styles/colors.test.ts` (no color literals outside the palettes; exactly the four palette files; both
   content palettes and both sidebar palettes define the same custom properties), `styles/contrast.test.ts`
   (the math of `styles/contrast.ts`: OKLCH to sRGB, compositing, WCAG contrast; then each content palette's
-  `--o2` at 4.5:1 and `--o3` at 3:1 on its background; each sidebar palette's `--sidebar-text` and
+  `--text-secondary` at 4.5:1 and `--text-muted` at 3:1 on its background; each sidebar palette's `--sidebar-text` and
   `--sidebar-muted` at 4.5:1 and its tone's accent hues at 3:1 on `--sidebar-bg`).
 - **Style.** Query by role or text, drive the UI with `userEvent`, and assert what is visible or which `api`
   call was made. Test files are written by the `write-ts-unit-test` agent

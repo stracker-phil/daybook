@@ -9,11 +9,11 @@
 }
 .scope-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 
-.search-split { display: flex; flex: 1; min-height: 0; border-top: 1px solid var(--line); }
-.search-list.palette-list { flex: none; width: 380px; max-height: none; box-sizing: border-box; border-top: none; border-right: 1px solid var(--line); }
+.search-split { display: flex; flex: 1; min-height: 0; border-top: 1px solid var(--border); }
+.search-list.palette-list { flex: none; width: 380px; max-height: none; box-sizing: border-box; border-top: none; border-right: 1px solid var(--border); }
 /* Rows like Glaze's command items: 8px radius, 6px 8px padding; a result stacks its title over the matched line. */
 .search-list.palette-list > li:not(.palette-section) { padding: 6px 8px; border-radius: 8px; }
-.search-list.palette-list > li.search-empty { justify-content: center; color: var(--o3); }
+.search-list.palette-list > li.search-empty { justify-content: center; color: var(--text-muted); }
 
 .search-result { display: flex; flex-direction: column; gap: 2px; min-width: 0; width: 100%; }
 .search-result-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
@@ -41,11 +41,11 @@
 .note-preview input[type="checkbox"] { margin: 0 0.4em 0 0; vertical-align: -0.1em; }
 .note-preview a { color: var(--accent-text); text-decoration: none; cursor: pointer; }
 .note-preview a:hover { text-decoration: underline; }
-.note-preview blockquote { padding-left: var(--space-3); border-left: 3px solid var(--line); color: var(--o2); }
-.note-preview code { padding: 0.077rem 0.231rem; border-radius: 4px; background: var(--fill); font-family: var(--font-mono); font-size: 0.92em; }
-.note-preview pre { padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--fill); overflow-x: auto; isolation: isolate; }
+.note-preview blockquote { padding-left: var(--space-3); border-left: 3px solid var(--border); color: var(--text-secondary); }
+.note-preview code { padding: 0.077rem 0.231rem; border-radius: 4px; background: var(--fill-hover); font-family: var(--font-mono); font-size: 0.92em; }
+.note-preview pre { padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--fill-hover); overflow-x: auto; isolation: isolate; }
 .note-preview pre code { padding: 0; background: none; }
-.note-preview hr { border: none; border-top: 1px solid var(--line); margin: 1em 0; }
+.note-preview hr { border: none; border-top: 1px solid var(--border); margin: 1em 0; }
 .note-preview table { border-collapse: collapse; }
-.note-preview :is(th, td) { padding: var(--space-1) var(--space-2); border: 1px solid var(--line); text-align: left; }
+.note-preview :is(th, td) { padding: var(--space-1) var(--space-2); border: 1px solid var(--border); text-align: left; }
 .preview-image { max-width: 100%; border-radius: var(--radius-sm); }

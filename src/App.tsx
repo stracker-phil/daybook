@@ -8,7 +8,7 @@ import { Sidebar } from "./components/Sidebar";
 import { Toasts } from "./components/Toasts";
 import { handleKeydown, installCommands, runMenuCommand } from "./commands";
 import { answerRemote } from "./commands/remote";
-import { applyAppearance, useSystemDark } from "./lib/theme";
+import { useSettingsLook } from "./lib/theme";
 import { useContextColor } from "./lib/useContextColor";
 import { isVisible, onShown } from "./lib/visible";
 import { trackWindowFocus } from "./lib/windowFocus";
@@ -105,14 +105,10 @@ function Workspace() {
 
 export default function App() {
   const settings = useStore((s) => s.settings);
-  const systemDark = useSystemDark();
+  useSettingsLook(settings);
   useBackendEvents();
   useContextColor();
   useEffect(trackWindowFocus, []);
-
-  useEffect(() => {
-    if (settings) applyAppearance(settings, systemDark);
-  }, [settings, systemDark]);
 
   return (
     <>

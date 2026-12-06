@@ -116,6 +116,15 @@ describe("RailApp", () => {
       expect(bar).toHaveAttribute("data-side", "left");
     });
 
+    it.each([
+      ["light", "light"],
+      ["dark", "dark"],
+      ["system", "light"],
+    ] as const)("puts the %s rail theme on the document as the %s scheme", async (theme, scheme) => {
+      await renderRail({ rail: { theme } });
+      expect(document.documentElement.dataset.scheme).toBe(scheme);
+    });
+
     it("is shown while Rust shows the rail", async () => {
       const bar = await renderRail({ shown: { visible: true } });
       expect(bar).toHaveAttribute("data-motion", "shown");

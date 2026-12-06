@@ -11,8 +11,8 @@
 }
 /* Where the sidebar's tone matches the macOS mode, the window's sidebar material shows through (vibrancy), as in a
    native sidebar; the Default scheme's dark sidebar in light mode stays opaque. */
-@media (prefers-color-scheme: light) { [data-sidebar="light"] .sidebar { background: transparent; } }
-@media (prefers-color-scheme: dark) { [data-sidebar="dark"] .sidebar { background: transparent; } }
+@media (prefers-color-scheme: light) { [data-scheme="light"] .sidebar { background: transparent; } }
+@media (prefers-color-scheme: dark) { :is([data-scheme="default"], [data-scheme="dark"]) .sidebar { background: transparent; } }
 /* The strip under the window buttons, a drag region; the day header follows 16px below it. */
 .sidebar-titlebar { flex: none; height: var(--toolbar-height); }
 /* Scrolls below the titlebar strip; room at the bottom for the footer, which floats over the list. */
@@ -71,8 +71,8 @@
 
 /* The status row's dot takes the icon's place (1.077rem wide). */
 .status-dot { flex: none; width: 0.769rem; height: 0.769rem; margin: 0 0.154rem; border-radius: 50%; box-sizing: border-box; }
-.status-dot[data-status="working"] { background: var(--style-green); }
-.status-dot[data-status="break"] { background: var(--a-orange); }
+.status-dot[data-status="working"] { background: var(--positive-text); }
+.status-dot[data-status="break"] { background: var(--accent-hue-orange); }
 .status-dot[data-status="off"] { background: var(--sidebar-muted); }
 .status-dot[data-status="none"] { border: 1.5px solid var(--sidebar-muted); }
 
@@ -91,5 +91,5 @@
 .si .keycap, .board-section-title .keycap, .chip-row-title .keycap {
   --keycap-h: 14px;
   min-width: 16px; padding: 0 4px; box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--text) 10%, transparent); border-radius: 4px;
-  background: none; color: var(--o3); font-family: var(--font-mono); font-size: 11px; text-align: center; opacity: 0.6;
+  background: none; color: var(--text-muted); font-family: var(--font-mono); font-size: 11px; text-align: center; opacity: 0.6;
 }

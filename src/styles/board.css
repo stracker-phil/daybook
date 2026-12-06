@@ -29,10 +29,10 @@ button.reminder:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .focus-add { display: flex; align-items: center; gap: 12px; color: var(--accent-text); }
 .focus-item { display: flex; align-items: flex-start; gap: 12px; line-height: 18px; }
 .focus-item.sub { padding-left: 28px; font-size: 11px; }
-.focus-item[data-mark="cancelled"] .focus-text { color: var(--o3); text-decoration: line-through; }
+.focus-item[data-mark="cancelled"] .focus-text { color: var(--text-muted); text-decoration: line-through; }
 .focus-box {
   display: inline-flex; flex: none; align-items: center; justify-content: center; margin-top: 1px;
-  width: 16px; height: 16px; border: 1px solid var(--wash-strong); border-radius: 5px; color: var(--o3); box-sizing: border-box;
+  width: 16px; height: 16px; border: 1px solid var(--wash-strong); border-radius: 5px; color: var(--text-muted); box-sizing: border-box;
 }
 .focus-box[data-mark="done"] { border-color: transparent; background: var(--context); color: var(--on-context); }
 .focus-box[data-mark="in-progress"]::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--context); }
@@ -43,8 +43,8 @@ button.reminder:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .board-section-head { display: flex; align-items: center; gap: 8px; padding: 0 12px; }
 .board-section-title { display: flex; flex: 1; align-items: center; gap: 8px; margin: 0; }
 /* A section's or chip row's title: 11px, medium, tertiary; a shortcut's key cap may follow it (sidebar.css). */
-.board-section-title, .chip-row-title { font-size: 11px; font-weight: 500; line-height: 14px; color: var(--o3); }
-.board-section-head .icon-btn { width: 16px; height: 16px; padding: 0; background: none; color: var(--o3); }
+.board-section-title, .chip-row-title { font-size: 11px; font-weight: 500; line-height: 14px; color: var(--text-muted); }
+.board-section-head .icon-btn { width: 16px; height: 16px; padding: 0; background: none; color: var(--text-muted); }
 .board-section-head .icon-btn:hover { background: none; color: var(--text); }
 .board-section-head .link-btn { font-size: 11px; }
 .board-empty, .board-note { margin: 0; padding: 0 12px; }
@@ -66,7 +66,7 @@ button.reminder:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .timeline-block[data-follows="true"] .timeline-block-fill { left: 1px; }
 .timeline-block[data-past="true"] .timeline-block-fill { background: color-mix(in srgb, var(--context) 22%, transparent); }
 .timeline-block[data-highlighted="true"] .timeline-block-fill { background: var(--context); animation: timeline-pulse var(--motion-pulse-long) var(--ease-in-out) infinite; }
-.timeline-now { position: absolute; top: 16px; bottom: 0; width: 2px; transform: translateX(-50%); background: var(--style-red); pointer-events: none; }
+.timeline-now { position: absolute; top: 16px; bottom: 0; width: 2px; transform: translateX(-50%); background: var(--danger-text); pointer-events: none; }
 @keyframes timeline-pulse { 50% { opacity: 0.6; } }
 @media (prefers-reduced-motion: reduce) { .timeline [data-highlighted="true"], .timeline [data-highlighted="true"] .timeline-block-fill { animation: none; } }
 
@@ -80,11 +80,11 @@ button.reminder:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .event-row[data-past="true"] { opacity: 0.5; }
 .event-row[data-highlighted="true"] { opacity: 1; background: var(--context-tint); }
 button.event-row:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.event-time { flex: none; width: 96px; color: var(--o3); font-variant-numeric: tabular-nums; }
+.event-time { flex: none; width: 96px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 /* The call app as the prototype's badge: a pill in the control fill. */
 .event-app {
   flex: none; padding: 2px 6px; border-radius: 999px; background: var(--wash-strong);
-  font-size: 11px; font-weight: 500; line-height: 14px; color: var(--o2);
+  font-size: 11px; font-weight: 500; line-height: 14px; color: var(--text-secondary);
 }
 .event-calendar { flex: none; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
 
@@ -112,6 +112,6 @@ button.event-row:focus-visible { outline: none; box-shadow: var(--focus-ring); }
   border: 0; border-radius: 8px; background: none; font: inherit; color: var(--text); text-align: left;
 }
 .note-row:hover { background: var(--wash); }
-.note-row svg { flex: none; color: var(--o3); }
+.note-row svg { flex: none; color: var(--text-muted); }
 .note-row.write, .note-row.write svg { color: var(--accent-text); }
 .note-row:focus-visible { outline: none; box-shadow: var(--focus-ring); }

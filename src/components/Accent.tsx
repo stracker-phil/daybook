@@ -8,7 +8,7 @@ export function AccentSwatches({ value, onChange, withSystem = false }: { value:
         <button type="button" className="accent-system" aria-label="Accent system" aria-pressed={value === SYSTEM_ACCENT} title="System" onClick={() => onChange(SYSTEM_ACCENT)} />
       )}
       {ACCENTS.map((a) => (
-        <button key={a} type="button" aria-label={`Accent ${a}`} aria-pressed={value === a} title={a} style={{ background: `var(--a-${a})` }} onClick={() => onChange(a)} />
+        <button key={a} type="button" aria-label={`Accent ${a}`} aria-pressed={value === a} title={a} style={{ background: `var(--accent-hue-${a})` }} onClick={() => onChange(a)} />
       ))}
     </div>
   );
@@ -19,7 +19,7 @@ const DARKEST = 0.36;
 const SHADE_STEP = 0.06;
 
 /** A TimeTracker project's colour as CSS: an accent hue at one of its shades (0 darkest). */
-export const accentColor = (accent: string, shade: number) => `oklch(from var(--a-${accent}, var(--o3)) ${(DARKEST + shade * SHADE_STEP).toFixed(2)} c h)`;
+export const accentColor = (accent: string, shade: number) => `oklch(from var(--accent-hue-${accent}, var(--text-muted)) ${(DARKEST + shade * SHADE_STEP).toFixed(2)} c h)`;
 
 /** A small filled circle in a TimeTracker project's colour. */
 export function AccentDot({ accent, shade }: { accent: string; shade: number }) {

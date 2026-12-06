@@ -32,7 +32,7 @@ the rail, the quick notes editor, the Settings window, dialogs, toasts and the n
   entry.
 - The system font (SF Pro) for all text, titles included, at the macOS text styles; numbers in tabular figures;
   mono (SF Mono) only for machine text such as paths, URLs, ids and commands.
-- Hierarchy comes from weight, opacity and space: a strong title, then a normal subtitle, then meta in `--o2`.
+- Hierarchy comes from weight, opacity and space: a strong title, then a normal subtitle, then meta in `--text-secondary`.
 - The accent marks interactive things only: keys, links, focus, selection.
 - Light: the window opens instantly; the app lives in the menu bar and stays out of the way.
 
@@ -100,13 +100,13 @@ no outlined cards.
 | Token | Used for |
 |---|---|
 | `--sidebar-bg` | the sidebar, full height, under the window buttons; the window's sidebar material instead where the scheme's sidebar tone matches the macOS mode |
-| `--bg` | content: the window background under the toolbar and the view |
-| `--chrome` | the Settings page list |
+| `--panel-bg` | content: the window background under the toolbar and the view |
+| `--window-bg` | the Settings page list |
 | `--pop` | overlays inside a window: popovers, context menus, dialogs, toasts (the overlay panel is translucent material, see [Overlays](#overlays)) |
-| `--fill-quiet` | inset groups (System Settings style): the Settings cards |
+| `--fill-subtle` | inset groups (System Settings style): the Settings cards |
 
-Separators are `--line` hairlines (`--sidebar-line` beside the sidebar). Bars inside content stay on `--bg`.
-Grouped content is an **inset group** (`.settings-card`): `--fill-quiet`, a 12px radius, no border, 16px side
+Separators are `--border` hairlines (`--sidebar-line` beside the sidebar). Bars inside content stay on `--panel-bg`.
+Grouped content is an **inset group** (`.settings-card`): `--fill-subtle`, a 12px radius, no border, 16px side
 padding, rows divided by very light hairlines, no hover fill on plain rows; its heading (13px
 semibold `--text`) sits above it, outside the fill. In the Default scheme the dark sidebar is opaque; in the
 Light scheme in light mode and the Dark scheme in dark mode the sidebar is transparent, so the window's
@@ -138,32 +138,32 @@ inspector each scroll below their titlebar row, with macOS's overlay scrollbars.
   at 50%, the presence dot `#59d499` while active), then the Settings gear, a borderless 28px `.icon-btn` in
   white whose tooltip names its key (`Settings (⌘,)`). ⌘⌃S hides the sidebar and drops its column; the state is
   kept in `ui_state.json` (`sidebarHidden`).
-- **Board** (`.main` on `--bg`, `Board`): the toolbar's title (15px, 500) is the greeting (Good morning, Good
+- **Board** (`.main` on `--panel-bg`, `Board`): the toolbar's title (15px, 500) is the greeting (Good morning, Good
   afternoon, Good evening) or, for another day, its name in the Mac's locale ("Dienstag, 27. Oktober"); below it
   the board (`.board`), whose sections come with their features: the Today card, events and the timeline, the
   routine and journal chips, today's notes. See [The board](#the-board). The main and inspector toolbars have no
   rule below them.
-- **Inspector** (`Inspector`, `.inspector`): a 24.5rem column on `--bg` with its own toolbar ("12 open"), its body
+- **Inspector** (`Inspector`, `.inspector`): a 24.5rem column on `--panel-bg` with its own toolbar ("12 open"), its body
   padded 0 8px 16px; it holds the open todos: groups (Today, This Week, Last Week, a month in the Mac's locale, a
-  year) whose header ("Oktober (3)", 11px 500 `--o3`, a 12px chevron, padding 12px 8px 2px) folds them, kept in
+  year) whose header ("Oktober (3)", 11px 500 `--text-muted`, a 12px chevron, padding 12px 8px 2px) folds them, kept in
   `ui_state.json` (`collapsedTodoGroups`). Each todo is a row (10px gap, padding 6px 8px, 8px radius, a 5% hover
   fill): a 16px checkbox (6px radius, the control fill) and its text over "27. Okt. · Notes › Topic" in 11px
-  `--o3`. The checkbox ticks the todo in its note ([vault.md](vault.md#open-todos)): the box fills with
-  `--context` and an `--on-context` check, the text is struck through in `--o3`, and the row stays until the
+  `--text-muted`. The checkbox ticks the todo in its note ([vault.md](vault.md#open-todos)): the box fills with
+  `--context` and an `--on-context` check, the text is struck through in `--text-muted`, and the row stays until the
   pointer leaves the list ([Stable controls](#stable-controls)); when the note changed meanwhile it comes back
   unchecked with an error toast. A click on the text opens its note in Obsidian. Where TimeTracker is offered, a
-  Todos | Activity switch in the toolbar (the pressed tab filled with the accent, `--on-accent` text, 13px 500)
+  Todos | Activity switch in the toolbar (the pressed tab filled with the accent, `--text-on-accent` text, 13px 500)
   shows TimeTracker's day instead (`ActivityTab`, [timetracker.md](timetracker.md#the-activity-tab),
   [ADR 0043](adr/0043-the-activity-tab-shows-timetrackers-timesheet.md)), kept in `ui_state.json`
   (`inspectorTab`); with one tab there is no switch. The Activity tab is TimeTracker's timesheet column: "Recorded"
-  (11px 600 `--o2`) over the total (`--fs-heading`, 700), then one card per recording, 8px apart (`ActivityCard`,
+  (11px 600 `--text-secondary`) over the total (`--fs-heading`, 700), then one card per recording, 8px apart (`ActivityCard`,
   `.activity-card`, `--radius`): filled in the project's colour (`--block-fill` and `--block-text`, derived from
   the project's shade through the palette's `--block-*` values, 4.5:1 for every shade), the note in 600, the
   project and client with a colour dot, the tag and the duration (`--fs-title`, 600) at the foot; taller for
   longer recordings; a suggestion on faded diagonal stripes with who suggested it; a running timer a pulsing
   accent dot in the corner. Hovering rings a card and lists its spans; a click or ↵ shows the day in TimeTracker,
   as the toolbar's timer button (`TimeTrackerButton`, also in the board's toolbar) does. ⌘⌃I and the `PanelRight` button
-  (`.inspector-toggle`, `aria-pressed`, fixed 8px from the window's lower right corner, transparent, `--o3`) show
+  (`.inspector-toggle`, `aria-pressed`, fixed 8px from the window's lower right corner, transparent, `--text-muted`) show
   and hide it; the state is kept in `ui_state.json` (`inspectorHidden`).
 - **An inactive window** dims like the prototype's: while the window isn't key (`window-blurred` on `<html>`),
   toolbar titles and buttons, the inspector toggle and the sidebar's content sit at 40%, and the pressed
@@ -179,18 +179,18 @@ inspector each scroll below their titlebar row, with macOS's overlay scrollbars.
 ## The board
 
 The prototype's column: at most 680px, centred, padded 16px 32px 64px, its blocks 32px apart. Section titles
-(`.board-section-title`, `.chip-row-title`) are 11px, 500, `--o3`, 12px in so they line up with the rows, 6px
+(`.board-section-title`, `.chip-row-title`) are 11px, 500, `--text-muted`, 12px in so they line up with the rows, 6px
 above them; Focus and Today's notes show their global shortcut beside the title as a key chip, like Journal.
 
 - **Today card** (`.today-card`): a light card (`--text` at 2.5%, 12px radius, 6px padding) holding the reminder
-  as one line (`.reminder`, 8px 12px): the label (`Now`, `Next`, `Routine`, …) in 11px `--o3`, the text, and the
+  as one line (`.reminder`, 8px 12px): the label (`Now`, `Next`, `Routine`, …) in 11px `--text-muted`, the text, and the
   action's name in 11px `--accent-text` at the end. With an action the whole line is the button (hover and focus
   a 5% fill, focus ring) and it takes the focus whenever the window comes up, so ↵ runs it. Under a hairline the
   focus list (its "Focus" title as above): one button over all its lines (6px apart) that opens the focus overlay
   (today only; another day's list is read-only). A task is a 16px checkbox (5px radius, a 10% frame; done: filled
   `--context` with a check in `--on-context`; in progress: a `--context` dot; cancelled: a minus and the text
-  struck through in `--o3`), 12px before its project as a tag, then the text; other lines are sub-items, indented
-  and 11px `--o2`. Empty today it offers "Set today's focus…" in `--accent-text`.
+  struck through in `--text-muted`), 12px before its project as a tag, then the text; other lines are sub-items, indented
+  and 11px `--text-secondary`. Empty today it offers "Set today's focus…" in `--accent-text`.
 - **Events** (`.board-section`): "Today's events" (or "Events" on another day), an eye toggle (a bare 16px icon;
   today, with events) that hides past events from the list, never from the timeline, with "N past events hidden"
   under it.
@@ -198,11 +198,11 @@ above them; Focus and Today's notes show their global shortcut beside the title 
   one rounded 36px bar on a 5% fill. The context's work hours are a 3px line along the bar's top (`--context` at
   55%), whole-day events a 3px line along its bottom; event blocks fill the bar between with 4px insets
   (`--context` at 45%, past ones at 22%, a 1px gap where one event runs into the next). The now-line is a 2px
-  `--style-red` (Apple's red) line from the labels down. Hovering a block highlights its row (`--context-tint`)
+  `--danger-text` (Apple's red) line from the labels down. Hovering a block highlights its row (`--context-tint`)
   and the other way round; the highlighted block turns full `--context` and pulses gently (not with reduced
   motion).
-- **Event rows** (`.event-row`, 8px 12px): the time (96px, 13px `--o3`, tabular), the title, the call app as a
-  badge when the event links a call (a pill on a 10% fill, 11px 500 `--o2`), the calendar in 11px `--o3`. A row
+- **Event rows** (`.event-row`, 8px 12px): the time (96px, 13px `--text-muted`, tabular), the title, the call app as a
+  badge when the event links a call (a pill on a 10% fill, 11px 500 `--text-secondary`), the calendar in 11px `--text-muted`. A row
   with a call is the button that joins it. Past rows sit at 50% until hovered.
 - **Routines and journal** (`.board-checklists`): one block between two hairlines (12px in), its rows 12px apart.
   Each row has its title in a 112px column and the chips beside it: 36px tall, 8px radius, 12px inside, the 16px
@@ -225,31 +225,33 @@ setting for both modes.
 | Light | light (vibrant in light mode) | light | |
 | Dark | dark (a shade lighter than the content; vibrant in dark mode) | dark | dark mode |
 
-`resolveLook` (`lib/theme.ts`) picks the current mode's scheme, `schemeLook` turns it into a content tone and a
-sidebar tone, and `applyAppearance` sets `data-content` and `data-sidebar` on `<html>` (Settings' scheme tiles
-set them on their own element); `applyInitialLook` paints the defaults before the settings load. Four palettes in
-`src/styles/palettes/` answer them, neutral macOS greys: `content-light`, `content-dark`, `sidebar-light`,
-`sidebar-dark`. Palettes of a kind define the same tokens; no color literal appears outside them
-(`src/styles/colors.test.ts`).
+`lib/theme.ts` hands the two settings to Burrow's appearance (`useAppearance`, `applyAppearance`) as a scheme per
+mode, which sets the current mode's scheme as `data-scheme` (`default`, `light` or `dark`) on `<html>` (Settings'
+scheme tiles set it on their own element); `applyInitialLook` paints the defaults before the settings load. Four
+palettes in `src/styles/palettes/` answer it, neutral macOS greys: `content-light` (Default and Light),
+`content-dark` (Dark), `sidebar-dark` (Default and Dark) and `sidebar-light` (Light). The content palettes define
+every token of Burrow's contract (`PALETTE_TOKENS`); palettes of a kind define the same tokens; no color literal
+appears outside them (`src/styles/colors.test.ts`).
 
 **Content palette** tokens:
 
 | Token | Light | Dark | Role |
 |---|---|---|---|
-| `--bg` | `#ffffff` | `#1e1e1e` | content surface, the window background |
-| `--chrome` | `#f5f5f5` | `#252525` | the Settings page list |
+| `--panel-bg` | `#ffffff` | `#1e1e1e` | content surface, the window background |
+| `--window-bg` | `#f5f5f5` | `#252525` | the Settings page list |
 | `--pop` | `#ffffff` | `#2c2c2c` | overlays |
-| `--text`, `--text-strong` | `#262626`, black | `#e6e6e6`, white | primary text (`--o2`, `--o3` derive from it); titles and pressed segments |
-| `--fill-quiet`, `--fill`, `--fill-strong` | black at 3.5, 5.5 and 10% | white at 4.5, 8 and 14% | translucent fills over any surface: inset groups; hover bezels, the segmented track, search fields, key caps; pressed bezels, the switch track |
-| `--line` | black at 12% | white at 10% | hairlines |
+| `--text`, `--text-strong` | `#262626`, black | `#e6e6e6`, white | primary text (`--text-secondary`, `--text-muted` derive from it); titles and pressed segments |
+| `--fill-subtle`, `--fill-hover`, `--fill-pressed` | black at 3.5, 5.5 and 10% | white at 4.5, 8 and 14% | translucent fills over any surface: inset groups; hover bezels, the segmented track, search fields, key caps; pressed bezels, the switch track |
+| `--border` | black at 12% | white at 10% | lines: frames, separators, menu rules |
+| `--hairline` | `--text` at 6% | `--text` at 6% | the light hairlines of the Daybook window and between rows of an inset group |
 | `--control`, `--control-pressed` | white, `#ebebeb` | `#4a4a4a`, `#5c5c5c` | push button and popup button bezel; pressed |
 | `--control-shadow` | a hairline ring and a 1px drop | a top highlight, a dark ring | the push button bezel's edge |
 | `--field`, `--field-line` | white, black at 16% | white at 5%, white at 16% | text field fill and its 1px inset frame |
 | `--raised`, `--knob` | white, white | `#5a5a5a`, white | the pressed segment; the switch thumb |
-| `--shadow`, `--shadow-small` | | | overlays (a hairline ring and a soft drop; no border); the raised segment and the switch thumb |
+| `--shadow-popover`, `--shadow-raised` | | | overlays (a hairline ring and a soft drop; no border); the raised segment and the switch thumb |
 | `--scrim`, `--shade` | black 14% | black 35% | behind sheets and panels; black for `color-mix` darkening |
-| `--a-<name>`, `--a-green`, `--accent-text-max-l` | Apple's light system colours, `0.56` | Apple's dark system colours, `1` | the nine accent hues (`ACCENTS`) and green, also the context colours (blue `#007aff`/`#0a84ff`, red `#ff3b30`/`#ff453a`, …); the highest OKLCH lightness of `--accent-text`. They also apply inside a sidebar of the same tone |
-| `--style-green` | `#24853a` | `#59d499` | the success tint and the Working dot; in the hue block, so the dark sidebar takes the dark one |
+| `--accent-hue-<name>`, `--a-green`, `--accent-text-max-l` | Apple's light system colours, `0.56` | Apple's dark system colours, `1` | the nine accent hues (`ACCENTS`) and green, also the context colours (blue `#007aff`/`#0a84ff`, red `#ff3b30`/`#ff453a`, …); the highest OKLCH lightness of `--accent-text`. They also apply inside a sidebar of the same tone |
+| `--positive-text` | `#24853a` | `#59d499` | the success tint and the Working dot; in the hue block, so the dark sidebar takes the dark one |
 | `--tooltip-bg`, `--tooltip-text`, `--tooltip-border` | `#27272a`, `#fafafa`, none | `#3a3a3f`, `#f4f4f5`, `#4a4a52` | the app's tooltip bubble (`TooltipHost`), dark in both modes |
 | `--block-fill-l`, `-spread`, `-c`, `--block-text-l`, `-c` | `0.91`, `0.1`, `0.07`, `0.32`, `0.1` | `0.36`, `0.08`, `0.06`, `0.94`, `0.035` | OKLCH lightness and chroma of an Activity card's fill and text, as TimeTracker's timesheet |
 | `--on-hue`, `--on-light-hue` | white, `#161616` | white, `#161616` | the mark on a hue fill (`--on-context`): white, near-black only on yellow |
@@ -269,20 +271,22 @@ tone):
 | `--sidebar-hover`, `--sidebar-selected` | white at 5 and 12% | black at 4 and 9% | hovered and selected entry (translucent, so they work on the material) |
 | `--sidebar-line` | white at 10% | black at 10% | its edge, separators |
 
-Derived tokens in `src/styles/theme.css`, the same for every palette:
+Derived tokens, the same formula in every palette (the contract's in the content palettes, the rest in
+`src/styles/theme.css`):
 
 | Token | Value | Role |
 |---|---|---|
-| `--accent` | `AccentColor` for `system`, else `var(--a-<choice>)`, via `[data-accent]`; re-derived inside the sidebar | interactive things only |
-| `--style-red`, `-yellow`, `-blue`, `-purple` | `--a-red`, `--a-gold`, `--a-blue`, `--a-purple` | status tints (an error background is a `color-mix()` of `--style-red`) |
-| `--o2`, `--o3` | `--text` at 68% and 52% | secondary and tertiary text |
+| `--accent` | `AccentColor` in the palettes; theme.css sets `var(--accent-hue-<choice>)` via `[data-accent]`, re-derived inside the sidebar; a scheme tile inherits the window's | interactive things only |
+| `--danger-text`, `--warning-text` | `--accent-hue-red`, `--accent-hue-gold` | status tints (an error background is a `color-mix()` of `--danger-text`) |
+| `--style-blue`, `--style-purple` | `--accent-hue-blue`, `--accent-hue-purple` | the quick notes editor's tints |
+| `--text-secondary`, `--text-muted` | `--text` at 68% and 52% | secondary and tertiary text |
 | `--sel` | `--accent` at 20% (`--sidebar-selected` in the sidebar) | selected row |
 | `--accent-text` | `--accent` with its lightness capped at `--accent-text-max-l` | the accent as text |
-| `--on-accent` | white on a hue under OKLCH lightness 0.69, near-black on a lighter one (yellow, orange, green, teal) | text on an accent fill; `--on-system-accent` for System |
+| `--text-on-accent` | white on a hue under OKLCH lightness 0.69, near-black on a lighter one (yellow, orange, green, teal) | text on an accent fill; `--on-system-accent` for System |
 | `--context-text`, `--on-context` | `--context` capped like `--accent-text`; the mark on a context fill: white (`--on-hue`), near-black (`--on-light-hue`) only on yellow, as macOS draws checkboxes | the context's colour as text (the sidebar's context row); a ticked focus box |
-| `--heading-text` | `--a-gold` capped like `--accent-text` | headings in the quick notes editor |
-| `--focus-ring` | a 3px ring of the accent at 45% | focus on fields, buttons, segments |
-| `--ui-font-size`, `--data-font-size` | 13px, 12px | set from the Text size setting by `applyAppearance` (`lib/theme.ts`) |
+| `--heading-text` | `--accent-hue-gold` capped like `--accent-text` | headings in the quick notes editor |
+| `--focus-ring-color`, `--focus-ring` | the accent at 45%; a 3px ring of it (theme.css) | focus on fields, buttons, segments |
+| `--ui-font-size`, `--data-font-size` | 13px, 12px | set from the Text size setting by `lib/theme.ts` (Burrow's `applyTextSize`) |
 | `--fs-heading`, `--fs-title`, `--fs-body`, `--fs-meta`, `--fs-caption` | 17, 15, 13, 11 and 10px in rem | the type scale |
 | `--space-1` … `--space-6`, `--margin` | 4 to 24px in rem; 20px | spacing; content margins |
 | `--control-h`, `--toolbar-control-h` | 22px, 28px in rem | push buttons, fields, popup buttons, menu items; toolbar buttons |
@@ -337,17 +341,17 @@ AppKit sizes and looks ([ADR 0026](adr/0026-the-daybook-window-follows-the-proto
 | Kind | Class | Look |
 |---|---|---|
 | Push button | `.btn` | 22px high, 12px side padding, 6px radius, `--control` fill with `--control-shadow`, regular weight; pressed `--control-pressed`; no hover change |
-| Default button | `.btn-primary` | the push button filled with the accent and `--on-accent` text (500). Only a sheet's or window's default action, last in its row |
-| Destructive | `.btn-danger` | a push button with `--style-red` text (500) |
-| Borderless | `.btn-quiet`, `.icon-btn` | no bezel until hovered (`--fill`), pressed `--fill-strong`; icons in `--o2`. `.icon-btn` is a 22px square (`.tiny` 18px) |
+| Default button | `.btn-primary` | the push button filled with the accent and `--text-on-accent` text (500). Only a sheet's or window's default action, last in its row |
+| Destructive | `.btn-danger` | a push button with `--danger-text` text (500) |
+| Borderless | `.btn-quiet`, `.icon-btn` | no bezel until hovered (`--fill-hover`), pressed `--fill-pressed`; icons in `--text-secondary`. `.icon-btn` is a 22px square (`.tiny` 18px) |
 | Toolbar button | `.btn` or `.icon-btn` inside `.toolbar` | borderless, 28px high, icon and label, hover bezel |
 | Link | `.link-btn` | plain `--accent-text`, no bezel |
 | Pop-up button | `PopUpButton` (`.popup-button`, `components/menu/`) | the current choice and a chevron; opens the app's menu under it ([Menus](#menus)) |
 | Text field | `.input` | 22px, `--field` with a 1px inset `--field-line` frame, 6px radius; focus adds `--focus-ring`; `.input.mono` for machine text |
-| Search field | `InsetField` (`.inset-field`) | a `--fill` capsule with a leading icon and an optional key cap; on focus the field surface, frame and ring |
-| Segmented control | `SegmentedControl` (`.segmented`) | a 22px `--fill` track with 2px padding; segments in `--text`; the pressed one raised on `--raised` with `--shadow-small`, its label `--text-strong`. The overlay panel has its own (`PanelSegmented`, see [Overlays](#overlays)) |
-| Switch | `.switch` | 32 by 18px, a `--fill-strong` track, a white `--knob` thumb with `--shadow-small`; on, the track is the accent |
-| Key cap | `KeyCap` (`.keycap`) | the UI font at `--fs-caption`, `--o3` on a `--fill` rounded rect. The overlay panel uses outline caps (`PanelKey`, see [Overlays](#overlays)) |
+| Search field | `InsetField` (`.inset-field`) | a `--fill-hover` capsule with a leading icon and an optional key cap; on focus the field surface, frame and ring |
+| Segmented control | `SegmentedControl` (`.segmented`) | a 22px `--fill-hover` track with 2px padding; segments in `--text`; the pressed one raised on `--raised` with `--shadow-raised`, its label `--text-strong`. The overlay panel has its own (`PanelSegmented`, see [Overlays](#overlays)) |
+| Switch | `.switch` | 32 by 18px, a `--fill-pressed` track, a white `--knob` thumb with `--shadow-raised`; on, the track is the accent |
+| Key cap | `KeyCap` (`.keycap`) | the UI font at `--fs-caption`, `--text-muted` on a `--fill-hover` rounded rect. The overlay panel uses outline caps (`PanelKey`, see [Overlays](#overlays)) |
 | Swatches | `AccentSwatches` (`.accent-swatches`) | 16px circles with a hairline; the chosen one ringed; `withSystem` adds the System swatch first |
 
 Buttons in a row end with the default button: Cancel, then Save.
@@ -357,9 +361,9 @@ Buttons in a row end with the default button: Cancel, then Save.
 | Component | Where | Look |
 |---|---|---|
 | `Toolbar` (`components/Toolbar.tsx`) | the first row of every view | see [Shell](#shell); props `title` and the actions as children |
-| Sheet | `Modal` (default `variant="sheet"`): `ShortcutsDialog` | `--pop`, `--radius-lg`, `--shadow`, 20px padding, the title 13px bold, over `--scrim`; buttons in `.actions`, at least 70px wide |
-| Toasts | `Toasts` (`.toasts`, `.toast`) | bottom right on `--pop` with `--radius` and `--shadow`; an icon in the kind's tint (`--style-red`, `--style-green`, `--accent-text`), the text selectable, an optional action (Undo) as a link |
-| Crash page | `ErrorBoundary` (`.crash`) | the error in mono `--style-red` |
+| Sheet | `Modal` (default `variant="sheet"`): `ShortcutsDialog` | `--pop`, `--radius-lg`, `--shadow-popover`, 20px padding, the title 13px bold, over `--scrim`; buttons in `.actions`, at least 70px wide |
+| Toasts | `Toasts` (`.toasts`, `.toast`) | bottom right on `--pop` with `--radius` and `--shadow-popover`; an icon in the kind's tint (`--danger-text`, `--positive-text`, `--accent-text`), the text selectable, an optional action (Undo) as a link |
+| Crash page | `ErrorBoundary` (`.crash`) | the error in mono `--danger-text` |
 
 Toasts dismiss themselves (success after 2.5 s, info 4 s, errors 8 s, one with an action 10 s); an error reads
 "Something went wrong" over its first line, with Details for the rest, and repeats count up (`×3`) instead of
@@ -370,8 +374,8 @@ stacking.
 | Level | Token | Opacity | Used for |
 |---|---|---|---|
 | Primary | `--text` | 100% | the thing you came for |
-| Secondary | `--o2` | 68% | labels, units, relative times, inactive items, meta (at least 4.5:1 on `--bg`) |
-| Tertiary | `--o3` | 52% | counts, empty states, placeholders (at least 3:1 on `--bg`) |
+| Secondary | `--text-secondary` | 68% | labels, units, relative times, inactive items, meta (at least 4.5:1 on `--panel-bg`) |
+| Tertiary | `--text-muted` | 52% | counts, empty states, placeholders (at least 3:1 on `--panel-bg`) |
 
 ## Rows
 
@@ -380,7 +384,7 @@ Every list in a window shares one row: sidebar entries, settings lists (the over
 below (at least 28px; 36px in inset groups), hairlines between rows, no hover fill on plain rows, `--sel` when
 selected. Sidebar entries (`.si`) are the prototype's: 32px tall, 10px inside, the icon 10px from the title, 2px apart, an
 8px inset and a 6px radius; a shortcut hint is a key chip (16px tall, 4px inside, 4px radius, SF Mono 11px, a
-`--text` 10% frame, `--o3`, at 60%; the same beside board section titles). The active one (`.si.sel`)
+`--text` 10% frame, `--text-muted`, at 60%; the same beside board section titles). The active one (`.si.sel`)
 is `--sidebar-selected` with its label in `--sidebar-strong` (500) and its icon in the accent. Dimmed rows
 (`.dimmed`) take 55% opacity.
 
@@ -388,7 +392,7 @@ is `--sidebar-selected` with its label in `--sidebar-strong` (500) and its icon 
 
 Inputs look like AppKit's (see [Controls](#controls)), never like rows. A text field is a 22px frame on
 `--field` with a 1px inset `--field-line` and the accent focus ring; a search field (`InsetField`,
-`components/Field.tsx`) a `--fill` capsule with a leading icon, the placeholder in `--o3` and an optional key cap
+`components/Field.tsx`) a `--fill-hover` capsule with a leading icon, the placeholder in `--text-muted` and an optional key cap
 that follows the user's bindings. A choice of several is a pop-up button, never a `<select>`.
 
 ### Focus rings
@@ -398,7 +402,7 @@ A focus ring is for the keyboard only; a click never draws one. Buttons, rows an
 
 ## Overlays
 
-Inside a window: toasts and dialogs, both `--pop` with `--shadow` (a hairline ring and a soft drop; no border).
+Inside a window: toasts and dialogs, both `--pop` with `--shadow-popover` (a hairline ring and a soft drop; no border).
 Toasts take `--radius` (10px), sheets `--radius-lg` (12px) over `--scrim`. Overlays take `Esc` first
 (`Modal` stops it in the capture phase). A click on the scrim closes the dialog. Tab cycles inside it in reading
 order: fields first, then Cancel and the default button; the first control, or the one a dialog marks with
@@ -415,32 +419,32 @@ parts are in `src/windows/panel/parts/` ([frontend.md](frontend.md#overlay-parts
 
 - **Material.** The window is translucent popover material ([windows.md](windows.md#the-overlay)); the card
   (`.panel-card`) is transparent with a 12px radius and a 0.5px hairline (the foreground at 12%). In the card
-  the text is the tone's pure foreground (`--text-strong`), secondary `--o2` 60%, tertiary `--o3` 40%, rules
-  and the grey selection `--line` / `--list-selection` 10%.
+  the text is the tone's pure foreground (`--text-strong`), secondary `--text-secondary` 60%, tertiary `--text-muted` 40%, rules
+  and the grey selection `--border` / `--list-selection` 10%.
 - **Grabber and dragging.** A 10px strip over the card's top (`.panel-grabber`) shows a 36 by 4px bar while the
   pointer is over the overlay. The grabber, the prompt and the footer drag the overlay; buttons, fields and rows
   in them stay clickable, and the caret stays in the field. Every fresh open is centred again.
-- **Prompt and field.** The prompt (`PanelPrompt`) is 11px/500 in `--o2`. The field row (`PanelInput`) is 48px:
-  a 20px icon in `--o2`, an optional leading part, the 16px field; no rule under it.
+- **Prompt and field.** The prompt (`PanelPrompt`) is 11px/500 in `--text-secondary`. The field row (`PanelInput`) is 48px:
+  a 20px icon in `--text-secondary`, an optional leading part, the 16px field; no rule under it.
 - **Rows and selection.** A list (`PanelList`) has a rule on top and 4px 6px padding; rows (`PanelOption`) are
-  36px with a 10px gap and 6px radius, 16px icons in `--o3` (`--o2` in the status view) and a 32px shortcut
+  36px with a 10px gap and 6px radius, 16px icons in `--text-muted` (`--text-secondary` in the status view) and a 32px shortcut
   column ("⌘1"; 20px for the context switcher's "1"). The selected row is grey (`--list-selection`) in status,
   context, links, projects, quick notes and the wizard, and the context's tint (`--context-tint`) in activity,
   Jira, music, the palette and search. The text stays `--text`; nothing is accent-filled.
-- **Section headers** (`SectionHeader`) are 11px/500 in `--o3`, 8px 10px 4px.
+- **Section headers** (`SectionHeader`) are 11px/500 in `--text-muted`, 8px 10px 4px.
 - **Current** (`CurrentMarker`): an 11px/500 pill, `--context-text` on `--context-tint`; the row's own context
   in the switcher, else the current context.
 - **Footer** (`PanelFooter`): a rule on top, 8px 16px; the error (red) or a status on the left, the key hints
   on the right, 16px apart. A hint is one outline key cap per key (`PanelKey`: 16px tall, 4px radius, a 1px
-  `--line` frame, no fill, 11px mono in `--o3`) and a Title Case label in `--o3`, e.g. `↑ ↓ Status`, `↵ Set`,
+  `--border` frame, no fill, 11px mono in `--text-muted`) and a Title Case label in `--text-muted`, e.g. `↑ ↓ Status`, `↵ Set`,
   `esc Cancel`; views that only show things end with `esc Close`.
 - **Project keys** (`ProjectKeys`, activity and focus): ⌘1…⌘9 as key caps with the project names, wrapping.
 - **Segmented control** (`PanelSegmented`): 28px with an 8px radius on a 5% track, segments 13px/500, the
-  picked one accent-filled with `--on-accent`. Clicks leave the keyboard in the field.
+  picked one accent-filled with `--text-on-accent`. Clicks leave the keyboard in the field.
 - **Buttons** in the end-of-day and offer-off bodies are 32px with an 8px radius and an inline key cap.
 
 **The focus overlay** (`focus` view, ⌘F11 by default): "Today's focus" with where the list goes on the right
-(`--o3`: "Updates your morning message in #team", "Today's note only"); a plain monospace editor (`--font-mono`,
+(`--text-muted`: "Updates your morning message in #team", "Today's note only"); a plain monospace editor (`--font-mono`,
 `--fs-meta`, 4 to 14 rows) that saves exactly what was typed; the projects ⌘1…9 insert under it (`ProjectKeys`);
 the footer has `⌘ L Check`, `⌘ S Send to Slack` and `⌘ ↵ Save`, with "Sent to Slack" or an error as its status. ⌘L cycles the line's checkbox (open, in progress, done,
 cancelled), ⌘1…9 sets the line's project emoji (the same key again makes it a plain sub-item), ↵ continues the
@@ -449,32 +453,32 @@ It stays open while focus is elsewhere. The end-of-day list step uses the same e
 
 **The journal overlay** (`journal` view, ⌘J in the app, `journal:open:<group>` for one group): "Journal" with
 the groups as the pill segmented control on the right (⌘1…⌘9 switch; `⌘ 1–N Group` in the footer); it opens on the asked group, else the first with
-open questions. Each question is its title (semibold), its hint (`--fs-meta`, `--o3`) and its answers as plain
+open questions. Each question is its title (semibold), its hint (`--fs-meta`, `--text-muted`) and its answers as plain
 rows: numbered for a list, a checkbox per task (disabled while the row is empty, done ones struck through in
-`--o2`), a growing text field for text; a free-text group is one growing field. There is always one empty row at
+`--text-secondary`), a growing text field for text; a free-text group is one growing field. There is always one empty row at
 the end (the only one with a placeholder); ↵ goes to the next row, ↑↓ move between fields, ⌫ on an empty row
 removes it. Answers save 0.8 s after typing stops and when the group or the overlay closes; a re-read of the
 note replaces the answers only when its trimmed content differs, so the note echoing a save never moves the
 caret. The footer has the keys, "Saved once today's note exists" while it doesn't, or the error of a failed save.
 
 **The wizard overlay** (`wizard` view, `routine:<id>`): the routine's name with "2 of 4" or "All done" on the
-right (`--o3`, tabular figures), then the day's items as 40px rows with an 8px radius and grey selection: an 18px
-round check (filled green, `--a-green`, with a white tick once done) and the title, struck through in `--o3` when
+right (`--text-muted`, tabular figures), then the day's items as 40px rows with an 8px radius and grey selection: an 18px
+round check (filled green, `--a-green`, with a white tick once done) and the title, struck through in `--text-muted` when
 done; an item with a link has a link button on the right. ↑↓ cycle through all items, Space or ↵ ticks, ⌘O opens the link. It opens on the first open item and closes
 by itself 0.7 s after the last one is ticked; there is no skip. The footer has the keys (⌘O only for an item with
 a link) or the error of a failed tick.
 
 **Quick notes** (⌘F3 by default, "Write a note…" on the board): the picker overlay lists today's topics under
-the notes heading (`###` and deeper, their `#`s in `--o3` and indented by level) and filters them as you type;
+the notes heading (`###` and deeper, their `#`s in `--text-muted` and indented by level) and filters them as you type;
 a title that isn't a topic yet adds a "New topic “…”" row (`###`); the selection is grey. ↑↓ and ↵ (or a click) open the topic in the
 editor window; a new one is added to today's note at once, so it shows in Obsidian too. ⌘F3 while the editor is
 open brings it forward instead.
 
 **Search** (⌘F in the app; `search:open`): the widest overlay. The field with the scope chips (Glaze's blue
 badge: 13px/500 pills on blue 10%, `@work`) on top, the results in a 380px column on the left (name 500, folder
-11px in `--o3`, a two-line 11px snippet; rows with an 8px radius; hits marked with an accent tint; the
+11px in `--text-muted`, a two-line 11px snippet; rows with an 8px radius; hits marked with an accent tint; the
 highlighted row in the context tint) and the preview on the right (the note rendered with GFM; note links follow
-in place, missing ones in `--o3`). The pointer never moves the highlight: a click highlights, a second one
+in place, missing ones in `--text-muted`). The pointer never moves the highlight: a click highlights, a second one
 opens. The footer has the status (`Copied [[Plan]]`, `Indexing… N notes so far`, an error) and the keys
 (`↵ Open`, `⌘ ↵ Open preview`, `⌘ C Copy link`, `⌘ [ Back` and `⌘ ] Forward` when there is history, `esc Cancel`).
 
@@ -514,7 +518,7 @@ TimeTracker's state as its status). When TimeTracker isn't running the overlay s
 and keeps the text.
 
 **The quick notes editor** (`src/windows/quicknotes/`): a small floating window that keeps its size and place.
-The title strip beside the window buttons has the heading's `#`s (`--o3`, mono) and the topic's title, editable
+The title strip beside the window buttons has the heading's `#`s (`--text-muted`, mono) and the topic's title, editable
 (a new title renames the heading; ↵ goes to the text). Below it CodeMirror 6 with Markdown in `--font-mono`: the
 syntax stays visible and dimmed, headings in `--heading-text` (the yellow, darkened on light content), bold
 `--style-purple`, italic teal, links `--accent`, quotes with a bar. ↵ continues a list or quote, Tab and ⇧Tab
@@ -527,7 +531,7 @@ copies it to the clipboard and shows the note's text. Neither side is overwritte
 stays open when another app takes focus.
 
 **Presentation** (⌘⌥P in the editor, again or Esc to leave): the editor fills the screen it is on, without title
-strip or window buttons, the text in the sans font, `--text-strong` on `--bg`, every line centred and the block
+strip or window buttons, the text in the sans font, `--text-strong` on `--panel-bg`, every line centred and the block
 centred vertically. The text starts at 156 pt and shrinks as it grows, down to 42 pt, then scrolls
 (`DEFAULT_PRESENTATION_FONT` in `presentation.ts`; `fitFontSize` measures a hidden copy of the text). Typing
 saves as before; only an error or the "changed" notice shows, small at the bottom. Nothing animates.
@@ -558,7 +562,7 @@ secondary and tertiary at 60 and 40%).
 
 Each context has a colour (Settings → Contexts). `styles/context.css` turns `data-context="<colour>"` on any
 element into `--context` (the palette's hue for that colour, Apple's system colours as in the prototype:
-`--a-blue`, `--a-magenta` for pink, `--a-gold` for yellow, `--a-green` for green, …), `--context-tint` (16 % of
+`--accent-hue-blue`, `--accent-hue-magenta` for pink, `--accent-hue-gold` for yellow, `--a-green` for green, …), `--context-tint` (16 % of
 it), `--context-text` (capped for text on light surfaces) and `--on-context` (the mark on its fill: white,
 near-black on yellow). The Daybook window, Settings and the overlay panel put the current context's colour on the
 root (`useContextColor`), so pills, selection tints and progress dots use `var(--context)`; there
@@ -590,17 +594,17 @@ its global shortcut as a key cap; a link names its project as detail, a current 
 window, Settings, a note, a link) closes the palette first and leaves that in front; a pick that opens another
 overlay replaces the palette; anything else runs and the palette closes, handing focus back to where you were.
 Results are the overlay's rows with Glaze's command items' 8px radius; the active one takes the context's tint
-([Overlays](#overlays)). Group headings are section headers; a row's detail follows its label in 11px `--o3`
+([Overlays](#overlays)). Group headings are section headers; a row's detail follows its label in 11px `--text-muted`
 (at most 45% of the row). The footer's prefix buttons are an outline key cap with the group's name.
 
 ## Settings
 
 - A window of its own (880 × 720, at least 760 × 560), on the pointer's screen; Esc, ⌘W and the close button
-  hide it, and it reopens on the page it showed. It has the System Settings layout: the page list on `--chrome`
+  hide it, and it reopens on the page it showed. It has the System Settings layout: the page list on `--window-bg`
   (`.settings-nav`, 190px wide, Glaze's sidebar: a drag strip for the window buttons and a search field stay
-  put, only the list below scrolls; 26px rows under small `--o3` group headings, so the 18 pages fit 720px
-  without scrolling; the current page filled with the accent, its text and icon `--on-accent`, grey
-  `--fill-strong` while the window is in the background) and the page on `--bg` (`.settings-pane`): the title in `--fs-title` semibold in the
+  put, only the list below scrolls; 26px rows under small `--text-muted` group headings, so the 18 pages fit 720px
+  without scrolling; the current page filled with the accent, its text and icon `--text-on-accent`, grey
+  `--fill-pressed` while the window is in the background) and the page on `--panel-bg` (`.settings-pane`): the title in `--fs-title` semibold in the
   strip beside the window buttons (it drags the window), the intro in regular `--text` (what it touches in
   **bold**), then groups 24px apart. Every change applies at once; there is no Save.
 - A page has either an intro or group descriptions that say the same, never both; a row's description adds
@@ -624,13 +628,13 @@ Results are the overlay's rows with Glaze's command items' 8px radius; the activ
   to the card's content, over its inset group (`.settings-card`, 12px radius, 16px side padding); each row
   (`Row`, `.settings-row`, 14px above and below, at least 48px, very light hairlines between rows) has the
   label and, 4px below it, its description
-  (`--fs-meta`, `--o2`, at most 27rem wide, balanced lines) on the left and the control on the right, hairlines
+  (`--fs-meta`, `--text-secondary`, at most 27rem wide, balanced lines) on the left and the control on the right, hairlines
   between rows. A stacked row
   (`.stacked`) puts the control under the label; a row that depends on a switch sits indented under it
   (`.nested`). Number fields and number popups share one width. Counts use tabular figures; paths, bundle ids and
   commands are mono and selectable. A failure reads in red on a light red tint (`.settings-alert`).
-- A group may carry a description under its heading (`.settings-group-desc`, `--fs-meta`, `--o2`). A lookup
-  reads Found in `--style-green` or Missing in `--style-yellow` (`.settings-state`).
+- A group may carry a description under its heading (`.settings-group-desc`, `--fs-meta`, `--text-secondary`). A lookup
+  reads Found in `--positive-text` or Missing in `--warning-text` (`.settings-state`).
 - Pages register in `registry/settingsPages.ts`, in five groups by topic: **Setup** (Connections, Contexts,
   Projects: what Daybook works with), **Your Day** (Workday, Calls, Absences, Reminders: what happens during the
   day), **Obsidian** (Daily Note, Routines, Journal, Search: what Daybook writes and finds in the vault), **Tools**
@@ -648,12 +652,12 @@ Results are the overlay's rows with Glaze's command items' 8px radius; the activ
   quiet 16px tiles that fill with the accent and a tick. A few options picked together (contexts, projects,
   weekdays) are chips in one strip, the chosen ones filled with the accent. A repeating item (a routine's item, a
   journal question, a search scope, a daily-note section) is one compact line: its field, then ↑ ↓ and a
-  trash icon (quiet `--o2` icon buttons, lighter when disabled), its secondary fields on a line below; an
+  trash icon (quiet `--text-secondary` icon buttons, lighter when disabled), its secondary fields on a line below; an
   item card ends in a row with its Add button and the card's own ↑ ↓ and trash. A due time range sits right
   under its switch.
 - A workflow (a status, an app trigger, an absence rule, a reminder) is a block: its switch on the left and its
   name (or a sentence with a field, "During a [Zoom] call") in semibold, its move and remove at the end; below,
-  indented past the switch, a two-column form of small `--o2` labels (120px) and controls left-aligned at
+  indented past the switch, a two-column form of small `--text-secondary` labels (120px) and controls left-aligned at
   290px; a block switched off stays visible at half opacity; blocks sit 32px apart in one card.
 - A list of one-line items (music entries, links, search scopes) shares one card: each line holds all its
   fields, then ↑ ↓ and trash.
@@ -664,7 +668,7 @@ Results are the overlay's rows with Glaze's command items' 8px radius; the activ
   window", "In the Daybook window", "In the quick notes editor"); a key field records the next key, Escape
   stops, ⌫ unbinds. One binding per command: a key another command holds asks first ("⌘K is used by …",
   Reassign) and then moves it, leaving the other without a key, in one save; a key macOS or the app menu holds
-  shows "Also used by …" in `--style-yellow`. Reset shows only while a key differs from its default (its slot
+  shows "Also used by …" in `--warning-text`. Reset shows only while a key differs from its default (its slot
   stays when hidden); recording the default resets it ([ADR 0047](adr/0047-one-binding-per-command.md)). A concept with several items gets a page with one card per item;
   a fixed list (sections, tools) moves its rows up and down.
 - A scheme tile (`.scheme-option`, `.scheme-tile`) is a miniature window in the scheme's look; the chosen one is
@@ -681,7 +685,7 @@ One in-page menu component draws every context menu and pop-up button ([ADR 0048
 window, draws it (`components/menu/`, `styles/menu.css`).
 
 - **Placement.** A context menu opens at the mouse, a pop-up button's menu under its button; both flip at the
-  window's edges and stay inside it. On `--pop` with `--radius` and `--shadow`, 30px rows, `--fill-strong` for the
+  window's edges and stay inside it. On `--pop` with `--radius` and `--shadow-popover`, 30px rows, `--fill-pressed` for the
   active row, captions in caps, separators as hairlines; it rises in over `--motion-slow`.
 - **Closing.** Escape, a press outside, a scroll, leaving the window, resizing it or picking a row close it; the
   focus goes back to where it was. Opening the same button's menu again closes it.
@@ -691,7 +695,7 @@ window, draws it (`components/menu/`, `styles/menu.css`).
 - **Long lists** get a search field, focused when the menu opens, that narrows the rows (`search` on
   `PopUpButton`, e.g. a library's playlists).
 - **Pop-up buttons replace `<select>`.** Their width comes from their container, so a longer choice never moves
-  their neighbours; a value that is none of the choices shows the placeholder in `--o3`.
+  their neighbours; a value that is none of the choices shows the placeholder in `--text-muted`.
 - **What stays native.** The menu bar and the menu-bar item's menu, and for now the rail's right-click (a native
   menu of the rail's panel window, `api.railContextMenu`). The rail tip's choices are an inline list, not a menu.
 
@@ -769,12 +773,12 @@ chrome and, where the sidebar's tone matches it, lets the sidebar material show 
 Targets, computed by `src/styles/contrast.ts` (WCAG contrast; OKLCH as the CSS computes it) and checked by
 `src/styles/contrast.test.ts`:
 
-- `--o2` at least 4.5:1 and `--o3` at least 3:1 on `--bg`, in both content palettes.
-- `--on-accent` (white or near-black, derived per hue) at least 3:1 on every palette accent; Apple's system
+- `--text-secondary` at least 4.5:1 and `--text-muted` at least 3:1 on `--panel-bg`, in both content palettes.
+- `--text-on-accent` (white or near-black, derived per hue) at least 3:1 on every palette accent; Apple's system
   colours leave no single text colour at 4.5:1 on all of them (the System accent takes white, as macOS does).
 - Sidebar: `--sidebar-text` and `--sidebar-muted` at least 4.5:1 on `--sidebar-bg`; every accent of the dark
   sidebar's tone at least 3:1 on it. On the light sidebar the light hues (yellow, orange, green, teal) fall below;
   text uses `--context-text`/`--accent-text`, capped in lightness.
 
-Also held, checked by eye: `--text` at least 7:1 on `--bg`, each accent at least 3:1 on `--bg`, and `--line`
-visible against `--bg`.
+Also held, checked by eye: `--text` at least 7:1 on `--panel-bg`, each accent at least 3:1 on `--panel-bg`, and `--border`
+visible against `--panel-bg`.

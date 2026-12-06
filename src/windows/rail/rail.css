@@ -9,8 +9,8 @@
   --bar-w: 40px; --btn: 32px; --icon: 18px; --cap-w: 36px; --btn-r: 8px; --div-w: 24px; --label-w: 32px;
   --rail-shadow: 0 0 0 0.5px color-mix(in srgb, var(--shade) 8%, transparent), 0 2px 5px color-mix(in srgb, var(--shade) 16%, transparent);
   /* The prototype's surface: near-black in dark, near-white in light, its text pure white or black. */
-  --text: var(--rail-text); --text-strong: var(--rail-text); --pop: var(--rail-bg); --line: var(--rail-line);
-  --o2: color-mix(in srgb, var(--rail-text) 60%, transparent); --o3: color-mix(in srgb, var(--rail-text) 40%, transparent);
+  --text: var(--rail-text); --text-strong: var(--rail-text); --pop: var(--rail-bg); --border: var(--rail-line);
+  --text-secondary: color-mix(in srgb, var(--rail-text) 60%, transparent); --text-muted: color-mix(in srgb, var(--rail-text) 40%, transparent);
   position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; gap: 4px;
   width: var(--bar-w); color: var(--text);
 }
@@ -18,7 +18,7 @@
 .rail-bar[data-size="large"] { --bar-w: 48px; --btn: 40px; --icon: 22px; --cap-w: 44px; --btn-r: 12px; --div-w: 32px; --label-w: 40px; }
 
 .rail-bar[data-shape="pill"], .rail-bar[data-shape="docked"] {
-  padding: 8px 0; border: 1px solid var(--line); border-radius: 16px; background: var(--pop); box-shadow: var(--rail-shadow);
+  padding: 8px 0; border: 1px solid var(--border); border-radius: 16px; background: var(--pop); box-shadow: var(--rail-shadow);
 }
 .rail-bar[data-shape="docked"][data-side="right"] { border-right: none; border-radius: 16px 0 0 16px; }
 .rail-bar[data-shape="docked"][data-side="left"] { border-left: none; border-radius: 0 16px 16px 0; }
@@ -43,23 +43,23 @@
 .rail-btn:active { transform: scale(0.9); }
 .rail-icon { width: var(--icon); height: var(--icon); }
 .rail-btn[data-active] { color: var(--accent); }
-.rail-btn[data-filled] { background: var(--accent); color: var(--on-accent); }
+.rail-btn[data-filled] { background: var(--accent); color: var(--text-on-accent); }
 
-.rail-label { width: auto; min-width: var(--label-w); height: 20px; padding: 0 4px; border-radius: 6px; color: var(--o3); }
+.rail-label { width: auto; min-width: var(--label-w); height: 20px; padding: 0 4px; border-radius: 6px; color: var(--text-muted); }
 .rail-text { font-size: 11px; font-weight: 600; line-height: 1; white-space: nowrap; }
 
 .rail-status-dot { width: 10px; height: 10px; border-radius: 50%; }
-.rail-status-dot[data-status="working"] { background: var(--style-green); }
-.rail-status-dot[data-status="break"] { background: var(--a-orange); }
-.rail-status-dot[data-status="off"] { background: var(--o3); }
-.rail-status-dot[data-status="none"] { border: 1.5px solid var(--o3); }
+.rail-status-dot[data-status="working"] { background: var(--positive-text); }
+.rail-status-dot[data-status="break"] { background: var(--accent-hue-orange); }
+.rail-status-dot[data-status="off"] { background: var(--text-muted); }
+.rail-status-dot[data-status="none"] { border: 1.5px solid var(--text-muted); }
 
 .rail-caption {
-  max-width: var(--cap-w); overflow: hidden; color: var(--o3); font-size: 10px; font-weight: 600; line-height: 13px;
+  max-width: var(--cap-w); overflow: hidden; color: var(--text-muted); font-size: 10px; font-weight: 600; line-height: 13px;
   text-overflow: ellipsis; white-space: nowrap;
 }
 
-.rail-divider { flex: none; width: var(--div-w); height: 1px; margin: 4px 0; background: var(--line); }
+.rail-divider { flex: none; width: var(--div-w); height: 1px; margin: 4px 0; background: var(--border); }
 
 /* Pill and docked: one highlight glides behind the hovered button; the button's icon matches it. */
 .rail-highlight {
@@ -70,18 +70,18 @@
 .rail-bar[data-highlight="tinted"] .rail-highlight {
   background: color-mix(in srgb, var(--accent) 15%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
 }
-.rail-bar[data-highlight="filled"] .rail-highlight { background: var(--accent); box-shadow: var(--shadow-small); }
+.rail-bar[data-highlight="filled"] .rail-highlight { background: var(--accent); box-shadow: var(--shadow-raised); }
 .rail-bar[data-highlight="gray"] .rail-highlight {
   background: color-mix(in srgb, currentColor 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 12%, transparent);
 }
 .rail-bar[data-highlight="tinted"] .rail-btn[data-hover] { color: var(--accent); }
-.rail-bar[data-highlight="filled"] .rail-btn[data-hover] { color: var(--on-accent); }
+.rail-bar[data-highlight="filled"] .rail-btn[data-hover] { color: var(--text-on-accent); }
 .rail-bar[data-highlight="gray"] .rail-btn[data-hover] { color: var(--text-strong); }
-.rail-bar .rail-btn[data-filled][data-hover] { background: var(--accent); color: var(--on-accent); }
+.rail-bar .rail-btn[data-filled][data-hover] { background: var(--accent); color: var(--text-on-accent); }
 
 /* Floating icons: no bar; each tool is a round button that lights up and grows itself. */
 .rail-bar[data-shape="floating"] .rail-btn {
-  border: 1px solid var(--line); border-radius: 50%; background: var(--pop);
+  border: 1px solid var(--border); border-radius: 50%; background: var(--pop);
   box-shadow: 0 1px 4px color-mix(in srgb, var(--shade) 22%, transparent);
 }
 .rail-bar[data-shape="floating"] .rail-label { height: 24px; border-radius: 12px; }
@@ -98,8 +98,8 @@
 }
 .rail-bar[data-shape="floating"] .rail-divider { height: 6px; margin: 0; background: none; }
 .rail-bar[data-shape="floating"] .rail-caption {
-  margin-top: 2px; padding: 0 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--pop); color: var(--o2);
-  box-shadow: var(--shadow-small);
+  margin-top: 2px; padding: 0 4px; border: 1px solid var(--border); border-radius: 999px; background: var(--pop); color: var(--text-secondary);
+  box-shadow: var(--shadow-raised);
 }
 
 @media (prefers-reduced-motion: reduce) {

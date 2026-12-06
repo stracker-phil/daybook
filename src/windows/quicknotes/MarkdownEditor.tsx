@@ -11,10 +11,10 @@ import { textChange, toggleTask, toggleWrap, type Edit } from "./markdown";
 const highlight = HighlightStyle.define([
   { tag: tags.heading, color: "var(--heading-text)", fontWeight: "700" },
   { tag: tags.strong, color: "var(--style-purple)", fontWeight: "700" },
-  { tag: tags.emphasis, color: "var(--a-teal)", fontStyle: "italic" },
+  { tag: tags.emphasis, color: "var(--accent-hue-teal)", fontStyle: "italic" },
   { tag: tags.strikethrough, textDecoration: "line-through" },
-  { tag: tags.monospace, backgroundColor: "var(--fill)", borderRadius: "3px" },
-  { tag: tags.quote, color: "var(--o2)" },
+  { tag: tags.monospace, backgroundColor: "var(--fill-hover)", borderRadius: "3px" },
+  { tag: tags.quote, color: "var(--text-secondary)" },
   { tag: [tags.link, tags.url], color: "var(--accent)" },
   { tag: tags.processingInstruction, opacity: "0.5" },
 ]);

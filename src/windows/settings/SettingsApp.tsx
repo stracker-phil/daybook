@@ -4,7 +4,7 @@ import { Dialogs } from "../../components/Dialogs";
 import { SettingsWindow, type SettingsRequest } from "../../components/settings/SettingsWindow";
 import { Toasts } from "../../components/Toasts";
 import { handleKeydown, installCommands } from "../../commands";
-import { applyAppearance, useSystemDark } from "../../lib/theme";
+import { useSettingsLook } from "../../lib/theme";
 import { trackWindowFocus } from "../../lib/windowFocus";
 import { useContextColor } from "../../lib/useContextColor";
 import { useStore } from "../../state/store";
@@ -50,15 +50,11 @@ export function SettingsApp() {
   const [request, setRequest] = useState(initialRequest);
   const open = useCallback((id: string) => setRequest({ id }), []);
   const settings = useStore((s) => s.settings);
-  const systemDark = useSystemDark();
+  useSettingsLook(settings);
   useContextColor();
   useSettingsEvents(open);
   useErrorToasts();
   useEffect(trackWindowFocus, []);
-
-  useEffect(() => {
-    if (settings) applyAppearance(settings, systemDark);
-  }, [settings, systemDark]);
 
   return (
     <>

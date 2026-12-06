@@ -12,17 +12,16 @@
 .workspace.no-sidebar { grid-template-columns: 0 minmax(0, 1fr) var(--inspector-width); }
 .workspace.no-inspector { grid-template-columns: var(--sidebar-width) minmax(0, 1fr) 0; }
 .workspace.no-sidebar.no-inspector { grid-template-columns: 0 minmax(0, 1fr) 0; }
-/* The Daybook window's quiet fills and light hairlines, as Glaze draws them. Not for the sidebar: it has its own
-   `--text`, and these resolve here. */
+/* The Daybook window's quiet fills, as Glaze draws them (its light hairlines are the palettes' `--hairline`). Not
+   for the sidebar: it has its own `--text`, and these resolve here. */
 .workspace {
-  --hairline: color-mix(in srgb, var(--text) 6%, transparent);
   --wash: color-mix(in srgb, var(--text) 5%, transparent);
   --wash-strong: color-mix(in srgb, var(--text) 10%, transparent);
 }
 .workspace > .sidebar { grid-area: sidebar; }
 .workspace > .main { grid-area: work; }
 .workspace > .inspector { grid-area: inspector; }
-.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; isolation: isolate; background: var(--bg); }
+.main { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; isolation: isolate; background: var(--panel-bg); }
 /* A view under its toolbar. */
 .view-page { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 
@@ -30,20 +29,20 @@
    region. The board and inspector run under theirs without a rule, as the prototype's. */
 .toolbar {
   flex: none; display: flex; align-items: center; gap: var(--space-2); height: var(--toolbar-height); min-width: 0;
-  padding: 0 var(--space-3) 0 var(--margin); background: var(--bg);
+  padding: 0 var(--space-3) 0 var(--margin); background: var(--panel-bg);
 }
 .no-sidebar .toolbar { padding-left: var(--traffic-lights); }
 .toolbar-title {
   flex: 0 1 auto; min-width: 0; margin: 0; font-size: var(--fs-title); font-weight: 500; color: var(--text-strong);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.toolbar .icon-btn { width: var(--toolbar-control-h); height: var(--toolbar-control-h); color: var(--o2); }
+.toolbar .icon-btn { width: var(--toolbar-control-h); height: var(--toolbar-control-h); color: var(--text-secondary); }
 
 .board { flex: 1; min-height: 0; overflow: auto; }
 
 /* The inspector: a column beside the board on the same surface, its edge a hairline that fades out at the top and
    bottom like the sidebar's. */
-.inspector { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); }
+.inspector { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--panel-bg); }
 .inspector::before {
   content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 1px; pointer-events: none;
   background: linear-gradient(to bottom, transparent, var(--hairline) 12%, var(--hairline) 88%, transparent);
@@ -52,10 +51,10 @@
 .inspector-body { flex: 1; min-height: 0; overflow: auto; padding: 0 8px 16px; }
 /* Its tab switch: the pressed tab filled with the accent, as the prototype's. */
 .inspector .segmented button { font-weight: 500; }
-.inspector .segmented button[aria-pressed="true"] { background: var(--accent); box-shadow: none; color: var(--on-accent); }
+.inspector .segmented button[aria-pressed="true"] { background: var(--accent); box-shadow: none; color: var(--text-on-accent); }
 
 /* Shows and hides the inspector from the window's lower right corner, wherever the columns are. */
-.inspector-toggle.icon-btn { position: fixed; right: 8px; bottom: 8px; z-index: 20; width: 28px; height: 28px; background: transparent; color: var(--o3); }
+.inspector-toggle.icon-btn { position: fixed; right: 8px; bottom: 8px; z-index: 20; width: 28px; height: 28px; background: transparent; color: var(--text-muted); }
 .inspector-toggle.icon-btn:hover, .inspector-toggle.icon-btn:active { background: transparent; color: var(--text); }
 
 /* An inactive window dims like the prototype's (Glaze's `window-blurred`): titles, toolbar buttons and the sidebar
@@ -64,14 +63,14 @@
 :root.window-blurred .inspector .segmented button[aria-pressed="true"] { background: color-mix(in srgb, var(--text) 20%, transparent); color: var(--text); }
 
 .crash { padding: 3.077rem; display: flex; flex-direction: column; gap: var(--space-3); align-items: flex-start; }
-.crash pre { font-family: var(--font-mono); font-size: var(--data-font-size); color: var(--style-red); white-space: pre-wrap; user-select: text; }
+.crash pre { font-family: var(--font-mono); font-size: var(--data-font-size); color: var(--danger-text); white-space: pre-wrap; user-select: text; }
 
 /* The inspector's open todos: foldable groups with counts, each todo a checkbox, then its text over its day and
    place. */
 .todo-group { display: flex; flex-direction: column; gap: 2px; }
 .todo-group-head {
   display: flex; align-items: center; gap: 4px; padding: 12px 8px 2px; border: 0; border-radius: 6px; background: none;
-  font: inherit; font-size: 11px; font-weight: 500; line-height: 14px; color: var(--o3); text-align: left;
+  font: inherit; font-size: 11px; font-weight: 500; line-height: 14px; color: var(--text-muted); text-align: left;
 }
 .todo-group-head:focus-visible { outline: none; text-decoration: underline; }
 .todo-chevron { flex: none; transition: transform var(--motion-fast) var(--ease-out); }
@@ -85,7 +84,7 @@
 .todo-check:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 /* A ticked todo keeps its row until the pointer leaves the list (TodoList `useTicking`). */
 .todo-row[data-done="true"] .todo-check { background: var(--context); color: var(--on-context); }
-.todo-row[data-done="true"] .todo-text { color: var(--o3); text-decoration: line-through; }
+.todo-row[data-done="true"] .todo-text { color: var(--text-muted); text-decoration: line-through; }
 .todo-open {
   display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 0; border: 0; background: none;
   font: inherit; color: var(--text); text-align: left;

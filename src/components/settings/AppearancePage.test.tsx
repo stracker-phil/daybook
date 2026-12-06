@@ -22,6 +22,16 @@ describe("AppearancePage", () => {
     expect(screen.queryByRole("switch", { name: "Captions" })).not.toBeInTheDocument();
   });
 
+  it.each([
+    ["Default", "default"],
+    ["Light", "light"],
+    ["Dark", "dark"],
+  ])("previews the %s scheme tile in its own palette", (name, scheme) => {
+    render(<AppearancePage s={settings()} set={set} />);
+    const button = within(screen.getByRole("group", { name: "Light mode scheme" })).getByRole("button", { name });
+    expect(button.firstElementChild).toHaveAttribute("data-scheme", scheme);
+  });
+
   it("saves the dark mode scheme picked", async () => {
     render(<AppearancePage s={settings()} set={set} />);
     await userEvent.click(within(screen.getByRole("group", { name: "Dark mode scheme" })).getByRole("button", { name: "Light" }));

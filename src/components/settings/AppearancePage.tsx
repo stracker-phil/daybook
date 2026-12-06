@@ -1,5 +1,4 @@
 import { TEXT_SIZES, type Scheme } from "../../api";
-import { schemeLook } from "../../lib/theme";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { AccentSwatches } from "../Accent";
 import { Group, Row, Segmented } from "./controls";
@@ -11,22 +10,19 @@ const SCHEME_LABELS: Record<Scheme, string> = { default: "Default", light: "Ligh
 function SchemePicker({ label, value, onChange }: { label: string; value: Scheme; onChange: (scheme: Scheme) => void }) {
   return (
     <div className="scheme-picker" role="group" aria-label={label}>
-      {(Object.keys(SCHEME_LABELS) as Scheme[]).map((id) => {
-        const look = schemeLook(id);
-        return (
-          <button key={id} type="button" className="scheme-option" aria-pressed={value === id} onClick={() => onChange(id)}>
-            <span className="scheme-tile" data-content={look.content} data-sidebar={look.sidebar} aria-hidden="true">
-              <span className="scheme-tile-sidebar">
-                <span className="scheme-tile-entry" />
-              </span>
-              <span className="scheme-tile-content">
-                <span className="scheme-tile-block" />
-              </span>
+      {(Object.keys(SCHEME_LABELS) as Scheme[]).map((id) => (
+        <button key={id} type="button" className="scheme-option" aria-pressed={value === id} onClick={() => onChange(id)}>
+          <span className="scheme-tile" data-scheme={id} aria-hidden="true">
+            <span className="scheme-tile-sidebar">
+              <span className="scheme-tile-entry" />
             </span>
-            {SCHEME_LABELS[id]}
-          </button>
-        );
-      })}
+            <span className="scheme-tile-content">
+              <span className="scheme-tile-block" />
+            </span>
+          </span>
+          {SCHEME_LABELS[id]}
+        </button>
+      ))}
     </div>
   );
 }

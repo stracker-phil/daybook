@@ -6,32 +6,32 @@
    list below them scrolls, so its overlay scrollbar never reaches the window buttons. */
 .settings-nav {
   flex: none; width: 14.615rem; min-height: 0; padding: 0 var(--space-2);
-  background: var(--chrome); box-shadow: inset -1px 0 0 var(--line);
+  background: var(--window-bg); box-shadow: inset -1px 0 0 var(--border);
   display: flex; flex-direction: column; gap: var(--space-3);
 }
 .settings-nav-list { flex: 1; min-height: 0; overflow: auto; margin: 0 calc(-1 * var(--space-2)); padding: 0 var(--space-2) var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
 .settings-nav-group { display: flex; flex-direction: column; gap: 2px; }
-.settings-nav-heading { padding: 0 var(--space-2) 2px; font-size: var(--fs-meta); font-weight: 600; color: var(--o3); }
+.settings-nav-heading { padding: 0 var(--space-2) 2px; font-size: var(--fs-meta); font-weight: 600; color: var(--text-muted); }
 .settings-nav button {
   display: flex; align-items: center; gap: var(--space-2); height: 2.154rem; padding: 0 var(--space-2);
   border: none; border-radius: 0.615rem; background: transparent; color: var(--text); text-align: left;
 }
-.settings-nav button svg { color: var(--o2); flex: none; }
-.settings-nav button:active:not([aria-current="page"]) { background: var(--fill); }
-.settings-nav button[aria-current="page"] { background: var(--accent); color: var(--on-accent); }
+.settings-nav button svg { color: var(--text-secondary); flex: none; }
+.settings-nav button:active:not([aria-current="page"]) { background: var(--fill-hover); }
+.settings-nav button[aria-current="page"] { background: var(--accent); color: var(--text-on-accent); }
 .settings-nav button[aria-current="page"] :is(svg, .settings-nav-setting) { color: inherit; }
-:root.window-blurred .settings-nav button[aria-current="page"] { background: var(--fill-strong); color: var(--text-strong); }
+:root.window-blurred .settings-nav button[aria-current="page"] { background: var(--fill-pressed); color: var(--text-strong); }
 .settings-nav-text { display: flex; flex-direction: column; min-width: 0; }
 .settings-nav-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A search hit on a row: the page as listed, the row's title on a second line; the button grows to fit. */
 .settings-nav button:has(.settings-nav-setting) { height: auto; min-height: 2.154rem; padding-block: var(--space-1); }
 .settings-nav button:has(.settings-nav-setting) svg { align-self: flex-start; margin-top: 3px; }
-.settings-nav-setting { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-meta); color: var(--o2); }
-.settings-nav-search { flex: none; width: 100%; height: 2.154rem; padding: 0 var(--space-2); border-radius: 0.615rem; background: var(--fill); box-shadow: none; }
+.settings-nav-setting { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-meta); color: var(--text-secondary); }
+.settings-nav-search { flex: none; width: 100%; height: 2.154rem; padding: 0 var(--space-2); border-radius: 0.615rem; background: var(--fill-hover); box-shadow: none; }
 .settings-nav-search:focus { background: var(--field); box-shadow: inset 0 0 0 1px var(--field-line); }
-.settings-nav-empty { margin: 0; padding: 0 var(--space-2); color: var(--o3); }
+.settings-nav-empty { margin: 0; padding: 0 var(--space-2); color: var(--text-muted); }
 /* The title bar stays put; only the page below it scrolls. */
-.settings-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg); }
+.settings-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--panel-bg); }
 /* The title sits in the strip beside the window buttons, as tall as the nav's drag strip. */
 .settings-pane > header { flex: none; display: flex; align-items: center; gap: var(--space-3); height: calc(var(--toolbar-height) - var(--space-4)); padding: var(--space-1) var(--space-3) 0 var(--margin); }
 .settings-body { flex: 1; min-height: 0; overflow: auto; padding: var(--space-2) var(--margin) var(--space-6); display: flex; flex-direction: column; gap: var(--space-6); }
@@ -42,16 +42,16 @@
 .settings-group { display: flex; flex-direction: column; gap: var(--space-1); scroll-margin-top: var(--space-2); }
 .settings-group > .settings-card { margin-top: var(--space-1); }
 .settings-group h3 { margin: 0 0 0 var(--space-4); font-size: var(--fs-body); font-weight: 600; color: var(--text); }
-.settings-group-desc { margin: 0 0 0 var(--space-4); font-size: var(--fs-meta); color: var(--o2); line-height: 1.35; text-wrap: pretty; }
+.settings-group-desc { margin: 0 0 0 var(--space-4); font-size: var(--fs-meta); color: var(--text-secondary); line-height: 1.35; text-wrap: pretty; }
 /* Found / Missing next to a path or a lookup. */
 .settings-state { font-size: var(--fs-meta); font-weight: 500; }
-.settings-state.found { color: var(--style-green); }
-.settings-state.missing { color: var(--style-yellow); }
-.settings-state.failed { color: var(--style-red); }
+.settings-state.found { color: var(--positive-text); }
+.settings-state.missing { color: var(--warning-text); }
+.settings-state.failed { color: var(--danger-text); }
 /* Commands and examples to read and copy. */
-.code-block { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--fill); font-family: var(--font-mono); font-size: var(--fs-meta); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.code-block { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--fill-hover); font-family: var(--font-mono); font-size: var(--fs-meta); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* An inset group, as in System Settings: a quiet fill, no border, hairlines between rows from the text's edge. */
-.settings-card { --hairline: color-mix(in srgb, var(--text) 6%, transparent); padding: 0 var(--space-4); border-radius: 0.923rem; }
+.settings-card { padding: 0 var(--space-4); border-radius: 0.923rem; }
 /* Glaze's Field: 14px above and below, 48px at least; hairlines between rows, inset to the card's padding. */
 .settings-row { display: flex; align-items: center; gap: var(--space-4); min-height: 3.692rem; padding: 1.077rem 0; }
 .settings-row + .settings-row { border-top: 1px solid var(--hairline); }
@@ -73,19 +73,19 @@
 .settings-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
 .settings-row-text label, .settings-row-label { color: var(--text); }
 .settings-row-label.with-icon { display: flex; align-items: center; gap: var(--space-2); }
-.settings-row-desc { max-width: 27rem; font-size: var(--fs-meta); color: var(--o2); line-height: 1.35; text-wrap: balance; }
-.settings-alert { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--style-red) 12%, transparent); color: var(--style-red); line-height: 1.4; }
+.settings-row-desc { max-width: 27rem; font-size: var(--fs-meta); color: var(--text-secondary); line-height: 1.35; text-wrap: balance; }
+.settings-alert { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--danger-text) 12%, transparent); color: var(--danger-text); line-height: 1.4; }
 .settings-row-control { flex: none; display: flex; align-items: center; gap: var(--space-2); }
 .settings-row-control .popup-button { width: 9rem; }
 /* Glaze's fields: 32px, rounded, a quiet border on the card; popups are filled small controls; checkboxes are quiet
    tiles that fill with the accent and a tick. */
 .settings-pane .input { height: 2.462rem; padding: 0 var(--space-3); border-radius: 0.769rem; background: transparent; box-shadow: inset 0 0 0 1px var(--field-line); }
-.settings-pane .input:focus { box-shadow: inset 0 0 0 1px var(--o2); }
+.settings-pane .input:focus { box-shadow: inset 0 0 0 1px var(--text-secondary); }
 .settings-pane .input:disabled { opacity: 0.5; }
 .settings-pane .btn { height: 2.154rem; padding: 0 var(--space-3); border-radius: 0.615rem; }
 .settings-pane .item-actions .icon-btn { width: 2.154rem; height: 2.154rem; border-radius: 0.615rem; }
 .choice-list > .btn { align-self: flex-start; }
-.settings-pane .popup-button { height: 2.462rem; padding: 0 var(--space-2) 0 var(--space-3); border-radius: 0.769rem; background: var(--fill); box-shadow: none; }
+.settings-pane .popup-button { height: 2.462rem; padding: 0 var(--space-2) 0 var(--space-3); border-radius: 0.769rem; background: var(--fill-hover); box-shadow: none; }
 .item-line .popup-button { flex: none; width: 11rem; }
 .settings-pane .popup-button:focus-visible { box-shadow: var(--focus-ring); }
 .settings-pane input[type="checkbox"]:not(.switch) {
@@ -104,7 +104,7 @@
 /* Few-option multi-selects (contexts, projects, weekdays): Glaze's multiple segmented control, the chosen ones filled. */
 .segmented.chips { flex-wrap: wrap; }
 .segmented.chips button { height: 1.846rem; padding: 0 var(--space-2); }
-.segmented.chips button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+.segmented.chips button[aria-pressed="true"] { background: var(--accent); color: var(--text-on-accent); box-shadow: none; }
 .settings-row-control .popup-button.preset { width: 13.538rem; }
 /* A row with no effect under the current settings. */
 .settings-row.disabled :is(.settings-row-text, .settings-row-control) { opacity: 0.45; }
@@ -116,32 +116,32 @@
 .settings-input .input.number { width: 6.5rem; text-align: right; }
 .settings-search { flex: none; }
 /* Marks a shortcut that works in every app. */
-.shortcut-clash { color: var(--style-yellow); }
+.shortcut-clash { color: var(--warning-text); }
 .shortcut-control { display: flex; align-items: center; gap: var(--space-1); }
 
 /* Settings → Appearance: one miniature window per scheme, in its light-mode look; the chosen one ringed. */
 .scheme-picker { display: flex; gap: var(--space-4); }
 .scheme-option {
   display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: 0; border: none; background: none;
-  color: var(--o2); font-size: var(--fs-meta); font-weight: 500;
+  color: var(--text-secondary); font-size: var(--fs-meta); font-weight: 500;
 }
 .scheme-option[aria-pressed="true"] { color: var(--text); }
 .scheme-tile {
   display: flex; width: 6.154rem; height: 4rem; overflow: hidden; border-radius: var(--radius-sm);
-  background: var(--bg); box-shadow: 0 0 0 0.5px var(--field-line);
+  background: var(--panel-bg); box-shadow: 0 0 0 0.5px var(--field-line);
 }
-.scheme-option[aria-pressed="true"] .scheme-tile { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+.scheme-option[aria-pressed="true"] .scheme-tile { box-shadow: 0 0 0 2px var(--panel-bg), 0 0 0 4px var(--accent); }
 .scheme-option:focus-visible { outline: none; }
-.scheme-option:focus-visible .scheme-tile { box-shadow: 0 0 0 2px var(--bg), var(--focus-ring); }
+.scheme-option:focus-visible .scheme-tile { box-shadow: 0 0 0 2px var(--panel-bg), var(--focus-ring); }
 .scheme-tile-sidebar { width: 34%; padding: var(--space-3) var(--space-1) 0; background: var(--sidebar-bg); }
 .scheme-tile-entry { display: block; height: 0.462rem; border-radius: 2px; background: var(--sidebar-selected); }
-.scheme-tile-content { flex: 1; padding: var(--space-3) var(--space-2) 0; border-top: 0.615rem solid var(--chrome); }
-.scheme-tile-block { display: block; height: 1.231rem; border-radius: 3px; background: var(--fill-strong); }
+.scheme-tile-content { flex: 1; padding: var(--space-3) var(--space-2) 0; border-top: 0.615rem solid var(--window-bg); }
+.scheme-tile-block { display: block; height: 1.231rem; border-radius: 3px; background: var(--fill-pressed); }
 
 /* ---------- shortcuts settings ---------- */
 .shortcut-field { display: inline-flex; align-items: center; justify-content: center; width: 7rem; height: var(--control-h); border: none; border-radius: var(--radius-sm); background: var(--field); box-shadow: inset 0 0 0 1px var(--field-line); font-family: var(--font-ui); }
-.shortcut-field.recording { box-shadow: inset 0 0 0 1px var(--field-line), var(--focus-ring); color: var(--o3); }
-.shortcut-field.unbound { color: var(--o3); font-style: italic; }
+.shortcut-field.recording { box-shadow: inset 0 0 0 1px var(--field-line), var(--focus-ring); color: var(--text-muted); }
+.shortcut-field.unbound { color: var(--text-muted); font-style: italic; }
 
 /* Card-per-item pages (Contexts, Projects) */
 .check-row { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
@@ -151,9 +151,9 @@
 .choice-list { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; }
 .choice-list ul { list-style: none; margin: 0; padding: 0; }
 .choice-list > ul:first-child li { display: flex; align-items: center; gap: var(--space-2); padding: 0.154rem 0; }
-.choice-matches { border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1px var(--line); padding: var(--space-1); }
+.choice-matches { border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1px var(--border); padding: var(--space-1); }
 .choice-matches li { padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); }
-.choice-matches li.active { background: var(--fill); }
+.choice-matches li.active { background: var(--fill-hover); }
 .button-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
 /* A Slack status to set: the bar as Slack draws it (the sidebar pill's look and tokens); clicked, emoji, text and
@@ -186,22 +186,22 @@
 .form-grid { display: grid; grid-template-columns: 9.231rem minmax(0, 1fr); align-items: start; gap: var(--space-2) var(--space-3); padding-left: 3.385rem; }
 /* A workflow switched off keeps its settings in view, dimmed. */
 .form-grid.off { opacity: 0.5; }
-.form-grid-label { display: flex; align-items: center; min-height: 2.462rem; font-size: var(--fs-meta); color: var(--o2); }
+.form-grid-label { display: flex; align-items: center; min-height: 2.462rem; font-size: var(--fs-meta); color: var(--text-secondary); }
 .form-grid-control { min-width: 0; min-height: 2.462rem; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.form-grid-hint { font-size: var(--fs-meta); color: var(--o2); }
+.form-grid-hint { font-size: var(--fs-meta); color: var(--text-secondary); }
 .form-grid-control > .input:not(.number) { width: 22.308rem; max-width: 100%; }
 .form-grid-control > .input.number { width: 6.5rem; text-align: right; }
 .form-grid-control .inline-switch { font-size: var(--fs-meta); }
 /* A Slack status as Slack shows it: emoji, text, presence. */
 .slack-status { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; max-width: 18rem; }
 .slack-status-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.slack-status-text.empty { color: var(--o2); font-style: italic; }
+.slack-status-text.empty { color: var(--text-secondary); font-style: italic; }
 .slack-emoji { flex: none; line-height: 1; }
-.slack-emoji.custom { max-width: 6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--o2); font-size: var(--fs-meta); }
-.slack-presence { display: inline-flex; flex: none; align-items: center; gap: var(--space-1); padding-left: var(--space-2); border-left: 1px solid var(--line); color: var(--o2); font-size: var(--fs-meta); }
+.slack-emoji.custom { max-width: 6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); font-size: var(--fs-meta); }
+.slack-presence { display: inline-flex; flex: none; align-items: center; gap: var(--space-1); padding-left: var(--space-2); border-left: 1px solid var(--border); color: var(--text-secondary); font-size: var(--fs-meta); }
 .presence-dot { flex: none; width: 0.615rem; height: 0.615rem; border-radius: 50%; box-sizing: border-box; }
-.presence-dot[data-presence="auto"] { background: var(--style-green); }
-.presence-dot[data-presence="away"] { border: 1.5px solid var(--o2); }
+.presence-dot[data-presence="auto"] { background: var(--positive-text); }
+.presence-dot[data-presence="away"] { border: 1.5px solid var(--text-secondary); }
 .check-column { display: flex; flex-direction: column; gap: var(--space-2); }
 
 /* Search scopes: a name, its folders and scopes, the actions on one line. */
@@ -235,11 +235,11 @@
 .music-error { flex: 1; min-width: 0; }
 .settings-input .input.music-call-volume { width: 3.692rem; }
 /* Settings → Diagnostics: diagnostics values with their tone. */
-.diagnostic-value { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--fs-meta); color: var(--o2); }
-.diagnostic-value[data-tone="ok"] svg { color: var(--style-green); }
-.diagnostic-value[data-tone="warn"] svg { color: var(--style-yellow); }
-.diagnostic-value[data-tone="error"] svg { color: var(--style-red); }
-.diagnostic-value[data-tone="info"] svg { color: var(--o3); }
+.diagnostic-value { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--fs-meta); color: var(--text-secondary); }
+.diagnostic-value[data-tone="ok"] svg { color: var(--positive-text); }
+.diagnostic-value[data-tone="warn"] svg { color: var(--warning-text); }
+.diagnostic-value[data-tone="error"] svg { color: var(--danger-text); }
+.diagnostic-value[data-tone="info"] svg { color: var(--text-muted); }
 
 /* An inactive Settings window turns its accent fills grey, as Glaze's controls do. */
 :root.window-blurred .settings-pane :is(input[type="checkbox"]:not(.switch):checked, .switch:checked, .segmented.chips button[aria-pressed="true"]) {

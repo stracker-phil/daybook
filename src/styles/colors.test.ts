@@ -1,7 +1,9 @@
 /// <reference types="node" />
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
+import { accentHueTokens, PALETTE_TOKENS } from "@burrow/ui";
 import { describe, expect, it } from "vitest";
+import { ACCENTS } from "../api";
 
 // Read from disk: Vitest blanks every CSS module (also `?raw` ones) unless CSS processing is on.
 const srcDir = resolve(process.cwd(), "src");
@@ -57,10 +59,41 @@ describe("color literals", () => {
   });
 });
 
+const selectorsOf = (source: string): string[] =>
+  [...stripComments(source).matchAll(/([^{}]+)\{/g)].flatMap((m) => m[1].split(",").map((s) => s.trim()));
+
 describe("palette files", () => {
-  it("are exactly the two content and the two sidebar palettes", () => {
-    const files = paletteFiles.map(([path]) => path.slice(palettesDir.length)).sort();
-    expect(files).toEqual(["content-dark.css", "content-light.css", "sidebar-dark.css", "sidebar-light.css"]);
+  it("include the light and the dark content palette", () => {
+    const files = paletteFiles.map(([path]) => path.slice(palettesDir.length));
+    expect(files).toEqual(expect.arrayContaining(["content-dark.css", "content-light.css"]));
+  });
+
+  it.each(["content-light", "content-dark"])("%s defines every token of Burrow's palette contract", (name) => {
+    expect(customProperties(palette(name))).toEqual(expect.arrayContaining([...PALETTE_TOKENS]));
+  });
+
+  it.each(["content-light", "content-dark"])("%s defines the hue of every accent", (name) => {
+    expect(customProperties(palette(name))).toEqual(expect.arrayContaining(accentHueTokens(ACCENTS)));
+  });
+
+  it("key the light content palette on the default and light schemes", () => {
+    const selectors = selectorsOf(palette("content-light"));
+    expect(selectors).toEqual(expect.arrayContaining(['[data-scheme="default"]', '[data-scheme="light"]']));
+    expect(selectors).not.toContain('[data-scheme="dark"]');
+  });
+
+  it("key the dark content palette on the dark scheme", () => {
+    const selectors = selectorsOf(palette("content-dark"));
+    expect(selectors).toContain('[data-scheme="dark"]');
+    expect(selectors).not.toContain('[data-scheme="default"]');
+    expect(selectors).not.toContain('[data-scheme="light"]');
+  });
+
+  it("leave no stylesheet or script on the old data-content and data-sidebar attributes", () => {
+    const offenders = [...paletteFiles, ...scanned]
+      .filter(([path, source]) => /data-(?:content|sidebar)|dataset\.(?:content|sidebar)/.test(path.endsWith(".css") ? stripComments(source) : source))
+      .map(([path]) => path);
+    expect(offenders).toEqual([]);
   });
 
   it("give both content palettes the same custom properties", () => {
