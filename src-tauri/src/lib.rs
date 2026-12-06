@@ -41,7 +41,7 @@ pub mod music;
 pub mod net;
 pub mod notify;
 pub mod palette;
-pub mod pending;
+pub use burrow_core::pending;
 pub mod presence;
 pub mod process;
 pub mod projects;
@@ -52,7 +52,7 @@ pub mod remote;
 pub mod routines;
 pub mod scheduler;
 pub mod search;
-pub mod secrets;
+pub use burrow_core::secrets;
 pub mod shortcuts;
 pub mod slack;
 pub mod stage;
@@ -61,7 +61,7 @@ pub mod status;
 pub mod status_rules;
 pub mod store;
 #[cfg(any(test, feature = "test-util"))]
-pub mod test_support;
+pub use burrow_core::test_util as test_support;
 pub mod timetracker;
 pub mod todos;
 pub mod tools;
@@ -74,7 +74,7 @@ use std::path::PathBuf;
 
 use crate::cli::{CliError, CliOutcome};
 use crate::ipc::IpcMessage;
-use crate::store::json_file::create_private_dir;
+use burrow_core::fs::create_private_dir;
 
 /// The bundle identifier and config folder name; the debug build's own keeps its data apart (ADR 0033).
 const IDENTIFIER: &str = if cfg!(debug_assertions) {

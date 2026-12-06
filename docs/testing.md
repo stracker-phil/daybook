@@ -35,8 +35,8 @@ launch and commit at the end of every step.
 
 - **Unit tests** sit next to the code in `#[cfg(test)] mod tests`. Stores and sockets use `tempfile`
   directories; nothing touches the real config dir, the vault or the network.
-- **Helpers** are in `src/test_support/` (`fixtures.rs`): `temp_config_dir`, a fresh 0700 temp dir standing
-  in for the config dir. They compile with `cfg(test)` or the `test-util` feature
+- **Helpers** are in `test_support` (Burrow's `burrow_core::test_util`, re-exported in `lib.rs`): `temp_config_dir`,
+  a fresh 0700 temp dir standing in for the config dir. They compile with `cfg(test)` or the `test-util` feature
   ([ADR 0006](adr/0006-test-doubles-behind-test-util.md)); the crate lists itself as a dev-dependency with
   `test-util`, so integration tests in `src-tauri/tests/` (none yet) would see them.
 - **Prototype oracles:** when a step ports a prototype module, its Vitest tests (`P/tests/`) become Rust tests

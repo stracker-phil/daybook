@@ -16,7 +16,7 @@ use tokio::sync::Semaphore;
 use ts_rs::TS;
 
 use crate::automation::{self, Action, AutomationError, Outcome};
-use crate::error::{AppError, AppResult};
+use crate::error::AppResult;
 use crate::lock::MutexExt;
 use crate::secrets::Secret;
 use crate::stage;
@@ -51,12 +51,10 @@ fn http_api(app: &AppHandle) -> &HttpApi {
 
 async fn blocking<T: Send + 'static>(
     app: &AppHandle,
-    work: impl FnOnce(&HttpApi) -> Result<T, String> + Send + 'static,
-) -> Result<T, String> {
+    work: impl FnOnce(&HttpApi) -> AppResult<T> + Send + 'static,
+) -> AppResult<T> {
     let app = app.clone();
-    tauri::async_runtime::spawn_blocking(move || work(http_api(&app)))
-        .await
-        .map_err(|e| e.to_string())?
+    crate::error::blocking(move || work(http_api(&app))).await
 }
 
 /// Moves a token from `settings.json` to the Keychain, then starts the server when it is on.
@@ -78,7 +76,10 @@ async fn move_token_to_keychain(app: &AppHandle) {
     }
     let token = Secret::new(stored.clone());
     if let Err(e) = blocking(app, move |api| api.token.adopt(token)).await {
-        log::warn!("Couldn't move the API token to the Keychain: {e}");
+        log::warn!(
+            "Couldn't move the API token to the Keychain ({:?})",
+            e.kind()
+        );
         return;
     }
     let cleared = state.settings.change(move |settings| {
@@ -304,7 +305,7 @@ fn refresh_discovery(app: &AppHandle) {
 }
 
 /// The token every request needs; made on first use.
-pub async fn token(app: &AppHandle) -> Result<Secret, String> {
+pub async fn token(app: &AppHandle) -> AppResult<Secret> {
     blocking(app, |api| api.token.get()).await
 }
 
@@ -329,9 +330,7 @@ pub fn examples(port: u16) -> Vec<String> {
 /// A new token; the running server takes it at once.
 #[tauri::command]
 pub async fn automation_new_token(app: AppHandle) -> AppResult<String> {
-    let token = blocking(&app, |api| api.token.renew())
-        .await
-        .map_err(AppError::Io)?;
+    let token = blocking(&app, |api| api.token.renew()).await?;
     log::info!("Made a new API token");
     refresh_discovery(&app);
     Ok(token.expose().to_string())

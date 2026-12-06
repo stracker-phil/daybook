@@ -113,7 +113,7 @@ impl Pending {
             op,
             logged,
         };
-        self.store.update(|pending| pending.entries.push(entry))
+        Ok(self.store.update(|pending| pending.entries.push(entry))?)
     }
 
     /// Writes the waiting entries in order, each into its own note. A missing note, a conflict or a

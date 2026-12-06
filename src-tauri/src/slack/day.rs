@@ -24,10 +24,11 @@ fn day_message(app: &AppHandle) -> DayMessage {
 }
 
 fn save(app: &AppHandle, day: DayMessage) -> AppResult<()> {
-    app.state::<AppState>()
+    Ok(app
+        .state::<AppState>()
         .slack
         .day_message
-        .update(|stored| *stored = day)
+        .update(|stored| *stored = day)?)
 }
 
 /// The channel the focus list goes to; empty when it isn't shared in Slack here.

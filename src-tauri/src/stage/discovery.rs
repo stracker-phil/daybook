@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::protocol::DiscoveryRecord;
-use crate::store::json_file::write_atomic;
+use burrow_core::fs::write_atomic;
 
 /// The folder Stage watches, under `home`.
 pub fn folder(home: &Path) -> PathBuf {

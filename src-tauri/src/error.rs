@@ -1,5 +1,9 @@
 //! The app's error type and its JSON shape across the Tauri boundary (`{ kind, message, field? }`).
 
+use burrow_core::error::ErrorClass;
+use burrow_core::json_file::SaveError;
+use burrow_core::process::RunError;
+use burrow_core::secrets::SecretError;
 use serde::{Deserialize, Serialize, Serializer};
 use ts_rs::TS;
 
@@ -110,6 +114,18 @@ pub async fn blocking<T: Send + 'static>(
         .map_err(|e| AppError::Io(format!("The work stopped: {e}")))?
 }
 
+/// Burrow's errors by their class; a store, the Keychain or a program that can't be used now is a
+/// file error to the page, which has no kind of its own for it.
+fn from_burrow(class: ErrorClass, message: String) -> AppError {
+    match class {
+        ErrorClass::Io | ErrorClass::Unavailable | ErrorClass::Internal => AppError::Io(message),
+        ErrorClass::InvalidInput => AppError::InvalidInput(message),
+        ErrorClass::NotFound => AppError::NotFound(message),
+    }
+}
+
+burrow_core::from_burrow_errors!(AppError, from_burrow; SaveError, SecretError, RunError);
+
 impl From<std::io::Error> for AppError {
     fn from(e: std::io::Error) -> Self {
         AppError::Io(e.to_string())
@@ -199,6 +215,67 @@ mod tests {
         ));
         assert_eq!(err, AppError::Io("denied".into()));
         assert_eq!(err.to_string(), "File error: denied");
+    }
+
+    #[test]
+    fn burrow_errors_convert_to_their_kind_with_their_display_text() {
+        let spawn = || RunError::Spawn {
+            program: "tool".into(),
+            source: std::io::Error::other("not found"),
+        };
+        let timed_out = || RunError::TimedOut {
+            program: "tool".into(),
+            timeout: std::time::Duration::from_millis(1500),
+        };
+        let cases: [(AppError, ErrorKind, &str); 7] = [
+            (
+                SaveError::Io(std::io::Error::other("disk full")).into(),
+                ErrorKind::Io,
+                "disk full",
+            ),
+            (
+                SaveError::Unreadable("/data/settings.json".into()).into(),
+                ErrorKind::Io,
+                "/data/settings.json could not be read or moved aside, so it is not overwritten",
+            ),
+            (
+                SaveError::ReadOnly("/data/settings.json".into()).into(),
+                ErrorKind::Io,
+                "/data/settings.json is open read-only",
+            ),
+            (
+                SecretError::NotText.into(),
+                ErrorKind::InvalidInput,
+                "The stored secret is not text",
+            ),
+            (
+                SecretError::Keychain("Keychain locked".into()).into(),
+                ErrorKind::Io,
+                "The Keychain refused: Keychain locked",
+            ),
+            (
+                timed_out().into(),
+                ErrorKind::Io,
+                "tool didn't finish within 1500 ms",
+            ),
+            (
+                spawn().into(),
+                ErrorKind::Io,
+                "Couldn't start tool: not found",
+            ),
+        ];
+        for (err, kind, message) in cases {
+            assert_eq!(err.kind(), kind, "{message}");
+            assert_eq!(
+                serde_json::to_value(&err).unwrap()["message"],
+                if kind == ErrorKind::Io {
+                    format!("File error: {message}")
+                } else {
+                    message.to_string()
+                },
+                "{message}"
+            );
+        }
     }
 
     #[test]

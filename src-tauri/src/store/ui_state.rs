@@ -51,12 +51,13 @@ impl UiStateStore {
     }
 
     pub async fn set(&self, ui: UiState) -> AppResult<UiState> {
-        self.store
+        Ok(self
+            .store
             .update_async(move |current| {
                 *current = ui.clone();
                 ui
             })
-            .await
+            .await?)
     }
 }
 
@@ -191,7 +192,8 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn an_old_file_with_sidebar_width_and_pane_sizes_loads_and_drops_them_on_save() {
+    async fn an_old_file_with_sidebar_width_and_pane_sizes_loads_and_drops_them_on_a_changed_save()
+    {
         let dir = temp_config_dir();
         std::fs::write(
             dir.path().join("ui_state.json"),
@@ -208,7 +210,13 @@ mod tests {
             }
         );
 
-        store.set(loaded).await.unwrap();
+        store
+            .set(UiState {
+                sidebar_hidden: false,
+                ..loaded
+            })
+            .await
+            .unwrap();
 
         let saved: serde_json::Value = serde_json::from_str(
             &std::fs::read_to_string(dir.path().join("ui_state.json")).unwrap(),
@@ -216,7 +224,7 @@ mod tests {
         .unwrap();
         assert!(saved.get("sidebarWidth").is_none());
         assert!(saved.get("paneSizes").is_none());
-        assert_eq!(saved["sidebarHidden"], true);
+        assert_eq!(saved["sidebarHidden"], false);
     }
 
     #[test]

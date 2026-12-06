@@ -52,6 +52,9 @@ switch:
   2026-11-10): what kept real notes out of screenshots then depended on every run remembering it.
 - **A demo vault inside the debug data folder** (Taskboard's way for its data): Obsidian doesn't know such a
   vault, so the vault paths through Obsidian couldn't be tried in debug runs.
+- **Secrets in memory in debug builds** (Burrow's `MemorySecrets`, the family's default): the debug build's
+  own Keychain items already keep the owner's tokens out, and Slack and the HTTP API stay testable across
+  restarts.
 
 ## Consequences
 

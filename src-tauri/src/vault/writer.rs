@@ -4,14 +4,13 @@
 
 use std::collections::HashMap;
 use std::fs;
-use std::io;
-use std::os::unix::fs::PermissionsExt;
+use std::io::{self, Write};
+use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 
 use crate::lock::MutexExt;
-use crate::store::json_file::write_new;
 use crate::vault::read::{MAX_NOTE_BYTES, read_text};
 
 /// Reads before giving up on a file that keeps changing between the read and the write.
@@ -147,6 +146,19 @@ fn write_atomically(
     written
 }
 
+/// Creates `path`, which must not exist yet, with exactly `mode` (the note's own, whatever the umask
+/// says) and `bytes`, synced.
+fn write_new(path: &Path, bytes: &[u8], mode: u32) -> io::Result<()> {
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(mode)
+        .open(path)?;
+    file.set_permissions(fs::Permissions::from_mode(mode))?;
+    file.write_all(bytes)?;
+    file.sync_all()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -218,6 +230,22 @@ mod tests {
 
         let mode = fs::metadata(&file).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode, 0o640);
+    }
+
+    #[test]
+    fn a_replaced_note_keeps_exactly_its_mode() {
+        for mode in [0o644, 0o600, 0o666] {
+            let vault = tempfile::tempdir().unwrap();
+            let file = note_in(vault.path(), "a.md", "start\n");
+            fs::set_permissions(&file, fs::Permissions::from_mode(mode)).unwrap();
+
+            NoteWriter::default()
+                .edit_note(vault.path(), &file, &mut append("added"))
+                .unwrap();
+
+            let actual = fs::metadata(&file).unwrap().permissions().mode() & 0o7777;
+            assert_eq!(actual, mode, "{mode:o}");
+        }
     }
 
     #[test]

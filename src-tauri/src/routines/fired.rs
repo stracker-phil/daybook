@@ -33,7 +33,7 @@ impl Fired {
     /// Remembers `key` as fired on `day`; `false` when it already fired that day.
     pub fn mark(&self, key: &str, day: NaiveDate) -> AppResult<bool> {
         let date = iso_day(day);
-        self.store.update(|current| {
+        Ok(self.store.update(|current| {
             if current.date != date {
                 *current = FiredDay {
                     date,
@@ -45,7 +45,7 @@ impl Fired {
             }
             current.fired.push(key.to_string());
             true
-        })
+        })?)
     }
 }
 

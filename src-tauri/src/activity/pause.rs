@@ -33,11 +33,11 @@ impl CheckInPause {
 
     /// Pauses today's check-ins or resumes them; whether they are paused now.
     pub fn toggle(&self, today: NaiveDate) -> AppResult<bool> {
-        self.store.update(|paused| {
+        Ok(self.store.update(|paused| {
             let pause = paused.paused_on != Some(today);
             paused.paused_on = pause.then_some(today);
             pause
-        })
+        })?)
     }
 }
 

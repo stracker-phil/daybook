@@ -8,7 +8,7 @@ the binary `daybook`. There is no database: the data is small JSON files in the 
 `main.rs` calls `daybook_lib::run()` (`lib.rs`):
 
 1. **Config dir.** `config_dir()` resolves `~/Library/Application Support/<IDENTIFIER>`
-   (`com.philippstracker.daybook`; no home dir: exit 2) and `create_private_dir` (`store/json_file.rs`) makes
+   (`com.philippstracker.daybook`; no home dir: exit 2) and `burrow_core::fs::create_private_dir` makes
    it mode 0700. This happens before Tauri starts, because the CLI and the socket need the path first. Debug
    builds use `com.philippstracker.daybook.debug` (as `tauri.debug.conf.json`), so the debug app has its own
    folder, socket, lock, settings and logs and never touches the release app's
@@ -117,7 +117,7 @@ opaquely). `bring_to_front` does nothing with `DAYBOOK_BACKGROUND=1` in debug bu
 
 `state.rs`. Tauri manages it; every command receives it as `State<'_, AppState>`. Each store locks inside
 itself. Panics unwind ([ADR 0005](adr/0005-panic-unwind.md)), so code takes `std::sync` locks with `lock::MutexExt::lock_unpoisoned` and
-`lock::RwLockExt::{read_unpoisoned, write_unpoisoned}` (`lock.rs`).
+`lock::RwLockExt::{read_unpoisoned, write_unpoisoned}` (`lock.rs` re-exports Burrow's `lock`).
 
 | Field | Type | Holds |
 |---|---|---|
@@ -321,9 +321,9 @@ a timeout each become an `io` error naming it. `remote_reply` with `error` set i
 unknown id is logged at debug. `RemoteRequest` (tagged by `type`) has no variants: the bridge is ready, nothing asks the page yet.
 `src/commands/remote.ts` (`answerRemote`) always replies, with an error for a request it does not know.
 
-`pending.rs` is generic: `PendingReplies<T>::ask(timeout, send)` hands `send` the id and waits;
-`answer(id, reply)` is `false` when nothing waits for that id. `NoReply` is `NotSent(e)`, `Dropped` or
-`TimedOut`.
+`pending` is Burrow's (`burrow_core::pending`, re-exported in `lib.rs`): `PendingReplies<T>::ask(timeout, send)`
+hands `send` the id and waits; `answer(id, reply)` is `false` when nothing waits for that id. `NoReply` is
+`NotSent(e)`, `Dropped` or `TimedOut`.
 
 ### Deep links
 
@@ -424,20 +424,21 @@ itself (`tray::undo_native_tick`). The menu's contents: [commands.md](commands.m
 
 Everything lives in the config dir, `~/Library/Application Support/com.philippstracker.daybook/` (debug
 builds: `….daybook.debug/`). JSON
-stores wrap a `JsonStore<T>` (`store/json_store.rs`): the parsed value behind an `RwLock`, with
-`read(|t| ..)`, `update` and `update_async(|t| ..) -> AppResult<R>`. `update_async` runs on a blocking
-thread: under a write gate it applies the closure to a clone, saves the clone and only then swaps it in, so a
-failed save leaves memory unchanged. `JsonStore::open_with` normalizes the loaded value (settings use
-`Settings::sanitized`, keybindings `keybindings::sanitize`). The file itself is `JsonFile`
-(`store/json_file.rs`), which:
+stores wrap Burrow's `JsonStore<T>` (`burrow_core::json_store`, re-exported as `store::json_store`): the
+parsed value behind an `RwLock`, with `read(|t| ..)`, `update` and `update_async(|t| ..) -> Result<R, SaveError>`
+(`SaveError` becomes `AppError` through `error.rs`). `update_async` runs on a blocking thread: under a write gate
+it applies the closure to a clone, saves the clone and only then swaps it in, so a failed save leaves memory
+unchanged; a clone that serializes as before is not written. `JsonStore::open_with` normalizes the loaded value
+(settings use `Settings::sanitized`, keybindings `keybindings::sanitize`); the file gets it with the next change.
+The file itself is Burrow's `JsonFile` (`store::json_file`), which:
 
 - writes pretty-printed JSON to `<name>.<random>.tmp` (mode 0600, created new, so a planted link is never
-  written through; `json_file::write_atomic`, also used by `stage/discovery.rs`), `sync_all`s it and renames it
-  over the target;
+  written through; `burrow_core::fs::write_atomic`, also used by `stage/discovery.rs`), syncs it, renames it
+  over the target and syncs the folder;
 - loads defaults when a file is missing;
 - moves a file it cannot read or parse aside to `<name>.<UTC yyyymmddTHHMMSS>.corrupt` (with a counter when
-  taken) and logs a warning. If that rename fails, the file is poisoned: `save` refuses with `AppError::Io`
-  instead of overwriting it.
+  taken) and logs a warning naming the file by its name and the error by its kind. If that rename fails, the
+  file is poisoned: `save` refuses with `SaveError::Unreadable` (`AppError::Io`) instead of overwriting it.
 
 | File | Contents |
 |---|---|
@@ -635,6 +636,10 @@ record of what was sent and keeps its descriptions.
 | `cancelled` | `Cancelled` | the user cancelled |
 | `timetracker_not_running`, `timetracker_refused`, `timetracker_missing` | `TimeTrackerNotRunning`, `TimeTrackerRefused`, `TimeTrackerMissing` | TimeTracker isn't running, refused the command, or its tool isn't there ([timetracker.md](timetracker.md#the-client)) |
 
+Burrow's errors (`SaveError`, `SecretError`, `RunError`) convert through one mapping, `from_burrow(ErrorClass,
+message)`, and `burrow_core::from_burrow_errors!`: `Io`, `Unavailable` and `Internal` become `Io`,
+`InvalidInput` `InvalidInput`, `NotFound` `NotFound`; the message is the error's `Display` text.
+
 ts-rs generates `AppError`, `AppErrorField` and `ErrorKind` into `src/api/types.gen.ts`. Across the socket an
 error travels as `IpcError { kind, message }` (`From<AppError>`).
 
@@ -669,8 +674,8 @@ System Settings apply; tests see `en_GB`. `DateLocale::parse("de_AT")` names one
 
 ## Tests
 
-Unit tests sit in each module (`#[cfg(test)]`). `test_support/` (`temp_config_dir`: a fresh 0700 temp dir
-standing in for the config dir) is compiled for tests and behind the `test-util` feature, which the crate's
+Unit tests sit in each module (`#[cfg(test)]`). `test_support` (Burrow's `test_util`, re-exported in `lib.rs`;
+`temp_config_dir`: a fresh 0700 temp dir standing in for the config dir) is compiled for tests and behind the `test-util` feature, which the crate's
 dev-dependency on itself turns on for integration tests ([ADR 0006](adr/0006-test-doubles-behind-test-util.md)). See [testing.md](testing.md).
 
 ## Dependencies
@@ -686,7 +691,7 @@ dev-dependency on itself turns on for integration tests ([ADR 0006](adr/0006-tes
 | `tauri-plugin-global-shortcut` | global shortcuts ([commands.md](commands.md#global-shortcuts)) |
 | `tauri-plugin-notification` | notifications (`notify.rs`): failed commands nobody waits for |
 | `reqwest` (rustls, form) | the only HTTP client, in `net.rs` ([ADR 0020](adr/0020-network-only-to-listed-hosts.md)) |
-| `security-framework`, `zeroize` | the Keychain and wiped secrets (`secrets.rs`) |
+| `security-framework` | random bytes for the HTTP API token (`http_api/token.rs`); the Keychain itself is Burrow's `secrets` |
 | `percent-encoding` | a link's target in its command id (`tools::link_command`) |
 | `tokio` | runtime, IPC socket, timeouts |
 | `serde`, `serde_json` (`preserve_order`) | IPC, stores |

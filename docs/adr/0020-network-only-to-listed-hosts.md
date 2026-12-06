@@ -17,7 +17,7 @@ The token for Slack is a secret that must not end up in a file, a log or the pag
   `127.0.0.1` alone, for the fake servers in tests, and only when a test lists it.
 - No telemetry, no update check, no other request.
 - The webview stays IPC-only: the CSP's `connect-src` is unchanged, and the page never sees a token.
-- Secrets live in the login Keychain (`secrets.rs`), as generic passwords under the app's identifier, so the
+- Secrets live in the login Keychain (`burrow_core::secrets`), as generic passwords under the app's identifier, so the
   debug build keeps its own. `Secret` wipes its memory and never prints its value.
 
 ## Consequences

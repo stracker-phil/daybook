@@ -52,7 +52,6 @@ percent-encoding = "2"
 # The only network client (ADR 0020): Slack now, Apple's catalog later.
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "form"] }
 security-framework = "3"
-zeroize = "1"
 # The family's shared library (docs/architecture.md → Burrow), pinned by tag.
 burrow-core = { git = "https://github.com/stracker-phil/burrow", tag = "v0.8.0", features = ["ts"] }
 burrow-tauri = { git = "https://github.com/stracker-phil/burrow", tag = "v0.8.0", features = ["ts"] }

@@ -3,7 +3,7 @@
 use std::sync::Mutex;
 
 use crate::lock::MutexExt;
-use crate::secrets::{Keychain, Secret, SecretStore};
+use crate::secrets::{Keychain, Secret, SecretError, SecretStore};
 
 pub const ACCOUNT: &str = "slack-token";
 
@@ -40,13 +40,13 @@ impl Tokens {
             .clone()
     }
 
-    pub fn save(&self, token: Secret) -> Result<(), String> {
+    pub fn save(&self, token: Secret) -> Result<(), SecretError> {
         self.store.set(ACCOUNT, &token)?;
         *self.cached.lock_unpoisoned() = Some(Some(token));
         Ok(())
     }
 
-    pub fn remove(&self) -> Result<(), String> {
+    pub fn remove(&self) -> Result<(), SecretError> {
         self.store.remove(ACCOUNT)?;
         *self.cached.lock_unpoisoned() = Some(None);
         Ok(())
@@ -55,46 +55,28 @@ impl Tokens {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashMap;
-    use std::sync::Arc;
+    use burrow_core::secrets::MemorySecrets;
 
     use super::*;
 
-    #[derive(Default)]
-    struct MemoryStore {
-        items: Mutex<HashMap<String, String>>,
-        unreadable: bool,
-    }
+    struct LockedKeychain;
 
-    impl SecretStore for Arc<MemoryStore> {
-        fn get(&self, account: &str) -> Result<Option<Secret>, String> {
-            if self.unreadable {
-                return Err("locked".into());
-            }
-            Ok(self
-                .items
-                .lock()
-                .unwrap()
-                .get(account)
-                .map(|v| Secret::new(v.as_str())))
+    impl SecretStore for LockedKeychain {
+        fn get(&self, _account: &str) -> Result<Option<Secret>, SecretError> {
+            Err(SecretError::Keychain("locked".into()))
         }
 
-        fn set(&self, account: &str, secret: &Secret) -> Result<(), String> {
-            self.items
-                .lock()
-                .unwrap()
-                .insert(account.into(), secret.expose().into());
-            Ok(())
+        fn set(&self, _account: &str, _secret: &Secret) -> Result<(), SecretError> {
+            Err(SecretError::Keychain("locked".into()))
         }
 
-        fn remove(&self, account: &str) -> Result<(), String> {
-            self.items.lock().unwrap().remove(account);
-            Ok(())
+        fn remove(&self, _account: &str) -> Result<(), SecretError> {
+            Err(SecretError::Keychain("locked".into()))
         }
     }
 
     fn tokens() -> Tokens {
-        Tokens::new(Box::new(Arc::new(MemoryStore::default())))
+        Tokens::new(Box::new(MemorySecrets::default()))
     }
 
     #[test]
@@ -123,8 +105,7 @@ mod tests {
 
     #[test]
     fn a_token_already_in_the_store_is_read() {
-        let store = Arc::new(MemoryStore::default());
-        store.set(ACCOUNT, &Secret::new("xoxp-stored")).unwrap();
+        let store = MemorySecrets::with(ACCOUNT, "xoxp-stored");
 
         let tokens = Tokens::new(Box::new(store));
 
@@ -133,11 +114,17 @@ mod tests {
 
     #[test]
     fn an_unreadable_store_reads_as_no_token() {
-        let store = Arc::new(MemoryStore {
-            unreadable: true,
-            ..Default::default()
-        });
+        assert!(Tokens::new(Box::new(LockedKeychain)).get().is_none());
+    }
 
-        assert!(Tokens::new(Box::new(store)).get().is_none());
+    #[test]
+    fn a_store_that_refuses_the_token_reports_its_error_and_keeps_nothing() {
+        let tokens = Tokens::new(Box::new(LockedKeychain));
+
+        assert_eq!(
+            tokens.save(Secret::new("xoxp-test-token")),
+            Err(SecretError::Keychain("locked".into()))
+        );
+        assert_eq!(tokens.remove(), Err(SecretError::Keychain("locked".into())));
     }
 }

@@ -938,7 +938,6 @@ dependencies = [
  "ts-rs",
  "url",
  "uuid",
- "zeroize",
 ]
 
 [[package]]

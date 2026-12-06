@@ -90,7 +90,12 @@ pub fn publish(app: &AppHandle, port: u16) {
     tauri::async_runtime::spawn(async move {
         let token = match http_api::token(&app).await {
             Ok(token) => token,
-            Err(e) => return log::warn!("Stage can't find Daybook without the API token: {e}"),
+            Err(e) => {
+                return log::warn!(
+                    "Stage can't find Daybook without the API token ({:?})",
+                    e.kind()
+                );
+            }
         };
         let Some(home) = std::env::home_dir() else {
             return log::warn!("Stage can't find Daybook without a home folder");

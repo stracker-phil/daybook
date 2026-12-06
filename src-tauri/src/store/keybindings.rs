@@ -28,12 +28,13 @@ impl KeybindingsStore {
     /// Replaces all overrides; malformed entries are dropped (see `sanitize`).
     pub async fn update(&self, bindings: Keybindings) -> AppResult<Keybindings> {
         let bindings = sanitize(bindings);
-        self.store
+        Ok(self
+            .store
             .update_async(move |current| {
                 *current = bindings.clone();
                 bindings
             })
-            .await
+            .await?)
     }
 }
 

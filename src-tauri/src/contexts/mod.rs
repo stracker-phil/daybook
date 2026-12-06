@@ -97,12 +97,12 @@ impl Contexts {
 
     fn set(&self, id: &str) -> AppResult<()> {
         let set_at = Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true);
-        self.store.update(|active| {
+        Ok(self.store.update(|active| {
             *active = Active {
                 id: Some(id.to_string()),
                 set_at: Some(set_at),
             }
-        })
+        })?)
     }
 
     /// The context whose work hours just started, if it isn't current yet.

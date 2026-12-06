@@ -3,6 +3,7 @@
 
 use std::sync::Mutex;
 
+use crate::error::{AppError, AppResult};
 use crate::lock::MutexExt;
 use crate::secrets::{Keychain, Secret, SecretStore};
 
@@ -21,11 +22,11 @@ impl Default for ApiToken {
 }
 
 /// 32 random bytes as 64 hex digits.
-pub fn new_token() -> Result<Secret, String> {
+pub fn new_token() -> AppResult<Secret> {
     let mut bytes = [0u8; TOKEN_BYTES];
     security_framework::random::SecRandom::default()
         .copy_bytes(&mut bytes)
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| AppError::Io(e.to_string()))?;
     Ok(Secret::new(
         bytes.iter().map(|b| format!("{b:02x}")).collect::<String>(),
     ))
@@ -40,7 +41,7 @@ impl ApiToken {
     }
 
     /// The stored token, or a new one stored now.
-    pub fn get(&self) -> Result<Secret, String> {
+    pub fn get(&self) -> AppResult<Secret> {
         let mut cached = self.cached.lock_unpoisoned();
         if let Some(token) = cached.as_ref() {
             return Ok(token.clone());
@@ -58,12 +59,12 @@ impl ApiToken {
     }
 
     /// Replaces the token: scripts with the old one stop working.
-    pub fn renew(&self) -> Result<Secret, String> {
+    pub fn renew(&self) -> AppResult<Secret> {
         self.adopt(new_token()?)
     }
 
     /// Stores `token`, e.g. one that was in `settings.json`.
-    pub fn adopt(&self, token: Secret) -> Result<Secret, String> {
+    pub fn adopt(&self, token: Secret) -> AppResult<Secret> {
         self.store.set(ACCOUNT, &token)?;
         *self.cached.lock_unpoisoned() = Some(token.clone());
         Ok(token)
@@ -72,62 +73,59 @@ impl ApiToken {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashMap;
     use std::sync::Arc;
 
+    use burrow_core::secrets::{MemorySecrets, SecretError};
+
     use super::*;
+    use crate::error::ErrorKind;
 
-    #[derive(Clone, Default)]
-    struct MemoryStore {
-        items: Arc<Mutex<HashMap<String, String>>>,
-        failing: bool,
-    }
+    /// Lets a test keep a handle on the store the `ApiToken` owns.
+    struct Shared(Arc<MemorySecrets>);
 
-    impl MemoryStore {
-        fn with(account: &str, value: &str) -> Self {
-            let store = Self::default();
-            store
-                .items
-                .lock()
-                .unwrap()
-                .insert(account.into(), value.into());
-            store
+    impl SecretStore for Shared {
+        fn get(&self, account: &str) -> Result<Option<Secret>, SecretError> {
+            self.0.get(account)
         }
 
-        fn stored(&self) -> Option<String> {
-            self.items.lock().unwrap().get(ACCOUNT).cloned()
+        fn set(&self, account: &str, secret: &Secret) -> Result<(), SecretError> {
+            self.0.set(account, secret)
+        }
+
+        fn remove(&self, account: &str) -> Result<(), SecretError> {
+            self.0.remove(account)
         }
     }
 
-    impl SecretStore for MemoryStore {
-        fn get(&self, account: &str) -> Result<Option<Secret>, String> {
-            Ok(self
-                .items
-                .lock()
-                .unwrap()
-                .get(account)
-                .map(|v| Secret::new(v.as_str())))
+    struct LockedKeychain;
+
+    impl SecretStore for LockedKeychain {
+        fn get(&self, _account: &str) -> Result<Option<Secret>, SecretError> {
+            Ok(None)
         }
 
-        fn set(&self, account: &str, secret: &Secret) -> Result<(), String> {
-            if self.failing {
-                return Err("Keychain locked".into());
-            }
-            self.items
-                .lock()
-                .unwrap()
-                .insert(account.into(), secret.expose().into());
-            Ok(())
+        fn set(&self, _account: &str, _secret: &Secret) -> Result<(), SecretError> {
+            Err(SecretError::Keychain("Keychain locked".into()))
         }
 
-        fn remove(&self, account: &str) -> Result<(), String> {
-            self.items.lock().unwrap().remove(account);
+        fn remove(&self, _account: &str) -> Result<(), SecretError> {
             Ok(())
         }
     }
 
-    fn api_token(store: &MemoryStore) -> ApiToken {
-        ApiToken::new(Box::new(store.clone()))
+    fn store_with(value: &str) -> Arc<MemorySecrets> {
+        Arc::new(MemorySecrets::with(ACCOUNT, value))
+    }
+
+    fn stored(store: &MemorySecrets) -> Option<String> {
+        store
+            .get(ACCOUNT)
+            .unwrap()
+            .map(|secret| secret.expose().to_string())
+    }
+
+    fn api_token(store: &Arc<MemorySecrets>) -> ApiToken {
+        ApiToken::new(Box::new(Shared(store.clone())))
     }
 
     fn is_hex_token(token: &str) -> bool {
@@ -149,73 +147,79 @@ mod tests {
 
     #[test]
     fn get_makes_and_stores_a_token_when_there_is_none() {
-        let store = MemoryStore::default();
+        let store = Arc::new(MemorySecrets::default());
 
         let token = api_token(&store).get().unwrap();
 
         assert!(is_hex_token(token.expose()));
-        assert_eq!(store.stored().as_deref(), Some(token.expose()));
+        assert_eq!(stored(&store).as_deref(), Some(token.expose()));
     }
 
     #[test]
     fn get_returns_the_stored_token() {
-        let store = MemoryStore::with(ACCOUNT, "kept-token");
+        let store = store_with("kept-token");
 
         assert_eq!(api_token(&store).get().unwrap().expose(), "kept-token");
     }
 
     #[test]
     fn an_empty_stored_token_is_replaced() {
-        let store = MemoryStore::with(ACCOUNT, "");
+        let store = store_with("");
 
         let token = api_token(&store).get().unwrap();
 
         assert!(is_hex_token(token.expose()));
-        assert_eq!(store.stored().as_deref(), Some(token.expose()));
+        assert_eq!(stored(&store).as_deref(), Some(token.expose()));
     }
 
     #[test]
     fn get_keeps_returning_the_same_token() {
-        let api = api_token(&MemoryStore::default());
+        let api = api_token(&Arc::new(MemorySecrets::default()));
 
         assert_eq!(api.get().unwrap().expose(), api.get().unwrap().expose());
     }
 
     #[test]
     fn adopt_stores_the_given_token_and_get_returns_it() {
-        let store = MemoryStore::with(ACCOUNT, "old");
+        let store = store_with("old");
         let api = api_token(&store);
 
         let adopted = api.adopt(Secret::new("imported-token")).unwrap();
 
         assert_eq!(adopted.expose(), "imported-token");
-        assert_eq!(store.stored().as_deref(), Some("imported-token"));
+        assert_eq!(stored(&store).as_deref(), Some("imported-token"));
         assert_eq!(api.get().unwrap().expose(), "imported-token");
     }
 
     #[test]
     fn renew_replaces_the_token_in_the_store_and_in_memory() {
-        let store = MemoryStore::with(ACCOUNT, "old");
+        let store = store_with("old");
         let api = api_token(&store);
         assert_eq!(api.get().unwrap().expose(), "old");
 
         let renewed = api.renew().unwrap();
 
         assert!(is_hex_token(renewed.expose()));
-        assert_eq!(store.stored().as_deref(), Some(renewed.expose()));
+        assert_eq!(stored(&store).as_deref(), Some(renewed.expose()));
         assert_eq!(api.get().unwrap().expose(), renewed.expose());
     }
 
     #[test]
     fn a_store_that_refuses_the_token_reports_its_error() {
-        let store = MemoryStore {
-            failing: true,
-            ..MemoryStore::default()
-        };
-        let api = api_token(&store);
+        let api = ApiToken::new(Box::new(LockedKeychain));
+        let expected = AppError::Io("The Keychain refused: Keychain locked".into());
 
-        assert_eq!(api.get().unwrap_err(), "Keychain locked");
-        assert_eq!(api.adopt(Secret::new("x")).unwrap_err(), "Keychain locked");
-        assert_eq!(api.renew().unwrap_err(), "Keychain locked");
+        for (action, err) in [
+            ("get", api.get().unwrap_err()),
+            ("adopt", api.adopt(Secret::new("x")).unwrap_err()),
+            ("renew", api.renew().unwrap_err()),
+        ] {
+            assert_eq!(err.kind(), ErrorKind::Io, "{action}");
+            assert_eq!(err, expected, "{action}");
+        }
+        assert_eq!(
+            expected.to_string(),
+            "File error: The Keychain refused: Keychain locked"
+        );
     }
 }

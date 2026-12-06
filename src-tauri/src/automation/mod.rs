@@ -18,7 +18,7 @@ pub use request::{Action, AutomationError, Params, Request, required, trimmed};
 pub use state::AutomationState;
 
 use crate::bus::{self, Host};
-use crate::error::{AppError, AppResult};
+use crate::error::AppResult;
 use crate::http_api::{self, ApiStatus};
 use crate::state::AppState;
 use crate::store::settings::SlackStatus;
@@ -142,7 +142,7 @@ pub struct AutomationInfo {
 
 #[tauri::command]
 pub async fn automation_info(app: AppHandle) -> AppResult<AutomationInfo> {
-    let token = http_api::token(&app).await.map_err(AppError::Io)?;
+    let token = http_api::token(&app).await?;
     let api = http_api::api_status(&app);
     let presentations = stage::presentations_info(&app, api.port, token.expose());
     Ok(AutomationInfo {

@@ -34,14 +34,15 @@ impl SettingsStore {
         &self,
         edit: impl FnOnce(&mut Settings) + Send + 'static,
     ) -> AppResult<(Settings, Settings)> {
-        self.store
+        Ok(self
+            .store
             .update_async(move |current| {
                 let mut next = current.clone();
                 edit(&mut next);
                 let previous = std::mem::replace(current, next.sanitized());
                 (previous, current.clone())
             })
-            .await
+            .await?)
     }
 }
 
@@ -148,13 +149,15 @@ mod tests {
         let store = SettingsStore::open(dir.path());
 
         let loaded = store.get();
-        store.update(loaded.clone()).await.unwrap();
+        let mut changed = loaded.clone();
+        changed.accent = "orange".into();
+        store.update(changed).await.unwrap();
 
         assert_eq!(loaded, settings(|s| s.accent = "teal".into()));
         let written = written(dir.path());
         assert!(written.get("fontUi").is_none());
         assert!(written.get("tracker").is_none());
-        assert_eq!(written["accent"], "teal");
+        assert_eq!(written["accent"], "orange");
     }
 
     #[test]

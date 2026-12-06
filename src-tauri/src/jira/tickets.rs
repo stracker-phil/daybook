@@ -73,7 +73,7 @@ impl JiraTickets {
     /// Adds `key` to `day`'s list once and forgets days more than two weeks before it.
     pub fn record(&self, key: &str, day: NaiveDate) -> AppResult<()> {
         let cutoff = day - Days::new(KEEP_DAYS);
-        self.store.update(|days| days.add(day, key, cutoff))
+        Ok(self.store.update(|days| days.add(day, key, cutoff))?)
     }
 
     /// `day`'s keys, newest first.

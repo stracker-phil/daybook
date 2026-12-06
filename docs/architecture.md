@@ -40,7 +40,7 @@ no database. The JSON files live in the config dir, `~/Library/Application Suppo
 | `activity.json` | the Daybook project and note picked last, for today ([timetracker.md](timetracker.md#the-activity-overlay)) | `activity::current::CurrentActivity` |
 | `quick_notes.json` | the quick-notes editor's frame ([vault.md](vault.md#quick-notes)) | `quick_notes::QuickNotes` |
 
-Each store wraps a `JsonStore` (`store/json_store.rs`) over a `JsonFile` (`store/json_file.rs`): files are
+Each store wraps Burrow's `JsonStore` (`store::json_store`) over its `JsonFile` (`store::json_file`): files are
 0600 in a 0700 folder and written atomically; a missing file loads as defaults, unknown keys are ignored and
 a file that cannot be parsed is moved aside as `<name>.<timestamp>.corrupt`. The config dir also holds the
 socket `daybook.sock` and the instance lock `daybook.lock`.
@@ -67,7 +67,7 @@ These rules hold everywhere in the code. Keep them when you change things.
    `ts_rs::TS` and exports to `src/api/types.gen.ts` (camelCase). `bun run types` regenerates it;
    `bun run lint` fails on drift. Never edit the generated file.
 5. **Panics unwind** ([ADR 0005](adr/0005-panic-unwind.md)). A bug fails one command, not the app. Locks
-   are taken with the poison-tolerant helpers in `lock.rs`.
+   are taken with the poison-tolerant helpers in `lock.rs` (Burrow's `lock`).
 6. **No color literal outside `src/styles/palettes/`** ([ADR 0026](adr/0026-the-daybook-window-follows-the-prototypes-look.md),
    [ADR 0010](adr/0010-a-scheme-per-system-mode.md)).
    Palettes are complete token sets; a Vitest scan enforces it.
@@ -191,11 +191,11 @@ src-tauri/
   src/app.rs handlers.rs     Tauri builder (plugins, setup, run loop); every registered command
   src/instance.rs            socket handoff to the running app, instance lock, subcommand replies
   src/cli/                   CLI: flags and outcomes (mod.rs), the words the app parses (grammar.rs), help (help.rs), human replies (reply.rs)
-  src/ipc.rs remote.rs pending.rs launch.rs   socket, dispatch and requests the page answers, launch queue
+  src/ipc.rs remote.rs launch.rs   socket, dispatch and requests the page answers (Burrow's `pending`), launch queue
   src/events.rs              every event name the backend emits
   src/state.rs               AppState
-  src/error.rs lock.rs       AppError (+ ErrorKind), poison-tolerant lock helpers
-  src/store/                 JsonFile, JsonStore, settings/ (repair rules tested in settings/rules/), keybindings.rs, ui_state.rs, import/ (the one-time prototype import)
+  src/error.rs lock.rs       AppError (+ ErrorKind, Burrow's errors mapped), Burrow's lock helpers + ClearOnDrop
+  src/store/                 Burrow's JsonFile and JsonStore re-exported, settings/ (repair rules tested in settings/rules/), keybindings.rs, ui_state.rs, import/ (the one-time prototype import)
   src/commands.rs            settings and their effects, keybindings, ui state, launch events, links, folders, logs
   src/bus/                   the command bus and the app's commands (commands.md)
   src/contexts/ projects/    the current context and switching it; the projects gate
@@ -213,7 +213,7 @@ src-tauri/
   src/wizard/ status_rules/  routines and journal groups that open by themselves; absence heads-ups
   src/action_log/ diagnostics/   what Daybook sent where and why (Actions.log); Settings → Diagnostics
   src/scheduler.rs           the clock tick
-  src/net.rs secrets.rs      the only HTTP client; the Keychain
+  src/net.rs                 the only HTTP client (the Keychain is Burrow's `secrets`)
   src/tools/                 the tools and their choices, which tools a surface shows
   src/hub/                   the Daybook window's view model (hub_view) and its sidebar rows
   src/locale.rs              `DateLocale`: dates and times formatted by macOS (`NSDateFormatter`, `system`)
@@ -229,7 +229,6 @@ src-tauri/
   src/clock.rs process.rs    HH:MM, time windows, `iso_day`/`parse_day`; child processes through `burrow_core::process`
   src/dev.rs                 debug builds only: window frame, background launch, eval, demo events
   src/demo/                  debug builds only: the demo seed and `dev seed` (ADR 0033)
-  src/test_support/          test helpers behind cfg(test) / feature test-util
 src/
   main.tsx modules.ts App.tsx
   api/index.ts types.gen.ts types.ts

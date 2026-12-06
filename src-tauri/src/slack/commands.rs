@@ -9,7 +9,7 @@ use super::token::Tokens;
 use super::{changed, slack, token};
 use crate::error::{AppError, AppResult};
 use crate::lock::MutexExt;
-use crate::secrets::Secret;
+use crate::secrets::{Secret, SecretError};
 
 #[derive(Serialize, Clone, Debug, PartialEq, TS)]
 #[ts(export, export_to = "src/api/types.gen.ts")]
@@ -41,7 +41,7 @@ async fn check(app: &AppHandle, secret: &Secret) -> AppResult<SlackIdentity> {
 /// Runs a Keychain operation on a blocking thread.
 async fn keychain(
     app: &AppHandle,
-    operation: impl FnOnce(&Tokens) -> Result<(), String> + Send + 'static,
+    operation: impl FnOnce(&Tokens) -> Result<(), SecretError> + Send + 'static,
     failure: &str,
 ) -> AppResult<()> {
     let handle = app.clone();
