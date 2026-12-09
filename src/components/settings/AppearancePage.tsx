@@ -10,7 +10,7 @@ const SCHEMES: { id: Scheme; label: string }[] = [
 
 const HOURS = Array.from({ length: 25 }, (_, hour) => hour);
 const HOUR_FORMAT = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
-const hourLabel = (hour: number) => HOUR_FORMAT.format(new Date(2000, 0, 1, hour));
+const hourLabel = (hour: number) => (hour === 24 ? "Midnight" : HOUR_FORMAT.format(new Date(2000, 0, 1, hour)));
 
 function HourSelect({ label, anchor, value, hours, onChange }: { label: string; anchor: string; value: number; hours: number[]; onChange: (hour: number) => void }) {
   return (

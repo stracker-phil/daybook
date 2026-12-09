@@ -338,7 +338,17 @@ describe("SettingsWindow", () => {
         expect(starts.at(-1)).toBe(hourLabel(22));
         const ends = await popUpOptions("Ends at");
         expect(ends[0]).toBe(hourLabel(21));
-        expect(ends.at(-1)).toBe(hourLabel(24));
+        expect(ends.at(-1)).toBe("Midnight");
+      });
+
+      it("labels hour 24 as Midnight so it differs from hour 0", async () => {
+        renderAppearance({ timeline: { firstHour: 0, lastHour: 24 } });
+        expect(popUpValue("Ends at")).toBe("Midnight");
+        const starts = await popUpOptions("Starts at");
+        expect(starts[0]).toBe(hourLabel(0));
+        expect(starts[0]).not.toBe("Midnight");
+        const ends = await popUpOptions("Ends at");
+        expect(ends.at(-1)).toBe("Midnight");
       });
 
       it("saves the chosen start and keeps the end", async () => {

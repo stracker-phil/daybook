@@ -81,7 +81,13 @@ impl TimeTracker for Cli {
     fn run(&self, args: &[&str]) -> Result<RawReply, RunFailure> {
         let writes = changes_data(args);
         if self.dry_run && writes {
-            log::info!("debug build: would run timetracker {}", args.join(" "));
+            let command: Vec<&str> = args
+                .iter()
+                .take(2)
+                .take_while(|a| !a.starts_with('-'))
+                .copied()
+                .collect();
+            log::info!("debug build: would run timetracker {}", command.join(" "));
             if !logged::is_quiet(args) {
                 logged::log_write(args, |id| self.name_of(id), None);
             }
