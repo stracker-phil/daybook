@@ -87,6 +87,9 @@ pub fn start(
         })
         .setup(move |app| {
             log::info!("Daybook {} started", env!("CARGO_PKG_VERSION"));
+            // A menu-bar app before any window exists: macOS keeps a panel built while the app was a
+            // regular one off full-screen Spaces. `window::show_main` brings the Dock icon back.
+            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             let state = app.state::<AppState>();
             menu::refresh(app.handle());
             if let Some(event) = LaunchEvent::from_message(initial) {
