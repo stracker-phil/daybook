@@ -246,6 +246,6 @@ pub fn install(app: &AppHandle) {
         inner.held.lowered = lowered;
     }
     listen_status(app);
-    calls::follow(app, follow_call);
+    calls::follow(app, "music calls", follow_call);
     restore_after_restart(app);
 }

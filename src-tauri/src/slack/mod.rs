@@ -280,6 +280,6 @@ pub fn install(app: &AppHandle) {
     app.listen(CONTEXT_CHANGED_EVENT, move |_| {
         step(&handle, |live, setup| live.context_changed(setup));
     });
-    calls::follow(app, call_changed);
+    calls::follow(app, "slack calls", call_changed);
     lifecycle::restore_after_restart(app);
 }

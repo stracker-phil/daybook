@@ -7,6 +7,7 @@ use std::ffi::CStr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+use burrow_tauri::task::supervise;
 use chrono::{Local, NaiveDateTime, TimeZone};
 use tauri::{AppHandle, Listener, Manager};
 
@@ -79,12 +80,15 @@ pub fn start(app: &AppHandle) {
         app.listen(event, move |_| refresh_soon(&handle));
     }
     let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        let mut ticks = tokio::time::interval(TICK);
-        ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-        loop {
-            ticks.tick().await;
-            refresh(&app).await;
+    supervise("status rules", move || {
+        let app = app.clone();
+        async move {
+            let mut ticks = tokio::time::interval(TICK);
+            ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+            loop {
+                ticks.tick().await;
+                refresh(&app).await;
+            }
         }
     });
 }

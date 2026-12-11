@@ -5,6 +5,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use burrow_tauri::task::supervise;
 use tauri::{AppHandle, Manager};
 
 use crate::state::AppState;
@@ -34,12 +35,15 @@ pub fn tick_soon(app: &AppHandle) {
 
 pub fn start(app: &AppHandle) {
     let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        let mut ticks = tokio::time::interval(TICK);
-        ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-        loop {
-            ticks.tick().await;
-            tick(&app).await;
+    supervise("scheduler", move || {
+        let app = app.clone();
+        async move {
+            let mut ticks = tokio::time::interval(TICK);
+            ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+            loop {
+                ticks.tick().await;
+                tick(&app).await;
+            }
         }
     });
 }

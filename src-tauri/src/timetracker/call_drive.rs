@@ -4,6 +4,7 @@
 
 use std::time::Duration;
 
+use burrow_tauri::task::supervise;
 use chrono::{Local, NaiveDateTime};
 use tauri::{AppHandle, Manager};
 use tokio::sync::broadcast::error::RecvError;
@@ -294,28 +295,31 @@ async fn finish_due(app: &AppHandle, calls: &mut CallState) {
 }
 
 pub fn follow_calls(app: &AppHandle) {
-    let app = app.clone();
-    let mut rx = calls::subscribe(&app);
-    tauri::async_runtime::spawn(async move {
-        let mut calls = CallState::default();
-        let mut grow_tick = tokio::time::interval(GROW_EVERY);
-        grow_tick.set_missed_tick_behavior(MissedTickBehavior::Delay);
-        loop {
-            let due = calls
-                .split
-                .due_at()
-                .map(|at| (at - now()).to_std().unwrap_or_default());
-            tokio::select! {
-                received = rx.recv() => match received {
-                    Ok(Announced { event, trigger }) => {
-                        action_log::within(trigger, follow(&app, &mut calls, event)).await;
+    let handle = app.clone();
+    let mut next = calls::subscriptions(app);
+    supervise("call timers", move || {
+        let (app, mut rx) = (handle.clone(), next());
+        async move {
+            let mut calls = CallState::default();
+            let mut grow_tick = tokio::time::interval(GROW_EVERY);
+            grow_tick.set_missed_tick_behavior(MissedTickBehavior::Delay);
+            loop {
+                let due = calls
+                    .split
+                    .due_at()
+                    .map(|at| (at - now()).to_std().unwrap_or_default());
+                tokio::select! {
+                    received = rx.recv() => match received {
+                        Ok(Announced { event, trigger }) => {
+                            action_log::within(trigger, follow(&app, &mut calls, event)).await;
+                        }
+                        Err(RecvError::Lagged(_)) => {}
+                        Err(RecvError::Closed) => break,
+                    },
+                    _ = grow_tick.tick() => grow(&app, &mut calls).await,
+                    () = tokio::time::sleep(due.unwrap_or_default()), if due.is_some() => {
+                        finish_due(&app, &mut calls).await;
                     }
-                    Err(RecvError::Lagged(_)) => {}
-                    Err(RecvError::Closed) => break,
-                },
-                _ = grow_tick.tick() => grow(&app, &mut calls).await,
-                () = tokio::time::sleep(due.unwrap_or_default()), if due.is_some() => {
-                    finish_due(&app, &mut calls).await;
                 }
             }
         }

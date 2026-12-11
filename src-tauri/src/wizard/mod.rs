@@ -6,6 +6,7 @@ pub mod prompts;
 
 use std::time::Duration;
 
+use burrow_tauri::task::supervise;
 use chrono::{Local, NaiveDateTime};
 use serde_json::json;
 use tauri::{AppHandle, Listener, Manager};
@@ -197,22 +198,25 @@ fn listen_context(app: &AppHandle) {
 
 fn watch_calls(app: &AppHandle) {
     let handle = app.clone();
-    let mut calls = calls::subscribe(app);
-    tauri::async_runtime::spawn(async move {
-        loop {
-            match calls
-                .recv()
-                .await
-                .map(|announced: Announced| announced.event)
-            {
-                Ok(CallEvent::Started(_)) => happened(&handle, OpenEvent::MeetingStart),
-                Ok(CallEvent::Ended { .. }) => happened(&handle, OpenEvent::MeetingEnd),
-                // A call moving to another app is still the same meeting.
-                Ok(CallEvent::Changed(_) | CallEvent::Switched { .. })
-                | Err(RecvError::Lagged(_)) => {
-                    continue;
+    let mut next = calls::subscriptions(app);
+    supervise("wizard calls", move || {
+        let (handle, mut calls) = (handle.clone(), next());
+        async move {
+            loop {
+                match calls
+                    .recv()
+                    .await
+                    .map(|announced: Announced| announced.event)
+                {
+                    Ok(CallEvent::Started(_)) => happened(&handle, OpenEvent::MeetingStart),
+                    Ok(CallEvent::Ended { .. }) => happened(&handle, OpenEvent::MeetingEnd),
+                    // A call moving to another app is still the same meeting.
+                    Ok(CallEvent::Changed(_) | CallEvent::Switched { .. })
+                    | Err(RecvError::Lagged(_)) => {
+                        continue;
+                    }
+                    Err(RecvError::Closed) => break,
                 }
-                Err(RecvError::Closed) => break,
             }
         }
     });

@@ -11,6 +11,7 @@ use request::{status_request, toggled};
 
 use std::time::Duration;
 
+use burrow_tauri::task::supervise;
 use chrono::Local;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
@@ -240,12 +241,15 @@ pub fn register(bus: &mut CommandBus<AppHandle>) {
 /// Starts the `TICK` that refreshes the menu-bar title.
 pub fn start(app: &AppHandle) {
     let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        let mut ticks = tokio::time::interval(TICK);
-        ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-        loop {
-            ticks.tick().await;
-            tray::refresh(&app);
+    supervise("menu-bar title", move || {
+        let app = app.clone();
+        async move {
+            let mut ticks = tokio::time::interval(TICK);
+            ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+            loop {
+                ticks.tick().await;
+                tray::refresh(&app);
+            }
         }
     });
 }

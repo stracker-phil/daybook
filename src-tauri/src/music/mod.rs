@@ -16,6 +16,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
+use burrow_tauri::task::supervise;
 use chrono::Utc;
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -283,13 +284,16 @@ pub async fn playlists() -> AppResult<Vec<String>> {
 pub fn install(app: &AppHandle) {
     automation::install(app);
     let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        let mut ticks = tokio::time::interval(POLL);
-        ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-        loop {
-            ticks.tick().await;
-            if !presence::is_away(&app) {
-                refresh(&app).await;
+    supervise("music poll", move || {
+        let app = app.clone();
+        async move {
+            let mut ticks = tokio::time::interval(POLL);
+            ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+            loop {
+                ticks.tick().await;
+                if !presence::is_away(&app) {
+                    refresh(&app).await;
+                }
             }
         }
     });

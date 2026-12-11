@@ -8,7 +8,8 @@ Context, Decision, Consequences), at most one page; the docs pages explain how.
   what changed. The number stays; the title follows the decision. A new record is only for a new topic.
 - Status is dated. The Decision names the alternatives it rejected.
 - Records taken from the family catalog (the `burrow` plugin's `app-blueprint` skill) say so under Status, with
-  the slug; they state the decision as it holds for Daybook. The numbers in this table are Daybook's.
+  the slug; they state the decision as it holds for Daybook. The numbers in this table are Daybook's. A new
+  record starts from [0000-template.md](0000-template.md).
 
 | ADR | Decision | Status |
 |---|---|---|

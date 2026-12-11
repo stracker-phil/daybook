@@ -11,9 +11,10 @@ mod titles;
 mod tracker;
 mod watch;
 
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 
+use burrow_tauri::task::supervise;
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::DialogExt;
@@ -75,23 +76,78 @@ pub fn subscribe(app: &AppHandle) -> broadcast::Receiver<Announced> {
     calls(app).events.subscribe()
 }
 
+/// For a supervised follower: the subscription taken now for its first run, a fresh one after a restart.
+pub fn subscriptions(
+    app: &AppHandle,
+) -> impl FnMut() -> broadcast::Receiver<Announced> + Send + 'static {
+    resubscribing(calls(app).events.clone())
+}
+
+fn resubscribing<T: Clone + Send + 'static>(
+    events: broadcast::Sender<T>,
+) -> impl FnMut() -> broadcast::Receiver<T> + Send + 'static {
+    let mut first = Some(events.subscribe());
+    move || first.take().unwrap_or_else(|| events.subscribe())
+}
+
 /// Runs `on_event` for every call event within its action-log trigger, for as long as the app runs.
 /// Install before `start`, like `subscribe`.
-pub fn follow(app: &AppHandle, on_event: impl Fn(&AppHandle, CallEvent) + Send + 'static) {
+pub fn follow(
+    app: &AppHandle,
+    name: &'static str,
+    on_event: impl Fn(&AppHandle, CallEvent) + Send + Sync + 'static,
+) {
     let handle = app.clone();
-    let mut events = subscribe(app);
-    tauri::async_runtime::spawn(async move {
-        loop {
-            match events.recv().await {
-                Ok(Announced { event, trigger }) => {
-                    let _entered = trigger.as_ref().map(action_log::Trigger::enter);
-                    on_event(&handle, event);
+    let on_event = Arc::new(on_event);
+    let mut next = subscriptions(app);
+    supervise(name, move || {
+        let (handle, on_event, mut events) = (handle.clone(), on_event.clone(), next());
+        async move {
+            loop {
+                match events.recv().await {
+                    Ok(Announced { event, trigger }) => {
+                        let _entered = trigger.as_ref().map(action_log::Trigger::enter);
+                        on_event(&handle, event);
+                    }
+                    Err(broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(broadcast::error::RecvError::Closed) => break,
                 }
-                Err(broadcast::error::RecvError::Lagged(_)) => continue,
-                Err(broadcast::error::RecvError::Closed) => break,
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tokio::sync::broadcast::error::TryRecvError;
+
+    #[test]
+    fn the_first_subscription_receives_values_sent_before_it_is_taken() {
+        let (events, _keep) = broadcast::channel::<u32>(16);
+        let mut next = resubscribing(events.clone());
+        events.send(1).unwrap();
+
+        let mut first = next();
+
+        assert_eq!(first.try_recv(), Ok(1));
+        assert_eq!(first.try_recv(), Err(TryRecvError::Empty));
+    }
+
+    #[test]
+    fn a_later_subscription_is_fresh_and_sees_only_values_sent_after_it() {
+        let (events, _keep) = broadcast::channel::<u32>(16);
+        let mut next = resubscribing(events.clone());
+        let _first = next();
+        events.send(1).unwrap();
+
+        let mut restarted = next();
+        assert_eq!(restarted.try_recv(), Err(TryRecvError::Empty));
+
+        events.send(2).unwrap();
+        assert_eq!(restarted.try_recv(), Ok(2));
+        assert_eq!(restarted.try_recv(), Err(TryRecvError::Empty));
+    }
 }
 
 /// Detection runs with a vault and the switch in Settings on.

@@ -16,6 +16,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
+use burrow_tauri::task::supervise;
 use chrono::Local;
 use tauri::{AppHandle, Emitter, Manager};
 
@@ -90,10 +91,13 @@ pub fn install(app: &AppHandle) {
         return;
     }
     let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        loop {
-            let fast = tick(&app).await;
-            tokio::time::sleep(if fast { FAST_POLL } else { POLL }).await;
+    supervise("rail poll", move || {
+        let app = app.clone();
+        async move {
+            loop {
+                let fast = tick(&app).await;
+                tokio::time::sleep(if fast { FAST_POLL } else { POLL }).await;
+            }
         }
     });
 }

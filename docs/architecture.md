@@ -106,7 +106,7 @@ These rules hold everywhere in the code. Keep them when you change things.
 
 ## Burrow
 
-Daybook builds on Burrow, the family's shared code (`../burrow`), pinned by one release tag, `v0.8.0`:
+Daybook builds on Burrow, the family's shared code (`../burrow`), pinned by one release tag, `v0.9.1`:
 `burrow-core` and `burrow-tauri` in `src-tauri/Cargo.toml` (feature `ts`; `burrow-core/test-util` behind
 Daybook's `test-util`), `@burrow/ui` in `package.json`. Daybook keeps its domain, its `AppError`, its palettes
 and its texts, and adds to a shared piece through one wrapper; what stays its own and why is
@@ -235,7 +235,9 @@ Changing the accent, the main write path today:
 
 Every interval, poll and debounce, in Rust and in the page. Tokio intervals set `MissedTickBehavior::Delay`
 ([backend: timers](backend.md#timers)); a hidden page reads nothing on a timer and catches up once when it
-shows (`lib/visible.ts` `onShown`, Burrow's `isDocumentVisible`). One-shot delays (a quit that lets its reply
+shows (`lib/visible.ts` `onShown`, Burrow's `isDocumentVisible`). A Rust loop that runs for as long as the app
+does, a call follower included (`calls::follow`, `calls::subscriptions`), runs under Burrow's `task::supervise`,
+which starts it again a second after a panic. One-shot delays (a quit that lets its reply
 out, a settle after a change, a fade) are left out.
 
 | Timer | Period | Runs while | Does |

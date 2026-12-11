@@ -4,6 +4,7 @@
 use std::sync::Mutex;
 use std::time::{Duration, SystemTime};
 
+use burrow_tauri::task::supervise;
 use chrono::{DateTime, Local, NaiveDateTime};
 use tauri::{AppHandle, Emitter, Listener, Manager};
 use tokio::sync::watch as signal;
@@ -319,13 +320,16 @@ pub fn start(app: &AppHandle) {
     let handle = app.clone();
     app.listen(CONTEXT_CHANGED_EVENT, move |_| check_soon(&handle));
     let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        let mut ticks = tokio::time::interval(TICK);
-        // After a slow round the missed ticks must not fire back to back.
-        ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-        loop {
-            ticks.tick().await;
-            tick(&app).await;
+    supervise("call watch", move || {
+        let app = app.clone();
+        async move {
+            let mut ticks = tokio::time::interval(TICK);
+            // After a slow round the missed ticks must not fire back to back.
+            ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+            loop {
+                ticks.tick().await;
+                tick(&app).await;
+            }
         }
     });
 }
