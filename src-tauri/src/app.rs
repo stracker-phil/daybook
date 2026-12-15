@@ -170,6 +170,7 @@ fn commands_bus() -> bus::Commands {
     journal::register(&mut commands);
     quick_notes::register(&mut commands);
     routines::register(&mut commands);
+    wizard::register(&mut commands);
     search::register(&mut commands);
     links::register(&mut commands);
     jira::register(&mut commands);
@@ -305,6 +306,8 @@ mod tests {
             "mode:",
             "notes:topic:",
             "routine:",
+            "routine:skip:",
+            "journal:skip:",
             "rail:toggle",
             "music:pause",
             "checkin:pause",

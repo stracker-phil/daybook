@@ -58,6 +58,7 @@ function useBackendEvents() {
       api.onContextChanged(reloadHub),
       api.onStatusChanged(reloadHub),
       api.onNoteChanged(reloadHub),
+      api.onRoutinesChanged(reloadHub),
       api.onCalendarChanged(reloadHub),
       api.onCallChanged(reloadHub),
       api.onSlackChanged(reloadHub),

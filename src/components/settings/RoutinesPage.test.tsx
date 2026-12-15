@@ -192,7 +192,7 @@ describe("RoutinesPage", () => {
       renderPage();
       await userEvent.click(screen.getByRole("button", { name: "Add Routine" }));
       expect(saved()).toHaveLength(3);
-      expect(saved()[2]).toEqual({ id: "", name: "New routine", contexts: [], steps: [], timing: { due: null, openWhenDue: false, openOn: [] } });
+      expect(saved()[2]).toEqual({ id: "", name: "New routine", contexts: [], steps: [], timing: { due: null, openOn: [] } });
     });
 
     it("removes a routine", async () => {
@@ -246,7 +246,7 @@ describe("RoutinesPage", () => {
 
     it("hides the Due range while Due is off", () => {
       const [first, ...rest] = settings().routines;
-      renderPage({ routines: [{ ...first, timing: { ...first.timing, due: null, openWhenDue: false } }, ...rest] });
+      renderPage({ routines: [{ ...first, timing: { ...first.timing, due: null } }, ...rest] });
       expect(morning().getByRole("switch", { name: "Due" })).not.toBeChecked();
       expect(morning().queryByLabelText("Due from")).not.toBeInTheDocument();
       expect(morning().queryByLabelText("Due until")).not.toBeInTheDocument();
@@ -282,7 +282,46 @@ describe("RoutinesPage", () => {
     it("clears the due time and opening when Due is switched off", async () => {
       renderPage();
       await userEvent.click(morning().getByRole("switch", { name: "Due" }));
-      expect(savedRoutine("morning").timing).toEqual({ due: null, openWhenDue: false, openOn: ["start"] });
+      expect(savedRoutine("morning").timing).toEqual({ due: null, openOn: ["start"] });
+    });
+
+    it("lists the reminding events under Reminds you and the opening ones under Opens by itself", () => {
+      renderPage();
+      const row = (title: string) => within(morning().getByText(title).closest<HTMLElement>("[data-anchor]")!);
+      expect(row("Reminds you").getAllByRole("checkbox")).toHaveLength(2);
+      expect(row("Reminds you").getByRole("checkbox", { name: "On the first Working of the day" })).toBeInTheDocument();
+      expect(row("Reminds you").getByRole("checkbox", { name: "When switching to one of its contexts" })).toBeInTheDocument();
+      expect(row("Opens by itself").getAllByRole("checkbox")).toHaveLength(3);
+      for (const name of ["When a call starts", "When a call ends", "On “Done for today”"]) {
+        expect(row("Opens by itself").getByRole("checkbox", { name })).toBeInTheDocument();
+      }
+    });
+
+    it("shows the events a routine has as checked", () => {
+      renderPage();
+      expect(morning().getByRole("checkbox", { name: "On the first Working of the day" })).toBeChecked();
+      expect(morning().getByRole("checkbox", { name: "On “Done for today”" })).not.toBeChecked();
+    });
+
+    it.each([
+      ["When switching to one of its contexts", "context"],
+      ["When a call starts", "meeting-start"],
+      ["When a call ends", "meeting-end"],
+    ])("adds %s to the events and keeps the others", async (label, event) => {
+      renderPage();
+      await userEvent.click(morning().getByRole("checkbox", { name: label }));
+      expect(savedRoutine("morning").timing.openOn).toEqual(["start", event]);
+    });
+
+    it("removes the first Working event without touching the others", async () => {
+      renderPage();
+      await userEvent.click(morning().getByRole("checkbox", { name: "On the first Working of the day" }));
+      expect(savedRoutine("morning").timing.openOn).toEqual([]);
+    });
+
+    it("has no checkbox for opening when it is due", () => {
+      renderPage();
+      expect(screen.queryByRole("checkbox", { name: "When it's due (once a day)" })).not.toBeInTheDocument();
     });
   });
 });

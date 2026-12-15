@@ -27,6 +27,8 @@ pub const TIMER_CHANGED_EVENT: &str = "timer_changed";
 /// No payload; TimeTracker's day the Activity tab shows changed, so the tab reads it again
 /// (`timetracker_day`).
 pub const ACTIVITY_CHANGED_EVENT: &str = "activity_changed";
+/// No payload; today's pending or skipped routines and journal groups changed (docs/routines.md).
+pub const ROUTINES_CHANGED_EVENT: &str = "routines_changed";
 /// Payload: the saved `Settings`.
 pub const SETTINGS_CHANGED_EVENT: &str = "settings_changed";
 /// Payload: the saved `Keybindings`.

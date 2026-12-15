@@ -49,18 +49,26 @@ function useRoutine(id: string) {
   const openLink = (step: RoutineStepView | undefined) => {
     if (step?.link) api.routineOpenLink(step.link).catch((e) => setError(toAppError(e).message));
   };
-  return { view, error, toggle, openLink };
+  const skip = () =>
+    void api.runCommand(`routine:skip:${id}`).then(
+      () => api.panelClose(),
+      (e) => setError(toAppError(e).message),
+    );
+  return { view, error, toggle, openLink, skip };
 }
+
+const hasOpenItems = (steps: RoutineStepView[]) => steps.some((step) => !step.done);
 
 /** The letter that opens the selected item's link with ⌘. */
 const OPEN_LINK_KEY = "o";
 
-/** ↑↓ cycle through every item, ticked ones too; space or ↵ ticks; ⌘O opens the link. A held key ticks or opens
- *  once. */
+/** ↑↓ cycle through every item, ticked ones too; space or ↵ ticks; ⌘O opens the link; ⌘⌫ skips the routine
+ *  today. A held key acts once. */
 function useWizardKeys(steps: RoutineStepView[], current: RoutineStepView | undefined, actions: {
   select: (index: number) => void;
   toggle: (step: RoutineStepView) => void;
   openLink: (step: RoutineStepView | undefined) => void;
+  skip: () => void;
 }) {
   const latest = useRef({ steps, current, actions });
   useEffect(() => {
@@ -81,6 +89,9 @@ function useWizardKeys(steps: RoutineStepView[], current: RoutineStepView | unde
       } else if (e.metaKey && e.key.toLowerCase() === OPEN_LINK_KEY) {
         e.preventDefault();
         if (!e.repeat) actions.openLink(steps[position]);
+      } else if (e.metaKey && e.key === "Backspace") {
+        e.preventDefault();
+        if (!e.repeat && hasOpenItems(steps)) actions.skip();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -125,7 +136,7 @@ function StepRow({ step, selected, onToggle, onSelect, onOpenLink }: {
  * open item is ticked here; nothing is ever skipped.
  */
 export function WizardView({ routine }: { routine: string }) {
-  const { view, error, toggle, openLink } = useRoutine(routine);
+  const { view, error, toggle, openLink, skip } = useRoutine(routine);
   const [selected, setSelected] = useState<number | null>(null);
   const list = useRef<HTMLUListElement>(null);
   const hadOpenItems = useRef(false);
@@ -137,7 +148,7 @@ export function WizardView({ routine }: { routine: string }) {
     setSelected(step.index);
     toggle(step);
   };
-  useWizardKeys(steps, current, { select: setSelected, toggle: tick, openLink });
+  useWizardKeys(steps, current, { select: setSelected, toggle: tick, openLink, skip });
 
   useEffect(() => {
     if (view) list.current?.focus();
@@ -179,7 +190,13 @@ export function WizardView({ routine }: { routine: string }) {
         </PanelList>
       )}
       <PanelFooter
-        hints={[{ keys: ["↑", "↓"], label: "Select" }, { keys: ["space"], label: "Check" }, ...(current?.link ? [{ keys: ["⌘", "O"], label: "Open" }] : []), CLOSE_HINT]}
+        hints={[
+          { keys: ["↑", "↓"], label: "Select" },
+          { keys: ["space"], label: "Check" },
+          ...(current?.link ? [{ keys: ["⌘", "O"], label: "Open" }] : []),
+          { keys: ["⌘", "⌫"], label: "Skip Today", onClick: skip, disabled: !hasOpenItems(steps) },
+          CLOSE_HINT,
+        ]}
         error={error}
       />
     </div>

@@ -48,7 +48,7 @@ function GroupCard({ group, actions, onChange }: { group: JournalGroup; actions:
   );
 }
 
-const newGroup = (): JournalGroup => ({ title: "New group", callout: "NOTE", folded: false, questions: [], timing: { due: null, openWhenDue: false, openOn: [] } });
+const newGroup = (): JournalGroup => ({ title: "New group", callout: "NOTE", folded: false, questions: [], timing: { due: null, openOn: [] } });
 
 /** A renamed group keeps its reminder; Rust matches it on save. */
 export function JournalPage({ s, set }: SettingsPageProps) {

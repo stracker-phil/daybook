@@ -47,6 +47,7 @@ export interface EventPayloads {
   settings_changed: Settings;
   keybindings_changed: Keybindings;
   note_changed: NoteChanged;
+  routines_changed: void;
   panel_session: PanelSession | null;
   quick_note_target: void;
   quick_note_presentation: QuickNotePresentation;
@@ -256,6 +257,7 @@ export function createApiMock(): MockedApi<typeof realApi> {
     onSettingsChanged: events.on("settings_changed"),
     onContextChanged: events.on("context_changed"),
     onNoteChanged: events.on("note_changed"),
+    onRoutinesChanged: events.on("routines_changed"),
     onQuickNoteTarget: events.on("quick_note_target"),
     onQuickNotePresentation: events.on("quick_note_presentation"),
     onStatusChanged: events.on("status_changed"),

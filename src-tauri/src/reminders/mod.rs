@@ -14,6 +14,17 @@ pub struct ReminderRoutine {
     pub done: u32,
     pub total: u32,
     pub due: Option<TimeWindow>,
+    pub nudge: Nudge,
+}
+
+/// Where a routine or journal group stands with the wizard today (docs/routines.md).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Nudge {
+    #[default]
+    None,
+    /// It fell due or was triggered and stays until done.
+    Pending,
+    Skipped,
 }
 
 /// A journal group's progress today.
@@ -24,6 +35,7 @@ pub struct ReminderJournalGroup {
     /// A free-text group was written.
     pub has_note: bool,
     pub due: Option<TimeWindow>,
+    pub nudge: Nudge,
 }
 
 pub struct ReminderInput<'a> {
@@ -71,8 +83,13 @@ fn in_window(window: &TimeWindow, now: NaiveDateTime) -> bool {
     is_within_window(EVERY_DAY, &window.from, &window.to, now)
 }
 
-fn is_due(due: Option<&TimeWindow>, now: NaiveDateTime) -> bool {
-    due.is_some_and(|due| in_window(due, now))
+/// While due or pending, unless skipped today.
+fn reminds(due: Option<&TimeWindow>, nudge: Nudge, now: NaiveDateTime) -> bool {
+    match nudge {
+        Nudge::Pending => true,
+        Nudge::Skipped => false,
+        Nudge::None => due.is_some_and(|due| in_window(due, now)),
+    }
 }
 
 /// A meeting in progress wins (the latest started); the next one only without it.
@@ -99,7 +116,7 @@ fn meeting_reminder(minutes_before: u32, input: &ReminderInput) -> Option<Remind
 
 fn routine_reminder(id: &str, input: &ReminderInput) -> Option<Reminder> {
     let routine = input.routines.iter().find(|routine| routine.id == id)?;
-    if routine.done >= routine.total || !is_due(routine.due.as_ref(), input.now) {
+    if routine.done >= routine.total || !reminds(routine.due.as_ref(), routine.nudge, input.now) {
         return None;
     }
     Some(Reminder::Routine {
@@ -121,7 +138,7 @@ fn journal_open(group: &ReminderJournalGroup) -> u32 {
 fn journal_reminder(title: &str, input: &ReminderInput) -> Option<Reminder> {
     let group = input.journal.iter().find(|group| group.title == title)?;
     let open = journal_open(group);
-    if open == 0 || !is_due(group.due.as_ref(), input.now) {
+    if open == 0 || !reminds(group.due.as_ref(), group.nudge, input.now) {
         return None;
     }
     Some(Reminder::Journal {
@@ -273,6 +290,7 @@ mod tests {
             done: 1,
             total: 3,
             due: Some(TimeWindow::new("17:30", "")),
+            nudge: Nudge::None,
         }
     }
 
@@ -283,6 +301,7 @@ mod tests {
             total: 3,
             has_note: false,
             due: Some(TimeWindow::new("14:00", "")),
+            nudge: Nudge::None,
         }
     }
 
@@ -419,6 +438,7 @@ mod tests {
             total: 0,
             has_note: false,
             due: Some(TimeWindow::new("09:00", "")),
+            nudge: Nudge::None,
         }];
         assert_eq!(
             world.pick(),
@@ -429,6 +449,105 @@ mod tests {
             })
         );
         world.journal[0].has_note = true;
+        assert_eq!(world.pick(), None);
+    }
+
+    fn evening_routine_reminder() -> Reminder {
+        Reminder::Routine {
+            routine: "evening".into(),
+            name: "Evening".into(),
+            open: 2,
+            started: true,
+        }
+    }
+
+    fn routine_only_world() -> World {
+        let mut world = World::new();
+        world.events.clear();
+        world.rules = vec![routine_rule()];
+        world
+    }
+
+    #[test]
+    fn a_pending_routine_shows_before_its_due_time() {
+        let mut world = routine_only_world();
+        world.now = at(9, 0);
+        assert_eq!(world.pick(), None);
+        world.routines[0].nudge = Nudge::Pending;
+        assert_eq!(world.pick(), Some(evening_routine_reminder()));
+    }
+
+    #[test]
+    fn a_pending_routine_shows_after_its_due_window_ended() {
+        let mut world = routine_only_world();
+        world.routines[0].due = Some(TimeWindow::new("09:00", "10:00"));
+        world.now = at(15, 0);
+        assert_eq!(world.pick(), None);
+        world.routines[0].nudge = Nudge::Pending;
+        assert_eq!(world.pick(), Some(evening_routine_reminder()));
+    }
+
+    #[test]
+    fn a_pending_routine_without_a_due_time_shows() {
+        let mut world = routine_only_world();
+        world.routines[0].due = None;
+        world.routines[0].nudge = Nudge::Pending;
+        assert_eq!(world.pick(), Some(evening_routine_reminder()));
+    }
+
+    #[test]
+    fn a_skipped_routine_stays_quiet_inside_its_due_window() {
+        let mut world = routine_only_world();
+        world.now = at(18, 0);
+        assert_eq!(world.pick(), Some(evening_routine_reminder()));
+        world.routines[0].nudge = Nudge::Skipped;
+        assert_eq!(world.pick(), None);
+    }
+
+    #[test]
+    fn a_done_routine_never_shows_even_when_pending() {
+        let mut world = routine_only_world();
+        world.now = at(18, 0);
+        world.routines[0].done = 3;
+        world.routines[0].nudge = Nudge::Pending;
+        assert_eq!(world.pick(), None);
+    }
+
+    #[test]
+    fn a_pending_journal_group_shows_outside_and_without_a_due_time() {
+        let mut world = World::new();
+        world.events.clear();
+        world.rules = vec![journal_rule("Dusk")];
+        world.now = at(9, 0);
+        assert_eq!(world.pick(), None);
+        let shown = Some(Reminder::Journal {
+            group: "Dusk".into(),
+            open: 2,
+            questions: true,
+        });
+        world.journal[0].nudge = Nudge::Pending;
+        assert_eq!(world.pick(), shown);
+        world.journal[0].due = None;
+        assert_eq!(world.pick(), shown);
+    }
+
+    #[test]
+    fn a_skipped_journal_group_stays_quiet_inside_its_due_window() {
+        let mut world = World::new();
+        world.events.clear();
+        world.rules = vec![journal_rule("Dusk")];
+        assert!(matches!(world.pick(), Some(Reminder::Journal { .. })));
+        world.journal[0].nudge = Nudge::Skipped;
+        assert_eq!(world.pick(), None);
+    }
+
+    #[test]
+    fn a_done_journal_group_never_shows_even_when_pending() {
+        let mut world = World::new();
+        world.events.clear();
+        world.rules = vec![journal_rule("Dusk")];
+        world.journal[0].answered = 3;
+        world.journal[0].nudge = Nudge::Pending;
         assert_eq!(world.pick(), None);
     }
 

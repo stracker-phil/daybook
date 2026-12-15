@@ -309,7 +309,6 @@
           "from": "10:00",
           "to": "13:00"
         },
-        "openWhenDue": true,
         "openOn": []
       }
     },
@@ -339,7 +338,6 @@
           "from": "17:30",
           "to": ""
         },
-        "openWhenDue": true,
         "openOn": []
       }
     },
@@ -350,7 +348,6 @@
       "questions": [],
       "timing": {
         "due": null,
-        "openWhenDue": false,
         "openOn": []
       }
     }
@@ -389,7 +386,6 @@
           "from": "09:45",
           "to": "13:00"
         },
-        "openWhenDue": true,
         "openOn": [
           "start"
         ]
@@ -418,7 +414,6 @@
           "from": "18:00",
           "to": ""
         },
-        "openWhenDue": true,
         "openOn": [
           "off"
         ]

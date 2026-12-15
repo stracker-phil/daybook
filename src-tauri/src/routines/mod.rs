@@ -1,7 +1,7 @@
 //! Routines (docs/routines.md): named checklists from Settings, ticked in the wizard overlay and written
 //! as `- [ ]` / `- [x]` items into the note's plan section.
 
-mod fired;
+pub mod fired;
 pub mod progress;
 
 use std::sync::Arc;

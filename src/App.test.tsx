@@ -133,6 +133,7 @@ describe("App", () => {
     it.each<[keyof EventPayloads]>([
       ["context_changed"],
       ["note_changed"],
+      ["routines_changed"],
       ["calendar_changed"],
       ["call_changed"],
       ["slack_changed"],

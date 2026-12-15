@@ -869,7 +869,7 @@ to: string, };
 export type OnCall = "nothing" | "pause" | "lower";
 
 /**
- * Events that open a routine's checklist or a journal group by themselves.
+ * Events that make a routine or journal group pending, or open it.
  */
 export type OpenEvent = "start" | "context" | "meeting-start" | "meeting-end" | "off";
 
@@ -1708,17 +1708,13 @@ note: string | null,
 startedAt: number, };
 
 /**
- * When a routine or journal group is due, and when it opens by itself.
+ * When a routine or journal group is due, and the events that remind of it or open it.
  */
 export type Timing = { 
 /**
- * Reminded in the Daybook window while due and not done; `None`: never due.
+ * From its start it is pending until done or skipped; `None`: never due.
  */
-due: TimeWindow | null, 
-/**
- * Opens once a day when the due time starts (or later within it).
- */
-openWhenDue: boolean, openOn: Array<OpenEvent>, };
+due: TimeWindow | null, openOn: Array<OpenEvent>, };
 
 export type TodoGroup = { label: string, todos: Array<OpenTodo>, };
 

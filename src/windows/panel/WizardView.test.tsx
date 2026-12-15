@@ -200,6 +200,64 @@ describe("WizardView", () => {
     });
   });
 
+  describe("skipping today", () => {
+    const skipButton = () => screen.getByRole("button", { name: /Skip Today/ });
+
+    it("lists ⌘⌫ Skip Today in the footer", async () => {
+      await renderWizard([step(0, "A")]);
+      expect(hintKeys("Skip Today")).toEqual(["⌘", "⌫"]);
+    });
+
+    it("skips the routine and closes the overlay when the hint is clicked", async () => {
+      await renderWizard([step(0, "A")]);
+      await userEvent.click(skipButton());
+      await vi.waitFor(() => expect(mocked.panelClose).toHaveBeenCalled());
+      expect(mocked.runCommand).toHaveBeenCalledWith("routine:skip:morning");
+    });
+
+    it("skips the routine and closes the overlay on ⌘⌫", async () => {
+      await renderWizard([step(0, "A"), step(1, "B", { done: true })]);
+      press("Backspace", { metaKey: true });
+      await vi.waitFor(() => expect(mocked.panelClose).toHaveBeenCalled());
+      expect(mocked.runCommand).toHaveBeenCalledWith("routine:skip:morning");
+    });
+
+    it("does nothing on Backspace without ⌘", async () => {
+      await renderWizard([step(0, "A")]);
+      press("Backspace");
+      expect(mocked.runCommand).not.toHaveBeenCalled();
+    });
+
+    it("does nothing while ⌘⌫ is held down", async () => {
+      await renderWizard([step(0, "A")]);
+      press("Backspace", { metaKey: true, repeat: true });
+      expect(mocked.runCommand).not.toHaveBeenCalled();
+      expect(mocked.panelClose).not.toHaveBeenCalled();
+    });
+
+    it("shows the message and keeps the overlay open when skipping fails", async () => {
+      mocked.runCommand.mockRejectedValueOnce({ kind: "io", message: "Today's note is locked", code: null });
+      await renderWizard([step(0, "A")]);
+      press("Backspace", { metaKey: true });
+      expect(await screen.findByText("Today's note is locked")).toBeInTheDocument();
+      expect(mocked.panelClose).not.toHaveBeenCalled();
+    });
+
+    it("disables the hint and ignores ⌘⌫ when every item is ticked", async () => {
+      await renderWizard([step(0, "A", { done: true })]);
+      expect(skipButton()).toBeDisabled();
+      press("Backspace", { metaKey: true });
+      expect(mocked.runCommand).not.toHaveBeenCalled();
+    });
+
+    it("disables the hint and ignores ⌘⌫ when there are no items", async () => {
+      await renderWizard([]);
+      expect(skipButton()).toBeDisabled();
+      press("Backspace", { metaKey: true });
+      expect(mocked.runCommand).not.toHaveBeenCalled();
+    });
+  });
+
   describe("closing", () => {
     beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
     afterEach(() => vi.useRealTimers());

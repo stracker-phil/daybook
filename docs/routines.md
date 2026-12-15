@@ -18,7 +18,7 @@ the name on save; renaming keeps the id, so its reminder rule follows.
 | File | Does |
 |---|---|
 | `progress.rs` | pure: `routine_view(routine, lines, heading, weekday)` lists the day's items (`Routine::steps_on`) with their place in the routine (`index`) and whether the plan section ticks them (`read_plan_tasks`, title matched ignoring case and spacing); `RoutineView::progress` counts them (`RoutineProgress`: done of total) |
-| `fired.rs` | `Fired` over `routines.json` (`{ date, fired: [key] }`): the once-a-day triggers that already fired today; a new day starts empty. The prototype import writes the same file |
+| `fired.rs` | `Fired` over `routines.json` (`{ date, fired: [key], pending: [target], skipped: [target] }`): the once-a-day triggers that already fired today, the pending and the skipped targets; a new day starts empty. The prototype import writes the same file |
 | `mod.rs` | the commands, `open` and the `routine:<id>` family |
 
 Opening a routine (`routine:<id>`, from the board, the menus, the palette, a reminder or the wizard) writes
@@ -38,23 +38,28 @@ routine reminder rules ([calendar.md](calendar.md#reminders)).
 
 ## The wizard
 
-`wizard/` opens something by itself. Its candidates (`prompts`) are the current context's routines, then the
-journal groups, each in Settings order, with their `Timing`:
+`wizard/` makes a routine or journal group pending, or opens it by itself
+([ADR 0059](adr/0059-routines-wait-until-done.md)). Its candidates (`prompts`) are the current context's
+routines, then the journal groups, each in Settings order, with their `Timing`:
 
-- **Due** (`openWhenDue` with a `due` window): it opens while the window is open, also when the Mac slept
-  through its start. The scheduler tries it every tick.
-- **Events** (`openOn`): `start` (Working after another status or none), `off` (Done for today), `context` (a
-  context switch), `meeting-start` and `meeting-end` (a detected call). `wizard::install` listens to
+- **Reminds** (`only_reminds`): the due time (`due`, while its window is open, also when the Mac slept through
+  its start; tried every tick), `start` (Working after another status or none) and `context` (a context switch)
+  make every candidate they concern pending (`to_remind`), once a day each. Nothing opens.
+- **Opens** (`openOn`): `meeting-start` and `meeting-end` (a detected call) and `off` (Done for today) open the
+  first candidate with something to do (`first_to_open`), every time. `wizard::install` listens to
   `status_changed`, `context_changed` and the calls' broadcast.
 
-`first_to_open` (`wizard/prompts.rs`, pure) picks the first candidate that opens for the reason and still has
-something to do: a routine with an unticked item today, a journal group with nothing written yet. The due
-time, `start` and `context` open a candidate at most once a day: the key `routine:<id>@<reason>` or
-`journal:<group>@<reason>` goes into `routines.json` before the check, so it counts as fired even when nothing
-was open. Calls and `off` open every time. Only one thing opens per reason; the others wait for their next
-chance.
+Something to do: a routine with an unticked item today, a journal group with nothing written yet. The once-a-day
+key `routine:<id>@<reason>` or `journal:<group>@<reason>` goes into `routines.json` before the check, so it counts
+as fired even when nothing was open. Only one thing opens per reason; the others wait for their next chance.
 
-It never opens:
+**Pending** (`routines.json` `pending`, `skipped`; `routines/fired.rs` `Nudges`, keys `routine:<id>` and
+`journal:<group>`): a reminded candidate and anything the wizard opened stays pending for the rest of the day
+until it is done or skipped (`routine:skip:<id>`, `journal:skip:<group>`), so closing the overlay early leaves it
+pending. A change emits `routines_changed`; the Daybook window reads `hub_view` again. The board's reminder rules
+show a pending routine or group also after its due window ([calendar.md](calendar.md#reminders)).
+
+It never opens (and the due time doesn't remind):
 - **while away** (asleep or locked, [presence-and-calls.md](presence-and-calls.md#presence)): events that
   came meanwhile are dropped, and a due time opens on the first tick back.
 - **over another overlay**: an event waits in `Waiting` and gets its chance on a later tick once the overlay
@@ -73,7 +78,8 @@ The `wizard` view (`WizardView`): the routine's name with "2 of 4" or "All done"
 select (cycling through all items, ticked ones too), Space or ↵ (or a click) ticks or unticks the selected item
 at once and writes it, ⌘O or the row's link button opens its link; a held key ticks or opens once. It opens on the first unticked item. When the
 last open item is ticked here it shows "All done" and closes 0.7 s later; a routine opened when already done
-stays open. There is no skip: an item is ticked or still open. The view reads again on `note_changed` and
+stays open. ⌘⌫ or "Skip Today" in the footer (`routine:skip:<id>`) skips the routine for the rest of the day and closes; it is
+disabled once every item is ticked. There is no skip for a single item: an item is ticked or still open. The view reads again on `note_changed` and
 `settings_changed`, so ticks made in Obsidian show.
 
 ## The scheduler

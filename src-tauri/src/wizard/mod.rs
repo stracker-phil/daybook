@@ -1,6 +1,6 @@
-//! The wizard (docs/routines.md#the-wizard): opens a routine's checklist or a journal group by itself when
-//! it is due or on an event, never while away, never over another overlay (it waits) and never twice a day
-//! for the same once-a-day trigger.
+//! The wizard (docs/routines.md#the-wizard): makes a routine or journal group pending when it falls due,
+//! and opens it by itself on the events that follow what the owner just did; never while away, never over
+//! another overlay (it waits) and never twice a day for the same once-a-day trigger.
 
 pub mod prompts;
 
@@ -9,14 +9,15 @@ use std::time::Duration;
 use burrow_tauri::task::supervise;
 use chrono::{Local, NaiveDateTime};
 use serde_json::json;
-use tauri::{AppHandle, Listener, Manager};
+use tauri::{AppHandle, Emitter, Listener, Manager};
 use tokio::sync::broadcast::error::RecvError;
 
-use prompts::{Prompt, Reason, Target, Waiting, first_to_open};
+use prompts::{Prompt, Reason, Target, Waiting, first_to_open, only_reminds, to_remind};
 
-use crate::bus::Host;
+use crate::bus::{Command, CommandBus, Flags, Host};
 use crate::calls::{self, Announced, CallEvent};
-use crate::events::{CONTEXT_CHANGED_EVENT, STATUS_CHANGED_EVENT};
+use crate::error::AppResult;
+use crate::events::{CONTEXT_CHANGED_EVENT, ROUTINES_CHANGED_EVENT, STATUS_CHANGED_EVENT};
 use crate::lock::MutexExt;
 use crate::state::AppState;
 use crate::status::StatusChanged;
@@ -91,28 +92,67 @@ fn mark(app: &AppHandle, key: &str) -> bool {
         })
 }
 
-async fn choose(app: &AppHandle, reason: Reason, now: NaiveDateTime) -> Option<Target> {
+/// The targets `reason` concerns now: the one to open, or the ones it only makes pending.
+#[derive(Default)]
+struct Chosen {
+    open: Option<Target>,
+    remind: Vec<Target>,
+}
+
+async fn choose(app: &AppHandle, reason: Reason, now: NaiveDateTime) -> Chosen {
     let handle = app.clone();
     blocking(move || {
         let settings = handle.state::<AppState>().settings.get();
         let prompts = prompts(&handle, &settings);
-        Ok(first_to_open(
-            &prompts,
-            reason,
-            now,
-            |key| mark(&handle, key),
-            |target| pending(&handle, &settings, target),
-        ))
+        let claim = |key: &str| mark(&handle, key);
+        let open = |target: &Target| pending(&handle, &settings, target);
+        Ok(if only_reminds(reason) {
+            Chosen {
+                remind: to_remind(&prompts, reason, now, claim, open),
+                ..Chosen::default()
+            }
+        } else {
+            Chosen {
+                open: first_to_open(&prompts, reason, now, claim, open),
+                ..Chosen::default()
+            }
+        })
     })
     .await
     .unwrap_or_else(|e| {
         log::warn!("Choosing what the wizard opens failed: {e}");
-        None
+        Chosen::default()
     })
+}
+
+/// Tells the surfaces that today's pending or skipped targets changed.
+fn nudges_changed(app: &AppHandle) {
+    if let Err(e) = app.emit(ROUTINES_CHANGED_EVENT, ()) {
+        log::warn!("Couldn't announce the routines' change: {e}");
+    }
+}
+
+/// `targets` stay pending until done or skipped today.
+fn remind(app: &AppHandle, targets: &[Target]) {
+    let state = app.state::<AppState>();
+    let today = state.notes.today();
+    let mut changed = false;
+    for target in targets {
+        match state.fired.mark_pending(&target.key(), today) {
+            Ok(added) => changed |= added,
+            Err(e) => log::warn!("Couldn't remember a pending target ({:?})", e.kind()),
+        }
+    }
+    if changed {
+        log::info!("{} routines or journal groups pending", targets.len());
+        nudges_changed(app);
+    }
 }
 
 async fn show(app: &AppHandle, target: Target) {
     log::info!("The wizard opens {target:?}");
+    // Closed before it is done, it stays pending.
+    remind(app, std::slice::from_ref(&target));
     match target {
         Target::Routine(id) => {
             if let Err(e) = routines::open(app, &id).await {
@@ -127,10 +167,12 @@ async fn show(app: &AppHandle, target: Target) {
 
 pub async fn fire(app: &AppHandle, reason: Reason, now: NaiveDateTime) {
     let _one_at_a_time = wizard(app).opening.lock().await;
-    if overlay_busy(app) {
+    if overlay_busy(app) && !only_reminds(reason) {
         return;
     }
-    if let Some(target) = choose(app, reason, now).await {
+    let chosen = choose(app, reason, now).await;
+    remind(app, &chosen.remind);
+    if let Some(target) = chosen.open {
         show(app, target).await;
     }
 }
@@ -151,7 +193,7 @@ pub async fn tick(app: &AppHandle) {
         let Some(event) = next else { break };
         fire(app, Reason::Event(event), Local::now().naive_local()).await;
     }
-    if !presence::is_away(app) && !overlay_busy(app) {
+    if !presence::is_away(app) {
         fire(app, Reason::Due, Local::now().naive_local()).await;
     }
 }
@@ -220,6 +262,29 @@ fn watch_calls(app: &AppHandle) {
             }
         }
     });
+}
+
+/// Skips `target` for the rest of today: it is no longer pending.
+fn skip(app: &AppHandle, target: &Target) -> AppResult<()> {
+    let state = app.state::<AppState>();
+    state.fired.skip(&target.key(), state.notes.today())?;
+    nudges_changed(app);
+    Ok(())
+}
+
+pub fn register(bus: &mut CommandBus<AppHandle>) {
+    bus.add_family(
+        Command::new("routine:skip:", "Skip a routine today")
+            .with(Flags::NEEDS_VAULT)
+            .family("<routine>")
+            .run(|app, id| async move { skip(&app, &Target::Routine(id)) }),
+    );
+    bus.add_family(
+        Command::new("journal:skip:", "Skip a journal group today")
+            .with(Flags::NEEDS_VAULT)
+            .family("<group>")
+            .run(|app, group| async move { skip(&app, &Target::Journal(group)) }),
+    );
 }
 
 /// Follows the status, context and call changes that can open something.

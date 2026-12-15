@@ -61,6 +61,7 @@ export const SETTINGS_ROWS: Record<string, SettingsRow[]> = {
     { id: "routines.name", title: "Name" },
     { id: "routines.contexts", title: "Contexts" },
     { id: "timing-fields.due", title: "Due" },
+    { id: "timing-fields.reminds", title: "Reminds you" },
     { id: "timing-fields.opens-by-itself", title: "Opens by itself" },
   ],
   "journal": [
@@ -68,6 +69,7 @@ export const SETTINGS_ROWS: Record<string, SettingsRow[]> = {
     { id: "journal.callout-type", title: "Callout type" },
     { id: "journal.folded", title: "Folded" },
     { id: "timing-fields.due", title: "Due" },
+    { id: "timing-fields.reminds", title: "Reminds you" },
     { id: "timing-fields.opens-by-itself", title: "Opens by itself" },
   ],
   "search": [

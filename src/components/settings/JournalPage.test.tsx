@@ -122,7 +122,7 @@ describe("JournalPage", () => {
     it("appends a New group without questions or due time", async () => {
       renderPage();
       await userEvent.click(screen.getByRole("button", { name: "Add Group" }));
-      expect(saved()[3]).toEqual({ title: "New group", callout: "NOTE", folded: false, questions: [], timing: { due: null, openWhenDue: false, openOn: [] } });
+      expect(saved()[3]).toEqual({ title: "New group", callout: "NOTE", folded: false, questions: [], timing: { due: null, openOn: [] } });
       expect(await screen.findByRole("heading", { name: "New group" })).toBeInTheDocument();
     });
   });
@@ -234,7 +234,7 @@ describe("JournalPage", () => {
     it("clears the due time and opening when Due is switched off", async () => {
       renderPage();
       await userEvent.click(morgen().getByRole("switch", { name: "Due" }));
-      expect(savedGroup("Dawn").timing).toEqual({ due: null, openWhenDue: false, openOn: [] });
+      expect(savedGroup("Dawn").timing).toEqual({ due: null, openOn: [] });
     });
 
     it("brings back the last times when Due is switched off and on again", async () => {
@@ -254,16 +254,21 @@ describe("JournalPage", () => {
       expect(savedGroup("Dawn").timing.due).toEqual({ from: "11:00", to: "13:00" });
     });
 
-    it("disables opening when due without a due time", () => {
+    it("has no checkbox for opening when it is due", () => {
       renderPage();
-      expect(gesundheit().getByRole("checkbox", { name: "When it's due (once a day)" })).toBeDisabled();
-      expect(morgen().getByRole("checkbox", { name: "When it's due (once a day)" })).toBeEnabled();
+      expect(screen.queryByRole("checkbox", { name: "When it's due (once a day)" })).not.toBeInTheDocument();
     });
 
-    it("saves opening when due", async () => {
+    it("lists the reminding events under Reminds you and the opening ones under Opens by itself", () => {
       renderPage();
-      await userEvent.click(morgen().getByRole("checkbox", { name: "When it's due (once a day)" }));
-      expect(savedGroup("Dawn").timing.openWhenDue).toBe(false);
+      const row = (title: string) => within(gesundheit().getByText(title).closest<HTMLElement>("[data-anchor]")!);
+      expect(row("Reminds you").getAllByRole("checkbox")).toHaveLength(2);
+      expect(row("Reminds you").getByRole("checkbox", { name: "On the first Working of the day" })).toBeInTheDocument();
+      expect(row("Reminds you").getByRole("checkbox", { name: "When switching contexts" })).toBeInTheDocument();
+      expect(row("Opens by itself").getAllByRole("checkbox")).toHaveLength(3);
+      for (const name of ["When a call starts", "When a call ends", "On “Done for today”"]) {
+        expect(row("Opens by itself").getByRole("checkbox", { name })).toBeInTheDocument();
+      }
     });
 
     it.each(eventBoxes)("adds %s to the opening events and removes it again", async (label, event) => {

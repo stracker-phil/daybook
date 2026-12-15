@@ -217,6 +217,7 @@ the vault ([vault.md](vault.md#commands)), routines ([routines.md](routines.md))
 | `WINDOW_OPENED_EVENT` | `window_opened` | none; `window::show_main_in_background` showed the hidden window |
 | `PANEL_SESSION_EVENT` | `panel_session` | to the overlay window: the `PanelSession` to render, `null` once it closed ([windows.md](windows.md#the-overlay)) |
 | `NOTE_CHANGED_EVENT` | `note_changed` | `NoteChanged { day }`: today's note, the waiting changes or another daily note changed ([vault.md](vault.md#watcher)) |
+| `ROUTINES_CHANGED_EVENT` | `routines_changed` | –: today's pending or skipped routines and journal groups changed ([routines.md](routines.md#the-wizard)) |
 | `CONTEXT_CHANGED_EVENT` | `context_changed` | `ContextChanged { id }`: another context became current |
 | `CALENDAR_CHANGED_EVENT` | `calendar_changed` | none; an event, a calendar or the calendar access changed ([calendar.md](calendar.md#reading-events)) |
 | `SLACK_CHANGED_EVENT` | `slack_changed` | none; what Slack shows or the connection changed ([slack.md](slack.md)) |

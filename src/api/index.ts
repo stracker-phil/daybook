@@ -310,6 +310,8 @@ export const api = {
   onKeybindingsChanged: (handler: (bindings: Keybindings) => void) => onPayload("keybindings_changed", handler),
   /** A daily note, or the changes waiting for today's note, changed. */
   onNoteChanged: (handler: (change: NoteChanged) => void) => onPayload("note_changed", handler),
+  /** Today's pending or skipped routines and journal groups changed. */
+  onRoutinesChanged: (handler: () => void) => onPayload("routines_changed", handler),
   /** To the overlay page: the session to render, `null` once the overlay closed. */
   onPanelSession: (handler: (session: PanelSession | null) => void) => onPayload("panel_session", handler),
   /** To the quick-notes editor: another topic was chosen. */

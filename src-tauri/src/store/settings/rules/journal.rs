@@ -42,7 +42,7 @@ fn groups_need_a_title_and_questions_need_a_question() {
 }
 
 #[test]
-fn a_due_window_is_cleaned_and_opening_when_due_needs_one() {
+fn a_due_window_is_cleaned_and_a_stored_open_when_due_is_ignored() {
     let settings = load(json!({
         "journal": [
             { "title": "A", "timing": { "due": { "from": "9:00" }, "openWhenDue": true, "openOn": ["start", "bogus", "start", "meeting-end"] } },
@@ -56,7 +56,6 @@ fn a_due_window_is_cleaned_and_opening_when_due_needs_one() {
         timings[0],
         &Timing {
             due: Some(TimeWindow::new("09:00", "")),
-            open_when_due: true,
             open_on: vec![OpenEvent::Start, OpenEvent::MeetingEnd]
         }
     );
@@ -65,7 +64,6 @@ fn a_due_window_is_cleaned_and_opening_when_due_needs_one() {
         timings[2],
         &Timing {
             due: Some(TimeWindow::new("22:00", "06:30")),
-            open_when_due: false,
             open_on: vec![]
         }
     );

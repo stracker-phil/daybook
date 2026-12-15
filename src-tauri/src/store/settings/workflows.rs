@@ -35,14 +35,14 @@ impl TimeWindow {
     }
 }
 
-/// Events that open a routine's checklist or a journal group by themselves.
+/// Events that make a routine or journal group pending, or open it.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, TS)]
 #[ts(export, export_to = "src/api/types.gen.ts")]
 #[serde(rename_all = "kebab-case")]
 pub enum OpenEvent {
-    /// The day's first Working.
+    /// The day's first Working; pending.
     Start,
-    /// A context switch, once a day.
+    /// A context switch, once a day; pending.
     Context,
     MeetingStart,
     MeetingEnd,
@@ -50,15 +50,13 @@ pub enum OpenEvent {
     Off,
 }
 
-/// When a routine or journal group is due, and when it opens by itself.
+/// When a routine or journal group is due, and the events that remind of it or open it.
 #[derive(Serialize, Clone, Debug, PartialEq, Default, TS)]
 #[ts(export, export_to = "src/api/types.gen.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct Timing {
-    /// Reminded in the Daybook window while due and not done; `None`: never due.
+    /// From its start it is pending until done or skipped; `None`: never due.
     pub due: Option<TimeWindow>,
-    /// Opens once a day when the due time starts (or later within it).
-    pub open_when_due: bool,
     pub open_on: Vec<OpenEvent>,
 }
 
@@ -66,7 +64,6 @@ impl Timing {
     pub fn new(from: &str, to: &str, open_on: Vec<OpenEvent>) -> Self {
         Self {
             due: Some(TimeWindow::new(from, to)),
-            open_when_due: true,
             open_on,
         }
     }
@@ -82,11 +79,7 @@ impl Timing {
                 open_on.push(event);
             }
         }
-        Self {
-            open_when_due: due.is_some() && is_true(field(source, "openWhenDue")),
-            due,
-            open_on,
-        }
+        Self { due, open_on }
     }
 }
 

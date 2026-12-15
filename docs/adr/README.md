@@ -61,3 +61,4 @@ Context, Decision, Consequences), at most one page; the docs pages explain how.
 | [0056](0056-links-navigate-and-prefill.md) | Links only navigate; a change from a link asks first | Accepted (2026-12-06), implemented |
 | [0057](0057-notifications-must-stay.md) | Notifications must stay: Daybook reads its alert style and asks for Persistent | Accepted (2026-12-06), implemented |
 | [0058](0058-daybook-builds-on-burrow.md) | Daybook builds on Burrow; a few pieces stay its own | Accepted (2026-12-06), implemented |
+| [0059](0059-routines-wait-until-done.md) | A routine that falls due waits until done; it opens only after the owner's own step | Accepted (2026-12-15), implemented |

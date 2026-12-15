@@ -30,7 +30,7 @@ fn serialized_settings_load_back_unchanged() {
         "links": [{ "title": "T", "target": "https://x", "days": [3, 1], "time": { "from": 60, "to": 120 } }],
         "music": [{ "name": "Focus", "source": "Focus" }, { "name": "Radio", "kind": "link",
                   "source": "https://music.apple.com/at/station/x/ra.1" }],
-        "routines": [{ "name": "Lunch", "timing": { "due": { "from": "12:00" }, "openWhenDue": true } }],
+        "routines": [{ "name": "Lunch", "timing": { "due": { "from": "12:00" } } }],
         "tools": [{ "id": "music", "rail": false }, { "id": "hub", "window": true }],
         "hotkeys": { "search": "" },
         "api": { "enabled": true, "port": 4000, "token": "t" }

@@ -1,4 +1,4 @@
-//! When a routine's checklist or a journal group opens by itself (their `Timing`), and which one opens. Pure.
+//! When a routine or journal group becomes pending or opens by itself (their `Timing`), and which. Pure.
 
 use chrono::NaiveDateTime;
 
@@ -51,29 +51,41 @@ impl Reason {
     }
 }
 
-/// The key a once-a-day opening is remembered under in `routines.json`, e.g. `routine:morning@due`; the
-/// prototype wrote the same keys.
-pub fn fired_key(target: &Target, reason: Reason) -> String {
-    let target = match target {
-        Target::Routine(id) => format!("routine:{id}"),
-        Target::Journal(group) => format!("journal:{group}"),
-    };
-    format!("{target}@{}", reason.name())
+impl Target {
+    /// The key it is pending or skipped under in `routines.json`, e.g. `routine:morning`.
+    pub fn key(&self) -> String {
+        match self {
+            Target::Routine(id) => format!("routine:{id}"),
+            Target::Journal(group) => format!("journal:{group}"),
+        }
+    }
 }
 
-/// Whether `reason` opens `timing` now: a due time while its window is open (also after the Mac slept
+/// The key a once-a-day trigger is remembered under in `routines.json`, e.g. `routine:morning@due`; the
+/// prototype wrote the same keys.
+pub fn fired_key(target: &Target, reason: Reason) -> String {
+    format!("{}@{}", target.key(), reason.name())
+}
+
+/// Whether `reason` concerns `timing` now: a due time while its window is open (also after the Mac slept
 /// through its start), or an event it lists.
-pub fn opens_for(timing: &Timing, reason: Reason, now: NaiveDateTime) -> bool {
+pub fn applies(timing: &Timing, reason: Reason, now: NaiveDateTime) -> bool {
     match reason {
-        Reason::Due => {
-            timing.open_when_due
-                && timing
-                    .due
-                    .as_ref()
-                    .is_some_and(|due| is_within_window(EVERY_DAY, &due.from, &due.to, now))
-        }
+        Reason::Due => timing
+            .due
+            .as_ref()
+            .is_some_and(|due| is_within_window(EVERY_DAY, &due.from, &due.to, now)),
         Reason::Event(event) => timing.open_on.contains(&event),
     }
+}
+
+/// The due time, the first Working and a context switch only make a target pending: they come while the
+/// owner is busy with something else. The other events follow what the owner just did, so they open it.
+pub fn only_reminds(reason: Reason) -> bool {
+    matches!(
+        reason,
+        Reason::Due | Reason::Event(OpenEvent::Start | OpenEvent::Context)
+    )
 }
 
 pub fn fires_once_per_day(reason: Reason) -> bool {
@@ -83,26 +95,53 @@ pub fn fires_once_per_day(reason: Reason) -> bool {
     )
 }
 
+/// The prompts `reason` triggers now that still have something open, in order. A once-a-day trigger is
+/// claimed (`mark`) before the `open` check, so it counts as fired even when nothing was open.
+fn triggered<'a>(
+    prompts: &'a [Prompt],
+    reason: Reason,
+    now: NaiveDateTime,
+    mut mark: impl FnMut(&str) -> bool + 'a,
+    mut open: impl FnMut(&Target) -> bool + 'a,
+) -> impl Iterator<Item = Target> + 'a {
+    prompts
+        .iter()
+        .filter(move |prompt| applies(&prompt.timing, reason, now))
+        .filter(move |prompt| {
+            !fires_once_per_day(reason) || mark(&fired_key(&prompt.target, reason))
+        })
+        .filter(move |prompt| open(&prompt.target))
+        .map(|prompt| prompt.target.clone())
+}
+
 /// The first prompt that opens for `reason` and still has something to do; the others wait for their next
-/// chance. `mark` remembers a once-a-day opening (`false`: it fired today already), `pending` tells
-/// whether the target still has something open. A prompt counts as fired even when nothing was open.
+/// chance. None for a reason that `only_reminds`.
 pub fn first_to_open(
     prompts: &[Prompt],
     reason: Reason,
     now: NaiveDateTime,
-    mut mark: impl FnMut(&str) -> bool,
-    mut pending: impl FnMut(&Target) -> bool,
+    mark: impl FnMut(&str) -> bool,
+    open: impl FnMut(&Target) -> bool,
 ) -> Option<Target> {
-    for prompt in prompts {
-        if !opens_for(&prompt.timing, reason, now) {
-            continue;
-        }
-        let claimed = !fires_once_per_day(reason) || mark(&fired_key(&prompt.target, reason));
-        if claimed && pending(&prompt.target) {
-            return Some(prompt.target.clone());
-        }
+    if only_reminds(reason) {
+        return None;
     }
-    None
+    triggered(prompts, reason, now, mark, open).next()
+}
+
+/// Every prompt that `reason` makes pending now and that still has something to do; none for a reason
+/// that opens.
+pub fn to_remind(
+    prompts: &[Prompt],
+    reason: Reason,
+    now: NaiveDateTime,
+    mark: impl FnMut(&str) -> bool,
+    open: impl FnMut(&Target) -> bool,
+) -> Vec<Target> {
+    if !only_reminds(reason) {
+        return Vec::new();
+    }
+    triggered(prompts, reason, now, mark, open).collect()
 }
 
 /// The events that came in while the wizard couldn't open anything yet.
@@ -192,45 +231,54 @@ mod tests {
             (at(11, 0), true),
             (at(13, 0), false),
         ] {
-            assert_eq!(opens_for(&morning, Reason::Due, now), expected, "{now}");
+            assert_eq!(applies(&morning, Reason::Due, now), expected, "{now}");
         }
     }
 
     #[test]
     fn a_due_time_without_an_end_stays_open_until_the_end_of_the_day() {
         let evening = Timing::new("18:00", "", vec![]);
-        assert!(opens_for(&evening, Reason::Due, at(23, 30)));
+        assert!(applies(&evening, Reason::Due, at(23, 30)));
     }
 
     #[test]
-    fn a_due_time_does_not_open_unless_asked_to_or_without_a_due_time() {
-        let not_asked = Timing {
-            open_when_due: false,
-            ..Timing::new("09:00", "", vec![])
-        };
-        assert!(!opens_for(&not_asked, Reason::Due, at(10, 0)));
-
+    fn nothing_is_due_without_a_due_time() {
         let no_due = Timing {
             due: None,
-            open_when_due: true,
             open_on: vec![],
         };
-        assert!(!opens_for(&no_due, Reason::Due, at(10, 0)));
+        assert!(!applies(&no_due, Reason::Due, at(10, 0)));
     }
 
     #[test]
-    fn events_open_only_what_lists_them() {
+    fn events_apply_only_to_what_lists_them() {
         let evening = on_events(vec![OpenEvent::Off]);
-        assert!(opens_for(
-            &evening,
-            Reason::Event(OpenEvent::Off),
-            at(18, 0)
-        ));
-        assert!(!opens_for(
+        assert!(applies(&evening, Reason::Event(OpenEvent::Off), at(18, 0)));
+        assert!(!applies(
             &evening,
             Reason::Event(OpenEvent::Start),
             at(9, 0)
         ));
+    }
+
+    #[test]
+    fn only_the_due_time_start_and_context_remind() {
+        for (reason, expected) in [
+            (Reason::Due, true),
+            (Reason::Event(OpenEvent::Start), true),
+            (Reason::Event(OpenEvent::Context), true),
+            (Reason::Event(OpenEvent::MeetingStart), false),
+            (Reason::Event(OpenEvent::MeetingEnd), false),
+            (Reason::Event(OpenEvent::Off), false),
+        ] {
+            assert_eq!(only_reminds(reason), expected, "{reason:?}");
+        }
+    }
+
+    #[test]
+    fn a_target_is_pending_under_its_kind_and_id() {
+        assert_eq!(Target::Routine("morning".into()).key(), "routine:morning");
+        assert_eq!(Target::Journal("Dusk".into()).key(), "journal:Dusk");
     }
 
     #[test]
@@ -275,20 +323,154 @@ mod tests {
         }
     }
 
+    fn remind(
+        prompts: &[Prompt],
+        reason: Reason,
+        now: NaiveDateTime,
+        fired: &mut HashSet<String>,
+        pending: bool,
+    ) -> Vec<Target> {
+        to_remind(
+            prompts,
+            reason,
+            now,
+            |key| fired.insert(key.to_string()),
+            |_| pending,
+        )
+    }
+
     #[test]
-    fn a_due_routine_opens_once_per_day() {
+    fn a_due_routine_is_reminded_once_per_day() {
         let prompts = [routine("morning", Timing::new("09:45", "13:00", vec![]))];
         let mut fired = HashSet::new();
 
         assert_eq!(
-            open(&prompts, Reason::Due, at(11, 0), &mut fired, true),
-            Some(Target::Routine("morning".into()))
+            remind(&prompts, Reason::Due, at(11, 0), &mut fired, true),
+            [Target::Routine("morning".into())]
         );
         assert_eq!(
-            open(&prompts, Reason::Due, at(11, 5), &mut fired, true),
-            None
+            remind(&prompts, Reason::Due, at(11, 5), &mut fired, true),
+            Vec::<Target>::new()
         );
         assert_eq!(fired, HashSet::from(["routine:morning@due".to_string()]));
+    }
+
+    #[test]
+    fn start_and_context_remind_what_lists_them_once_per_day() {
+        let prompts = [journal(
+            "Dusk",
+            on_events(vec![OpenEvent::Start, OpenEvent::Context]),
+        )];
+        for event in [OpenEvent::Start, OpenEvent::Context] {
+            let mut fired = HashSet::new();
+            assert_eq!(
+                remind(&prompts, Reason::Event(event), at(9, 0), &mut fired, true),
+                [Target::Journal("Dusk".into())],
+                "{event:?}"
+            );
+            assert_eq!(
+                remind(&prompts, Reason::Event(event), at(9, 5), &mut fired, true),
+                Vec::<Target>::new(),
+                "{event:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn every_triggered_prompt_is_reminded_in_order() {
+        let prompts = [
+            routine("morning", Timing::new("09:00", "13:00", vec![])),
+            routine("late", Timing::new("18:00", "", vec![])),
+            journal("Dusk", Timing::new("09:00", "13:00", vec![])),
+        ];
+        let mut fired = HashSet::new();
+
+        assert_eq!(
+            remind(&prompts, Reason::Due, at(10, 0), &mut fired, true),
+            [
+                Target::Routine("morning".into()),
+                Target::Journal("Dusk".into())
+            ]
+        );
+        assert_eq!(
+            fired,
+            HashSet::from([
+                "routine:morning@due".to_string(),
+                "journal:Dusk@due".to_string()
+            ])
+        );
+    }
+
+    #[test]
+    fn a_prompt_that_reminded_already_is_left_out() {
+        let prompts = [
+            routine("morning", Timing::new("09:00", "13:00", vec![])),
+            journal("Dusk", Timing::new("09:00", "13:00", vec![])),
+        ];
+        let mut fired = HashSet::from(["routine:morning@due".to_string()]);
+
+        assert_eq!(
+            remind(&prompts, Reason::Due, at(10, 0), &mut fired, true),
+            [Target::Journal("Dusk".into())]
+        );
+    }
+
+    #[test]
+    fn a_prompt_with_nothing_open_counts_as_reminded_for_the_day() {
+        let prompts = [routine("morning", Timing::new("09:45", "13:00", vec![]))];
+        let mut fired = HashSet::new();
+
+        assert_eq!(
+            remind(&prompts, Reason::Due, at(10, 0), &mut fired, false),
+            Vec::<Target>::new()
+        );
+        assert!(fired.contains("routine:morning@due"));
+        assert_eq!(
+            remind(&prompts, Reason::Due, at(10, 30), &mut fired, true),
+            Vec::<Target>::new()
+        );
+    }
+
+    #[test]
+    fn nothing_is_reminded_for_a_reason_that_opens() {
+        let prompts = [journal("Dusk", on_events(vec![OpenEvent::Off]))];
+        let mut fired = HashSet::new();
+
+        assert_eq!(
+            remind(
+                &prompts,
+                Reason::Event(OpenEvent::Off),
+                at(18, 0),
+                &mut fired,
+                true
+            ),
+            Vec::<Target>::new()
+        );
+        assert!(fired.is_empty());
+    }
+
+    #[test]
+    fn nothing_opens_for_a_reason_that_only_reminds() {
+        let prompts = [
+            routine(
+                "morning",
+                Timing::new("09:45", "13:00", vec![OpenEvent::Start]),
+            ),
+            journal("Dusk", on_events(vec![OpenEvent::Context])),
+        ];
+        for reason in [
+            Reason::Due,
+            Reason::Event(OpenEvent::Start),
+            Reason::Event(OpenEvent::Context),
+        ] {
+            let mut fired = HashSet::new();
+            assert_eq!(
+                open(&prompts, reason, at(11, 0), &mut fired, true),
+                None,
+                "{reason:?}"
+            );
+            assert!(fired.is_empty(), "{reason:?}");
+        }
     }
 
     #[test]
@@ -311,88 +493,77 @@ mod tests {
     }
 
     #[test]
-    fn a_prompt_with_nothing_pending_counts_as_fired_for_the_day() {
-        let prompts = [routine("morning", Timing::new("09:45", "13:00", vec![]))];
-        let mut fired = HashSet::new();
-
-        assert_eq!(
-            open(&prompts, Reason::Due, at(10, 0), &mut fired, false),
-            None
-        );
-        assert!(fired.contains("routine:morning@due"));
-        assert_eq!(
-            open(&prompts, Reason::Due, at(10, 30), &mut fired, true),
-            None
-        );
-    }
-
-    #[test]
-    fn prompts_that_do_not_open_for_the_reason_are_skipped_and_not_marked() {
+    fn prompts_that_do_not_list_the_event_are_not_opened() {
         let prompts = [
-            routine("late", Timing::new("18:00", "", vec![])),
-            routine("morning", Timing::new("09:45", "13:00", vec![])),
+            routine("late", on_events(vec![OpenEvent::Off])),
+            routine("morning", on_events(vec![OpenEvent::MeetingEnd])),
         ];
         let mut fired = HashSet::new();
 
         assert_eq!(
-            open(&prompts, Reason::Due, at(11, 0), &mut fired, true),
+            open(
+                &prompts,
+                Reason::Event(OpenEvent::MeetingEnd),
+                at(11, 0),
+                &mut fired,
+                true
+            ),
             Some(Target::Routine("morning".into()))
         );
-        assert_eq!(fired, HashSet::from(["routine:morning@due".to_string()]));
     }
 
     #[test]
-    fn the_next_matching_prompt_opens_when_the_first_has_nothing_pending() {
+    fn the_next_listing_prompt_opens_when_the_first_has_nothing_open() {
         let prompts = [
-            routine("morning", Timing::new("09:00", "13:00", vec![])),
-            journal("Dusk", Timing::new("09:00", "13:00", vec![])),
+            routine("morning", on_events(vec![OpenEvent::Off])),
+            journal("Dusk", on_events(vec![OpenEvent::Off])),
         ];
-        let mut fired = HashSet::new();
 
         let opened = first_to_open(
             &prompts,
-            Reason::Due,
-            at(10, 0),
-            |key| fired.insert(key.to_string()),
+            Reason::Event(OpenEvent::Off),
+            at(18, 0),
+            |_| true,
             |target| matches!(target, Target::Journal(_)),
         );
 
         assert_eq!(opened, Some(Target::Journal("Dusk".into())));
-        assert_eq!(
-            fired,
-            HashSet::from([
-                "routine:morning@due".to_string(),
-                "journal:Dusk@due".to_string()
-            ])
-        );
     }
 
     #[test]
-    fn the_first_matching_prompt_in_order_wins() {
+    fn the_first_listing_prompt_in_order_wins() {
         let prompts = [
-            routine("morning", Timing::new("09:00", "13:00", vec![])),
-            journal("Dusk", Timing::new("09:00", "13:00", vec![])),
+            routine("morning", on_events(vec![OpenEvent::MeetingStart])),
+            journal("Dusk", on_events(vec![OpenEvent::MeetingStart])),
         ];
         let mut fired = HashSet::new();
 
         assert_eq!(
-            open(&prompts, Reason::Due, at(10, 0), &mut fired, true),
+            open(
+                &prompts,
+                Reason::Event(OpenEvent::MeetingStart),
+                at(10, 0),
+                &mut fired,
+                true
+            ),
             Some(Target::Routine("morning".into()))
         );
-        assert_eq!(fired, HashSet::from(["routine:morning@due".to_string()]));
     }
 
     #[test]
-    fn a_prompt_that_fired_already_is_skipped_for_the_next_one() {
-        let prompts = [
-            routine("morning", Timing::new("09:00", "13:00", vec![])),
-            journal("Dusk", Timing::new("09:00", "13:00", vec![])),
-        ];
-        let mut fired = HashSet::from(["routine:morning@due".to_string()]);
+    fn nothing_opens_when_nothing_is_open() {
+        let prompts = [journal("Dusk", on_events(vec![OpenEvent::Off]))];
+        let mut fired = HashSet::new();
 
         assert_eq!(
-            open(&prompts, Reason::Due, at(10, 0), &mut fired, true),
-            Some(Target::Journal("Dusk".into()))
+            open(
+                &prompts,
+                Reason::Event(OpenEvent::Off),
+                at(18, 0),
+                &mut fired,
+                false
+            ),
+            None
         );
     }
 

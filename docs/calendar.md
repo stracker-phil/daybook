@@ -83,8 +83,8 @@ now:
 | Rule | Applies |
 |---|---|
 | `meeting { minutesBefore }` | a running meeting (the latest started) until it ends; without one, the next meeting from `minutesBefore` until it starts |
-| `routine { routine }` | while the routine is due (its `timing.due`) and not done; a routine without items today or a due time never applies |
-| `journal { group }` | while the group is due and has open questions; a free-text group until it is written |
+| `routine { routine }` | while the routine is due (its `timing.due`) or pending ([routines.md](routines.md#the-wizard)) and not done; never once skipped today; a routine without items today never applies |
+| `journal { group }` | while the group is due or pending and has open questions (a free-text group until it is written); never once skipped today |
 | `todos { span, from, to }` | between `from` and `to` (an empty `to`: the end of the day), when open todos from the span (today, this week from Monday, this month, any day) up to today exist |
 
 Every routine and journal group has exactly one rule (`store/settings/workflows.rs` `with_item_reminders`).

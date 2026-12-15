@@ -24,7 +24,10 @@ use crate::error::AppResult;
 use crate::focus::{self, FocusLine, focus_lines};
 use crate::journal::{self, JournalProgress};
 use crate::locale::{self, DateLocale};
-use crate::reminders::{ReminderInput, ReminderJournalGroup, ReminderRoutine, pick_reminder};
+use crate::reminders::{
+    Nudge, ReminderInput, ReminderJournalGroup, ReminderRoutine, pick_reminder,
+};
+use crate::routines::fired::Nudges;
 use crate::routines::{self, RoutineProgress};
 use crate::slack::{self, ShownStatus};
 use crate::state::AppState;
@@ -33,6 +36,7 @@ use crate::timetracker::commands::{TimeTrackerLink, show_link};
 use crate::todos::TodoGroup;
 use crate::vault::commands::blocking;
 use crate::vault::ops::notes::NoteSectionRef;
+use crate::wizard::prompts::Target;
 use crate::{shortcuts, tools as tool_state};
 use index::{read_index, todo_dates};
 
@@ -193,12 +197,13 @@ pub async fn hub_view(app: AppHandle, day: Option<String>) -> AppResult<HubView>
         work_hours: context.and_then(|context| context.work_hours.as_ref()),
     });
     if view.is_today {
+        let nudges = app_state.fired.nudges(shown);
         view.reminder = pick_reminder(&ReminderInput {
             now,
             rules: &settings.reminders,
             events: &events,
-            routines: &reminder_routines(&view.routines, &settings),
-            journal: &reminder_journal(&view.journal, &settings),
+            routines: &reminder_routines(&view.routines, &settings, &nudges),
+            journal: &reminder_journal(&view.journal, &settings, &nudges),
             todo_dates: &todo_dates(&view.todos),
         })
         .map(reminder_line);
@@ -223,10 +228,26 @@ async fn read_off_thread<T: Default + Send + 'static>(
         })
 }
 
-fn reminder_routines(routines: &[RoutineProgress], settings: &Settings) -> Vec<ReminderRoutine> {
+fn nudge(nudges: &Nudges, target: &Target) -> Nudge {
+    let key = target.key();
+    if nudges.is_skipped(&key) {
+        Nudge::Skipped
+    } else if nudges.is_pending(&key) {
+        Nudge::Pending
+    } else {
+        Nudge::None
+    }
+}
+
+fn reminder_routines(
+    routines: &[RoutineProgress],
+    settings: &Settings,
+    nudges: &Nudges,
+) -> Vec<ReminderRoutine> {
     routines
         .iter()
         .map(|routine| ReminderRoutine {
+            nudge: nudge(nudges, &Target::Routine(routine.id.clone())),
             id: routine.id.clone(),
             name: routine.name.clone(),
             done: routine.done,
@@ -240,10 +261,15 @@ fn reminder_routines(routines: &[RoutineProgress], settings: &Settings) -> Vec<R
         .collect()
 }
 
-fn reminder_journal(groups: &[JournalProgress], settings: &Settings) -> Vec<ReminderJournalGroup> {
+fn reminder_journal(
+    groups: &[JournalProgress],
+    settings: &Settings,
+    nudges: &Nudges,
+) -> Vec<ReminderJournalGroup> {
     groups
         .iter()
         .map(|group| ReminderJournalGroup {
+            nudge: nudge(nudges, &Target::Journal(group.title.clone())),
             title: group.title.clone(),
             answered: group.answered,
             total: group.total,

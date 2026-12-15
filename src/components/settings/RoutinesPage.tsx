@@ -53,7 +53,7 @@ function RoutineCard({ routine, contexts, actions, onChange }: { routine: Routin
 }
 
 /** Rust gives a new routine its id from the name on save; the id stays when the routine is renamed. */
-const newRoutine = (): Routine => ({ id: "", name: "New routine", contexts: [], steps: [], timing: { due: null, openWhenDue: false, openOn: [] } });
+const newRoutine = (): Routine => ({ id: "", name: "New routine", contexts: [], steps: [], timing: { due: null, openOn: [] } });
 
 /** A routine's reminder in Settings → Reminders follows it by its id. */
 export function RoutinesPage({ s, set }: SettingsPageProps) {
