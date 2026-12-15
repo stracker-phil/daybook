@@ -46,6 +46,8 @@ pub enum OpenEvent {
     Context,
     MeetingStart,
     MeetingEnd,
+    /// Back at the Mac while on Break.
+    Break,
     /// Done for today.
     Off,
 }

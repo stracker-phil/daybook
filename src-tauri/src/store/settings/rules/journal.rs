@@ -71,6 +71,15 @@ fn a_due_window_is_cleaned_and_a_stored_open_when_due_is_ignored() {
     );
 }
 
+#[test]
+fn back_from_a_break_is_a_stored_open_event() {
+    let settings = load(json!({
+        "journal": [{ "title": "A", "timing": { "openOn": ["break"] } }]
+    }));
+
+    assert_eq!(settings.journal[0].timing.open_on, [OpenEvent::Break]);
+}
+
 fn start_minutes_of(timing: serde_json::Value) -> u32 {
     load(json!({ "journal": [{ "title": "G", "timing": timing }] })).journal[0]
         .timing

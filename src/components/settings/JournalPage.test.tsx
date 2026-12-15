@@ -209,6 +209,7 @@ describe("JournalPage", () => {
       ["When switching contexts", "When switching contexts", "context"],
       ["When a call starts", "When a call starts", "meeting-start"],
       ["When a call ends", "When a call ends", "meeting-end"],
+      ["When back at the Mac during a break", "When back at the Mac during a break", "break"],
       ["On “Done for today”", "On “Done for today”", "off"],
     ];
 
@@ -265,8 +266,8 @@ describe("JournalPage", () => {
       expect(row("Reminds you").getAllByRole("checkbox")).toHaveLength(2);
       expect(row("Reminds you").getByRole("checkbox", { name: /^After starting work or a call,/ })).toBeInTheDocument();
       expect(row("Reminds you").getByRole("checkbox", { name: "When switching contexts" })).toBeInTheDocument();
-      expect(row("Opens by itself").getAllByRole("checkbox")).toHaveLength(3);
-      for (const name of ["When a call starts", "When a call ends", "On “Done for today”"]) {
+      expect(row("Opens by itself").getAllByRole("checkbox")).toHaveLength(4);
+      for (const name of ["When a call starts", "When a call ends", "When back at the Mac during a break", "On “Done for today”"]) {
         expect(row("Opens by itself").getByRole("checkbox", { name })).toBeInTheDocument();
       }
     });

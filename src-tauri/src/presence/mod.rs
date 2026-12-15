@@ -17,7 +17,7 @@ use checks::{
 use native::SystemEvent;
 
 use crate::lock::{ClearOnDrop, MutexExt};
-use crate::{calls, scheduler, tray, window};
+use crate::{calls, scheduler, tray, window, wizard};
 
 const LOCK_POLL: Duration = Duration::from_secs(2);
 /// Lets macOS finish leaving the lock screen before the overlay takes the focus.
@@ -192,9 +192,10 @@ fn poll_while_locked(app: &AppHandle) {
 }
 
 /// Back at the screen: look for a call (one that is gone ends at once), run what fell due meanwhile,
-/// refresh the menu bar and give a waiting overlay the focus.
+/// let the wizard open what waits during a break, refresh the menu bar and give a waiting overlay the focus.
 fn came_back(app: &AppHandle) {
     calls::check_now(app);
+    wizard::came_back(app);
     scheduler::tick_soon(app);
     tray::refresh(app);
     let app = app.clone();

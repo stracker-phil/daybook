@@ -65,6 +65,7 @@ export function TimingFields({ timing, contextEvent, onChange }: { timing: Timin
   const opening: EventChoice[] = [
     { value: "meeting-start", label: "When a call starts" },
     { value: "meeting-end", label: "When a call ends" },
+    { value: "break", label: "When back at the Mac during a break" },
     { value: "off", label: "On “Done for today”" },
   ];
 

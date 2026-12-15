@@ -35,4 +35,5 @@ gone.
 
 Nothing pops up unasked at a fixed time; the owner picks the moment. Pending items need a place where they are
 seen without opening the Daybook window (the menu-bar title, the tray and the rail). Good moments to open a pending
-routine by itself (a break) are triggers of their own.
+routine by itself are triggers of their own: some minutes into work, and coming back to the Mac during a Break
+(`break`, pending ones first).

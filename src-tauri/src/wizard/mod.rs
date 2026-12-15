@@ -13,7 +13,9 @@ use serde_json::json;
 use tauri::{AppHandle, Emitter, Listener, Manager};
 use tokio::sync::broadcast::error::RecvError;
 
-use prompts::{Moment, Prompt, Reason, Target, Waiting, first_to_open, only_reminds, to_remind};
+use prompts::{
+    Moment, Prompt, Reason, Target, Waiting, first_to_open, only_reminds, pending_first, to_remind,
+};
 use work_clock::WorkClock;
 
 use crate::bus::{Command, CommandBus, Flags, Host};
@@ -121,8 +123,13 @@ struct Chosen {
 async fn choose(app: &AppHandle, reason: Reason, moment: Moment) -> Chosen {
     let handle = app.clone();
     blocking(move || {
-        let settings = handle.state::<AppState>().settings.get();
-        let prompts = prompts(&handle, &settings);
+        let state = handle.state::<AppState>();
+        let settings = state.settings.get();
+        let mut prompts = prompts(&handle, &settings);
+        if reason == Reason::Event(OpenEvent::Break) {
+            let nudges = state.fired.nudges(state.notes.today());
+            pending_first(&mut prompts, |target| nudges.is_pending(&target.key()));
+        }
         let skips_once_planned: Vec<&Target> = prompts
             .iter()
             .filter(|prompt| waits_for_focus(prompt))
@@ -295,6 +302,13 @@ fn happened(app: &AppHandle, event: OpenEvent) {
 fn status_changed(app: &AppHandle, change: &StatusChanged) {
     if change.next == Status::Off {
         happened(app, OpenEvent::Off);
+    }
+}
+
+/// Back at the Mac during a Break: a good moment to open what waits.
+pub fn came_back(app: &AppHandle) {
+    if status::today(app).status == Some(Status::Break) {
+        happened(app, OpenEvent::Break);
     }
 }
 

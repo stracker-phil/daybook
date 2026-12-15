@@ -292,8 +292,8 @@ describe("RoutinesPage", () => {
       expect(row("Reminds you").getAllByRole("checkbox")).toHaveLength(2);
       expect(row("Reminds you").getByRole("checkbox", { name: startLabel })).toBeInTheDocument();
       expect(row("Reminds you").getByRole("checkbox", { name: "When switching to one of its contexts" })).toBeInTheDocument();
-      expect(row("Opens by itself").getAllByRole("checkbox")).toHaveLength(3);
-      for (const name of ["When a call starts", "When a call ends", "On “Done for today”"]) {
+      expect(row("Opens by itself").getAllByRole("checkbox")).toHaveLength(4);
+      for (const name of ["When a call starts", "When a call ends", "When back at the Mac during a break", "On “Done for today”"]) {
         expect(row("Opens by itself").getByRole("checkbox", { name })).toBeInTheDocument();
       }
     });
@@ -308,6 +308,7 @@ describe("RoutinesPage", () => {
       ["When switching to one of its contexts", "context"],
       ["When a call starts", "meeting-start"],
       ["When a call ends", "meeting-end"],
+      ["When back at the Mac during a break", "break"],
     ])("adds %s to the events and keeps the others", async (label, event) => {
       renderPage();
       await userEvent.click(morning().getByRole("checkbox", { name: label }));

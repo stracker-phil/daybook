@@ -39,8 +39,9 @@ macOS's events go missing at times (the lock at sleep is usually never announced
   again even without a wake event (timers stop during sleep).
 
 Checks run one at a time. A wake (announced or noticed) hands the time the Mac fell asleep to `calls::woke`.
-Coming back (away → not away) runs a call check as if asked (`calls::check_now`), refreshes the menu bar and,
-500 ms later, gives an open overlay the focus again (`window::panel::refocus`).
+Coming back (away → not away) runs a call check as if asked (`calls::check_now`), tells the wizard (on Break it
+opens what waits, [routines.md](routines.md#the-wizard)), ticks the scheduler, refreshes the menu bar and, 500 ms
+later, gives an open overlay the focus again (`window::panel::refocus`).
 
 ## Calls
 

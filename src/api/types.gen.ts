@@ -871,7 +871,7 @@ export type OnCall = "nothing" | "pause" | "lower";
 /**
  * Events that make a routine or journal group pending, or open it.
  */
-export type OpenEvent = "start" | "context" | "meeting-start" | "meeting-end" | "off";
+export type OpenEvent = "start" | "context" | "meeting-start" | "meeting-end" | "break" | "off";
 
 export type OpenTodo = { text: string, 
 /**

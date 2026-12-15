@@ -34,12 +34,13 @@ pub struct Prompt {
     pub timing: Timing,
 }
 
-const REASONS: [(Reason, &str); 6] = [
+const REASONS: [(Reason, &str); 7] = [
     (Reason::Due, "due"),
     (Reason::Event(OpenEvent::Start), "start"),
     (Reason::Event(OpenEvent::Context), "context"),
     (Reason::Event(OpenEvent::MeetingStart), "meeting-start"),
     (Reason::Event(OpenEvent::MeetingEnd), "meeting-end"),
+    (Reason::Event(OpenEvent::Break), "break"),
     (Reason::Event(OpenEvent::Off), "off"),
 ];
 
@@ -160,6 +161,11 @@ pub fn to_remind(
         return Vec::new();
     }
     triggered(prompts, reason, moment, mark, open).collect()
+}
+
+/// Moves what already waits for the owner ahead of the others; each part keeps its order.
+pub fn pending_first(prompts: &mut [Prompt], is_pending: impl Fn(&Target) -> bool) {
+    prompts.sort_by_key(|prompt| !is_pending(&prompt.target));
 }
 
 /// The events that came in while the wizard couldn't open anything yet.
@@ -371,6 +377,7 @@ mod tests {
             (Reason::Event(OpenEvent::Context), true),
             (Reason::Event(OpenEvent::MeetingStart), false),
             (Reason::Event(OpenEvent::MeetingEnd), false),
+            (Reason::Event(OpenEvent::Break), false),
             (Reason::Event(OpenEvent::Off), false),
         ] {
             assert_eq!(only_reminds(reason), expected, "{reason:?}");
@@ -391,6 +398,7 @@ mod tests {
             (Reason::Event(OpenEvent::Context), true),
             (Reason::Event(OpenEvent::MeetingStart), false),
             (Reason::Event(OpenEvent::MeetingEnd), false),
+            (Reason::Event(OpenEvent::Break), false),
             (Reason::Event(OpenEvent::Off), false),
         ] {
             assert_eq!(fires_once_per_day(reason), expected, "{reason:?}");
@@ -420,9 +428,104 @@ mod tests {
                 Reason::Event(OpenEvent::MeetingStart),
                 "routine:x@meeting-start",
             ),
+            (
+                Target::Routine("x".into()),
+                Reason::Event(OpenEvent::Break),
+                "routine:x@break",
+            ),
         ] {
             assert_eq!(fired_key(&target, reason), expected);
         }
+    }
+
+    #[test]
+    fn a_reason_name_round_trips_for_every_reason() {
+        for (reason, name) in REASONS {
+            assert_eq!(reason.name(), name);
+            assert_eq!(Reason::from_name(name), Some(reason), "{name}");
+        }
+        assert_eq!(
+            Reason::from_name("break"),
+            Some(Reason::Event(OpenEvent::Break))
+        );
+    }
+
+    #[test]
+    fn pending_prompts_move_ahead_and_each_part_keeps_its_order() {
+        let mut prompts = ["a", "b", "c", "d"].map(|id| routine(id, Timing::default()));
+        pending_first(
+            &mut prompts,
+            |target| matches!(target, Target::Routine(id) if id == "b" || id == "d"),
+        );
+        let ids: Vec<String> = prompts.iter().map(|p| p.target.key()).collect();
+        assert_eq!(ids, ["routine:b", "routine:d", "routine:a", "routine:c"]);
+    }
+
+    #[test]
+    fn nothing_moves_when_nothing_is_pending() {
+        let mut prompts = ["a", "b", "c"].map(|id| routine(id, Timing::default()));
+        let before = prompts.clone();
+        pending_first(&mut prompts, |_| false);
+        assert_eq!(prompts, before);
+    }
+
+    #[test]
+    fn back_from_a_break_opens_the_pending_routine_that_lists_it() {
+        let mut prompts = [
+            routine("first", on_events(vec![OpenEvent::Break])),
+            routine("second", on_events(vec![OpenEvent::Break])),
+            routine("unlisted", on_events(vec![OpenEvent::Off])),
+        ];
+        let is_pending = |target: &Target| *target == Target::Routine("second".into());
+        pending_first(&mut prompts, is_pending);
+        let mut fired = HashSet::new();
+
+        let opened = first_to_open(
+            &prompts,
+            Reason::Event(OpenEvent::Break),
+            at(11, 0),
+            |key| fired.insert(key.to_string()),
+            is_pending,
+        );
+
+        assert_eq!(opened, Some(Target::Routine("second".into())));
+    }
+
+    #[test]
+    fn back_from_a_break_ignores_prompts_that_do_not_list_it() {
+        let prompts = [routine("late", on_events(vec![OpenEvent::Off]))];
+        let mut fired = HashSet::new();
+
+        assert_eq!(
+            open(
+                &prompts,
+                Reason::Event(OpenEvent::Break),
+                at(11, 0),
+                &mut fired,
+                true
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn back_from_a_break_opens_every_time_and_remembers_nothing() {
+        let prompts = [routine("stretch", on_events(vec![OpenEvent::Break]))];
+        let mut fired = HashSet::new();
+
+        for _ in 0..2 {
+            assert_eq!(
+                open(
+                    &prompts,
+                    Reason::Event(OpenEvent::Break),
+                    at(11, 0),
+                    &mut fired,
+                    true
+                ),
+                Some(Target::Routine("stretch".into()))
+            );
+        }
+        assert!(fired.is_empty());
     }
 
     fn remind(

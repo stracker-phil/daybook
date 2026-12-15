@@ -52,8 +52,10 @@ routines, then the journal groups, each in Settings order, with their `Timing`:
 - **Skip once today's focus is written** (`skipWhenFocusPosted`): for planning the day. Once today's note has a
   focus list (`focus::read_day`), the candidate is no longer reminded, and a pending one is skipped on the next
   tick.
-- **Opens** (`openOn`): `meeting-start` and `meeting-end` (a detected call) and `off` (Done for today) open the
-  first candidate with something to do (`first_to_open`), every time. `wizard::install` listens to
+- **Opens** (`openOn`): `meeting-start` and `meeting-end` (a detected call), `break` (back at the Mac, unlocked
+  or awake, while the status is Break; `wizard::came_back`) and `off` (Done for today) open the first candidate
+  with something to do (`first_to_open`), every time. For `break`, pending candidates come first
+  (`pending_first`). `wizard::install` listens to
   `status_changed`, `context_changed` and the calls' broadcast.
 
 Something to do: a routine with an unticked item today, a journal group with nothing written yet. The once-a-day
