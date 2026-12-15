@@ -23,7 +23,6 @@ mod split_calls;
 mod status_timer;
 pub mod watch;
 
-use std::process::Child;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 
@@ -57,7 +56,7 @@ pub struct TimeTrackerService {
     /// The Daybook project of the timer as Slack heard it last.
     project: Mutex<Option<String>>,
     /// The running `watch`, so a new path or quitting can end it.
-    watching: Arc<Mutex<Option<Child>>>,
+    watching: Arc<Mutex<Option<burrow_core::process::Running>>>,
     /// Whether a `watch` is connected.
     link: Mutex<WatchLink>,
     /// Ends a wait between connections (the path changed).

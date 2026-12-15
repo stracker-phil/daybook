@@ -124,7 +124,7 @@ export; moving to a newer tag is the blueprint's `upgrade` mode.
 | `burrow_core::launch`, `pending` | the launch queue; requests waiting for the page's answer | `launch.rs`, `remote.rs` (`Bridge`) |
 | `burrow_core::bus` | the command bus, families, guard, infos | `bus/` (`Host`, `Flags`, Daybook's commands) |
 | `burrow_core::keys`, `keybindings` | chords and their names; the key-bindings store | `shortcuts/`, `store/keybindings.rs` |
-| `burrow_core::process` | the one subprocess helper (`Run`, timeout, output cap), the tool `PATH` | `process.rs` |
+| `burrow_core::process` | the one subprocess helper (`Run`, timeout, output cap), a program that streams until stopped (`Running`), the tool `PATH` | `process.rs`, `timetracker/cli.rs` (`watch`) |
 | `burrow_core::secrets` | the Keychain | `slack/token.rs`, `http_api/token.rs` |
 | `burrow_core::status` | the diagnostics rows, the CLI link row (`CliLink`) | `diagnostics/groups.rs` |
 | `burrow_core::no_network`, `test_util` | the no-network test; test helpers | `tests/no_network.rs`; `lib.rs` (`test_support`) |

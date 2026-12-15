@@ -1,13 +1,12 @@
 //! The real `timetracker` command line tool behind the `TimeTracker` trait, and its running `watch`.
 
 use std::io::{BufRead, BufReader, Lines};
-use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdout, Command, Stdio};
-use std::sync::mpsc::{self, Receiver};
+use std::process::ChildStdout;
 use std::sync::{Arc, Mutex};
-use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+
+use burrow_core::process::{Run, Running};
 
 use super::client::{RawReply, RunFailure, TIMEOUT, TimeTracker, Watch, changes_data};
 use super::logged;
@@ -43,11 +42,11 @@ pub struct Cli {
     /// TimeTracker's project ids and names, for the action log.
     names: Vec<(String, String)>,
     /// The running `watch`, so quitting can end it.
-    watching: Arc<Mutex<Option<Child>>>,
+    watching: Arc<Mutex<Option<Running>>>,
 }
 
 impl Cli {
-    pub fn new(path: PathBuf, watching: Arc<Mutex<Option<Child>>>) -> Self {
+    pub fn new(path: PathBuf, watching: Arc<Mutex<Option<Running>>>) -> Self {
         Self {
             path,
             dry_run: cfg!(debug_assertions),
@@ -113,73 +112,30 @@ impl TimeTracker for Cli {
         reply
     }
 
-    /// `watch` streams until it is stopped, which `process::run` can't do; like it, the child gets its
-    /// own process group, so stopping it stops what it started.
+    /// `watch` streams until it is stopped; stopping it stops its process group.
     fn watch(&self) -> Result<Box<dyn Watch>, RunFailure> {
-        let mut child = Command::new(&self.path)
-            .process_group(0)
+        let mut running = Run::program(&self.path)
             .args(["watch", "--json"])
-            .env("PATH", process::path_with_tools())
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
+            .max_output(MAX_STDERR_BYTES)
+            .start()
             .map_err(|_| RunFailure::Missing)?;
-        let stdout = child.stdout.take().ok_or(RunFailure::Missing)?;
-        let stderr = capped_stderr(child.stderr.take());
-        *self.watching.lock_unpoisoned() = Some(child);
+        let stdout = running.take_stdout().ok_or(RunFailure::Missing)?;
+        *self.watching.lock_unpoisoned() = Some(running);
         Ok(Box::new(CliWatch {
             lines: BufReader::new(stdout).lines(),
-            stderr,
             watching: Arc::clone(&self.watching),
         }))
     }
 }
 
-/// What `watch` says on stderr that is kept; the rest is read and dropped, so the pipe never fills.
-const MAX_STDERR_BYTES: u64 = 64 * 1024;
-/// How long an ended `watch` may take to exit, and its stderr to close, before it is killed.
+/// What `watch` says on stderr that is kept.
+const MAX_STDERR_BYTES: usize = 64 * 1024;
+/// How long an ended `watch` may take to exit before it is stopped.
 const END_WAIT: Duration = Duration::from_secs(5);
-const END_POLL: Duration = Duration::from_millis(20);
-
-/// Reads `pipe` on a thread: the first `MAX_STDERR_BYTES` arrive once it closes.
-fn capped_stderr(pipe: Option<std::process::ChildStderr>) -> Receiver<String> {
-    let (sender, receiver) = mpsc::channel();
-    thread::spawn(move || {
-        let mut text = String::new();
-        if let Some(mut pipe) = pipe {
-            let mut kept = Vec::new();
-            let _ = std::io::Read::read_to_end(
-                &mut std::io::Read::take(&mut pipe, MAX_STDERR_BYTES),
-                &mut kept,
-            );
-            let _ = std::io::copy(&mut pipe, &mut std::io::sink());
-            text = String::from_utf8_lossy(&kept).into_owned();
-        }
-        let _ = sender.send(text);
-    });
-    receiver
-}
-
-/// The exit code of `child`, killed when it hasn't exited within `END_WAIT`.
-fn exit_code(mut child: Child) -> Option<i32> {
-    let deadline = Instant::now() + END_WAIT;
-    loop {
-        match child.try_wait() {
-            Ok(Some(status)) => return status.code(),
-            Ok(None) if Instant::now() < deadline => thread::sleep(END_POLL),
-            _ => {
-                kill_group(&mut child);
-                return child.wait().ok().and_then(|status| status.code());
-            }
-        }
-    }
-}
 
 struct CliWatch {
     lines: Lines<BufReader<ChildStdout>>,
-    stderr: Receiver<String>,
-    watching: Arc<Mutex<Option<Child>>>,
+    watching: Arc<Mutex<Option<Running>>>,
 }
 
 impl Watch for CliWatch {
@@ -195,36 +151,26 @@ impl Watch for CliWatch {
     }
 
     fn end(self: Box<Self>) -> RawReply {
-        let child = self.watching.lock_unpoisoned().take();
-        let code = child.and_then(exit_code);
+        let running = self.watching.lock_unpoisoned().take();
+        let output = running.map(|running| running.finish(END_WAIT));
         RawReply {
-            code,
+            code: output.as_ref().and_then(|output| output.code),
             stdout: String::new(),
-            stderr: self.stderr.recv_timeout(END_WAIT).unwrap_or_default(),
+            stderr: output.map(|output| output.stderr).unwrap_or_default(),
         }
     }
 }
 
-/// The child leads its own group (`watch`), so the group id is its pid.
-fn kill_group(child: &mut Child) {
-    if let Ok(group) = i32::try_from(child.id()) {
-        // SAFETY: killpg takes plain integers; a group that is already gone answers ESRCH.
-        unsafe { libc::killpg(group, libc::SIGKILL) };
-    }
-    let _ = child.kill();
-}
-
-/// Ends a running `watch` (Daybook quits).
-pub fn stop_watching(watching: &Mutex<Option<Child>>) {
-    if let Some(mut child) = watching.lock_unpoisoned().take() {
-        kill_group(&mut child);
-        let _ = child.wait();
-    }
+/// Ends a running `watch` (Daybook quits, or the path changed): dropping it stops its group.
+pub fn stop_watching(watching: &Mutex<Option<Running>>) {
+    let running = watching.lock_unpoisoned().take();
+    drop(running);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Instant;
 
     #[test]
     fn recordings_and_suggestions_are_reads_that_a_debug_build_still_runs() {
@@ -333,6 +279,19 @@ mod tests {
 
         assert_eq!(reply.code, Some(3));
         assert_eq!(reply.stderr, "e".repeat(64 * 1024));
+    }
+
+    #[test]
+    fn stop_watching_ends_a_running_watch_and_empties_its_slot() {
+        let (_dir, cli) = cli_running("echo '{\"kind\":\"timer\"}'; sleep 60");
+        let mut watch = cli.watch().unwrap();
+        assert_eq!(watch.next_line().as_deref(), Some("{\"kind\":\"timer\"}"));
+        assert!(cli.watching.lock_unpoisoned().is_some());
+
+        stop_watching(&cli.watching);
+
+        assert!(cli.watching.lock_unpoisoned().is_none());
+        assert!(lines_of(watch.as_mut()).is_empty());
     }
 
     #[test]
