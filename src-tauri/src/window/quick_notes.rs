@@ -112,6 +112,7 @@ pub fn open(app: &AppHandle) {
     if let Err(e) = window.emit_to(LABEL, QUICK_NOTE_TARGET_EVENT, ()) {
         log::warn!("Couldn't tell the editor its topic: {e}");
     }
+    crate::usage::record_window(app, LABEL);
     show(app, window);
 }
 

@@ -15,6 +15,7 @@ use crate::bus::{self, Flags, Host};
 use crate::error::{AppError, AppResult};
 use crate::lock::MutexExt;
 use crate::store::settings::{Presence, Status};
+use crate::usage::Via;
 use crate::window;
 
 pub const LINK_QUESTION_EVENT: &str = "link_question";
@@ -140,7 +141,7 @@ pub async fn run_from_link(
         })
     };
     match plan {
-        LinkPlan::Run => super::run(app, action, params).await,
+        LinkPlan::Run => super::run(app, action, params, Via::Link).await,
         LinkPlan::Refuse(error) => Err(error),
         LinkPlan::Ask {
             title,
@@ -179,7 +180,7 @@ pub async fn link_answer(app: AppHandle, id: String, confirmed: bool) -> AppResu
     if !confirmed {
         return Ok(());
     }
-    super::run(&app, action, &params)
+    super::run(&app, action, &params, Via::Link)
         .await
         .map(|_| ())
         .map_err(|e| AppError::InvalidInput(e.message))

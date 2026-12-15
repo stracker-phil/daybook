@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { confirm, ConfirmHost, installPageKeys, isDocumentVisible, runPageCommand, setMenuKeys, toast, Toasts, trackWindowFocus, useLaunchEvents, useWindowErrors } from "@burrow/ui";
+import { confirm, ConfirmHost, installPageKeys, isDocumentVisible, runPageCommand, runVia, useRecordedOverlays, setMenuKeys, toast, Toasts, trackWindowFocus, useLaunchEvents, useWindowErrors } from "@burrow/ui";
 import { api, toAppError, type LaunchEvent, type LinkQuestion } from "./api";
 import { Board } from "./components/hub/Board";
 import { Inspector } from "./components/hub/Inspector";
@@ -52,7 +52,7 @@ function useBackendEvents() {
       api.onSettingsChanged((settings) => (applySettings(settings), reloadHub())),
       api.onKeybindingsChanged(applyKeybindings),
       // Like its key, it waits while a sheet or popover is open.
-      api.onToggleInspector(() => runPageCommand("inspector.toggle")),
+      api.onToggleInspector(() => runVia(null, () => runPageCommand("inspector.toggle"))),
       api.onShowActivityTab(showActivityTab),
       api.onLinkQuestion((question) => void answerLink(question)),
       api.onContextChanged(reloadHub),
@@ -118,6 +118,7 @@ export default function App() {
   useSettingsLook(settings);
   useBackendEvents();
   useLaunchRequests();
+  useRecordedOverlays();
   useWindowErrors(toastUnexpected);
   useContextColor();
   useEffect(trackWindowFocus, []);

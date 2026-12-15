@@ -6,6 +6,7 @@ use tauri::{AppHandle, Manager};
 use super::{CommandBus, Host};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
+use crate::usage::{self, Via};
 use crate::{notify, window};
 
 /// The app's commands, registered once at startup.
@@ -27,8 +28,9 @@ impl Host for AppHandle {
     }
 }
 
-/// Runs a command without waiting for it (menu items, global shortcuts).
-pub fn spawn(app: &AppHandle, id: &str) {
+/// Runs a command without waiting for it (menu items, global shortcuts) and records where it came from.
+pub fn spawn(app: &AppHandle, id: &str, via: Via) {
+    usage::record_command(app, id, via);
     let app = app.clone();
     let id = id.to_string();
     tauri::async_runtime::spawn(async move {

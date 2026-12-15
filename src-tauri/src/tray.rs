@@ -76,6 +76,15 @@ pub fn refresh(app: &AppHandle) {
     on_main_thread(app, move |app| show(app, turn, title, entries));
 }
 
+/// Whether the menu-bar item's menu has a line that runs `id`; the app menu has the rest.
+pub fn shows(app: &AppHandle, id: &str) -> bool {
+    let shown = app.state::<Shown>();
+    let shown = shown.showing.lock_unpoisoned();
+    shown
+        .as_ref()
+        .is_some_and(|showing| showing.entries.iter().any(|entry| entry.runs(id)))
+}
+
 /// Puts back what the menu shows after macOS ticked a check item by itself on a click.
 pub fn undo_native_tick(app: &AppHandle) {
     on_main_thread(app, |app| {

@@ -1,4 +1,4 @@
-import { getPageScope, isTextInput, overlayTakesKeys, registerPageCommands, registerPageScope, setBindingOverrides, textSizeCommands, type PageCommand } from "@burrow/ui";
+import { getPageScope, isTextInput, overlayTakesKeys, recordCommand, registerPageCommands, registerPageScope, setBindingOverrides, textSizeCommands, type PageCommand } from "@burrow/ui";
 import { DEFAULT_TEXT_SIZE, TEXT_SIZES, type TextSize } from "../api";
 import { runBusCommand } from "../state/requests";
 import { useStore } from "../state/store";
@@ -71,10 +71,19 @@ const APP_COMMANDS: PageCommand[] = [
   ...TEXT_SIZE_COMMANDS,
 ];
 
+/** Running the command records it in the usage log, with where it came from (`runVia`, else its key). */
+const recorded = (command: PageCommand): PageCommand => ({
+  ...command,
+  run: () => {
+    recordCommand(command.id);
+    return command.run();
+  },
+});
+
 /** Every window registers every command, so Settings can list them; a scope keeps a key to its window. Safe to call again. */
 export function installCommands(windowName: WindowName = currentWindow) {
   currentWindow = windowName;
   registerCoreScopes();
-  registerPageCommands(APP_COMMANDS);
+  registerPageCommands(APP_COMMANDS.map(recorded));
   setBindingOverrides(useStore.getState().keybindings);
 }

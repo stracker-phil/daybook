@@ -1,4 +1,4 @@
-import { createRequestHelpers } from "@burrow/ui";
+import { createRequestHelpers, recordUsage } from "@burrow/ui";
 import { api, toAppError } from "../api";
 import { toastError } from "../lib/toast";
 
@@ -10,7 +10,16 @@ function fieldMessageOf(e: unknown): string | null {
 
 /** Calls whose failure shows as an error toast `<failure>: <reason>`, which also goes to the log; `refusalOf`
  *  answers a field's commit with Rust's field error instead. */
-export const { fail, attempt, succeeded, refusalOf } = createRequestHelpers({ messageOf: (e) => toAppError(e).message, fieldMessageOf, report: toastError });
+export const { fail, attempt, succeeded, refusalOf } = createRequestHelpers({
+  // Every failure the owner sees passes here: its kind goes to the usage log.
+  messageOf: (e) => {
+    const error = toAppError(e);
+    recordUsage({ event: "error", kind: error.kind });
+    return error.message;
+  },
+  fieldMessageOf,
+  report: toastError,
+});
 
 /** Runs a command of the Rust command bus; a failure shows as `failure: <reason>`. */
 export function runBusCommand(id: string, failure: string) {

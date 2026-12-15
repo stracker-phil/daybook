@@ -22,6 +22,7 @@ use crate::error::AppResult;
 use crate::http_api::{self, ApiStatus};
 use crate::state::AppState;
 use crate::store::settings::SlackStatus;
+use crate::usage::{self, Via};
 use crate::{action_log, slack, stage, status, window};
 use cli::CliInfo;
 
@@ -36,12 +37,16 @@ pub async fn run(
     app: &AppHandle,
     action: &str,
     params: &Params,
+    via: Via,
 ) -> Result<Outcome, AutomationError> {
     let action = Action::parse(action)?;
     if action.needs_vault() && !app.has_vault() {
         return Err(AutomationError::no_vault());
     }
     let request = Request::read(action, params)?;
+    if let Request::Command { id } = &request {
+        usage::record_command(app, id, via);
+    }
     let mut outcome = match request {
         Request::State => perform(app, request).await?,
         request => {

@@ -1,4 +1,4 @@
-import { bindingOf, confirm, ConfirmHost, installPageKeys, listPageCommands, runPageCommand, shownToasts } from "@burrow/ui";
+import { bindingOf, confirm, ConfirmHost, installPageKeys, listPageCommands, runPageCommand, setUsageRecorder, shownToasts } from "@burrow/ui";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createElement } from "react";
@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api, DEFAULT_TEXT_SIZE, type HubView } from "../api";
+import { installUsage } from "../lib/usage";
 import { resetStore, useStore } from "../state/store";
 import { settings } from "../test/settings";
 import { installCommands, setQuickNoteLoaded, setShortcutsOpen } from "./index";
@@ -345,6 +346,26 @@ describe("app commands", () => {
       await openSheet();
       await press("{Meta>}={/Meta}");
       expect(mocked.updateSettings).toHaveBeenLastCalledWith({ textSize: "large" });
+    });
+  });
+
+  describe("usage log", () => {
+    beforeEach(() => installUsage());
+    afterEach(() => setUsageRecorder(null));
+
+    it("records a command run by its key as coming from the key", async () => {
+      await press("{Meta>}{Control>}s{/Control}{/Meta}");
+      expect(mocked.usageRecord).toHaveBeenCalledWith({ event: "command", id: "sidebar.toggle", via: "key" });
+    });
+
+    it("records a command run by id as coming from the key", () => {
+      runPageCommand("inspector.toggle");
+      expect(mocked.usageRecord).toHaveBeenCalledWith({ event: "command", id: "inspector.toggle", via: "key" });
+    });
+
+    it("records nothing for a command that cannot run", () => {
+      runPageCommand("quickNotes.present");
+      expect(mocked.usageRecord).not.toHaveBeenCalled();
     });
   });
 });

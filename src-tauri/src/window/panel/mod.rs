@@ -133,6 +133,12 @@ pub async fn open(app: &AppHandle, view: &str, args: Value) {
         session.view,
         session.session
     );
+    crate::usage::record(
+        app,
+        crate::usage::UsageEvent::View {
+            route: format!("panel/{}", session.view),
+        },
+    );
     if !panel.state.lock_unpoisoned().is_open() {
         remember_front_app(app).await;
     }

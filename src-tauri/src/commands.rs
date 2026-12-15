@@ -13,7 +13,7 @@ use crate::state::AppState;
 use crate::store::keybindings::Keybindings;
 use crate::store::settings::{Jira, Settings};
 use crate::store::ui_state::UiState;
-use crate::{calls, jira, journal, projects, rail, shortcuts, timetracker, tray};
+use crate::{calls, jira, journal, projects, rail, shortcuts, timetracker, tray, usage};
 
 #[tauri::command]
 pub fn get_settings(state: State<'_, AppState>) -> Settings {
@@ -24,12 +24,14 @@ pub fn get_settings(state: State<'_, AppState>) -> Settings {
 #[derive(Debug, PartialEq)]
 pub struct SettingsEffects {
     pub launch_at_login: Option<bool>,
+    pub record_usage: Option<bool>,
 }
 
 /// Without `previous` (at startup) everything applies.
 pub fn settings_effects(previous: Option<&Settings>, saved: &Settings) -> SettingsEffects {
     SettingsEffects {
         launch_at_login: changed(previous, saved, |s| s.launch_at_login),
+        record_usage: changed(previous, saved, |s| s.record_usage),
     }
 }
 
@@ -52,6 +54,9 @@ pub fn apply_settings(app: &AppHandle, previous: Option<&Settings>, saved: &Sett
         && let Err(e) = autostart::apply(app, enabled)
     {
         log::warn!("Couldn't apply launch at login: {:?}", e.kind());
+    }
+    if let Some(on) = effects.record_usage {
+        usage::set_enabled(app, on);
     }
 }
 
@@ -241,6 +246,7 @@ mod tests {
             settings_effects(None, &saved),
             SettingsEffects {
                 launch_at_login: Some(true),
+                record_usage: Some(true),
             }
         );
     }
@@ -250,6 +256,7 @@ mod tests {
         let previous = Settings::default();
         let nothing = SettingsEffects {
             launch_at_login: None,
+            record_usage: None,
         };
         for saved in [
             settings(|s| s.light_scheme = Scheme::Dark),
@@ -268,6 +275,7 @@ mod tests {
         let previous = Settings::default();
         let nothing = SettingsEffects {
             launch_at_login: None,
+            record_usage: None,
         };
         for (name, saved) in [
             ("text size", settings(|s| s.text_size = TextSize::Large)),
@@ -283,6 +291,7 @@ mod tests {
             settings_effects(Some(&previous), &saved),
             SettingsEffects {
                 launch_at_login: Some(true),
+                record_usage: None,
             }
         );
     }
@@ -294,8 +303,18 @@ mod tests {
             settings_effects(Some(&current), &current),
             SettingsEffects {
                 launch_at_login: None,
+                record_usage: None,
             }
         );
+    }
+
+    #[test]
+    fn record_usage_is_applied_only_when_it_changes() {
+        let on = Settings::default();
+        let off = settings(|s| s.record_usage = false);
+        assert_eq!(settings_effects(Some(&on), &off).record_usage, Some(false));
+        assert_eq!(settings_effects(Some(&off), &on).record_usage, Some(true));
+        assert_eq!(settings_effects(Some(&on), &on).record_usage, None);
     }
 
     #[test]

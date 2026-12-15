@@ -1333,7 +1333,11 @@ darkScheme: Scheme,
 /**
  * The app accent: `system` (the macOS accent color) or one of `ACCENTS`.
  */
-accent: string, textSize: TextSize, launchAtLogin: boolean, vault: Vault, dailyNote: DailyNote, statusMessages: StatusMessages, slack: Slack, endOfDay: EndOfDay, focus: Focus, statusRules: StatusRules, timeline: Timeline, meetings: Meetings, joining: Joining, projects: Array<Project>, contexts: Array<Context>, links: Array<QuickLink>, 
+accent: string, textSize: TextSize, launchAtLogin: boolean, 
+/**
+ * Writes the usage log (ADR 0061).
+ */
+recordUsage: boolean, vault: Vault, dailyNote: DailyNote, statusMessages: StatusMessages, slack: Slack, endOfDay: EndOfDay, focus: Focus, statusRules: StatusRules, timeline: Timeline, meetings: Meetings, joining: Joining, projects: Array<Project>, contexts: Array<Context>, links: Array<QuickLink>, 
 /**
  * What the Music tool offers, shared by all contexts.
  */

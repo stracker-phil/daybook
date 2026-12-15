@@ -109,7 +109,7 @@ fn apply_now(app: &AppHandle) {
         }
         let registered = shortcuts.on_shortcut(accelerator.as_str(), move |app, _, event| {
             if event.state == ShortcutState::Pressed {
-                bus::spawn(app, command);
+                bus::spawn(app, command, crate::usage::Via::Key);
             }
         });
         if let Err(e) = registered {

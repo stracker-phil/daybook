@@ -59,7 +59,7 @@ pub fn install(app: &AppHandle) {
     let installed = app.notification().on_action(move |performed| {
         let command = performed.action_id();
         if handle.state::<bus::Commands>().knows(command) {
-            bus::spawn(&handle, command);
+            bus::spawn(&handle, command, crate::usage::Via::Notification);
         }
     });
     if let Err(e) = installed {

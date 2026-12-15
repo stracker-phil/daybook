@@ -6,6 +6,7 @@ import {
   type SettingsPage as BurrowSettingsPage,
   type SettingsReveal,
   type SettingsWindowProps,
+  useRecordedView,
 } from "@burrow/ui";
 import { api } from "../../api";
 import { useSettingsPages, type SettingsPage } from "../../registry/settingsPages";
@@ -21,6 +22,7 @@ export interface SettingsRequest {
  *  `settings:<page>`. */
 function pageComponent({ id, label, Body }: SettingsPage): ComponentType {
   return function PageBody() {
+    useRecordedView(`settings/${id}`);
     const settings = useStore((s) => s.settings);
     const save = useStore((s) => s.saveSettings);
     const commit = useStore((s) => s.commitSettings);

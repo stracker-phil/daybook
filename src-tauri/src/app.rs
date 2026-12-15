@@ -15,6 +15,7 @@ use crate::ipc::{IpcMessage, TIMEOUT};
 use crate::launch::{self, LaunchEvent};
 use crate::state::AppState;
 use crate::store::import::Import;
+use crate::usage::{self, LaunchHow, UsageEvent};
 use crate::{
     action_log, activity, bus, calendar, calls, commands, contexts, deep_link, focus, http_api,
     jira, journal, launcher, links, menu, music, notify, presence, quick_notes, rail, remote,
@@ -62,7 +63,10 @@ pub fn start(
         .plugin(burrow_tauri::log::init_logging(log_level.into()))
         // Opening the stores can log (a broken file moved aside), so it waits for the log.
         .plugin(burrow_tauri::log::after_logging(move |app| {
-            app.manage(open_state(&config_dir));
+            let state = open_state(&config_dir);
+            let record_usage = state.settings.get().record_usage;
+            app.manage(state);
+            usage::manage(app, record_usage);
             Ok(())
         }))
         .plugin(tauri_plugin_opener::init())
@@ -87,6 +91,8 @@ pub fn start(
         })
         .setup(move |app| {
             log::info!("Daybook {} started", env!("CARGO_PKG_VERSION"));
+            let how = launch_how(&initial, hidden);
+            usage::record(app.handle(), UsageEvent::Launch { how });
             // A menu-bar app before any window exists: macOS keeps a panel built while the app was a
             // regular one off full-screen Spaces. `window::show_main` brings the Dock icon back.
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
@@ -141,6 +147,8 @@ pub fn start(
             } => api.prevent_exit(),
             RunEvent::Reopen { .. } => window::show_main(app),
             RunEvent::Exit => {
+                usage::record(app, UsageEvent::Quit);
+                usage::close(app);
                 stage::unpublish(app);
                 timetracker::stop(app);
                 restore_after_call(app);
@@ -199,6 +207,15 @@ fn prepare_data(config_dir: &Path) -> Option<Import> {
 }
 
 /// Fills the data folder on a first launch, opens the stores and tells the page what an import brought.
+/// A launch at login starts hidden; a CLI word that isn't a launch started the app for itself.
+fn launch_how(initial: &IpcMessage, hidden: bool) -> LaunchHow {
+    match initial {
+        IpcMessage::Activate { .. } if hidden => LaunchHow::Login,
+        IpcMessage::Activate { .. } => LaunchHow::Dock,
+        _ => LaunchHow::Cli,
+    }
+}
+
 fn open_state(config_dir: &Path) -> AppState {
     let import = prepare_data(config_dir);
     let state = AppState::open(config_dir);

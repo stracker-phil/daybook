@@ -106,6 +106,7 @@ export function createApiMock(): MockedApi<typeof realApi> {
     shortcutsPause: async () => undefined,
     openUrl: async () => undefined,
     logError: async () => undefined,
+    usageRecord: async () => undefined,
     launchListen: async () => undefined,
     remoteReply: async () => undefined,
     chooseFolder: async () => null,

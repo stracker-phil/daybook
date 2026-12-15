@@ -55,6 +55,9 @@ pub fn show_main_in_background(app: &AppHandle) {
             log::warn!("Couldn't show the Daybook window: {e}");
         }
     }
+    if opening {
+        crate::usage::record_window(app, MAIN);
+    }
     if opening && let Err(e) = app.emit(WINDOW_OPENED_EVENT, ()) {
         log::warn!("Couldn't tell the page the window opened: {e}");
     }
@@ -149,6 +152,7 @@ pub fn close_focused(app: &AppHandle) {
 
 /// Opens Settings at `page`, or on the page it showed when `None`.
 pub fn open_settings(app: &AppHandle, page: Option<&str>) {
+    crate::usage::record_window(app, settings::LABEL);
     settings::open(app, page);
 }
 

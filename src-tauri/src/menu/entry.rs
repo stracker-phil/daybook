@@ -40,6 +40,56 @@ impl MenuEntry {
             Self::Separator => None,
         }
     }
+
+    /// Whether this line, or one in its submenu, runs `id`.
+    pub fn runs(&self, id: &str) -> bool {
+        match self {
+            Self::Command { command, .. }
+            | Self::Radio { command, .. }
+            | Self::Checkbox { command, .. } => command == id,
+            Self::Submenu { items, .. } => items.iter().any(|item| item.runs(id)),
+            Self::Info(_) | Self::Separator => false,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_line_runs_a_command_in_a_nested_submenu_but_not_an_info_line() {
+        let menu = submenu(
+            "Tools",
+            vec![
+                MenuEntry::Info("focus:start".into()),
+                MenuEntry::Separator,
+                submenu("More", vec![plain("Settings", "settings:open")]),
+            ],
+        );
+
+        assert!(menu.runs("settings:open"));
+        assert!(!menu.runs("focus:start"));
+        assert!(!menu.runs("missing"));
+    }
+
+    #[test]
+    fn radios_and_checkboxes_run_their_command() {
+        let radio = MenuEntry::Radio {
+            label: "Deep".into(),
+            command: "mode:deep".into(),
+            checked: true,
+        };
+        let checkbox = MenuEntry::Checkbox {
+            label: "Quiet".into(),
+            command: "quiet:toggle".into(),
+            checked: false,
+        };
+
+        assert!(radio.runs("mode:deep"));
+        assert!(checkbox.runs("quiet:toggle"));
+        assert!(!radio.runs("quiet:toggle"));
+    }
 }
 
 /// A command with its global shortcut; an empty one shows none.

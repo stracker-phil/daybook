@@ -13,6 +13,7 @@ use crate::bus;
 use crate::cli::grammar::{AppWord, CliCommand, Plan, parse_cli};
 use crate::cli::help::command_entries;
 use crate::cli::reply::{CliReply, action_reply, report_text};
+use crate::usage::{self, Via};
 use crate::{remote, window};
 
 /// The visible commands, families with their choices right now.
@@ -51,7 +52,7 @@ fn entries_json(catalog: &[CliCommand]) -> Value {
 }
 
 async fn run_action(app: &AppHandle, action: Action, params: &Params, json: bool) -> CliReply {
-    match super::run(app, action.name(), params).await {
+    match super::run(app, action.name(), params, Via::Cli).await {
         Ok(outcome) => action_reply(action, &outcome, json),
         Err(error) => CliReply::failed(&error, json),
     }
@@ -92,11 +93,14 @@ pub async fn answer(app: &AppHandle, words: &[String], json: bool) -> CliReply {
         Plan::Print(text) => CliReply::print(text),
         Plan::Usage(message) => CliReply::usage(&message, json),
         Plan::Action { action, params } => run_action(app, action, &params, json).await,
-        Plan::Command(id) => match super::command(app, &id).await {
-            Ok(()) if json => CliReply::json(&json!({})),
-            Ok(()) => CliReply::default(),
-            Err(error) => CliReply::failed(&error, json),
-        },
+        Plan::Command(id) => {
+            usage::record_command(app, &id, Via::Cli);
+            match super::command(app, &id).await {
+                Ok(()) if json => CliReply::json(&json!({})),
+                Ok(()) => CliReply::default(),
+                Err(error) => CliReply::failed(&error, json),
+            }
+        }
         Plan::App(word) => app_word(app, word, json),
     }
 }

@@ -744,7 +744,8 @@ Results are the overlay's rows with Glaze's command items' 8px radius; the activ
 - Diagnostics shows Rust's checks on Burrow's `DiagnosticsGroups`: values only, an icon only for ok, warning
   and error; a click on a value copies it and says so in a toast, and while hovered or focused a clipboard icon
   takes the tone icon's place (`StatusValue`). Privacy & Data has the Action log row naming `Actions.log` (what
-  Daybook sent to Obsidian, Slack and TimeTracker, and why) with Open Log Folder. The log itself is read in the file, not in
+  Daybook sent to Obsidian, Slack and TimeTracker, and why) with Open Log Folder, then "Record usage" (on by
+  default) and Usage log with Show Usage Log ([ADR 0061](adr/0061-a-usage-log-records-what-the-owner-does.md)). The log itself is read in the file, not in
   Settings ([ADR 0049](adr/0049-the-action-log-is-a-log-file.md)).
 
 ## Menus

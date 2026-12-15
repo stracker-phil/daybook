@@ -54,6 +54,7 @@ pub async fn palette_run(app: AppHandle, command: String) -> AppResult<()> {
     if !commands.knows(&command) {
         return Err(AppError::NotFound(format!("Unknown command “{command}”.")));
     }
+    crate::usage::record_command(&app, &command, crate::usage::Via::Palette);
     let forward = comes_forward(&command);
     let session = panel::session_id(&app);
     if forward {

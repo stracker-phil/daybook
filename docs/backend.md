@@ -581,6 +581,15 @@ in [ux.md](ux.md#menu-bar).
   (`bundle.resources` in `tauri.conf.json`), else in debug builds the repository's (`readme_path`), opened in
   the default app.
 
+## Usage log
+
+`usage.rs` records what the owner does on Burrow's usage log ([ADR 0061](adr/0061-a-usage-log-records-what-the-owner-does.md)):
+`manage` at startup (after the settings load, with `recordUsage`), `launch` and `quit` in `app.rs`, window
+opens (`record_window`), overlays as `panel/<kind>` views (`window::panel::open`), and every command `bus::spawn`
+runs with its `Via`, plus the palette, CLI, HTTP API and link commands (`record_command`, under the bus's
+`command_name`, so no family argument is written). `usage_record` takes the page's events. `app:usageLog`
+shows the folder.
+
 ## Action log
 
 `action_log/` writes what Daybook sent where and why to `Actions.log` in the log folder

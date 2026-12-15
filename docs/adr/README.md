@@ -63,3 +63,4 @@ Context, Decision, Consequences), at most one page; the docs pages explain how.
 | [0058](0058-daybook-builds-on-burrow.md) | Daybook builds on Burrow; a few pieces stay its own | Accepted (2026-12-06), implemented |
 | [0059](0059-routines-wait-until-done.md) | A routine that falls due waits until done; it opens only after the owner's own step | Accepted (2026-12-15), implemented |
 | [0060](0060-a-purple-sidebar-tells-daybook-apart.md) | A purple tint on the sidebar and the Settings page list tells Daybook apart | Accepted (2026-12-15), implemented |
+| [0061](0061-a-usage-log-records-what-the-owner-does.md) | A usage log records what the owner does, without content | Accepted (2026-12-15), implemented |

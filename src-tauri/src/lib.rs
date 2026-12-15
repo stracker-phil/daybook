@@ -66,6 +66,7 @@ pub mod timetracker;
 pub mod todos;
 pub mod tools;
 pub mod tray;
+pub mod usage;
 pub mod vault;
 pub mod window;
 pub mod wizard;

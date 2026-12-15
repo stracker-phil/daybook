@@ -19,6 +19,7 @@ use tauri::{AppHandle, Manager};
 use self::command_shortcuts::{
     CLOSE, CLOSE_WITH_Q, DAYBOOK, JOURNAL, MenuKey, PALETTE, SEARCH, SETTINGS,
 };
+use crate::usage::Via;
 use crate::{bus, shortcuts, tray};
 
 fn keyed(label: &str, key: &MenuKey) -> Entry {
@@ -115,7 +116,12 @@ pub fn clicked(app: &AppHandle, id: &str) {
     if !app.state::<bus::Commands>().knows(id) {
         return;
     }
-    bus::spawn(app, id);
+    let via = if tray::shows(app, id) {
+        Via::Tray
+    } else {
+        Via::Menu
+    };
+    bus::spawn(app, id, via);
     tray::undo_native_tick(app);
     tray::refresh(app);
 }

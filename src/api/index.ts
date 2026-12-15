@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type { UsageEvent } from "@burrow/ui";
 import type {
   AboutInfo,
   ActivityMode,
@@ -122,6 +123,7 @@ export const api = {
   /** The palette's results for what was typed, grouped by kind. */
   paletteQuery: (query: string) => invoke<PaletteResults>("palette_query", { query }),
   /** Runs a palette pick; the palette closes or another overlay replaces it. */
+  usageRecord: (event: UsageEvent) => invoke<void>("usage_record", { event }),
   paletteRun: (command: string) => invoke<void>("palette_run", { command }),
   /** Settings → Shortcuts: the global shortcuts of the commands that exist and the app menu's keys. */
   shortcutOverview: () => invoke<ShortcutOverview>("shortcut_overview"),

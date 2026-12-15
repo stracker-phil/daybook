@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { installPageKeys, Toasts, trackWindowFocus, useWindowErrors } from "@burrow/ui";
+import { installPageKeys, Toasts, trackWindowFocus, useRecordedOverlays, useWindowErrors } from "@burrow/ui";
 import { api } from "../../api";
 import { SettingsWindow, type SettingsRequest } from "../../components/settings/SettingsWindow";
 import { toastUnexpected } from "../../lib/toast";
@@ -38,6 +38,7 @@ export function SettingsApp() {
   useSettingsLook(settings);
   useContextColor();
   useSettingsEvents(open);
+  useRecordedOverlays();
   useWindowErrors(toastUnexpected);
   useEffect(trackWindowFocus, []);
 

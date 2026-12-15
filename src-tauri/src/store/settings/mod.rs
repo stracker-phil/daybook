@@ -49,6 +49,8 @@ pub struct Settings {
     pub accent: String,
     pub text_size: TextSize,
     pub launch_at_login: bool,
+    /// Writes the usage log (ADR 0061).
+    pub record_usage: bool,
     pub vault: Vault,
     pub daily_note: DailyNote,
     pub status_messages: StatusMessages,
@@ -85,6 +87,7 @@ impl Default for Settings {
             accent: SYSTEM_ACCENT.into(),
             text_size: TextSize::Medium,
             launch_at_login: false,
+            record_usage: true,
             vault: Vault::default(),
             daily_note: DailyNote::default(),
             status_messages: StatusMessages::default(),
@@ -138,6 +141,7 @@ impl Settings {
                 .unwrap_or_else(|| SYSTEM_ACCENT.into()),
             text_size: parsed(get("textSize")).unwrap_or(defaults.text_size),
             launch_at_login: flag(get("launchAtLogin")).unwrap_or(defaults.launch_at_login),
+            record_usage: flag(get("recordUsage")).unwrap_or(defaults.record_usage),
             vault: Vault::read(get("vault")),
             daily_note: DailyNote::read(get("dailyNote")),
             status_messages: StatusMessages::read(get("statusMessages")),
@@ -346,6 +350,7 @@ mod tests {
                 "accent",
                 "textSize",
                 "launchAtLogin",
+                "recordUsage",
                 "vault",
                 "dailyNote",
                 "statusMessages",
@@ -466,6 +471,30 @@ mod tests {
             );
             assert_eq!(patched.links, current.links, "{key}");
         }
+    }
+
+    #[test]
+    fn record_usage_is_read_from_the_patch_and_defaults_to_on() {
+        let off = settings(|s| s.record_usage = false);
+
+        assert!(Settings::default().record_usage);
+        assert!(
+            !Settings::default()
+                .patched(&patch(json!({ "recordUsage": false })))
+                .record_usage
+        );
+        assert!(
+            !off.patched(&patch(json!({ "textSize": "large" })))
+                .record_usage
+        );
+        assert!(
+            off.patched(&patch(json!({ "recordUsage": true })))
+                .record_usage
+        );
+        assert!(
+            off.patched(&patch(json!({ "recordUsage": "no" })))
+                .record_usage
+        );
     }
 
     #[test]

@@ -4,11 +4,13 @@ import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { installNativeMenuGuard, MenuHost, TooltipHost } from "@burrow/ui";
 import { applyInitialLook } from "./lib/theme";
+import { installUsage } from "./lib/usage";
 import { installModules } from "./modules";
 import { useStore } from "./state/store";
 import { installStageHooks } from "./stage/hooks";
 
 installModules("main");
+installUsage();
 applyInitialLook();
 void installStageHooks("hub");
 installNativeMenuGuard();

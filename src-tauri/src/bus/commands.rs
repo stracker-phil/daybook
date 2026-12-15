@@ -76,6 +76,11 @@ pub fn register(bus: &mut Bus) {
             .run(|app| async move { commands::open_log_folder(app).await }),
     );
     bus.add(
+        Command::new("app:usageLog", "Show Usage Log")
+            .with(Flags::NAVIGATES)
+            .run(|app| async move { crate::usage::show_folder(&app) }),
+    );
+    bus.add(
         Command::new("app:readme", "README")
             .with(Flags::NAVIGATES)
             .help("Open the README")

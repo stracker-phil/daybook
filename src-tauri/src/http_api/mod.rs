@@ -261,7 +261,7 @@ async fn answer(
     let params = params(&head, &body)?;
     match stage_verb(&route) {
         Some(verb) => stage::run(app, verb, &params).await,
-        None => automation::run(app, &route, &params).await,
+        None => automation::run(app, &route, &params, crate::usage::Via::Cli).await,
     }
 }
 

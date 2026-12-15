@@ -77,4 +77,31 @@ describe("PrivacyPage", () => {
       await vi.waitFor(() => expect(shownToasts()[0]?.message).toBe("Couldn't open the log folder: Gone"));
     });
   });
+
+  describe("usage log", () => {
+    it("shows the switch on while usage is recorded", async () => {
+      render(<PrivacyPage s={settings({ recordUsage: true })} set={() => {}} commit={commit} />);
+      expect(await screen.findByRole("switch", { name: "Record usage" })).toBeChecked();
+    });
+
+    it("saves recordUsage false when the switch is turned off", async () => {
+      const set = vi.fn();
+      render(<PrivacyPage s={settings({ recordUsage: true })} set={set} commit={commit} />);
+      await userEvent.click(await screen.findByRole("switch", { name: "Record usage" }));
+      expect(set).toHaveBeenCalledWith({ recordUsage: false });
+    });
+
+    it("shows the usage log through app:usageLog", async () => {
+      render(<PrivacyPage s={settings()} set={() => {}} commit={commit} />);
+      await userEvent.click(await screen.findByRole("button", { name: "Show Usage Log" }));
+      expect(mocked.runCommand).toHaveBeenCalledWith("app:usageLog");
+    });
+
+    it("toasts an error when the usage log can't be shown", async () => {
+      mocked.runCommand.mockRejectedValue({ kind: "io", message: "Gone", code: null });
+      render(<PrivacyPage s={settings()} set={() => {}} commit={commit} />);
+      await userEvent.click(await screen.findByRole("button", { name: "Show Usage Log" }));
+      await vi.waitFor(() => expect(shownToasts()[0]?.message).toBe("Couldn't show the usage log: Gone"));
+    });
+  });
 });

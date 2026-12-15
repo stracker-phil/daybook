@@ -4,6 +4,7 @@
   "accent": "system",
   "textSize": "medium",
   "launchAtLogin": false,
+  "recordUsage": true,
   "vault": {
     "path": null,
     "name": "Vault",

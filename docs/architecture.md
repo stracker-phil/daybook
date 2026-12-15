@@ -130,6 +130,7 @@ export; moving to a newer tag is the blueprint's `upgrade` mode.
 | `burrow_core::no_network`, `test_util` | the no-network test; test helpers | `tests/no_network.rs`; `lib.rs` (`test_support`) |
 | `burrow_tauri::log` | log plugins, the private log folder, routing, `after_logging` | `app.rs` (plugins), `action_log::TARGET` |
 | `burrow_tauri::navigation` | the navigation guard | `app.rs` |
+| `burrow_core::usage`, `burrow_tauri::usage` | the usage log (ADR 0061) | `usage.rs`, `bus/app.rs`, `app.rs` |
 | `burrow_tauri::panel` | a window as a non-activating `NSPanel` (feature `panel`) | `window/panel/native.rs`, `rail/native.rs` |
 | `burrow_tauri::menu` | the app menu as a spec, shown and updated in place (`MenuBar`) | `menu/mod.rs`, `shortcuts/overview.rs` |
 | `burrow_tauri::settings_window` | the Settings window | `window/settings.rs` |
@@ -297,6 +298,7 @@ src-tauri/
   src/rail/                  the screen-edge rail and its tooltip (windows.md)
   src/wizard/ status_rules/  routines and journal groups that open by themselves; absence heads-ups
   src/action_log/ diagnostics/   what Daybook sent where and why (Actions.log); Settings → Diagnostics
+  src/usage.rs               what the owner does, on Burrow's usage log (no content)
   src/scheduler.rs           the clock tick
   src/net.rs                 the only HTTP client (the Keychain is Burrow's `secrets`)
   src/tools/                 the tools and their choices, which tools a surface shows
