@@ -561,7 +561,7 @@ the form shows. `links:new` opens the form directly.
   always jump words, and all select with ⇧.
 
 Then the suggestions (context tint; Meetings, Tickets Today, Recent Timers: the call, today's events, tickets,
-recent timers; a recent timer fills both rows), the project keys and the footer (`⇥ Next project` with two or
+the issue open in Taskboard and recent timers; a recent timer fills both rows), the project keys and the footer (`⇥ Next project` with two or
 more projects, `↑ ↓ Suggestions`, `↵ Start` or `↵ Still on it` for an unchanged check-in, `⇧⌘↵ Without timer`
 (the activity without a timer; a running one stops), `esc Cancel`;
 TimeTracker's state as its status). When TimeTracker isn't running the overlay says so with Open TimeTracker

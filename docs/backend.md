@@ -689,6 +689,8 @@ Daybook's own, in `dev.rs`:
   (`dev::flag`; `events_from` with an `EventSource`).
 - `notifications()`: what the debug build's notifications count as (ADR 0057): persistent, or the state in
   `DAYBOOK_NOTIFICATIONS=temporary|off|not_asked`; `system` reads macOS's settings for the debug app.
+- `taskboard_current()`: the issue `jira::taskboard_issue` takes as open in Taskboard: the key in
+  `DAYBOOK_TASKBOARD_CURRENT`, else none; the debug build never asks the owner's Taskboard.
 - the commands `dev_edit_today_note` and `dev_wizard_fire` ([Tauri commands](#tauri-commands)).
 
 `DAYBOOK_DEV_TERMINAL` (`scripts/dev/launch.sh`) and `DAYBOOK_SIGN_IDENTITY` (`scripts/sign-app.sh`) are read

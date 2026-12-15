@@ -105,6 +105,21 @@ pub fn today_tickets(app: &AppHandle) -> Vec<String> {
     state.jira.on(state.notes.today())
 }
 
+/// The issue open in Taskboard with the Jira feature; a debug build never asks the owner's Taskboard and
+/// takes `DAYBOOK_TASKBOARD_CURRENT` instead (ADR 0033).
+pub async fn taskboard_issue(app: &AppHandle) -> Option<String> {
+    if !jira_feature_on(app) {
+        return None;
+    }
+    #[cfg(debug_assertions)]
+    return crate::dev::taskboard_current();
+    #[cfg(not(debug_assertions))]
+    blocking(|| Ok(Taskboard::default().current()))
+        .await
+        .ok()
+        .flatten()
+}
+
 /// Opens the issue typed into the `jira` overlay and closes it; returns the key.
 #[tauri::command]
 pub async fn jira_open(app: AppHandle, input: String) -> AppResult<String> {

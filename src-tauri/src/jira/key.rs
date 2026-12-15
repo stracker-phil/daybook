@@ -35,7 +35,12 @@ pub fn parse_issue_key(input: &str, default_prefix: &str) -> Option<String> {
         let path = &value[origin.end()..];
         return KEY_IN_LINK.captures(path).map(|c| key_of(&c));
     }
-    KEY.captures(value).map(|c| key_of(&c))
+    exact_issue_key(value)
+}
+
+/// `text` when it is exactly one key, in any case; `None` for anything else, a number or link included.
+pub fn exact_issue_key(text: &str) -> Option<String> {
+    KEY.captures(text.trim()).map(|c| key_of(&c))
 }
 
 /// The key `input` names; refused when it names no issue.
@@ -148,6 +153,24 @@ mod tests {
     fn text_around_a_key_is_not_a_key() {
         for input in ["", "   ", "QRS-", "-6805", "QRS-68x", "see QRS-6805"] {
             assert_eq!(parse_issue_key(input, "QRS"), None, "{input:?}");
+        }
+    }
+
+    #[test]
+    fn an_exact_issue_key_is_one_key_in_any_case_and_nothing_else() {
+        for (input, expected) in [
+            ("ACME-42", Some("ACME-42")),
+            (" acme-42\n", Some("ACME-42")),
+            ("Acme-42", Some("ACME-42")),
+            ("42", None),
+            ("https://example.atlassian.net/browse/ACME-42", None),
+            ("", None),
+            ("  ", None),
+            ("ACME-42 review", None),
+            ("see ACME-42", None),
+            ("ACME-42 QRS-1", None),
+        ] {
+            assert_eq!(exact_issue_key(input).as_deref(), expected, "{input:?}");
         }
     }
 

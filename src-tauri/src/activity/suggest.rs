@@ -1,5 +1,5 @@
 //! The activity overlay's suggestions: the live call, today's meetings since the timer started, today's
-//! Jira tickets and the timers used lately. Pure.
+//! Jira tickets, the issue open in Taskboard and the timers used lately. Pure.
 
 use std::collections::HashSet;
 
@@ -66,6 +66,9 @@ pub struct SuggestionInput<'a> {
     /// Today's Jira tickets, newest first.
     pub tickets: &'a [String],
     pub recent: &'a [RecentActivity],
+    /// Hidden when `timer_note` already names it.
+    pub taskboard_issue: Option<&'a str>,
+    pub timer_note: Option<&'a str>,
     /// The projects that count now.
     pub projects: &'a [&'a Project],
 }
@@ -175,6 +178,18 @@ pub fn activity_suggestions(input: &SuggestionInput) -> Vec<Suggestion> {
             display: key.clone(),
         });
     }
+    if let Some(key) = input.taskboard_issue
+        && !input.timer_note.is_some_and(|note| note.contains(key))
+    {
+        suggestions.push(Suggestion {
+            group: SuggestionGroup::RecentTimers,
+            note: key.to_string(),
+            project: None,
+            tt_project_id: None,
+            tag: None,
+            display: format!("{key} · Taskboard"),
+        });
+    }
     for recent in input.recent {
         suggestions.push(Suggestion {
             group: SuggestionGroup::RecentTimers,
@@ -251,8 +266,94 @@ mod tests {
             now: at(10, 50),
             tickets,
             recent,
+            taskboard_issue: None,
+            timer_note: None,
             projects,
         }
+    }
+
+    fn recent_timer(project: &str, note: &str) -> RecentActivity {
+        RecentActivity {
+            project: project.into(),
+            note: note.into(),
+            tt_project_id: "tt-1".into(),
+            tag: Some("Dev".into()),
+        }
+    }
+
+    fn taskboard_suggestion(key: &str) -> Suggestion {
+        Suggestion {
+            group: SuggestionGroup::RecentTimers,
+            note: key.into(),
+            project: None,
+            tt_project_id: None,
+            tag: None,
+            display: format!("{key} · Taskboard"),
+        }
+    }
+
+    #[test]
+    fn the_taskboard_issue_is_suggested_when_no_timer_note_names_it() {
+        for timer_note in [None, Some(""), Some("Planning")] {
+            let mut input = input(&[], &[], &[], &[]);
+            input.taskboard_issue = Some("ACME-42");
+            input.timer_note = timer_note;
+            assert_eq!(
+                activity_suggestions(&input),
+                vec![taskboard_suggestion("ACME-42")],
+                "{timer_note:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_taskboard_issue_is_hidden_when_the_timer_note_contains_its_key() {
+        for timer_note in ["ACME-42", "ACME-42 review", "review of ACME-42"] {
+            let mut input = input(&[], &[], &[], &[]);
+            input.taskboard_issue = Some("ACME-42");
+            input.timer_note = Some(timer_note);
+            assert_eq!(activity_suggestions(&input), vec![], "{timer_note:?}");
+        }
+    }
+
+    #[test]
+    fn nothing_is_suggested_from_taskboard_without_an_issue() {
+        let mut input = input(&[], &[], &[], &[]);
+        input.timer_note = Some("Planning");
+        assert_eq!(activity_suggestions(&input), vec![]);
+    }
+
+    #[test]
+    fn the_taskboard_issue_comes_before_the_recent_timers() {
+        let recent = vec![
+            recent_timer("Oscorp", "QRS-1 review"),
+            recent_timer("Oscorp", "QRS-2 fix"),
+        ];
+        let mut input = input(&[], &[], &[], &recent);
+        input.taskboard_issue = Some("ACME-42");
+        let displays: Vec<_> = activity_suggestions(&input)
+            .into_iter()
+            .map(|suggestion| suggestion.display)
+            .collect();
+        assert_eq!(
+            displays,
+            [
+                "ACME-42 · Taskboard",
+                "Oscorp · QRS-1 review",
+                "Oscorp · QRS-2 fix"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_taskboard_issue_already_among_todays_tickets_is_not_repeated() {
+        let tickets = vec!["ACME-42".to_string()];
+        let mut input = input(&[], &[], &tickets, &[]);
+        input.taskboard_issue = Some("ACME-42");
+        let suggestions = activity_suggestions(&input);
+        assert_eq!(suggestions.len(), 1);
+        assert_eq!(suggestions[0].group, SuggestionGroup::TicketsToday);
+        assert_eq!(suggestions[0].display, "ACME-42");
     }
 
     #[test]

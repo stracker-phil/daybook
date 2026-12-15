@@ -68,6 +68,12 @@ pub fn notifications() -> Option<crate::notify::permission::Permission> {
     }
 }
 
+/// The issue a debug build takes as open in Taskboard: `DAYBOOK_TASKBOARD_CURRENT=<key>`, else none.
+pub fn taskboard_current() -> Option<String> {
+    dev::var(PREFIX, "TASKBOARD_CURRENT")
+        .and_then(|text| crate::jira::taskboard::current_key(&text))
+}
+
 /// The made-up events a debug build shows instead of the calendar (ADR 0033), repeated on every day from
 /// `from` until `to`. `DAYBOOK_DEMO_EVENTS=<file.json>` swaps in other ones; `DAYBOOK_REAL_CALENDAR=1` reads
 /// the calendar after all (`None`).

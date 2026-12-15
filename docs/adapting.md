@@ -36,7 +36,7 @@ never read the owner's data ([ADR 0033](adr/0033-the-debug-build-runs-on-demo-da
 | Calendar | EventKit | made-up events (`scripts/dev/demo/events.json`, compiled in); `DAYBOOK_DEMO_EVENTS=<file>` swaps them, `DAYBOOK_REAL_CALENDAR=1` reads EventKit | `dev.rs` `demo_events`, `calendar/mod.rs` |
 | Notification settings | read from macOS | count as persistent; `DAYBOOK_NOTIFICATIONS=temporary\|off\|not_asked` pretends a state, `system` reads macOS | `dev.rs` `notifications`, `notify/settings.rs` |
 | TimeTracker | `~/.local/bin/timetracker` | the stand-in `scripts/dev/demo/timetracker`; commands that change data are only logged | `timetracker/cli.rs` `DEFAULT_PATH`, `Cli`; `timetracker/client.rs` `changes_data` |
-| Taskboard | the `taskboard` tool | the debug Taskboard through `taskboard-debug://issue/<key>` | `jira/taskboard.rs` (`Taskboard`, `DebugTaskboard`), `jira/mod.rs` |
+| Taskboard | the `taskboard` tool | the debug Taskboard through `taskboard-debug://issue/<key>`; the open issue from `DAYBOOK_TASKBOARD_CURRENT=<key>`, else none | `jira/taskboard.rs` (`Taskboard`, `DebugTaskboard`), `jira/mod.rs` |
 | Prototype import | on the first launch | never | `app.rs` `prepare_data`, `store/import/` |
 | Global shortcuts | registered | none | `shortcuts/` ([ADR 0030](adr/0030-global-shortcuts-only-in-release-builds.md)) |
 | Demo seed | none | an empty data folder gets demo settings; `daybook dev seed --yes [--vault <dir>]` starts over | `demo/` (`seed_first_run`, `run_cli`), `app.rs` `prepare_data`, `lib.rs` (`dev seed`) |
@@ -46,7 +46,7 @@ never read the owner's data ([ADR 0033](adr/0033-the-debug-build-runs-on-demo-da
 | HTTP API | `127.0.0.1:27180` (`settings.api.port`), off by default | the same setting in the debug config dir | `http_api/`, `store/settings/` ([ADR 0021](adr/0021-a-local-http-api-with-guards.md)) |
 | Stage discovery | `~/Library/Application Support/glaze-stage/apps/<identifier>.json` | the debug identifier | `stage/discovery.rs` ([stage.md](stage.md)) |
 | Signing certificate | `DAYBOOK_SIGN_IDENTITY`, else a valid Apple Development certificate, else `Daybook Local Signing` in the login keychain; hardened runtime with `src-tauri/entitlements.plist` | the same certificate | `scripts/create-signing-cert.sh`, `scripts/sign-app.sh`; `tauri.conf.json` `bundle.macOS.signingIdentity: "-"` (ad hoc at build time, re-signed by the scripts). The grant for Accessibility, Calendars and Automation belongs to identifier + certificate ([testing.md](testing.md#signing)) |
-| Env vars | `DAYBOOK_SIGN_IDENTITY` | also `DAYBOOK_WINDOW_FRAME`, `DAYBOOK_BACKGROUND`, `DAYBOOK_DEMO_EVENTS`, `DAYBOOK_REAL_CALENDAR`, `DAYBOOK_NOTIFICATIONS`, `DAYBOOK_DEV_TERMINAL` | `scripts/sign-app.sh`; `dev.rs` `PREFIX` with Burrow's `dev` (compiled into debug builds only); `scripts/dev/launch.sh` |
+| Env vars | `DAYBOOK_SIGN_IDENTITY` | also `DAYBOOK_WINDOW_FRAME`, `DAYBOOK_BACKGROUND`, `DAYBOOK_DEMO_EVENTS`, `DAYBOOK_REAL_CALENDAR`, `DAYBOOK_NOTIFICATIONS`, `DAYBOOK_TASKBOARD_CURRENT`, `DAYBOOK_DEV_TERMINAL` | `scripts/sign-app.sh`; `dev.rs` `PREFIX` with Burrow's `dev` (compiled into debug builds only); `scripts/dev/launch.sh` |
 | Store on `window` | none | `window.daybook` (`VITE_DEV_HOOKS=1`) | `src/main.tsx`, `src/vite-env.d.ts`, the dev scripts |
 | Icons | the prototype's app icon | the same | `src-tauri/icons/` generated with `bun tauri icon <1024px png>` (only the desktop files are kept); tray template images in `src-tauri/icons/tray/` |
 | Author, license | Philipp Stracker, MIT | | `Cargo.toml`, `package.json`, `LICENSE` |
@@ -76,7 +76,7 @@ launchd has a short one; `burrow_core::process::path_with_tools`, through `proce
 | `timetracker` (TimeTracker's CLI) | the timer, projects, recordings, suggestions, `show` | see [TimeTracker](#timetracker) |
 | `obsidian` (the Obsidian CLI) | creating today's note | `vault/obsidian.rs` `CANDIDATES` |
 | `launcher` (Project Launcher) | the Projects overlay, `projects:open:<id>` | `launcher/tool.rs` `TOOL`, `process::user_tool_folders` (`~/.local/bin`, `/usr/local/bin`, `/opt/homebrew/bin`) |
-| `taskboard` (Taskboard) | opening Jira issues (`open <KEY>`); without it they open in the browser | `jira/taskboard.rs` `TOOL`, `process::user_tool_folders` |
+| `taskboard` (Taskboard) | opening Jira issues (`open <KEY>`); without it they open in the browser; the open issue for the activity overlay (`current`) | `jira/taskboard.rs` `TOOL`, `process::user_tool_folders` |
 | `osascript` | Music (JXA), Chrome's and Arc's tabs for call detection | `music/script.rs`, `calls/probe.rs` |
 | `lsappinfo`, `pgrep`, `pmset`, `ps`, `ioreg` | call detection, the lock state | `calls/probe.rs`, `presence/native.rs` |
 | `open -b` | starting call apps before joining | `calls/join.rs` |

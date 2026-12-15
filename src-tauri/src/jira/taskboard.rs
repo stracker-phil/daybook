@@ -1,14 +1,21 @@
-//! The `taskboard` tool: opens an issue in Taskboard, which starts when it isn't running. A debug build opens
-//! the debug Taskboard through its link scheme instead (`DebugTaskboard`, ADR 0033).
+//! The `taskboard` tool: opens an issue in Taskboard, which starts when it isn't running, and names the issue
+//! open in it. A debug build opens the debug Taskboard through its link scheme instead (`DebugTaskboard`,
+//! ADR 0033).
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use super::key::exact_issue_key;
+use crate::error::AppError;
 use crate::process;
 
 const TOOL: &str = "taskboard";
 /// Long enough for Taskboard to start.
 const TIMEOUT: Duration = Duration::from_secs(10);
+/// Short: the activity overlay waits for the answer.
+const CURRENT_TIMEOUT: Duration = Duration::from_secs(2);
+/// Bounds what stray output costs before the key check.
+const MAX_CURRENT_LEN: usize = 32;
 
 /// Why Taskboard didn't open an issue.
 #[derive(Debug, Clone, PartialEq)]
@@ -40,6 +47,27 @@ impl Taskboard {
     pub fn is_installed(&self) -> bool {
         process::find_tool(&self.folders, TOOL).is_some()
     }
+
+    /// The issue open in Taskboard (`taskboard current`); `None` when it shows none, isn't running, or the
+    /// tool is missing or fails.
+    pub fn current(&self) -> Option<String> {
+        let tool = process::find_tool(&self.folders, TOOL)?;
+        process::run(&tool, &["current".to_string()], CURRENT_TIMEOUT)
+            .map_err(AppError::from)
+            .inspect_err(|e| log::warn!("Couldn't ask Taskboard for its issue ({:?})", e.kind()))
+            .ok()
+            .filter(|output| output.success)
+            .and_then(|output| current_key(&output.stdout))
+    }
+}
+
+/// The key in what `taskboard current` printed: one issue key or nothing.
+pub fn current_key(output: &str) -> Option<String> {
+    let text = output.trim();
+    if text.len() > MAX_CURRENT_LEN {
+        return None;
+    }
+    exact_issue_key(text)
 }
 
 impl IssueApp for Taskboard {
@@ -104,6 +132,67 @@ mod tests {
 
     fn script(body: &str) -> (tempfile::TempDir, Taskboard) {
         taskboard_with(&format!("#!/bin/sh\n{body}\n"), 0o755)
+    }
+
+    #[test]
+    fn the_current_issue_is_the_key_the_tool_prints_in_capitals() {
+        let (_dir, taskboard) = script("echo acme-42");
+
+        assert_eq!(taskboard.current(), Some("ACME-42".to_string()));
+    }
+
+    #[test]
+    fn the_tool_is_asked_for_current_with_no_other_argument() {
+        let (_dir, taskboard) =
+            script(r#"[ "$1" = current ] && [ $# -eq 1 ] && echo QRS-1 || echo wrong"#);
+
+        assert_eq!(taskboard.current(), Some("QRS-1".to_string()));
+    }
+
+    #[test]
+    fn no_current_issue_without_the_tool() {
+        let dir = tempfile::tempdir().unwrap();
+        let taskboard = Taskboard::new(vec![dir.path().to_path_buf()]);
+
+        assert_eq!(taskboard.current(), None);
+    }
+
+    #[test]
+    fn no_current_issue_when_the_tool_prints_nothing() {
+        let (_dir, taskboard) = script("exit 0");
+
+        assert_eq!(taskboard.current(), None);
+    }
+
+    #[test]
+    fn no_current_issue_when_the_tool_fails_even_with_a_key_on_stdout() {
+        let (_dir, taskboard) = script("echo ACME-42\nexit 1");
+
+        assert_eq!(taskboard.current(), None);
+    }
+
+    #[test]
+    fn no_current_issue_when_the_tool_prints_something_else() {
+        let (_dir, taskboard) = script("echo 'not a key'");
+
+        assert_eq!(taskboard.current(), None);
+    }
+
+    #[test]
+    fn the_key_of_an_output_is_trimmed_and_must_be_the_only_thing_in_it() {
+        let too_long = format!("ACME-{}", "1".repeat(28));
+        let longest = format!("ACME-{}", "1".repeat(27));
+        for (output, expected) in [
+            ("ACME-42\n", Some("ACME-42".to_string())),
+            ("  qrs-1  \n", Some("QRS-1".to_string())),
+            (longest.as_str(), Some(longest.to_uppercase())),
+            (too_long.as_str(), None),
+            ("", None),
+            ("ACME-42\nQRS-1\n", None),
+            ("42", None),
+        ] {
+            assert_eq!(current_key(output), expected, "{output:?}");
+        }
     }
 
     #[test]

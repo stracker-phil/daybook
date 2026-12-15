@@ -7,7 +7,7 @@ use super::current::KeptActivity;
 use super::pick::{ActivityPick, Plan, plan};
 use super::session::ActivityMode;
 use super::suggest::{self, LiveCall, Suggestion, SuggestionInput};
-use super::{offered, recent, recent_timers, since_timer_started};
+use super::{offered, recent, recent_timers, since_timer_started, timer_note};
 use crate::error::AppResult;
 use crate::state::AppState;
 use crate::store::settings::Project;
@@ -29,6 +29,8 @@ pub async fn activity_suggestions(app: AppHandle) -> Vec<Suggestion> {
     let call = calls::active(&app);
     let recent = recent::recent_activities(&recent_timers(&app).await, &offered);
     let tickets = jira::today_tickets(&app);
+    let taskboard_issue = jira::taskboard_issue(&app).await;
+    let timer_note = timer_note(&app);
     suggest::activity_suggestions(&SuggestionInput {
         live_call: call.as_ref().map(|call| LiveCall {
             app: &call.app,
@@ -39,6 +41,8 @@ pub async fn activity_suggestions(app: AppHandle) -> Vec<Suggestion> {
         now,
         tickets: &tickets,
         recent: &recent,
+        taskboard_issue: taskboard_issue.as_deref(),
+        timer_note: timer_note.as_deref(),
         projects: &offered,
     })
 }

@@ -84,7 +84,10 @@ Oscorp · QRS-6805?" for a check-in, from the current activity), the current con
 `timerRow` when it links more than one, the project, timer project and note picked first (the prefill's, else the
 timer's, else the kept activity's). `activity_suggestions` (`suggest.rs`, pure) lists the live call, today's events
 since the timer started (at most 3), today's Jira tickets and recent timers (`recent.rs`; a pick
-fills the Daybook project, the timer project, the note and the tag).
+fills the Daybook project, the timer project, the note and the tag). The issue open in Taskboard
+(`jira::taskboard_issue`: `taskboard current`, asked on the blocking pool each time the overlay loads its
+suggestions, only with the Jira feature) heads the recent timers as `<key> · Taskboard` unless the running
+timer's note already contains the key; a pick fills only the note.
 
 **Recent timers** (`timetracker/latest.rs`): TimeTracker runs a timer Daybook starts as a stored suggestion
 until the owner approves it (its ADR 0041), and `timer recent` lists only recordings. So `latest::recent`

@@ -139,6 +139,12 @@ fn since_timer_started(app: &AppHandle, now: NaiveDateTime) -> NaiveDateTime {
         .map_or(now, |started| started.with_timezone(&Local).naive_local())
 }
 
+fn timer_note(app: &AppHandle) -> Option<String> {
+    timetracker::tracking(app)
+        .timer
+        .and_then(|timer| timer.note)
+}
+
 pub fn kept(app: &AppHandle) -> Option<KeptActivity> {
     let state = app.state::<AppState>();
     state.current_activity.get(state.notes.today())
