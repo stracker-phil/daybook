@@ -350,7 +350,7 @@ describe("ActivityView", () => {
       it("is sent with the picked timer project", async () => {
         await renderView();
         await keys(withAltMeta("ArrowRight") + "{Enter}");
-        expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: "zeno", note: "QRS-1 review", tag: null });
+        expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: "zeno", note: "QRS-1 review", tag: null, noTimer: false });
       });
 
       it("is taken from the keyboard so the caret stays put", async () => {
@@ -512,7 +512,7 @@ describe("ActivityView", () => {
     it("sends the shown project, timer project and note with the session's tag while they stay", async () => {
       await renderView();
       await keys("{Enter}");
-      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: "qrs", note: "QRS-1 review", tag: "t-session" });
+      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: "qrs", note: "QRS-1 review", tag: "t-session", noTimer: false });
     });
 
     it("sends the mode of the session", async () => {
@@ -525,88 +525,135 @@ describe("ActivityView", () => {
       await renderView();
       await userEvent.clear(input());
       await userEvent.type(input(), "QRS-1 review  {Enter}");
-      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: "qrs", note: "QRS-1 review  ", tag: "t-session" });
+      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: "qrs", note: "QRS-1 review  ", tag: "t-session", noTimer: false });
     });
 
     it("drops the session's tag for another note on the same timer project", async () => {
       await renderView();
       await userEvent.clear(input());
       await userEvent.type(input(), "Something else{Enter}");
-      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: "qrs", note: "Something else", tag: null });
+      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: "qrs", note: "Something else", tag: null, noTimer: false });
     });
 
     it("sends the raw None choice of a project with several links, with the session's tag while it stays", async () => {
       await renderView({ ttProjectId: null });
       await keys("{Enter}");
-      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: null, note: "QRS-1 review", tag: "t-session" });
+      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: null, note: "QRS-1 review", tag: "t-session", noTimer: false });
     });
 
     it("sends the raw choice of a project with several links", async () => {
       await renderView({ ttProjectId: null });
       await keys("{Alt>}2{/Alt}{Enter}");
-      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: "zeno", note: "QRS-1 review", tag: null });
+      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: "zeno", note: "QRS-1 review", tag: null, noTimer: false });
     });
 
     it("sends the picked timer project without a tag and keeps the note", async () => {
       await renderView();
       await keys("{Alt>}2{/Alt}{Enter}");
-      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: "zeno", note: "QRS-1 review", tag: null });
+      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: "zeno", note: "QRS-1 review", tag: null, noTimer: false });
     });
 
     it("sends no timer project with None, keeping project and note", async () => {
       await renderView();
       await keys("{Alt>}0{/Alt}{Enter}");
-      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: null, note: "QRS-1 review", tag: null });
+      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: null, note: "QRS-1 review", tag: null, noTimer: false });
     });
 
     it("sends no timer project after the project changes and back to a project with several links", async () => {
       await renderView();
       await keys("{Meta>}2{/Meta}{Meta>}1{/Meta}{Enter}");
-      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: null, note: "QRS-1 review", tag: null });
+      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: null, note: "QRS-1 review", tag: null, noTimer: false });
     });
 
     it("sends no timer choice for a project with one link, since its row is hidden", async () => {
       await renderView();
       await keys("{Meta>}2{/Meta}{Enter}");
-      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Private", ttProjectId: null, note: "QRS-1 review", tag: null });
+      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Private", ttProjectId: null, note: "QRS-1 review", tag: null, noTimer: false });
     });
 
     it("sends no timer project for a project without links", async () => {
       await renderView();
       await keys("{Meta>}3{/Meta}{Enter}");
-      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Acme", ttProjectId: null, note: "QRS-1 review", tag: null });
+      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Acme", ttProjectId: null, note: "QRS-1 review", tag: null, noTimer: false });
     });
 
     it("sends a highlighted recent timer with its project, timer project, note and tag", async () => {
       await renderView();
       await keys("{ArrowDown}{ArrowDown}{ArrowDown}{Enter}");
-      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: "zeno", note: "Lunch talk", tag: "t-recent" });
+      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: "zeno", note: "Lunch talk", tag: "t-recent", noTimer: false });
     });
 
     it("sends a suggestion without a project with your project and timer", async () => {
       await renderView({ ttProjectId: "zeno" }, [suggestion({ group: "meetings", note: "Call", display: "Call" })]);
       await keys("{ArrowDown}{Enter}");
-      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: "zeno", note: "Call", tag: null });
+      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: "zeno", note: "Call", tag: null, noTimer: false });
     });
 
     it("drops a recent timer's tag as soon as you edit its note", async () => {
       await renderView();
       await keys("{ArrowDown}{ArrowDown}{ArrowDown}");
       await keys("x{Enter}");
-      expect(mocked.activitySubmit).toHaveBeenLastCalledWith("switch", { project: "Oscorp", ttProjectId: "zeno", note: "Lunch talkx", tag: null });
+      expect(mocked.activitySubmit).toHaveBeenLastCalledWith("switch", { project: "Oscorp", ttProjectId: "zeno", note: "Lunch talkx", tag: null, noTimer: false });
     });
 
     it("drops a recent timer's tag when you pick another timer project", async () => {
       await renderView();
       await keys("{ArrowDown}{ArrowDown}{ArrowDown}");
       await keys("{Alt>}1{/Alt}{Enter}");
-      expect(mocked.activitySubmit).toHaveBeenLastCalledWith("switch", { project: "Oscorp", ttProjectId: "qrs", note: "Lunch talk", tag: null });
+      expect(mocked.activitySubmit).toHaveBeenLastCalledWith("switch", { project: "Oscorp", ttProjectId: "qrs", note: "Lunch talk", tag: null, noTimer: false });
     });
 
     it("starts a clicked suggestion", async () => {
       await renderView();
       await userEvent.click(screen.getByRole("option", { name: "Oscorp · Lunch talk" }));
-      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: "zeno", note: "Lunch talk", tag: "t-recent" });
+      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: "zeno", note: "Lunch talk", tag: "t-recent", noTimer: false });
+    });
+  });
+
+  describe("submitting without a timer", () => {
+    const withoutTimer = "{Shift>}{Meta>}{Enter}{/Meta}{/Shift}";
+
+    it("⇧⌘↵ sends the shown project, timer project, note and tag with noTimer", async () => {
+      await renderView();
+      await keys(withoutTimer);
+      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: "qrs", note: "QRS-1 review", tag: "t-session", noTimer: true });
+    });
+
+    it("sends the project with one TimeTracker link", async () => {
+      await renderView();
+      await keys("{Meta>}2{/Meta}" + withoutTimer);
+      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Private", ttProjectId: null, note: "QRS-1 review", tag: null, noTimer: true });
+    });
+
+    it("sends the picked timer project of a project with several links", async () => {
+      await renderView();
+      await keys("{Alt>}2{/Alt}" + withoutTimer);
+      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", { project: "Oscorp", ttProjectId: "zeno", note: "QRS-1 review", tag: null, noTimer: true });
+    });
+
+    it("sends the mode of the session", async () => {
+      await renderView({ mode: "checkin" });
+      await keys(withoutTimer);
+      expect(mocked.activitySubmit).toHaveBeenCalledWith("checkin", expect.objectContaining({ project: "Oscorp", noTimer: true }));
+    });
+
+    it.each([
+      ["↵", {}],
+      ["⇧⌘↵", { shiftKey: true, metaKey: true }],
+    ])("sends nothing for a held %s", async (_, modifiers) => {
+      await renderView();
+      expect(fireEvent.keyDown(input(), { key: "Enter", repeat: true, ...modifiers })).toBe(false);
+      expect(mocked.activitySubmit).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["↵", "{Enter}"],
+      ["⌘↵", "{Meta>}{Enter}{/Meta}"],
+      ["⇧↵", "{Shift>}{Enter}{/Shift}"],
+    ])("%s still starts the timer", async (_, pressedKeys) => {
+      await renderView();
+      await keys(pressedKeys);
+      expect(mocked.activitySubmit).toHaveBeenCalledWith("switch", expect.objectContaining({ noTimer: false }));
     });
   });
 
@@ -617,6 +664,11 @@ describe("ActivityView", () => {
       expect(hintKeys("Suggestions")).toEqual(["↑", "↓"]);
       expect(hintKeys("Start")).toEqual(["↵"]);
       expect(hintKeys("Cancel")).toEqual(["esc"]);
+    });
+
+    it("lists ⇧⌘↵ as Without timer", async () => {
+      await renderView();
+      expect(hintKeys("Without timer")).toEqual(["⇧", "⌘", "↵"]);
     });
 
     it("leaves out the next project with a single project", async () => {

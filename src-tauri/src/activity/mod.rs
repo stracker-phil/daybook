@@ -34,7 +34,7 @@ use crate::lock::{ClearOnDrop, MutexExt};
 use crate::state::AppState;
 use crate::store::settings::{Feature, Project, Settings, Status};
 use crate::timetracker::reply::{RecentTimer, TimerState};
-use crate::timetracker::{self, TtState, latest};
+use crate::timetracker::{self, TtState, client, latest};
 use crate::tools::RecentActivity;
 use crate::{calls, presence, status, tray, window};
 
@@ -339,6 +339,14 @@ async fn toggle_pause(app: &AppHandle) -> AppResult<()> {
     Ok(())
 }
 
+/// Stops TimeTracker's running timer, so its recording can be finished; the current activity stays.
+async fn stop_timer(app: &AppHandle) -> AppResult<()> {
+    if timetracker::tracking(app).timer.is_none() {
+        return Ok(());
+    }
+    timetracker::blocking(app, |tool| client::stop(tool)).await
+}
+
 pub fn register(bus: &mut CommandBus<AppHandle>) {
     bus.add(
         Command::new("activity:showTab", "Day Activity")
@@ -359,6 +367,11 @@ pub fn register(bus: &mut CommandBus<AppHandle>) {
                 let prefill = prefill::parse_prefill(&argument);
                 open(&app, ActivityMode::Switch, Some(prefill)).await
             }),
+    );
+    bus.add(
+        Command::new("timer:stop", "Stop Timer")
+            .help("Stop TimeTracker's running timer; the activity stays")
+            .run(|app| async move { stop_timer(&app).await }),
     );
     bus.add(
         Command::new("checkin:pause", "Pause Check-ins Today")

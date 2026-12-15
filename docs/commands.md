@@ -86,6 +86,7 @@ adds the hidden Stage spellings `app:showWindow`, `app:toggleWindow`, `view:pale
 | `timetracker:show`, `timetracker:show:<day>` | Open in TimeTracker | `timetracker show [day]` ([timetracker.md](timetracker.md)) |
 | `activity:showTab` | Day Activity | the Daybook window's Activity tab: TimeTracker's day ([timetracker.md](timetracker.md#the-activity-tab)) |
 | `activity:switch` | Log Activity… | the `activity` overlay (⌘F2) |
+| `timer:stop` | Stop Timer | stops TimeTracker's running timer; the current activity stays (tray while a timer runs) |
 | `activity:prefill:<…>` | Log Activity… with this filled in | family; choices: recent timers |
 | `checkin:pause` | Pause Check-ins Today | toggles today's pause |
 | `status:working`, `status:break`, `status:off` | Change Status to … | needs a vault; the status overlay with that status picked (`status/`) |

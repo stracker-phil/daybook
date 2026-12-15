@@ -7,7 +7,7 @@ use crate::store::settings::{Feature, ToolId};
 use crate::tools::TtState;
 
 /// What the timer runs on (or the activity picked without one), Log Activity (with the recent
-/// timers) and, with check-ins, their pause.
+/// timers), Stop Timer while one runs and, with check-ins, their pause.
 pub(super) fn activity_entries(input: &MenuInput) -> Vec<MenuEntry> {
     let state = input.state;
     if !state.has_feature(Feature::Status) {
@@ -27,6 +27,9 @@ pub(super) fn activity_entries(input: &MenuInput) -> Vec<MenuEntry> {
     );
     let mut entries = vec![MenuEntry::Info(timer_label)];
     entries.extend(with_choices("Log Activity", log, ToolId::Activity, input));
+    if state.tt == TtState::Available && state.timer.is_some() {
+        entries.push(command("Stop Timer", "timer:stop", ""));
+    }
     if state.check_in_minutes > 0 {
         entries.push(MenuEntry::Checkbox {
             label: "Pause Check-ins Today".into(),
@@ -139,6 +142,40 @@ mod tests {
                         },
                     ],
                 },
+            ]
+        );
+    }
+
+    #[test]
+    fn stop_timer_follows_log_activity_only_while_a_timer_runs() {
+        let running = TimerView {
+            project: "Oscorp".into(),
+            note: "QRS-6805 review".into(),
+        };
+        let stop = MenuEntry::Command {
+            label: "Stop Timer".into(),
+            command: "timer:stop".into(),
+            shortcut: None,
+            enabled: true,
+        };
+        for (tt, timer, offered) in [
+            (TtState::Available, Some(running.clone()), true),
+            (TtState::Available, None, false),
+            (TtState::NotRunning, Some(running.clone()), false),
+            (TtState::Missing, None, false),
+        ] {
+            assert_eq!(
+                entries(&state_with(tt, timer.clone())).contains(&stop),
+                offered,
+                "{tt:?} {timer:?}"
+            );
+        }
+        assert_eq!(
+            entries(&state_with(TtState::Available, Some(running))),
+            vec![
+                MenuEntry::Info("Oscorp · QRS-6805 review".into()),
+                log_activity(None),
+                stop,
             ]
         );
     }

@@ -36,7 +36,11 @@ note: string,
 /**
  * The picked recent timer's tag, or the session's while its project and note stay.
  */
-tag: string | null, };
+tag: string | null, 
+/**
+ * No timer, whatever the project links; a running one stops.
+ */
+noTimer: boolean, };
 
 export type ActivityProject = { name: string, 
 /**

@@ -102,7 +102,8 @@ project and a note) and the **timer** (a TimeTracker project, or none). The proj
 | one | always a timer on it |
 | several | the one picked in the timer row, or "None" (the default) for no timer |
 
-↵ (`activity_submit`, `pick.rs` `plan`, done by `commands::submit_pick`):
+↵ (`activity_submit`, `pick.rs` `plan`, done by `commands::submit_pick`; ⇧⌘↵ sends `noTimer`, so the pick has no
+timer whatever its project links):
 - a timer project: `timer start <ttProjectId> --note=<note> [--tag=<tag>]` (the tag carried over, so TimeTracker
   continues today's recording);
 - no timer (`Plan::NoTimer`): `timer stop` when one runs, else nothing;
@@ -135,7 +136,8 @@ again. The overlay's 60 s timeout counts only while it has focus and confirms no
 
 Recent timers are cached: the overlay asks again after 4 s, the tray, rail and palette after a minute; any timer
 change drops the cache. The tray's Activity part (`menu/activity.rs`) shows the timer or TimeTracker's state, "Log
-Activity…" (with recent timers as a submenu) and the pause checkbox.
+Activity…" (with recent timers as a submenu), "Stop Timer" while a timer runs (`timer:stop`: `timer stop`, so the
+recording can be finished; the current activity stays) and the pause checkbox.
 
 ## The status drives the timer
 

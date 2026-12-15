@@ -140,6 +140,7 @@ mod tests {
             tt_project_id: tt_project.map(str::to_string),
             note: note.into(),
             tag: None,
+            no_timer: false,
         }
     }
 
@@ -310,6 +311,27 @@ mod tests {
             assert_eq!(plan, Plan::NoTimer, "{label}");
             assert_eq!(tt.calls(), vec![vec!["timer", "stop", "--json"]], "{label}");
         }
+    }
+
+    #[test]
+    fn a_pick_without_a_timer_stops_the_running_one_and_starts_nothing() {
+        let tt = Fake::answering(0, "", "");
+        let timer = running();
+        let pick = ActivityPick {
+            no_timer: true,
+            ..pick(None, "QRS-6805 review")
+        };
+        let plan = submit_pick(
+            &tt,
+            ActivityMode::Switch,
+            &pick,
+            None,
+            &links(&["tt1"]),
+            Some(&timer),
+        )
+        .unwrap();
+        assert_eq!(plan, Plan::NoTimer);
+        assert_eq!(tt.calls(), vec![vec!["timer", "stop", "--json"]]);
     }
 
     #[test]

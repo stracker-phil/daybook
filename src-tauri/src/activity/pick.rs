@@ -1,6 +1,6 @@
 //! What ↵ in the activity overlay does with TimeTracker: the picked Daybook project's links decide the
-//! timer (none: no timer; one: always that one; several: the picked one or none). Nothing for a
-//! check-in that keeps what runs. Pure.
+//! timer (none: no timer; one: always that one; several: the picked one or none), unless the pick asks
+//! for none. Nothing for a check-in that keeps what runs. Pure.
 
 use serde::Deserialize;
 use ts_rs::TS;
@@ -23,6 +23,9 @@ pub struct ActivityPick {
     pub note: String,
     /// The picked recent timer's tag, or the session's while its project and note stay.
     pub tag: Option<String>,
+    /// No timer, whatever the project links; a running one stops.
+    #[serde(default)]
+    pub no_timer: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -97,6 +100,9 @@ pub fn plan(
     if check_in && confirms(pick, current, links, timer) {
         return Plan::Unchanged;
     }
+    if pick.no_timer {
+        return without_timer(check_in, timer);
+    }
     let Some(project_id) = timer_project(links, pick.tt_project_id.as_deref()) else {
         return without_timer(check_in, timer);
     };
@@ -123,6 +129,14 @@ mod tests {
             tt_project_id: tt_project.map(str::to_string),
             note: note.into(),
             tag: tag.map(str::to_string),
+            no_timer: false,
+        }
+    }
+
+    fn pick_without_timer(tt_project: Option<&str>, note: &str) -> ActivityPick {
+        ActivityPick {
+            no_timer: true,
+            ..pick(tt_project, note, None)
         }
     }
 
@@ -435,7 +449,83 @@ mod tests {
                 tt_project_id: None,
                 note: String::new(),
                 tag: None,
+                no_timer: false,
             }
         );
+    }
+
+    #[test]
+    fn a_pick_reads_no_timer_from_its_camel_case_field() {
+        let parsed: ActivityPick =
+            serde_json::from_value(json!({ "project": "Hobby", "note": "", "noTimer": true }))
+                .unwrap();
+        assert!(parsed.no_timer);
+    }
+
+    #[test]
+    fn a_single_link_starts_no_timer_when_the_pick_asks_for_none() {
+        let running = timer("sdk", Some("QRS-1"), None);
+        let plan = plan(
+            ActivityMode::Switch,
+            &pick_without_timer(None, "QRS-1"),
+            None,
+            &ids(&["sdk"]),
+            Some(&running),
+        );
+        assert_eq!(plan, Plan::NoTimer);
+    }
+
+    #[test]
+    fn several_links_with_a_picked_timer_start_none_when_the_pick_asks_for_none() {
+        let links = ids(&["sdk", "apollo"]);
+        let running = timer("sdk", Some("QRS-1"), None);
+        for timer in [None, Some(&running)] {
+            let plan = plan(
+                ActivityMode::Switch,
+                &pick_without_timer(Some("apollo"), "QRS-1"),
+                None,
+                &links,
+                timer,
+            );
+            assert_eq!(plan, Plan::NoTimer, "{}", timer.is_some());
+        }
+    }
+
+    #[test]
+    fn a_check_in_asking_for_no_timer_changes_nothing_when_none_runs() {
+        let plan = plan(
+            ActivityMode::Checkin,
+            &pick_without_timer(None, "QRS-1"),
+            None,
+            &ids(&["sdk"]),
+            None,
+        );
+        assert_eq!(plan, Plan::Unchanged);
+    }
+
+    #[test]
+    fn a_check_in_asking_for_no_timer_stops_the_running_one() {
+        let running = timer("sdk", Some("QRS-1"), None);
+        let plan = plan(
+            ActivityMode::Checkin,
+            &pick_without_timer(None, "QRS-1"),
+            None,
+            &ids(&["sdk"]),
+            Some(&running),
+        );
+        assert_eq!(plan, Plan::NoTimer);
+    }
+
+    #[test]
+    fn a_check_in_confirmed_as_it_opened_stays_unchanged_even_with_no_timer_asked() {
+        let running = timer("sdk", Some("QRS-1"), None);
+        let plan = plan(
+            ActivityMode::Checkin,
+            &pick_without_timer(None, "QRS-1"),
+            Some(&kept("QRS-1")),
+            &ids(&["sdk"]),
+            Some(&running),
+        );
+        assert_eq!(plan, Plan::Unchanged);
     }
 }

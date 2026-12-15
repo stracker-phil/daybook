@@ -94,7 +94,7 @@ export function ActivityView({ session }: { session: ActivitySession }) {
     setError(state ? null : failure.message);
   };
 
-  const submit = (text: string, pick: Pick, from: ActivitySuggestion | null) => {
+  const submit = (text: string, pick: Pick, from: ActivitySuggestion | null, noTimer = false) => {
     // Without the timer row there is no choice to send.
     const timerRow = session.projects.some((project) => project.name === pick.project && project.timerRow);
     // A tag goes along only while project, timer choice and note are what its suggestion (or the prefill) set.
@@ -104,7 +104,7 @@ export function ActivityView({ session }: { session: ActivitySession }) {
       source.ttProjectId === pick.ttProjectId &&
       source.note.trim() === text.trim();
     api
-      .activitySubmit(session.mode, { project: pick.project, ttProjectId: timerRow ? pick.ttProjectId : null, note: text, tag: keepsTag ? source.tag : null })
+      .activitySubmit(session.mode, { project: pick.project, ttProjectId: timerRow ? pick.ttProjectId : null, note: text, tag: keepsTag ? source.tag : null, noTimer })
       .catch(failed);
   };
 
@@ -153,13 +153,14 @@ export function ActivityView({ session }: { session: ActivitySession }) {
     },
     pickProject,
     pickTimer,
-    submit: () => submit(note, shown, picked ?? origin),
+    submit: (withoutTimer) => submit(note, shown, picked ?? origin, withoutTimer),
   });
 
   const hints: PanelHint[] = [
     ...(names.length > 1 ? [{ keys: ["⇥"], label: "Next project" }] : []),
     { keys: ["↑", "↓"], label: "Suggestions" },
     { keys: ["↵"], label: unchanged ? "Still on it" : "Start" },
+    { keys: ["⇧", "⌘", "↵"], label: "Without timer" },
     ESCAPE_HINT,
   ];
 

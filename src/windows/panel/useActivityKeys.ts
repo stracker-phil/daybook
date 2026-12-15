@@ -49,11 +49,11 @@ interface ActivityKeys {
   highlight: (index: number) => void;
   pickProject: (name: string) => void;
   pickTimer: (id: string | null) => void;
-  submit: () => void;
+  submit: (withoutTimer: boolean) => void;
 }
 
 /**
- * The note field's keys: ↑↓ suggestions, ⌘1–9, ⌘←→ and Tab the project, ⌥0–9 and ⌥⌘←→ the timer, ↵ submits.
+ * The note field's keys: ↑↓ suggestions, ⌘1–9, ⌘←→ and Tab the project, ⌥0–9 and ⌥⌘←→ the timer, ↵ submits, ⇧⌘↵ without a timer.
  * ⌘←→ moves the caret as usual while there is nothing to switch; ⌥←→ always jumps words.
  */
 export function useActivityKeys({ items, current, projects, project, timers, pickedTimer, highlight, pickProject, pickTimer, submit }: ActivityKeys) {
@@ -87,7 +87,7 @@ export function useActivityKeys({ items, current, projects, project, timers, pic
       if (projects.length > 1) pickProject(stepped(projects, project, e.shiftKey ? -1 : 1));
     } else if (e.key === "Enter") {
       e.preventDefault();
-      submit();
+      if (!e.repeat) submit(e.shiftKey && e.metaKey);
     }
   };
 }

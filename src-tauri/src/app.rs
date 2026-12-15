@@ -308,6 +308,7 @@ mod tests {
             "rail:toggle",
             "music:pause",
             "checkin:pause",
+            "timer:stop",
             "notifications:fix",
         ] {
             assert!(!flags_of(&commands, id).navigates, "{id}");
