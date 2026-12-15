@@ -1,6 +1,7 @@
-/* The dark sidebar, as the prototype draws it: #212121 with white labels and icons. */
+/* The dark sidebar, as the prototype draws it: #212121 tinted toward the app hue, with white labels and icons. */
 [data-scheme="default"], [data-scheme="dark"] {
-  --sidebar-bg: #212121;
+  /* #212121's lightness, with 12% of the app hue's chroma */
+  --sidebar-bg: oklch(from var(--app-hue) 0.2478 calc(c * 0.12) h);
   --sidebar-text: #ffffff;
   --sidebar-strong: #ffffff;
   --sidebar-muted: #b1b1b1;

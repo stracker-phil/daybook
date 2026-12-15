@@ -28,8 +28,10 @@ pub enum PaletteKind {
 pub struct PaletteEntry {
     pub kind: PaletteKind,
     pub label: String,
-    /// Dimmed after the label: where a link belongs, or "Current".
+    /// Dimmed after the label: where a link belongs.
     pub detail: String,
+    /// The current status, context or playlist: a check at the row's end.
+    pub checked: bool,
     /// A global shortcut in Settings notation.
     pub shortcut: Option<String>,
     pub command: String,
@@ -125,11 +127,8 @@ fn command_entry(item: Flat, path: Vec<String>) -> PaletteEntry {
     PaletteEntry {
         kind: PaletteKind::Command,
         label: label.join(": "),
-        detail: if item.checked {
-            "Current".into()
-        } else {
-            String::new()
-        },
+        detail: String::new(),
+        checked: item.checked,
         shortcut: item.shortcut,
         command: item.command,
     }
@@ -137,18 +136,16 @@ fn command_entry(item: Flat, path: Vec<String>) -> PaletteEntry {
 
 /// A link, project, playlist or context is named by itself; a link's group goes into the detail.
 fn named_entry(item: Flat, kind: PaletteKind, path: Vec<String>) -> PaletteEntry {
-    let mut detail = if kind == PaletteKind::Link {
+    let detail = if kind == PaletteKind::Link {
         path
     } else {
         Vec::new()
     };
-    if item.checked {
-        detail.push("Current".into());
-    }
     PaletteEntry {
         kind,
         label: item.label,
         detail: detail.join(" · "),
+        checked: item.checked,
         shortcut: None,
         command: item.command,
     }
@@ -171,6 +168,7 @@ fn direct(state: &ToolState, hotkeys: &Hotkeys) -> Vec<PaletteEntry> {
         kind: PaletteKind::Command,
         label: label.into(),
         detail: String::new(),
+        checked: false,
         shortcut: (!shortcut.is_empty()).then(|| shortcut.to_string()),
         command: id.into(),
     };
@@ -275,8 +273,16 @@ mod tests {
             kind,
             label: label.into(),
             detail: detail.into(),
+            checked: false,
             shortcut: shortcut.map(String::from),
             command: command.into(),
+        }
+    }
+
+    fn checked(entry: PaletteEntry) -> PaletteEntry {
+        PaletteEntry {
+            checked: true,
+            ..entry
         }
     }
 
@@ -321,8 +327,14 @@ mod tests {
             ))
         );
         assert_eq!(
-            find(&entries, "status:working").map(|e| e.detail.as_str()),
-            Some("Current")
+            find(&entries, "status:working"),
+            Some(&checked(entry(
+                PaletteKind::Command,
+                "Status: Working",
+                "",
+                None,
+                "status:working"
+            )))
         );
         let on_break = ToolState {
             status: Some(Status::Break),
@@ -330,12 +342,24 @@ mod tests {
         };
         let entries = list(&on_break);
         assert_eq!(
-            find(&entries, "status:break").map(|e| e.detail.as_str()),
-            Some("Current")
+            find(&entries, "status:break"),
+            Some(&checked(entry(
+                PaletteKind::Command,
+                "Status: Break",
+                "",
+                None,
+                "status:break"
+            )))
         );
         assert_eq!(
-            find(&entries, "status:working").map(|e| e.detail.as_str()),
-            Some("")
+            find(&entries, "status:working"),
+            Some(&entry(
+                PaletteKind::Command,
+                "Status: Working",
+                "",
+                None,
+                "status:working"
+            ))
         );
     }
 
@@ -354,13 +378,13 @@ mod tests {
         );
         assert_eq!(
             find(&entries, "music:play:cell"),
-            Some(&entry(
+            Some(&checked(entry(
                 PaletteKind::Music,
                 "Cell",
-                "Current",
+                "",
                 None,
                 "music:play:cell"
-            ))
+            )))
         );
         assert_eq!(
             find(&entries, "projects:open:p1"),
@@ -374,13 +398,13 @@ mod tests {
         );
         assert_eq!(
             find(&entries, "mode:work"),
-            Some(&entry(
+            Some(&checked(entry(
                 PaletteKind::Context,
                 "[W] Work",
-                "Current",
+                "",
                 None,
                 "mode:work"
-            ))
+            )))
         );
         assert_eq!(
             find(&entries, "mode:private"),
@@ -468,13 +492,13 @@ mod tests {
         );
         assert_eq!(
             find(&entries, "checkin:pause"),
-            Some(&entry(
+            Some(&checked(entry(
                 PaletteKind::Command,
                 "Pause Check-ins Today",
-                "Current",
+                "",
                 None,
                 "checkin:pause"
-            ))
+            )))
         );
         assert_eq!(find(&list(&fixture()), "checkin:pause"), None);
         assert_eq!(

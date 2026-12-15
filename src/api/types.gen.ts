@@ -903,9 +903,13 @@ export type OpenWith = { Zoom: AppRef | null, Teams: AppRef | null, Meet: AppRef
 
 export type PaletteEntry = { kind: PaletteKind, label: string, 
 /**
- * Dimmed after the label: where a link belongs, or "Current".
+ * Dimmed after the label: where a link belongs.
  */
 detail: string, 
+/**
+ * The current status, context or playlist: a check at the row's end.
+ */
+checked: boolean, 
 /**
  * A global shortcut in Settings notation.
  */

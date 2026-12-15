@@ -82,6 +82,7 @@
 .command-palette .palette-results > li.palette-section:not(:first-child) { margin-top: 16px; }
 .command-palette .palette-results > li.panel-empty { justify-content: center; padding: 24px 8px; color: var(--text-muted); }
 .command-palette .panel-footer-status:empty { display: none; }
+.palette-check { flex: none; color: var(--text-secondary); }
 .palette-detail { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
 .palette-prefix { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: none; background: none; color: inherit; font: inherit; cursor: default; }
 .palette-prefix:hover, .palette-prefix.on { color: var(--text); }

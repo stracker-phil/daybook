@@ -121,6 +121,7 @@ mod tests {
             kind,
             label: label.into(),
             detail: detail.into(),
+            checked: false,
             shortcut: None,
             command: format!("{kind:?}:{label}").to_lowercase(),
         }

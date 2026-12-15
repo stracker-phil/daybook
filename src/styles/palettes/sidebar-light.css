@@ -1,6 +1,7 @@
 /* The light sidebar of the Light scheme: macOS's light sidebar grey. */
 [data-scheme="light"] {
-  --sidebar-bg: #ebebeb;
+  /* #ebebeb's lightness, with 6% of the app hue's chroma */
+  --sidebar-bg: oklch(from var(--app-hue) 0.9401 calc(c * 0.06) h);
   --sidebar-text: #262626;
   --sidebar-strong: #000000;
   --sidebar-muted: #636363;

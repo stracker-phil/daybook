@@ -61,7 +61,7 @@ Inherited from Taskboard, for every control, list and overlay:
 - **Stable in time.** A view of one entity is keyed by it (`key={id}`), so a draft, a scroll position or an open
   form never shows under another; a list's state is keyed by id. The previous results stay while the next ones
   load, and ↵ waits for the new ones (the palette, Search, the quick-notes picker); an error leaves with the
-  thing it was about; a selection leaves with its rows.
+  thing it was about; a selection leaves with its rows; a "first open item" is pinned once it is shown.
 - **One action, one run.** A double click, a held key or the same action from a button, a key and the palette
   sends a write once: ↵ ignores `e.repeat`, and the in-flight guard sits in the action (the quick-notes picker's
   open, Music's play), not on the button.
@@ -260,7 +260,8 @@ appears outside them (`src/styles/colors.test.ts`).
 |---|---|---|---|
 | `--panel-bg` | `#ffffff` | `#1e1e1e` | content surface, the window background |
 | `--window-bg` | `#f5f5f5` | `#252525` | the window behind content; Burrow's scheme tiles |
-| `--settings-nav-bg` | `#f5f5f5` | `#252525` | the Settings page list, light in the Default scheme whatever `--window-bg` is |
+| `--app-hue` | `#af52de` | `#bf5af2` | Daybook's signature hue, Apple's purple ([ADR 0060](adr/0060-a-purple-sidebar-tells-daybook-apart.md)); only the sidebar and the Settings page list take it |
+| `--settings-nav-bg` | `#f5f5f5` tinted 6% toward `--app-hue` | `#252525` tinted 12% toward `--app-hue` | the Settings page list, light in the Default scheme whatever `--window-bg` is |
 | `--pop` | `#ffffff` | `#2c2c2c` | overlays |
 | `--text`, `--text-strong` | `#262626`, black | `#e6e6e6`, white | primary text (`--text-secondary`, `--text-muted` derive from it); titles and pressed segments |
 | `--fill-subtle`, `--fill-hover`, `--fill-pressed` | black at 3.5, 5.5 and 10% | white at 4.5, 8 and 14% | translucent fills over any surface: inset groups; hover bezels, the segmented track, search fields, key caps; pressed bezels, the switch track |
@@ -286,7 +287,7 @@ tone):
 
 | Token | Dark | Light | Role |
 |---|---|---|---|
-| `--sidebar-bg` | `#212121` | `#ebebeb` | the surface where it is opaque |
+| `--sidebar-bg` | `#212121` tinted 12% toward `--app-hue` | `#ebebeb` tinted 6% toward `--app-hue` | the surface where it is opaque. A tint keeps the grey's OKLCH lightness and takes that share of the hue's chroma (`oklch(from var(--app-hue) <L> calc(c * 0.12) h)`), so the contrast of text and hues stays as on the grey |
 | `--sidebar-text`, `--sidebar-strong` | white, white | `#262626`, black | entries and their icons, the arrows and the gear; the selected entry and the weekday |
 | `--sidebar-muted` | `#b1b1b1` | `#636363` | the date, meta, a row that only tells |
 | `--slack-pill-bg`, `-line`, `-text`, `-strong`, `-empty`, `--slack-active` | `#1a1d21`, white 15%, `#d1d2d3`, white, white 50%, `#59d499` | the same | the Slack status pill, as Slack draws it |
@@ -639,8 +640,9 @@ first character narrows to one group and lists all of it: `>` commands, `#` link
 `@` contexts; the footer has a button per prefix. With nothing found, a typed query reads "No results.", a
 prefix "No links match “…”." (or "No links yet." with the prefix alone) with Search All Groups, which keeps the
 words and drops the prefix; with nothing typed nothing is said. A command reads as its menu path (`Music: Pause`), with
-its global shortcut as a key cap; a link names its project as detail, a current context or playlist says
-"Current". Disabled commands are absent.
+its global shortcut as a key cap; a link names its project as detail, the current status, context or
+playlist has a check at the row's end. Disabled commands are absent. There are no recent searches: the empty
+palette already lists each group's first entries, and a prefix lists a whole group.
 
 ↑ ↓ move (wrapping) and scroll the row into view, ↵ or a click runs, Esc closes; a moving pointer highlights
 the row under it but never scrolls the list. A pick that brings a window or another app forward (the Daybook

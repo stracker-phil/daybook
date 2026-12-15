@@ -56,7 +56,7 @@ describe("PanelApp", () => {
       mocked.paletteQuery.mockResolvedValue({
         prefix: null,
         prefixes: [],
-        groups: [{ kind: "command", heading: "Commands", entries: [{ kind: "command", label: "Open Hub", detail: "", shortcut: null, command: "hub:open" }] }],
+        groups: [{ kind: "command", heading: "Commands", entries: [{ kind: "command", label: "Open Hub", detail: "", shortcut: null, command: "hub:open", checked: false }] }],
       });
       mocked.panelSession.mockResolvedValue(session("palette"));
       render(<PanelApp />);

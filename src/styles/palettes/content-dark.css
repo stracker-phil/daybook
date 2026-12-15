@@ -6,7 +6,10 @@
   --panel-bg: #1e1e1e;
   --window-bg: #252525;
   /* the Settings page list */
-  --settings-nav-bg: #252525;
+  /* Daybook's signature hue (systemPurple), which tints the sidebar and the Settings page list */
+  --app-hue: #bf5af2;
+  /* #252525's lightness, with 12% of the app hue's chroma */
+  --settings-nav-bg: oklch(from var(--app-hue) 0.2645 calc(c * 0.12) h);
   --pop: #2c2c2c;
   --shade: #000000;
   --text: #e6e6e6;

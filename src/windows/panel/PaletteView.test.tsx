@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -15,6 +15,7 @@ const entry = (label: string, command: string, patch: Partial<PaletteEntry> = {}
   detail: "",
   shortcut: null,
   command,
+  checked: false,
   ...patch,
 });
 
@@ -75,6 +76,23 @@ describe("PaletteView", () => {
       });
       render(<PaletteView />);
       expect(await screen.findByRole("img", { name: "⌃⌥⌘J" })).toBeInTheDocument();
+    });
+
+    it("marks only the checked entry with the Current check", async () => {
+      mocked.paletteQuery.mockResolvedValue({
+        ...ALL,
+        groups: [
+          {
+            kind: "command",
+            heading: "Commands",
+            entries: [entry("Light", "theme:light"), entry("Dark", "theme:dark", { checked: true })],
+          },
+        ],
+      });
+      render(<PaletteView />);
+      const dark = await option(/Dark/);
+      expect(within(dark).getByLabelText("Current")).toBeInTheDocument();
+      expect(within(screen.getByRole("option", { name: /Light/ })).queryByLabelText("Current")).not.toBeInTheDocument();
     });
 
     it("says so when typed text matches nothing", async () => {
