@@ -5,6 +5,7 @@
 
 use std::path::Path;
 
+use burrow_core::json_file::Loaded;
 use burrow_core::keybindings::{self, KeyDefaults, KeyEdit};
 
 use crate::error::{AppError, AppResult};
@@ -19,9 +20,16 @@ pub struct KeybindingsStore {
 impl KeybindingsStore {
     /// Reads bindings in any spelling and drops unreadable ones; the next change writes the stored form.
     pub fn open(dir: &Path) -> Self {
-        Self {
-            store: keybindings::KeybindingsStore::open(dir.join("keybindings.json"), &[]),
-        }
+        Self::open_reported(dir).0
+    }
+
+    /// [`open`](Self::open), and whether a broken file was moved aside.
+    pub fn open_reported(dir: &Path) -> (Self, Loaded) {
+        let (store, loaded) =
+            keybindings::KeybindingsStore::open_reported(dir.join("keybindings.json"), &[], |_| {
+                true
+            });
+        (Self { store }, loaded)
     }
 
     pub fn get(&self) -> Keybindings {

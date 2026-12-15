@@ -632,8 +632,9 @@ Burrow's log plugins (`burrow_tauri::log`, registered in this order): `private_l
 plugin from `log_builder_routing(action_log::TARGET, "Actions")` writes stdout and `Daybook.log`, rotating 3
 files of 5 MiB with local timestamps, and sends records with the target `actions` to `Actions.log` only
 ([Action log](#action-log)); `init_logging` sets the level: Info, or `--log-level` for that run; there is no
-setting. Nothing opens before them: the stores open in `after_logging`. A `settings.json` that was there and
-had to be moved aside (`AppState::open`) adds a launch notice, since it held the vault path. `open_log_folder` (Help → Open Log Folder) opens the
+setting. Nothing opens before them: the stores open in `after_logging`. A `settings.json` (it held the vault path)
+or `keybindings.json` (the owner's shortcuts, `KeybindingsStore::open_reported`) that had to be moved aside
+(`AppState::open`) adds a launch notice each. `open_log_folder` (Help → Open Log Folder) opens the
 folder. Text from `log_frontend_error` (target `frontend`) is cut to 4 KiB on a character boundary and its
 `\n`/`\r` escaped (`burrow_core::log_text::sanitize_log_text`), so the page cannot flood or forge log lines. Messages from other
 processes are logged by kind only (a malformed line by serde's error category and its length, a handler's error

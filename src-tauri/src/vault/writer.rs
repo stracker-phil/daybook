@@ -4,8 +4,8 @@
 
 use std::collections::HashMap;
 use std::fs;
-use std::io::{self, Write};
-use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+use std::io;
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
@@ -133,7 +133,7 @@ fn write_atomically(
     let name = file.file_name().unwrap_or_default().to_string_lossy();
     let tmp = dir.join(format!(".{name}.{}.tmp", uuid::Uuid::new_v4().simple()));
     let written = (|| {
-        write_new(&tmp, text.as_bytes(), mode)?;
+        burrow_core::fs::write_new(&tmp, text.as_bytes(), mode)?;
         if !unchanged()? {
             return Ok(false);
         }
@@ -144,19 +144,6 @@ fn write_atomically(
         let _ = fs::remove_file(&tmp);
     }
     written
-}
-
-/// Creates `path`, which must not exist yet, with exactly `mode` (the note's own, whatever the umask
-/// says) and `bytes`, synced.
-fn write_new(path: &Path, bytes: &[u8], mode: u32) -> io::Result<()> {
-    let mut file = fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(mode)
-        .open(path)?;
-    file.set_permissions(fs::Permissions::from_mode(mode))?;
-    file.write_all(bytes)?;
-    file.sync_all()
 }
 
 #[cfg(test)]

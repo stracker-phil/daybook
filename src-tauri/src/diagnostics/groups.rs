@@ -1,6 +1,6 @@
 //! Builds the Settings → Diagnostics diagnostic groups from feature facts. Pure: no I/O.
 
-use burrow_core::status::{StatusGroup, StatusRow, StatusTone};
+use burrow_core::status::{CliLink, StatusGroup, StatusRow, StatusTone};
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -206,8 +206,9 @@ pub fn notifications_row(permission: Permission) -> StatusRow {
 }
 
 pub struct AutomationFacts {
+    /// Where the `daybook` command is, from `~`.
     pub cli_path: String,
-    pub cli_linked: bool,
+    pub cli: CliLink,
     pub api_running: bool,
     pub api_error: Option<String>,
     pub api_port: u16,
@@ -216,19 +217,14 @@ pub struct AutomationFacts {
 }
 
 pub fn automation_group(facts: &AutomationFacts) -> StatusGroup {
-    let cli = if facts.cli_linked {
-        StatusRow::new(
-            "Command line",
-            format!("Linked: {}", facts.cli_path),
-            StatusTone::Ok,
-        )
-    } else {
-        StatusRow::new(
-            "Command line",
-            format!("{} doesn't run this app", facts.cli_path),
-            StatusTone::Warning,
-        )
+    let path = &facts.cli_path;
+    let text = match &facts.cli {
+        CliLink::Installed => format!("Linked: {path}"),
+        CliLink::Missing => format!("{path} isn't installed"),
+        CliLink::Elsewhere(_) => format!("{path} doesn't run this app"),
+        CliLink::NotApplicable => "Not linked in a debug build".into(),
     };
+    let cli = StatusRow::new("Command line", text, facts.cli.tone());
     let api = match (&facts.api_error, facts.api_running) {
         (Some(error), _) => StatusRow::new("HTTP API", error, StatusTone::Error)
             .offering("settings:automation", "Automation Settings…"),
@@ -614,10 +610,10 @@ mod tests {
         }
     }
 
-    fn automation(cli_linked: bool, api_running: bool, api_error: Option<&str>) -> AutomationFacts {
+    fn automation(cli: CliLink, api_running: bool, api_error: Option<&str>) -> AutomationFacts {
         AutomationFacts {
-            cli_path: "/usr/local/bin/daybook".into(),
-            cli_linked,
+            cli_path: "~/.local/bin/daybook".into(),
+            cli,
             api_running,
             api_error: api_error.map(String::from),
             api_port: 4747,
@@ -627,12 +623,12 @@ mod tests {
 
     #[test]
     fn a_linked_command_line_and_a_running_api_are_good() {
-        let group = automation_group(&automation(true, true, None));
+        let group = automation_group(&automation(CliLink::Installed, true, None));
         assert_eq!(group.title, "Automation");
         assert_eq!(
             shown(&group),
             [
-                ("Command line", "Linked: /usr/local/bin/daybook", Ok, None),
+                ("Command line", "Linked: ~/.local/bin/daybook", Ok, None),
                 ("HTTP API", "Listening on 127.0.0.1:4747", Ok, None),
                 ("URL scheme", "daybook://", Info, None),
             ]
@@ -640,26 +636,41 @@ mod tests {
     }
 
     #[test]
-    fn a_command_line_that_runs_another_app_is_a_warning() {
-        let group = automation_group(&automation(false, false, None));
-        assert_eq!(
-            shown(&group)[..2],
-            [
-                (
-                    "Command line",
-                    "/usr/local/bin/daybook doesn't run this app",
-                    Warn,
-                    None
-                ),
-                ("HTTP API", "Off", Info, None),
-            ]
-        );
+    fn the_command_line_row_follows_the_link_state() {
+        for (cli, value, tone) in [
+            (CliLink::Installed, "Linked: ~/.local/bin/daybook", Ok),
+            (
+                CliLink::Missing,
+                "~/.local/bin/daybook isn't installed",
+                Warn,
+            ),
+            (
+                CliLink::Elsewhere("/opt/other/daybook".into()),
+                "~/.local/bin/daybook doesn't run this app",
+                Error,
+            ),
+            (CliLink::NotApplicable, "Not linked in a debug build", Info),
+        ] {
+            let group = automation_group(&automation(cli.clone(), false, None));
+            assert_eq!(
+                shown(&group)[..2],
+                [
+                    ("Command line", value, tone, None),
+                    ("HTTP API", "Off", Info, None)
+                ],
+                "{cli:?}"
+            );
+        }
     }
 
     #[test]
     fn an_api_error_wins_over_running_and_offers_the_automation_settings() {
         for running in [true, false] {
-            let group = automation_group(&automation(true, running, Some("Port 4747 is taken")));
+            let group = automation_group(&automation(
+                CliLink::Installed,
+                running,
+                Some("Port 4747 is taken"),
+            ));
             assert_eq!(
                 shown(&group)[1],
                 (

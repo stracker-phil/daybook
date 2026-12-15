@@ -9,7 +9,6 @@ pub mod obsidian;
 pub mod ops;
 pub mod pending;
 pub mod read;
-pub mod watch;
 pub mod writer;
 
 use std::path::{Path, PathBuf};
@@ -26,12 +25,12 @@ use self::location::{DailyNoteFormat, FormatCache};
 use self::obsidian::ObsidianCli;
 use self::ops::{NoteLayout, NoteOp};
 use self::pending::{ALREADY, Drained, Pending};
-use self::watch::FolderWatch;
 use self::writer::{NoteWriter, WriteError};
 use crate::action_log::{self, ActionState, ActionTarget, Logged};
 use crate::error::{AppError, AppResult};
 use crate::lock::MutexExt;
 use crate::store::settings::Settings;
+use burrow_core::watch::{FolderWatch, WatchRoot};
 
 const NO_VAULT: &str = "Choose your vault in Settings first.";
 const WAITS_FOR_NOTE: &str = "Written once today’s note exists";
@@ -88,7 +87,8 @@ pub struct DailyNotes {
     formats: FormatCache,
     cli: ObsidianCli,
     creating: AtomicBool,
-    watch: Mutex<Option<FolderWatch>>,
+    /// The watched daily-notes folder.
+    watch: Mutex<Option<(PathBuf, FolderWatch)>>,
     listener: OnceLock<Listener>,
     today: fn() -> NaiveDate,
     timings: Timings,
@@ -341,7 +341,7 @@ impl DailyNotes {
             .ok()
             .map(|(vault, format)| format.folder_in(&vault));
         let mut watch = self.watch.lock_unpoisoned();
-        if watch.as_ref().map(FolderWatch::folder) == folder.as_deref() {
+        if watch.as_ref().map(|(watched, _)| watched.as_path()) == folder.as_deref() {
             return;
         }
         *watch = None;
@@ -349,16 +349,21 @@ impl DailyNotes {
             return;
         };
         let this = Arc::downgrade(self);
-        let started = FolderWatch::start(&folder, true, watch::is_note, move |paths| {
+        let started = FolderWatch::start(&[WatchRoot::tree(&folder)], is_note, move |paths| {
             if let Some(this) = this.upgrade() {
                 this.notify(NoteEvent::Changed(paths));
             }
         });
         match started {
-            Ok(started) => *watch = Some(started),
-            Err(e) => log::warn!("Can't watch the daily notes folder: {:?}", e.kind),
+            Ok(started) => *watch = Some((folder, started)),
+            Err(e) => log::warn!("Can't watch the daily notes folder: {:?}", e.kind()),
         }
     }
+}
+
+/// A Markdown file: the daily notes' filter.
+fn is_note(path: &Path) -> bool {
+    path.extension().is_some_and(|ext| ext == "md")
 }
 
 #[cfg(test)]

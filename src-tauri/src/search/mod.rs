@@ -26,8 +26,8 @@ use self::rank::Highlighter;
 use crate::bus::{ArgChoice, Command, CommandBus, Flags};
 use crate::lock::MutexExt;
 use crate::state::AppState;
-use crate::vault::watch::FolderWatch;
 use crate::window;
+use burrow_core::watch::{FolderWatch, WatchRoot};
 
 /// The overlay view key the page routes on.
 pub const VIEW: &str = "search";
@@ -73,9 +73,11 @@ impl Search {
             path.strip_prefix(&inside)
                 .is_ok_and(|relative| !is_hidden(relative))
         };
-        FolderWatch::start(root, true, accept, move |paths| index.update(&paths))
-            .map_err(|e| log::warn!("Can't watch the vault for search: {:?}", e.kind))
-            .ok()
+        FolderWatch::start(&[WatchRoot::tree(root)], accept, move |paths| {
+            index.update(&paths)
+        })
+        .map_err(|e| log::warn!("Can't watch the vault for search: {:?}", e.kind()))
+        .ok()
     }
 }
 

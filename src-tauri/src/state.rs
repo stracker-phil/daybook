@@ -18,6 +18,8 @@ use crate::search::Search;
 use crate::slack::SlackFiles;
 use crate::status::Statuses;
 use crate::store::json_store::JsonStore;
+use burrow_core::json_file::Loaded;
+
 use crate::store::keybindings::KeybindingsStore;
 use crate::store::settings::{SETTINGS_FILE, SettingsStore};
 use crate::store::ui_state::UiStateStore;
@@ -51,15 +53,18 @@ pub struct AppState {
 /// `settings.json` holds the vault path, the only way to the owner's data.
 const SETTINGS_MOVED_ASIDE: &str = "Daybook couldn't read its settings and started with the defaults. \
      The old file is in the data folder (Help → Show Data Folder), its name ending in .corrupt.";
+const KEYBINDINGS_MOVED_ASIDE: &str = "Daybook couldn't read your shortcuts and started with the default \
+     keys. The old file is in the data folder (Help → Show Data Folder), its name ending in .corrupt.";
 
 impl AppState {
     pub fn open(config_dir: &Path) -> Self {
         crate::action_log::remove_retired_file(config_dir);
         let settings_file = config_dir.join(SETTINGS_FILE);
         let had_settings = settings_file.exists();
+        let (keybindings, keybindings_loaded) = KeybindingsStore::open_reported(config_dir);
         let state = Self {
             settings: SettingsStore::open(config_dir),
-            keybindings: KeybindingsStore::open(config_dir),
+            keybindings,
             ui_state: UiStateStore::open(config_dir),
             launches: LaunchQueue::default(),
             notes: Arc::new(DailyNotes::open(config_dir)),
@@ -78,8 +83,18 @@ impl AppState {
             current_activity: CurrentActivity::open(config_dir),
             action_log: ActionLog::open(),
         };
-        if had_settings && !settings_file.exists() {
-            let message = SETTINGS_MOVED_ASIDE.into();
+        let moved_aside = [
+            (
+                had_settings && !settings_file.exists(),
+                SETTINGS_MOVED_ASIDE,
+            ),
+            (
+                matches!(keybindings_loaded, Loaded::MovedAside { .. }),
+                KEYBINDINGS_MOVED_ASIDE,
+            ),
+        ];
+        for (_, message) in moved_aside.into_iter().filter(|(moved, _)| *moved) {
+            let message = message.into();
             launch::hold_for_page(&state.launches, LaunchEvent::Notice { message });
         }
         state
@@ -115,6 +130,38 @@ mod tests {
         assert_eq!(notices.len(), 1);
         assert!(notices[0].contains("defaults"), "{}", notices[0]);
         assert!(notices[0].contains(".corrupt"), "{}", notices[0]);
+    }
+
+    #[test]
+    fn an_unreadable_keybindings_file_gives_one_launch_notice_about_the_shortcuts() {
+        let dir = temp_config_dir();
+        std::fs::write(dir.path().join("keybindings.json"), "{ not json").unwrap();
+
+        let notices = launch_notices(dir.path());
+
+        assert_eq!(notices.len(), 1);
+        assert!(notices[0].contains("shortcuts"), "{}", notices[0]);
+        assert!(notices[0].contains(".corrupt"), "{}", notices[0]);
+        assert!(!dir.path().join("keybindings.json").exists());
+    }
+
+    #[test]
+    fn both_files_unreadable_give_two_launch_notices() {
+        let dir = temp_config_dir();
+        std::fs::write(dir.path().join(SETTINGS_FILE), "{ not json").unwrap();
+        std::fs::write(dir.path().join("keybindings.json"), "{ not json").unwrap();
+
+        let notices = launch_notices(dir.path());
+
+        assert_eq!(notices.len(), 2);
+        assert!(
+            notices.iter().any(|n| n.contains("settings")),
+            "{notices:?}"
+        );
+        assert!(
+            notices.iter().any(|n| n.contains("shortcuts")),
+            "{notices:?}"
+        );
     }
 
     #[test]

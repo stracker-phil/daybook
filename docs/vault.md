@@ -17,7 +17,6 @@ with `invalid_input` ("Choose your vault in Settings first.").
 | `read.rs` | `read_text`: regular files up to a cap only (`MAX_NOTE_BYTES`, 2 MiB, for notes read, edited and scanned for todos; 64 KiB for `.obsidian/daily-notes.json`) |
 | `create.rs` | `DailyNotes::create_today` through the Obsidian CLI, `Timings` |
 | `obsidian.rs` | `ObsidianCli` (lookup, run) and `open_url` (`obsidian://open`) |
-| `watch.rs` | `FolderWatch`: a debounced `notify` watcher |
 | `commands.rs` | the Tauri commands, the `note_changed` event and `install` (startup) |
 
 Child processes run through `process.rs` over `burrow_core::process::Run` (`run` with a timeout, the Homebrew
@@ -121,7 +120,7 @@ with `1/3` or `Done`) and the reminder rule of each group (due while its `timing
 3. It reads the file fresh, runs the edit, and before replacing the note checks that the modification time
    and size are still those it read (step 4). If not, it starts over once; a file that keeps changing is a
    `WriteError::Conflict`.
-4. It writes the text to `.<name>.<random>.tmp` in the same folder, created new (`writer::write_new`), with exactly the original mode, syncs it,
+4. It writes the text to `.<name>.<random>.tmp` in the same folder, created new (`burrow_core::fs::write_new`), with exactly the original mode, syncs it,
    checks that the note is as it was read (after the sync, the slow part, so another app's save is seen up
    to the rename) and renames it over the note. A crash before the rename leaves the note as it
    was; a failed write removes the temp file.
@@ -167,9 +166,9 @@ message ("Obsidian CLI not found. Turn it on in â€¦", "Obsidian didn't create â€
 
 ## Watcher
 
-`watch.rs` wraps a `notify` watcher (FSEvents) on one folder and reports the `.md` files that changed, in one
+Burrow's `watch::FolderWatch` (a `notify` watcher, FSEvents) reports the `.md` files (`is_note`) that changed, in one
 batch once the folder has been quiet for 300 ms, or after 2 s when it never is (a file that keeps changing). `DailyNotes::watch_daily_notes` follows the daily-notes
-folder and everything below it (`recursive: true`, so year archives and month folders count): it starts at
+folder and everything below it (`WatchRoot::tree`, so year archives and month folders count): it starts at
 startup and is re-pointed after a settings save and on every `edit_today` (so a folder is picked up once it
 exists). Every batch also reaches the [open-todo index](#open-todos) (`NotesIndex::changed`).
 

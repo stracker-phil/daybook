@@ -3,6 +3,10 @@
 
 pub mod groups;
 
+use std::path::Path;
+
+use burrow_core::paths::tilde_in;
+use burrow_core::status::CliLink;
 use tauri::{AppHandle, Manager};
 
 use groups::{
@@ -22,13 +26,18 @@ const SCHEME: &str = if cfg!(debug_assertions) {
     "daybook"
 };
 
+/// A path as the page shows it, from `~`.
+fn from_home(path: &str) -> String {
+    tilde_in(path, std::env::home_dir().as_deref())
+}
+
 fn vault_facts(app: &AppHandle) -> VaultFacts {
     let state = app.state::<AppState>();
     let settings = state.settings.get();
     let today = state.notes.state(&settings);
     VaultFacts {
-        path: settings.vault.path.clone(),
-        today_note: today.path,
+        path: settings.vault.path.as_deref().map(from_home),
+        today_note: today.path.as_deref().map(from_home),
         today_exists: today.exists,
         waiting: today.waiting,
     }
@@ -64,9 +73,10 @@ fn jira_facts(app: &AppHandle) -> JiraFacts {
 fn automation_facts(app: &AppHandle) -> AutomationFacts {
     let cli = automation::cli::cli_info();
     let api = http_api::api_status(app);
+    let binary = std::env::current_exe().unwrap_or_default();
     AutomationFacts {
-        cli_path: cli.path,
-        cli_linked: cli.linked,
+        cli: CliLink::of_build(Some(Path::new(&cli.path)), &binary, cfg!(debug_assertions)),
+        cli_path: from_home(&cli.path),
         api_running: api.running,
         api_error: api.error,
         api_port: api.port,

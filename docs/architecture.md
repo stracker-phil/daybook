@@ -106,8 +106,8 @@ These rules hold everywhere in the code. Keep them when you change things.
 
 ## Burrow
 
-Daybook builds on Burrow, the family's shared code (`../burrow`), pinned by one release tag, `v0.9.1`:
-`burrow-core` and `burrow-tauri` in `src-tauri/Cargo.toml` (feature `ts`; `burrow-core/test-util` behind
+Daybook builds on Burrow, the family's shared code (`../burrow`), pinned by one release tag, `v0.12.0`:
+`burrow-core` and `burrow-tauri` in `src-tauri/Cargo.toml` (features `ts` and `watch`; `burrow-core/test-util` behind
 Daybook's `test-util`), `@burrow/ui` in `package.json`. Daybook keeps its domain, its `AppError`, its palettes
 and its texts, and adds to a shared piece through one wrapper; what stays its own and why is
 [ADR 0058](adr/0058-daybook-builds-on-burrow.md). Burrow's `docs/crates.md` and `docs/ui.md` describe each
@@ -115,8 +115,10 @@ export; moving to a newer tag is the blueprint's `upgrade` mode.
 
 | Burrow | What it gives | Daybook's side |
 |---|---|---|
-| `burrow_core::lock` | poison-tolerant locks | `lock.rs` (re-export, plus `ClearOnDrop`) |
-| `burrow_core::fs`, `json_file`, `json_store` | private folders, atomic writes, JSON stores that repair on load | `lib.rs` (`create_private_dir`), `store/` (re-exported), every feature's store |
+| `burrow_core::lock` | poison-tolerant locks, `ClearOnDrop` for busy flags | `lock.rs` (re-export) |
+| `burrow_core::fs`, `json_file`, `json_store` | private folders, atomic writes (`write_new`), JSON stores that repair on load | `lib.rs` (`create_private_dir`), `store/` (re-exported), every feature's store, `vault/writer.rs` |
+| `burrow_core::watch` | `FolderWatch`, changed files in batches | `vault/mod.rs` (daily notes), `search/mod.rs` (the vault) |
+| `burrow_core::paths` | home paths shown from `~` (`tilde_in`) | `diagnostics/mod.rs` |
 | `burrow_core::error` | `from_burrow_errors!` over Burrow's error types (`SaveError`, `SecretError`, `RunError`, `KeyError`, `AutostartError`; `BusError` by hand) | `error.rs` (`AppError`) |
 | `burrow_core::instance`, `ipc` | instance lock, socket bind, serve, request, peer-uid check | `instance.rs`, `ipc.rs` (the messages), `remote.rs` (the `ipc::Handler`), `app.rs` (`serve_ipc`) |
 | `burrow_core::launch`, `pending` | the launch queue; requests waiting for the page's answer | `launch.rs`, `remote.rs` (`Bridge`) |
@@ -124,7 +126,7 @@ export; moving to a newer tag is the blueprint's `upgrade` mode.
 | `burrow_core::keys`, `keybindings` | chords and their names; the key-bindings store | `shortcuts/`, `store/keybindings.rs` |
 | `burrow_core::process` | the one subprocess helper (`Run`, timeout, output cap), the tool `PATH` | `process.rs` |
 | `burrow_core::secrets` | the Keychain | `slack/token.rs`, `http_api/token.rs` |
-| `burrow_core::status` | the diagnostics rows | `diagnostics/groups.rs` |
+| `burrow_core::status` | the diagnostics rows, the CLI link row (`CliLink`) | `diagnostics/groups.rs` |
 | `burrow_core::no_network`, `test_util` | the no-network test; test helpers | `tests/no_network.rs`; `lib.rs` (`test_support`) |
 | `burrow_tauri::log` | log plugins, the private log folder, routing, `after_logging` | `app.rs` (plugins), `action_log::TARGET` |
 | `burrow_tauri::navigation` | the navigation guard | `app.rs` |
@@ -252,7 +254,7 @@ out, a settle after a change, a fade) are left out.
 | `presence/mod.rs` `poll_while_locked` | `LOCK_POLL` 2 s | only while the screen is locked | checks whether it is unlocked again (`ioreg`) |
 | `rail/mod.rs` `install` | `POLL` 150 ms, `FAST_POLL` 50 ms while it moves | always; with the rail off or no vault each poll returns before reading the pointer | the pointer for the screen-edge rail; its model is rebuilt after `MODEL_REFRESH` 30 s while it shows |
 | `window/panel/mod.rs` `follow_front_app` | `FOLLOW_FRONT_APP` 500 ms | only while a sticky overlay waits unfocused | the app to hand focus back to |
-| `vault/watch.rs` `FolderWatch` | `DEBOUNCE` 300 ms, `MAX_WAIT` 2 s | on file events in the vault (daily notes, search) | batches changes |
+| `burrow_core::watch::FolderWatch` | `QUIET` 300 ms, `MAX_WAIT` 2 s | on file events in the vault (daily notes, search) | batches changes |
 | `slack/sender.rs` `Sender` | `RETRY_AFTER` 30 s | once, after a failed send | retries the newest Slack status |
 | `App.tsx` | 60 s | the Daybook window shows | reloads the hub (greeting, day) |
 | `components/hub/useActivityDay.ts` | 60 s | the Daybook window shows | reloads the Activity tab's day |
@@ -276,7 +278,7 @@ src-tauri/
   src/ipc.rs remote.rs launch.rs   the socket's messages; dispatch (Burrow's ipc Handler) and requests the page answers (Burrow's `pending`); launch events on Burrow's LaunchQueue
   src/events.rs              every event name the backend emits
   src/state.rs               AppState
-  src/error.rs lock.rs       AppError (+ ErrorKind, Burrow's errors mapped), Burrow's lock helpers + ClearOnDrop
+  src/error.rs lock.rs       AppError (+ ErrorKind, Burrow's errors mapped), Burrow's lock helpers
   src/store/                 Burrow's JsonFile and JsonStore re-exported, settings/ (repair rules tested in settings/rules/), keybindings.rs (on Burrow's keybindings), ui_state.rs, import/ (the one-time prototype import)
   src/commands.rs            settings and their effects, keybindings, ui state, launch events, links, folders, logs
   src/bus/                   Burrow's command bus with Daybook's flags and vault guard, and the app's commands (commands.md)

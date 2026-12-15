@@ -31,7 +31,6 @@ url = "2"
 ts-rs = { version = "12", features = ["serde-compat", "serde-json-impl", "no-serde-warnings"] }
 libc = "0.2"
 tempfile = { version = "3", optional = true }
-notify = "8"
 base64 = "0.23"
 objc2 = "0.6"
 block2 = "0.6"
@@ -53,7 +52,7 @@ percent-encoding = "2"
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "form"] }
 security-framework = "3"
 # The family's shared library (docs/architecture.md → Burrow), pinned by tag.
-burrow-core = { git = "https://github.com/stracker-phil/burrow", tag = "v0.12.0", features = ["ts"] }
+burrow-core = { git = "https://github.com/stracker-phil/burrow", tag = "v0.12.0", features = ["ts", "watch"] }
 burrow-tauri = { git = "https://github.com/stracker-phil/burrow", tag = "v0.12.0", features = ["ts"] }
 
 [features]
