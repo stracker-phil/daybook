@@ -1,33 +1,11 @@
 // Re-exports the IPC types generated from Rust (`bun run types`), writes the few ts-rs can't, and holds
 // frontend-only values.
-import type { DiagnosticRow, MenuShortcut, StatusTone } from "@burrow/ui";
-import type { GlobalShortcut, TextSize, UiState } from "./types.gen";
+import type { TextSize, UiState } from "./types.gen";
 
 export type * from "./types.gen";
 
-// Rust types that hold Burrow's, written by hand: ts-rs would export Burrow's types next to the repo root.
-
-/** A Settings → Diagnostics row as Rust sends it (`burrow_core::status::StatusRow`); the page turns its command
- *  into the row's action. */
-export type StatusRow = Omit<DiagnosticRow, "action" | "anchor" | "tone"> & { tone: StatusTone; command?: string; commandLabel?: string };
-
-/** `burrow_core::status::StatusGroup`. */
-export interface StatusGroup {
-  title: string;
-  rows: StatusRow[];
-}
-
-/** Rust's `diagnostics::groups::Diagnostics`. */
-export interface Diagnostics {
-  groups: StatusGroup[];
-}
-
-/** Rust's `shortcuts::overview::ShortcutOverview`. */
-export interface ShortcutOverview {
-  registered: boolean;
-  global: GlobalShortcut[];
-  menu: MenuShortcut[];
-}
+/** Burrow's Status rows, which the generated `Diagnostics` names. */
+export type { StatusGroup, StatusRow } from "@burrow/ui";
 
 /** The text size steps, smallest first, with their pixel sizes: `ui` for the chrome (it also scales rem), `data` for
  *  times, durations and titles. */

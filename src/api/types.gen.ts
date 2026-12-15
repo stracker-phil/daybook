@@ -420,6 +420,11 @@ fullDay: Array<string>, blocks: Array<TimelineBlock>,
 now: number | null, };
 
 /**
+ * Burrow's Status groups; the page turns a row's command into a button.
+ */
+export type Diagnostics = { groups: Array<import("@burrow/ui").StatusGroup>, };
+
+/**
  * Going Off asks this first (before anything is sent); the answer shapes the channel message.
  */
 export type EndOfDay = { enabled: boolean, 
@@ -1333,6 +1338,16 @@ music: Array<MusicEntry>, search: Search, journal: Array<JournalGroup>, routines
  * In priority order; every routine and journal group has exactly one.
  */
 reminders: Array<ReminderRule>, rail: Rail, tools: Array<ToolPlacement>, hotkeys: Hotkeys, api: Api, jira: Jira, timetracker: TimeTrackerSettings, };
+
+export type ShortcutOverview = { 
+/**
+ * Whether this build registers global shortcuts (ADR 0030).
+ */
+registered: boolean, global: Array<GlobalShortcut>, 
+/**
+ * The app menu's keys, in the stored form (`Mod+K`); the owner can't change them.
+ */
+menu: Array<import("@burrow/ui").MenuShortcut>, };
 
 export type ShownStatus = { 
 /**

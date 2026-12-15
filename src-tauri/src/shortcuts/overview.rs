@@ -25,8 +25,8 @@ pub struct GlobalShortcut {
     pub default_shortcut: String,
 }
 
-/// TS type: hand-written in `src/api/types.ts`.
-#[derive(Serialize, Clone, Debug, PartialEq)]
+#[derive(Serialize, Clone, Debug, PartialEq, TS)]
+#[ts(export, export_to = "src/api/types.gen.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct ShortcutOverview {
     /// Whether this build registers global shortcuts (ADR 0030).

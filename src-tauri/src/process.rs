@@ -49,6 +49,7 @@ mod tests {
                 code: Some(0),
                 stdout: "hello there\n".into(),
                 stderr: String::new(),
+                combined: "hello there\n".into(),
             }
         );
     }
@@ -57,15 +58,12 @@ mod tests {
     fn a_non_zero_exit_is_reported_with_its_stderr() {
         let output = sh("echo out; echo oops >&2; exit 3", Duration::from_secs(5)).unwrap();
 
-        assert_eq!(
-            output,
-            Output {
-                success: false,
-                code: Some(3),
-                stdout: "out\n".into(),
-                stderr: "oops\n".into(),
-            }
-        );
+        assert!(!output.success);
+        assert_eq!(output.code, Some(3));
+        assert_eq!(output.stdout, "out\n");
+        assert_eq!(output.stderr, "oops\n");
+        assert!(output.combined.contains("out\n"));
+        assert!(output.combined.contains("oops\n"));
     }
 
     #[test]

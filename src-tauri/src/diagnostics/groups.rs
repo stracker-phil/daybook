@@ -2,6 +2,7 @@
 
 use burrow_core::status::{StatusGroup, StatusRow, StatusTone};
 use serde::Serialize;
+use ts_rs::TS;
 
 use crate::calendar::CalendarAccess;
 use crate::notify::permission::Permission;
@@ -9,8 +10,9 @@ use crate::slack::api::SlackIdentity;
 use crate::timetracker::watch::POLL;
 use crate::timetracker::{TtState, WatchLink};
 
-/// Burrow's Status groups; the page turns a row's command into a button. TS type: hand-written in `src/api/types.ts`.
-#[derive(Serialize, Clone, Debug, PartialEq)]
+/// Burrow's Status groups; the page turns a row's command into a button.
+#[derive(Serialize, Clone, Debug, PartialEq, TS)]
+#[ts(export, export_to = "src/api/types.gen.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct Diagnostics {
     pub groups: Vec<StatusGroup>,

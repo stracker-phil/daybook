@@ -239,6 +239,13 @@ mod tests {
         let timed_out = || RunError::TimedOut {
             program: "tool".into(),
             timeout: std::time::Duration::from_millis(1500),
+            output: Box::new(burrow_core::process::Output {
+                success: false,
+                code: None,
+                stdout: String::new(),
+                stderr: String::new(),
+                combined: String::new(),
+            }),
         };
         let cases: [(AppError, ErrorKind, &str); 7] = [
             (
