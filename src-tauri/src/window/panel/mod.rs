@@ -14,6 +14,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
+use burrow_tauri::panel::{Keyboard, Panel as NsPanel};
 use serde_json::Value;
 use tauri::{
     AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
@@ -160,14 +161,15 @@ pub async fn open(app: &AppHandle, view: &str, args: Value) {
             if let Some((light, dark)) = schemes {
                 material::match_content(ns_window, light, dark);
             }
-            native::set_sticky(ns_window, sticky);
+            let panel = NsPanel::new(ns_window);
+            native::set_sticky(&panel, sticky);
             if was_open {
                 resize_from_top(ns_window, width, showing.height);
             } else {
-                native::set_alpha(ns_window, 0.0);
+                panel.set_alpha(0.0);
                 place(ns_window, width, showing.height);
             }
-            native::show(ns_window);
+            panel.show(Keyboard::Takes);
         }
     })
     .await;
@@ -179,7 +181,7 @@ pub async fn open(app: &AppHandle, view: &str, args: Value) {
     }
     // SAFETY: on the main thread with the live overlay window.
     on_main(app, |ns_window| unsafe {
-        native::set_alpha(ns_window, 1.0)
+        NsPanel::new(ns_window).set_alpha(1.0)
     })
     .await;
     let handle = app.clone();
@@ -231,9 +233,10 @@ async fn focus(app: &AppHandle, session: u32) {
         return;
     }
     // SAFETY: on the main thread with the live overlay window.
-    on_main(app, |ns_window| unsafe {
-        if !native::is_key(ns_window) {
-            native::show(ns_window);
+    on_main(app, |ns_window| {
+        let panel = unsafe { NsPanel::new(ns_window) };
+        if !panel.is_key() {
+            panel.show(Keyboard::Takes);
         }
     })
     .await;
@@ -271,7 +274,7 @@ fn after_close(app: &AppHandle, window: &WebviewWindow, closing: Closing, handed
         return;
     };
     // SAFETY: run_on_main_thread runs this on the main thread; the window is alive.
-    unsafe { native::hide(ns_window) };
+    unsafe { NsPanel::new(ns_window) }.hide();
     let Closing::Closed {
         target,
         opened_while_active,
@@ -325,7 +328,7 @@ fn take_focus_back(app: &AppHandle) {
         .and_then(|w| w.ns_window().ok())
     {
         // SAFETY: the caller runs on the main thread; the window is alive.
-        unsafe { native::show(ns_window) };
+        unsafe { NsPanel::new(ns_window) }.show(Keyboard::Takes);
     }
 }
 
@@ -354,8 +357,8 @@ pub async fn keep_open(app: &AppHandle, keep: bool) {
     let changed = panel(app).state.lock_unpoisoned().keep_open(keep);
     if changed {
         // SAFETY: on the main thread with the live overlay window.
-        on_main(app, move |ns_window| unsafe {
-            native::set_sticky(ns_window, keep)
+        on_main(app, move |ns_window| {
+            native::set_sticky(&unsafe { NsPanel::new(ns_window) }, keep);
         })
         .await;
     }

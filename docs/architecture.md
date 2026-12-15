@@ -107,7 +107,7 @@ These rules hold everywhere in the code. Keep them when you change things.
 ## Burrow
 
 Daybook builds on Burrow, the family's shared code (`../burrow`), pinned by one release tag, `v0.12.0`:
-`burrow-core` and `burrow-tauri` in `src-tauri/Cargo.toml` (features `ts` and `watch`; `burrow-core/test-util` behind
+`burrow-core` and `burrow-tauri` in `src-tauri/Cargo.toml` (features `ts`, `watch` and `panel`; `burrow-core/test-util` behind
 Daybook's `test-util`), `@burrow/ui` in `package.json`. Daybook keeps its domain, its `AppError`, its palettes
 and its texts, and adds to a shared piece through one wrapper; what stays its own and why is
 [ADR 0058](adr/0058-daybook-builds-on-burrow.md). Burrow's `docs/crates.md` and `docs/ui.md` describe each
@@ -130,6 +130,7 @@ export; moving to a newer tag is the blueprint's `upgrade` mode.
 | `burrow_core::no_network`, `test_util` | the no-network test; test helpers | `tests/no_network.rs`; `lib.rs` (`test_support`) |
 | `burrow_tauri::log` | log plugins, the private log folder, routing, `after_logging` | `app.rs` (plugins), `action_log::TARGET` |
 | `burrow_tauri::navigation` | the navigation guard | `app.rs` |
+| `burrow_tauri::panel` | a window as a non-activating `NSPanel` (feature `panel`) | `window/panel/native.rs`, `rail/native.rs` |
 | `burrow_tauri::menu` | the app menu as a spec, shown and updated in place (`MenuBar`) | `menu/mod.rs`, `shortcuts/overview.rs` |
 | `burrow_tauri::settings_window` | the Settings window | `window/settings.rs` |
 | `burrow_tauri::autostart` | launch at login, with the debug build's own agent | `autostart.rs` |

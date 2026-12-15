@@ -3,7 +3,8 @@
 
 use std::ffi::c_void;
 
-use super::native;
+use burrow_tauri::panel::Panel;
+
 use crate::window::display::{Rect, top_center};
 use crate::window::native as appkit;
 
@@ -18,7 +19,7 @@ pub(super) unsafe fn place(ns_window: *mut c_void, width: f64, height: f64) {
     // SAFETY: as the caller promises.
     unsafe {
         appkit::set_frame(ns_window, top_center(screen.visible, width, height));
-        native::invalidate_shadow(ns_window);
+        Panel::new(ns_window).invalidate_shadow();
     }
 }
 
@@ -34,6 +35,6 @@ pub(super) unsafe fn resize_from_top(ns_window: *mut c_void, width: f64, height:
         let top = frame.y + frame.height;
         let x = (frame.x + (frame.width - width) / 2.0).round();
         appkit::set_frame(ns_window, Rect::new(x, top - height, width, height));
-        native::invalidate_shadow(ns_window);
+        Panel::new(ns_window).invalidate_shadow();
     }
 }

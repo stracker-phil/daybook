@@ -452,6 +452,7 @@ source = "git+https://github.com/stracker-phil/burrow?tag=v0.12.0#efc12c5c59d365
 dependencies = [
  "burrow-core",
  "log",
+ "objc2",
  "serde",
  "tauri",
  "tauri-plugin-autostart",

@@ -26,7 +26,7 @@ in.
 | `panel/placement.rs` | where the overlay sits: `place` (centred on a fresh open), `resize_from_top` (while open) |
 | `panel/session.rs` | `PanelState`, the pure open and close rules, and `PanelSession` |
 | `panel/handshake.rs` | `Handshake`: waits per session for the page's answer |
-| `panel/native.rs` | the panel class swap and its Space, level, opacity and key calls |
+| `panel/native.rs` | Daybook's panel classes and placements on Burrow's `panel::Panel` (class swap, Space, level, opacity, key) |
 | `panel/commands.rs` | the Tauri commands |
 
 Every webview gets Burrow's navigation guard (`burrow_tauri::navigation::guard`, registered in `app.rs`):
