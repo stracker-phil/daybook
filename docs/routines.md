@@ -43,8 +43,15 @@ routine reminder rules ([calendar.md](calendar.md#reminders)).
 routines, then the journal groups, each in Settings order, with their `Timing`:
 
 - **Reminds** (`only_reminds`): the due time (`due`, while its window is open, also when the Mac slept through
-  its start; tried every tick), `start` (Working after another status or none) and `context` (a context switch)
-  make every candidate they concern pending (`to_remind`), once a day each. Nothing opens.
+  its start; tried every tick), `start` and `context` (a context switch) make every candidate they concern
+  pending (`to_remind`), once a day each. Nothing opens.
+- **After starting work** (`start`, tried every tick): once the owner has worked `startMinutes` (default 30,
+  0–240) while Working. `wizard/work_clock.rs` counts from the day's first Working (on launch: the status's
+  `since`) and starts over when a detected call ends, so a day that opens with a meeting waits after it too; in a
+  call it doesn't count.
+- **Skip once today's focus is written** (`skipWhenFocusPosted`): for planning the day. Once today's note has a
+  focus list (`focus::read_day`), the candidate is no longer reminded, and a pending one is skipped on the next
+  tick.
 - **Opens** (`openOn`): `meeting-start` and `meeting-end` (a detected call) and `off` (Done for today) open the
   first candidate with something to do (`first_to_open`), every time. `wizard::install` listens to
   `status_changed`, `context_changed` and the calls' broadcast.
@@ -71,7 +78,7 @@ It never opens (and the due time doesn't remind):
 - **without a vault**.
 
 Debug builds have `dev_wizard_fire(reason, at?)`: it fires `due` or an event as if it happened today at `at`
-(`HH:MM`), also while away; the once-a-day keys still apply, so delete the debug data folder's `routines.json`
+(`HH:MM`), also while away (`start` as if worked long enough); the once-a-day keys still apply, so delete the debug data folder's `routines.json`
 to fire one again.
 
 ### The overlay

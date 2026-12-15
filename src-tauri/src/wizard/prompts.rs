@@ -20,6 +20,14 @@ pub enum Reason {
     Event(OpenEvent),
 }
 
+/// When a trigger is weighed: the time, and the minutes worked since starting or since the last call
+/// (`None` while not working or in a call).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Moment {
+    pub at: NaiveDateTime,
+    pub worked: Option<u32>,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Prompt {
     pub target: Target,
@@ -67,19 +75,29 @@ pub fn fired_key(target: &Target, reason: Reason) -> String {
     format!("{}@{}", target.key(), reason.name())
 }
 
-/// Whether `reason` concerns `timing` now: a due time while its window is open (also after the Mac slept
-/// through its start), or an event it lists.
-pub fn applies(timing: &Timing, reason: Reason, now: NaiveDateTime) -> bool {
+/// Whether `reason` concerns `timing` at `moment`: a due time while its window is open (also after the Mac
+/// slept through its start), or an event it lists; starting work once its minutes are worked.
+pub fn applies(timing: &Timing, reason: Reason, moment: Moment) -> bool {
     match reason {
         Reason::Due => timing
             .due
             .as_ref()
-            .is_some_and(|due| is_within_window(EVERY_DAY, &due.from, &due.to, now)),
-        Reason::Event(event) => timing.open_on.contains(&event),
+            .is_some_and(|due| is_within_window(EVERY_DAY, &due.from, &due.to, moment.at)),
+        Reason::Event(event) => {
+            timing.open_on.contains(&event) && worked_long_enough(timing, event, moment)
+        }
     }
 }
 
-/// The due time, the first Working and a context switch only make a target pending: they come while the
+/// Starting work waits for its minutes; the other events apply at once.
+fn worked_long_enough(timing: &Timing, event: OpenEvent, moment: Moment) -> bool {
+    event != OpenEvent::Start
+        || moment
+            .worked
+            .is_some_and(|worked| worked >= timing.start_minutes)
+}
+
+/// The due time, starting work and a context switch only make a target pending: they come while the
 /// owner is busy with something else. The other events follow what the owner just did, so they open it.
 pub fn only_reminds(reason: Reason) -> bool {
     matches!(
@@ -100,13 +118,13 @@ pub fn fires_once_per_day(reason: Reason) -> bool {
 fn triggered<'a>(
     prompts: &'a [Prompt],
     reason: Reason,
-    now: NaiveDateTime,
+    moment: Moment,
     mut mark: impl FnMut(&str) -> bool + 'a,
     mut open: impl FnMut(&Target) -> bool + 'a,
 ) -> impl Iterator<Item = Target> + 'a {
     prompts
         .iter()
-        .filter(move |prompt| applies(&prompt.timing, reason, now))
+        .filter(move |prompt| applies(&prompt.timing, reason, moment))
         .filter(move |prompt| {
             !fires_once_per_day(reason) || mark(&fired_key(&prompt.target, reason))
         })
@@ -119,14 +137,14 @@ fn triggered<'a>(
 pub fn first_to_open(
     prompts: &[Prompt],
     reason: Reason,
-    now: NaiveDateTime,
+    moment: Moment,
     mark: impl FnMut(&str) -> bool,
     open: impl FnMut(&Target) -> bool,
 ) -> Option<Target> {
     if only_reminds(reason) {
         return None;
     }
-    triggered(prompts, reason, now, mark, open).next()
+    triggered(prompts, reason, moment, mark, open).next()
 }
 
 /// Every prompt that `reason` makes pending now and that still has something to do; none for a reason
@@ -134,14 +152,14 @@ pub fn first_to_open(
 pub fn to_remind(
     prompts: &[Prompt],
     reason: Reason,
-    now: NaiveDateTime,
+    moment: Moment,
     mark: impl FnMut(&str) -> bool,
     open: impl FnMut(&Target) -> bool,
 ) -> Vec<Target> {
     if !only_reminds(reason) {
         return Vec::new();
     }
-    triggered(prompts, reason, now, mark, open).collect()
+    triggered(prompts, reason, moment, mark, open).collect()
 }
 
 /// The events that came in while the wizard couldn't open anything yet.
@@ -178,11 +196,25 @@ mod tests {
 
     use super::*;
 
-    fn at(hour: u32, minute: u32) -> NaiveDateTime {
-        NaiveDate::from_ymd_opt(2026, 9, 28)
-            .unwrap()
-            .and_hms_opt(hour, minute, 0)
-            .unwrap()
+    fn worked_at(hour: u32, minute: u32, worked: Option<u32>) -> Moment {
+        Moment {
+            at: NaiveDate::from_ymd_opt(2026, 9, 28)
+                .unwrap()
+                .and_hms_opt(hour, minute, 0)
+                .unwrap(),
+            worked,
+        }
+    }
+
+    fn at(hour: u32, minute: u32) -> Moment {
+        worked_at(hour, minute, None)
+    }
+
+    fn starting_after(minutes: u32) -> Timing {
+        Timing {
+            start_minutes: minutes,
+            ..on_events(vec![OpenEvent::Start])
+        }
     }
 
     fn on_events(open_on: Vec<OpenEvent>) -> Timing {
@@ -209,14 +241,14 @@ mod tests {
     fn open(
         prompts: &[Prompt],
         reason: Reason,
-        now: NaiveDateTime,
+        moment: Moment,
         fired: &mut HashSet<String>,
         pending: bool,
     ) -> Option<Target> {
         first_to_open(
             prompts,
             reason,
-            now,
+            moment,
             |key| fired.insert(key.to_string()),
             |_| pending,
         )
@@ -231,7 +263,7 @@ mod tests {
             (at(11, 0), true),
             (at(13, 0), false),
         ] {
-            assert_eq!(applies(&morning, Reason::Due, now), expected, "{now}");
+            assert_eq!(applies(&morning, Reason::Due, now), expected, "{now:?}");
         }
     }
 
@@ -245,7 +277,7 @@ mod tests {
     fn nothing_is_due_without_a_due_time() {
         let no_due = Timing {
             due: None,
-            open_on: vec![],
+            ..Timing::default()
         };
         assert!(!applies(&no_due, Reason::Due, at(10, 0)));
     }
@@ -257,8 +289,78 @@ mod tests {
         assert!(!applies(
             &evening,
             Reason::Event(OpenEvent::Start),
-            at(9, 0)
+            worked_at(9, 0, Some(60))
         ));
+    }
+
+    #[test]
+    fn starting_work_applies_only_once_its_minutes_are_worked() {
+        let timing = starting_after(30);
+        let start = Reason::Event(OpenEvent::Start);
+        for (worked, expected) in [
+            (None, false),
+            (Some(0), false),
+            (Some(29), false),
+            (Some(30), true),
+            (Some(90), true),
+        ] {
+            assert_eq!(
+                applies(&timing, start, worked_at(10, 0, worked)),
+                expected,
+                "{worked:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_start_after_zero_minutes_applies_at_once_while_working() {
+        let timing = starting_after(0);
+        let start = Reason::Event(OpenEvent::Start);
+        assert!(applies(&timing, start, worked_at(9, 0, Some(0))));
+        assert!(!applies(&timing, start, worked_at(9, 0, None)));
+    }
+
+    #[test]
+    fn other_events_and_the_due_time_ignore_the_minutes_worked() {
+        let timing = Timing {
+            open_on: vec![OpenEvent::Context, OpenEvent::Off],
+            ..Timing::new("09:00", "13:00", vec![])
+        };
+        for reason in [
+            Reason::Due,
+            Reason::Event(OpenEvent::Context),
+            Reason::Event(OpenEvent::Off),
+        ] {
+            assert!(
+                applies(&timing, reason, worked_at(10, 0, None)),
+                "{reason:?}"
+            );
+            assert!(
+                applies(&timing, reason, worked_at(10, 0, Some(0))),
+                "{reason:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn each_timing_waits_for_its_own_start_minutes() {
+        let prompts = [
+            routine("early", starting_after(10)),
+            routine("later", starting_after(30)),
+        ];
+        let mut fired = HashSet::new();
+
+        assert_eq!(
+            remind(
+                &prompts,
+                Reason::Event(OpenEvent::Start),
+                worked_at(10, 0, Some(15)),
+                &mut fired,
+                true
+            ),
+            [Target::Routine("early".into())]
+        );
+        assert_eq!(fired, HashSet::from(["routine:early@start".to_string()]));
     }
 
     #[test]
@@ -326,14 +428,14 @@ mod tests {
     fn remind(
         prompts: &[Prompt],
         reason: Reason,
-        now: NaiveDateTime,
+        moment: Moment,
         fired: &mut HashSet<String>,
         pending: bool,
     ) -> Vec<Target> {
         to_remind(
             prompts,
             reason,
-            now,
+            moment,
             |key| fired.insert(key.to_string()),
             |_| pending,
         )
@@ -364,12 +466,24 @@ mod tests {
         for event in [OpenEvent::Start, OpenEvent::Context] {
             let mut fired = HashSet::new();
             assert_eq!(
-                remind(&prompts, Reason::Event(event), at(9, 0), &mut fired, true),
+                remind(
+                    &prompts,
+                    Reason::Event(event),
+                    worked_at(9, 0, Some(30)),
+                    &mut fired,
+                    true
+                ),
                 [Target::Journal("Dusk".into())],
                 "{event:?}"
             );
             assert_eq!(
-                remind(&prompts, Reason::Event(event), at(9, 5), &mut fired, true),
+                remind(
+                    &prompts,
+                    Reason::Event(event),
+                    worked_at(9, 5, Some(35)),
+                    &mut fired,
+                    true
+                ),
                 Vec::<Target>::new(),
                 "{event:?}"
             );

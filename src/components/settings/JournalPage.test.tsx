@@ -122,7 +122,7 @@ describe("JournalPage", () => {
     it("appends a New group without questions or due time", async () => {
       renderPage();
       await userEvent.click(screen.getByRole("button", { name: "Add Group" }));
-      expect(saved()[3]).toEqual({ title: "New group", callout: "NOTE", folded: false, questions: [], timing: { due: null, openOn: [] } });
+      expect(saved()[3]).toEqual({ title: "New group", callout: "NOTE", folded: false, questions: [], timing: { due: null, openOn: [], startMinutes: 30, skipWhenFocusPosted: false } });
       expect(await screen.findByRole("heading", { name: "New group" })).toBeInTheDocument();
     });
   });
@@ -204,12 +204,12 @@ describe("JournalPage", () => {
   });
 
   describe("timing", () => {
-    const eventBoxes: [string, string][] = [
-      ["On the first Working of the day", "start"],
-      ["When switching contexts", "context"],
-      ["When a call starts", "meeting-start"],
-      ["When a call ends", "meeting-end"],
-      ["On “Done for today”", "off"],
+    const eventBoxes: [string, RegExp | string, string][] = [
+      ["After starting work or a call", /^After starting work or a call,/, "start"],
+      ["When switching contexts", "When switching contexts", "context"],
+      ["When a call starts", "When a call starts", "meeting-start"],
+      ["When a call ends", "When a call ends", "meeting-end"],
+      ["On “Done for today”", "On “Done for today”", "off"],
     ];
 
     it("shows the due times of a group with a due time", () => {
@@ -234,7 +234,7 @@ describe("JournalPage", () => {
     it("clears the due time and opening when Due is switched off", async () => {
       renderPage();
       await userEvent.click(morgen().getByRole("switch", { name: "Due" }));
-      expect(savedGroup("Dawn").timing).toEqual({ due: null, openOn: [] });
+      expect(savedGroup("Dawn").timing).toMatchObject({ due: null, openOn: [] });
     });
 
     it("brings back the last times when Due is switched off and on again", async () => {
@@ -263,7 +263,7 @@ describe("JournalPage", () => {
       renderPage();
       const row = (title: string) => within(gesundheit().getByText(title).closest<HTMLElement>("[data-anchor]")!);
       expect(row("Reminds you").getAllByRole("checkbox")).toHaveLength(2);
-      expect(row("Reminds you").getByRole("checkbox", { name: "On the first Working of the day" })).toBeInTheDocument();
+      expect(row("Reminds you").getByRole("checkbox", { name: /^After starting work or a call,/ })).toBeInTheDocument();
       expect(row("Reminds you").getByRole("checkbox", { name: "When switching contexts" })).toBeInTheDocument();
       expect(row("Opens by itself").getAllByRole("checkbox")).toHaveLength(3);
       for (const name of ["When a call starts", "When a call ends", "On “Done for today”"]) {
@@ -271,13 +271,30 @@ describe("JournalPage", () => {
       }
     });
 
-    it.each(eventBoxes)("adds %s to the opening events and removes it again", async (label, event) => {
+    it.each(eventBoxes)("adds %s to the opening events and removes it again", async (_title, label, event) => {
       renderPage();
       await userEvent.click(gesundheit().getByRole("checkbox", { name: label }));
       expect(savedGroup("Health").timing.openOn).toEqual([event]);
       await waitFor(() => expect(gesundheit().getByRole("checkbox", { name: label })).toBeChecked());
       await userEvent.click(gesundheit().getByRole("checkbox", { name: label }));
       expect(savedGroup("Health").timing.openOn).toEqual([]);
+    });
+
+    it("saves the minutes of work once committed, enabling it with the start event", async () => {
+      renderPage();
+      const minutes = gesundheit().getByRole("spinbutton", { name: "Minutes of work" });
+      expect(minutes).toBeDisabled();
+      await userEvent.click(gesundheit().getByRole("checkbox", { name: /^After starting work or a call,/ }));
+      await waitFor(() => expect(minutes).toBeEnabled());
+      await userEvent.clear(minutes);
+      await userEvent.type(minutes, "45{Enter}");
+      expect(savedGroup("Health").timing.startMinutes).toBe(45);
+    });
+
+    it("saves the skip once the focus is written", async () => {
+      renderPage();
+      await userEvent.click(gesundheit().getByRole("switch", { name: "Skip once today's focus is written" }));
+      expect(savedGroup("Health").timing.skipWhenFocusPosted).toBe(true);
     });
   });
 });

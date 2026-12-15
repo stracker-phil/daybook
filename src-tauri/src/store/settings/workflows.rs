@@ -40,7 +40,7 @@ impl TimeWindow {
 #[ts(export, export_to = "src/api/types.gen.ts")]
 #[serde(rename_all = "kebab-case")]
 pub enum OpenEvent {
-    /// The day's first Working; pending.
+    /// Some minutes into work; pending.
     Start,
     /// A context switch, once a day; pending.
     Context,
@@ -50,14 +50,32 @@ pub enum OpenEvent {
     Off,
 }
 
+const START_MINUTES: u32 = 30;
+const MAX_START_MINUTES: f64 = 240.0;
+
 /// When a routine or journal group is due, and the events that remind of it or open it.
-#[derive(Serialize, Clone, Debug, PartialEq, Default, TS)]
+#[derive(Serialize, Clone, Debug, PartialEq, TS)]
 #[ts(export, export_to = "src/api/types.gen.ts")]
 #[serde(rename_all = "camelCase")]
 pub struct Timing {
     /// From its start it is pending until done or skipped; `None`: never due.
     pub due: Option<TimeWindow>,
     pub open_on: Vec<OpenEvent>,
+    /// Minutes of work before `OpenEvent::Start` applies.
+    pub start_minutes: u32,
+    /// Neither reminded nor pending once today's focus list is written.
+    pub skip_when_focus_posted: bool,
+}
+
+impl Default for Timing {
+    fn default() -> Self {
+        Self {
+            due: None,
+            open_on: Vec::new(),
+            start_minutes: START_MINUTES,
+            skip_when_focus_posted: false,
+        }
+    }
 }
 
 impl Timing {
@@ -65,6 +83,7 @@ impl Timing {
         Self {
             due: Some(TimeWindow::new(from, to)),
             open_on,
+            ..Self::default()
         }
     }
 
@@ -79,8 +98,19 @@ impl Timing {
                 open_on.push(event);
             }
         }
-        Self { due, open_on }
+        Self {
+            due,
+            open_on,
+            start_minutes: start_minutes(source),
+            skip_when_focus_posted: is_true(field(source, "skipWhenFocusPosted")),
+        }
     }
+}
+
+fn start_minutes(source: Option<&Obj>) -> u32 {
+    coerced_number(field(source, "startMinutes")).map_or(START_MINUTES, |minutes| {
+        round(minutes.clamp(0.0, MAX_START_MINUTES)) as u32
+    })
 }
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, TS)]

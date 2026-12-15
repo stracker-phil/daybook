@@ -1,12 +1,15 @@
 import { Row, Switch } from "@burrow/ui";
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import type { OpenEvent, Timing } from "../../api";
-import { Checkbox, ControlRow } from "./controls";
+import { Checkbox, ControlRow, DraftInput } from "./controls";
 import { TimeRangeField } from "./fields";
 
 const NEW_DUE = { from: "09:00", to: "" };
 
-type EventChoice = { value: OpenEvent; label: string };
+/** The timing of a new routine or journal group. */
+export const NEW_TIMING: Timing = { due: null, openOn: [], startMinutes: 30, skipWhenFocusPosted: false };
+
+type EventChoice = { value: OpenEvent; label: string; detail?: ReactNode };
 
 function EventChecks({ events, timing, onChange }: {
   events: EventChoice[];
@@ -20,7 +23,9 @@ function EventChecks({ events, timing, onChange }: {
   return (
     <div className="check-column">
       {events.map((event) => (
-        <Checkbox key={event.value} label={event.label} checked={timing.openOn.includes(event.value)} onChange={(on) => toggle(event.value, on)} />
+        <Checkbox key={event.value} label={event.label} checked={timing.openOn.includes(event.value)} onChange={(on) => toggle(event.value, on)}>
+          {event.detail}
+        </Checkbox>
       ))}
     </div>
   );
@@ -36,7 +41,25 @@ export function TimingFields({ timing, contextEvent, onChange }: { timing: Timin
   const lastDue = useRef(due ?? NEW_DUE);
   if (due) lastDue.current = due;
   const reminding: EventChoice[] = [
-    { value: "start", label: "On the first Working of the day" },
+    {
+      value: "start",
+      label: "After starting work or a call,",
+      detail: (
+        <>
+          <DraftInput
+            className="input number"
+            type="number"
+            aria-label="Minutes of work"
+            min={0}
+            max={240}
+            disabled={!timing.openOn.includes("start")}
+            value={String(timing.startMinutes)}
+            onCommit={(minutes) => onChange({ ...timing, startMinutes: Math.round(Number(minutes)) })}
+          />
+          <span className="muted">min</span>
+        </>
+      ),
+    },
     { value: "context", label: contextEvent },
   ];
   const opening: EventChoice[] = [
@@ -61,6 +84,12 @@ export function TimingFields({ timing, contextEvent, onChange }: { timing: Timin
       <Row anchor="timing-fields.reminds" label="Reminds you" description="Nothing opens; it waits like a due one." stacked>
         <EventChecks events={reminding} timing={timing} onChange={onChange} />
       </Row>
+      <Switch anchor="timing-fields.skip-when-focus-posted"
+        label="Skip once today's focus is written"
+        description="For planning the day: no longer due or waiting once the focus list is in today's note."
+        checked={timing.skipWhenFocusPosted}
+        onChange={(on) => onChange({ ...timing, skipWhenFocusPosted: on })}
+      />
       <Row anchor="timing-fields.opens-by-itself" label="Opens by itself" description="Only while something is still open, and never while you're away." stacked>
         <EventChecks events={opening} timing={timing} onChange={onChange} />
       </Row>

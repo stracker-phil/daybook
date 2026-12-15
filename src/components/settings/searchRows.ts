@@ -63,6 +63,7 @@ export const SETTINGS_ROWS: Record<string, SettingsRow[]> = {
     { id: "timing-fields.due", title: "Due" },
     { id: "timing-fields.reminds", title: "Reminds you" },
     { id: "timing-fields.opens-by-itself", title: "Opens by itself" },
+    { id: "timing-fields.skip-when-focus-posted", title: "Skip once today's focus is written" },
   ],
   "journal": [
     { id: "journal.name", title: "Name" },
@@ -71,6 +72,7 @@ export const SETTINGS_ROWS: Record<string, SettingsRow[]> = {
     { id: "timing-fields.due", title: "Due" },
     { id: "timing-fields.reminds", title: "Reminds you" },
     { id: "timing-fields.opens-by-itself", title: "Opens by itself" },
+    { id: "timing-fields.skip-when-focus-posted", title: "Skip once today's focus is written" },
   ],
   "search": [
     { id: "search.scopes", title: "Scopes" },

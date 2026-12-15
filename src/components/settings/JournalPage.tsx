@@ -5,7 +5,7 @@ import type { SettingsPageProps } from "../../registry/settingsPages";
 import { AddButton, ControlRow, EntryFooter } from "./controls";
 import { CommitInput } from "./fields";
 import { useListEditor } from "./listEditor";
-import { TimingFields } from "./TimingFields";
+import { TimingFields, NEW_TIMING } from "./TimingFields";
 
 const KINDS: { value: AnswerKind; label: string }[] = [
   { value: "list", label: "List (1, 2, 3 …)" },
@@ -48,7 +48,7 @@ function GroupCard({ group, actions, onChange }: { group: JournalGroup; actions:
   );
 }
 
-const newGroup = (): JournalGroup => ({ title: "New group", callout: "NOTE", folded: false, questions: [], timing: { due: null, openOn: [] } });
+const newGroup = (): JournalGroup => ({ title: "New group", callout: "NOTE", folded: false, questions: [], timing: NEW_TIMING });
 
 /** A renamed group keeps its reminder; Rust matches it on save. */
 export function JournalPage({ s, set }: SettingsPageProps) {

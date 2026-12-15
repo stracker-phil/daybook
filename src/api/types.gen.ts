@@ -1714,7 +1714,15 @@ export type Timing = {
 /**
  * From its start it is pending until done or skipped; `None`: never due.
  */
-due: TimeWindow | null, openOn: Array<OpenEvent>, };
+due: TimeWindow | null, openOn: Array<OpenEvent>, 
+/**
+ * Minutes of work before `OpenEvent::Start` applies.
+ */
+startMinutes: number, 
+/**
+ * Neither reminded nor pending once today's focus list is written.
+ */
+skipWhenFocusPosted: boolean, };
 
 export type TodoGroup = { label: string, todos: Array<OpenTodo>, };
 

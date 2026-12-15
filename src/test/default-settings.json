@@ -309,7 +309,9 @@
           "from": "10:00",
           "to": "13:00"
         },
-        "openOn": []
+        "openOn": [],
+        "startMinutes": 30,
+        "skipWhenFocusPosted": false
       }
     },
     {
@@ -338,7 +340,9 @@
           "from": "17:30",
           "to": ""
         },
-        "openOn": []
+        "openOn": [],
+        "startMinutes": 30,
+        "skipWhenFocusPosted": false
       }
     },
     {
@@ -348,7 +352,9 @@
       "questions": [],
       "timing": {
         "due": null,
-        "openOn": []
+        "openOn": [],
+        "startMinutes": 30,
+        "skipWhenFocusPosted": false
       }
     }
   ],
@@ -388,7 +394,9 @@
         },
         "openOn": [
           "start"
-        ]
+        ],
+        "startMinutes": 30,
+        "skipWhenFocusPosted": false
       }
     },
     {
@@ -416,7 +424,9 @@
         },
         "openOn": [
           "off"
-        ]
+        ],
+        "startMinutes": 30,
+        "skipWhenFocusPosted": false
       }
     }
   ],

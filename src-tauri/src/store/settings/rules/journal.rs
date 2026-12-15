@@ -56,7 +56,8 @@ fn a_due_window_is_cleaned_and_a_stored_open_when_due_is_ignored() {
         timings[0],
         &Timing {
             due: Some(TimeWindow::new("09:00", "")),
-            open_on: vec![OpenEvent::Start, OpenEvent::MeetingEnd]
+            open_on: vec![OpenEvent::Start, OpenEvent::MeetingEnd],
+            ..Timing::default()
         }
     );
     assert_eq!(timings[1], &Timing::default());
@@ -64,9 +65,54 @@ fn a_due_window_is_cleaned_and_a_stored_open_when_due_is_ignored() {
         timings[2],
         &Timing {
             due: Some(TimeWindow::new("22:00", "06:30")),
-            open_on: vec![]
+            open_on: vec![],
+            ..Timing::default()
         }
     );
+}
+
+fn start_minutes_of(timing: serde_json::Value) -> u32 {
+    load(json!({ "journal": [{ "title": "G", "timing": timing }] })).journal[0]
+        .timing
+        .start_minutes
+}
+
+#[test]
+fn start_minutes_default_to_thirty_when_missing() {
+    assert_eq!(start_minutes_of(json!({ "openOn": ["start"] })), 30);
+    assert_eq!(start_minutes_of(json!({})), 30);
+}
+
+#[test]
+fn start_minutes_are_clamped_and_rounded() {
+    for (stored, expected) in [
+        (json!(45), 45),
+        (json!(0), 0),
+        (json!(500), 240),
+        (json!(-5), 0),
+        (json!(12.6), 13),
+    ] {
+        assert_eq!(
+            start_minutes_of(json!({ "startMinutes": stored })),
+            expected,
+            "{stored}"
+        );
+    }
+}
+
+#[test]
+fn skip_when_focus_posted_is_read_and_defaults_to_false() {
+    for (timing, expected) in [
+        (json!({ "skipWhenFocusPosted": true }), true),
+        (json!({ "skipWhenFocusPosted": false }), false),
+        (json!({}), false),
+    ] {
+        let settings = load(json!({ "journal": [{ "title": "G", "timing": timing }] }));
+        assert_eq!(
+            settings.journal[0].timing.skip_when_focus_posted, expected,
+            "{timing}"
+        );
+    }
 }
 
 #[test]

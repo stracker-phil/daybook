@@ -12,11 +12,16 @@ they plan the day themselves. Closing the overlay left nothing behind, so an ign
 
 ## Decision
 
-A due time, the day's first Working and a context switch only make a routine or journal group **pending**
+A due time, starting work and a context switch only make a routine or journal group **pending**
 (`wizard/prompts.rs` `only_reminds`, `to_remind`). Pending is kept for the day in `routines.json`
 (`routines/fired.rs` `Fired::mark_pending`, `Nudges`) and shows until every item is done or the owner skips it
 for today (`routine:skip:<id>`, `journal:skip:<group>`; ⌘⌫ "Skip Today" in the routine overlay). The board's
 reminder line follows it after the due window has ended (`reminders` `Nudge`).
+
+Starting work reminds only after some minutes of work (`Timing::start_minutes`, default 30), counted again
+after a call ends (`wizard/work_clock.rs`): the owner plans the day first, also after a meeting the day opens
+with. A routine for planning the day can skip itself once today's focus list is written
+(`Timing::skip_when_focus_posted`).
 
 The overlay still opens by itself on events that follow the owner's own step (a call starting or ending, Done for
 today); what it opened is pending too, so closing it early leaves the reminder. The "open when due" setting is
@@ -30,4 +35,4 @@ gone.
 
 Nothing pops up unasked at a fixed time; the owner picks the moment. Pending items need a place where they are
 seen without opening the Daybook window (the menu-bar title, the tray and the rail). Good moments to open a pending
-routine by itself (a delay after starting work, a break) are triggers of their own.
+routine by itself (a break) are triggers of their own.

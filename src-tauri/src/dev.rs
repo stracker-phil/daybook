@@ -14,7 +14,7 @@ use crate::error::{AppError, AppResult};
 use crate::state::AppState;
 use crate::vault::ops::NoteOp;
 use crate::vault::{WriteOutcome, commands::blocking};
-use crate::wizard::prompts::Reason;
+use crate::wizard::prompts::{Moment, Reason};
 
 /// The environment prefix of the debug build's switches (`DAYBOOK_*`).
 pub const PREFIX: &str = "DAYBOOK";
@@ -31,7 +31,8 @@ pub async fn dev_edit_today_note(
 }
 
 /// Gives the wizard a chance as if `reason` (`due` or an `OpenEvent` such as `off`) happened today at
-/// `at` (`HH:MM`, default now), also while away. Once-a-day triggers stay once a day (`routines.json`).
+/// `at` (`HH:MM`, default now), also while away; `start` counts as worked long enough. Once-a-day triggers
+/// stay once a day (`routines.json`).
 #[tauri::command]
 pub async fn dev_wizard_fire(
     app: tauri::AppHandle,
@@ -47,7 +48,11 @@ pub async fn dev_wizard_fire(
             .map_err(|_| AppError::InvalidInput(format!("Not a time: {at}")))?,
         None => now,
     };
-    crate::wizard::fire(&app, reason, when).await;
+    let moment = Moment {
+        at: when,
+        worked: Some(u32::MAX),
+    };
+    crate::wizard::fire(&app, reason, moment).await;
     Ok(())
 }
 

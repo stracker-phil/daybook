@@ -5,7 +5,7 @@ import type { SettingsPageProps } from "../../registry/settingsPages";
 import { AddButton, ControlRow, EntryFooter } from "./controls";
 import { CommitInput, DaysField, ToggleChips, contextChoices, type Choice } from "./fields";
 import { useListEditor } from "./listEditor";
-import { TimingFields } from "./TimingFields";
+import { TimingFields, NEW_TIMING } from "./TimingFields";
 
 function StepRow({ step, actions, onChange }: { step: RoutineStep; actions: ReactNode; onChange: (patch: Partial<RoutineStep>) => void }) {
   return (
@@ -53,7 +53,7 @@ function RoutineCard({ routine, contexts, actions, onChange }: { routine: Routin
 }
 
 /** Rust gives a new routine its id from the name on save; the id stays when the routine is renamed. */
-const newRoutine = (): Routine => ({ id: "", name: "New routine", contexts: [], steps: [], timing: { due: null, openOn: [] } });
+const newRoutine = (): Routine => ({ id: "", name: "New routine", contexts: [], steps: [], timing: NEW_TIMING });
 
 /** A routine's reminder in Settings → Reminders follows it by its id. */
 export function RoutinesPage({ s, set }: SettingsPageProps) {
