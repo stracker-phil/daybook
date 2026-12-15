@@ -186,7 +186,7 @@ export function ActivityView({ session }: { session: ActivitySession }) {
         }}
         onKeyDown={onKeyDown}
       />
-      {shownProject?.timerRow && <TimerRow project={shownProject} picked={shown.ttProjectId} onPick={pickTimer} />}
+      <TimerRow project={shownProject} picked={shown.ttProjectId} onPick={pickTimer} />
       {suggestions.data && suggestions.data.length > 0 && (
         <SuggestionList items={items} highlighted={current} activeRef={activeRef} onPick={(suggestion) => submit(suggestion.note, pickOf(suggestion), suggestion)} />
       )}

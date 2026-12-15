@@ -553,9 +553,11 @@ the form shows. `links:new` opens the form directly.
 - **Activity:** an icon (tooltip "What you work on"), the Daybook projects that count now as a segmented
   control, and the note field, prefilled. Tab, ⇧Tab, ⌘1–9 and ⌘← ⌘→ pick the project. When the projects leave the
   note less than 160px, the row wraps and the note moves under the picker (`panel.css`, the activity input row).
-- **Timer:** a timer icon (tooltip "TimeTracker timer"), then "None" (first, the default) and the picked
-  project's TimeTracker projects. Shown only when that project links more than one; ⌥1–9 pick one, ⌥0 None, ⌥← ⌥→ the previous or next. ⌘← ⌘→ and ⌥← ⌥→ move the caret as usual while there is
-  nothing to switch, and select with ⇧.
+- **Timer:** a timer icon (tooltip "TimeTracker timer"), always shown so switching projects never moves the rows
+  below. When the picked project links more than one TimeTracker project: "None" (first, the default) and those
+  projects; ⌥1–9 pick one, ⌥0 None, ⌥⌘← ⌥⌘→ the previous or next. Otherwise the timer as plain text: the one
+  linked project's name, or "No timer". ⌘← ⌘→ move the caret as usual while there is nothing to switch, ⌥← ⌥→
+  always jump words, and all select with ⇧.
 
 Then the suggestions (context tint; Meetings, Tickets Today, Recent Timers: the call, today's events, tickets,
 recent timers; a recent timer fills both rows), the project keys and the footer (`⇥ Next project` with two or

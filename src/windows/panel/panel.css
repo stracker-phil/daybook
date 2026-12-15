@@ -197,7 +197,8 @@
 .activity-view .palette-input { flex-wrap: wrap; height: auto; min-height: 48px; }
 .activity-view .palette-input input { flex: 1 1 160px; height: 48px; }
 .activity-picker { flex: 0 1 auto; display: flex; align-items: center; height: 48px; min-width: 0; }
-.activity-timer { flex: none; display: flex; align-items: center; gap: 8px; padding: 0 8px 10px 16px; color: var(--text-secondary); }
+.activity-timer { flex: none; display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-height: 38px; padding: 0 8px 10px 16px; color: var(--text-secondary); }
+.activity-timer__value { min-width: 0; padding: 0 var(--space-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .activity-timer > svg { flex: none; width: 20px; height: 20px; }
 .activity-view .segmented { display: flex; min-width: 0; max-width: 100%; }
 .activity-view .segmented__btn { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

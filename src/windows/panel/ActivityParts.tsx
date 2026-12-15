@@ -48,20 +48,27 @@ export function ProjectPicker({ projects, picked, onPick }: { projects: Activity
   );
 }
 
-/** The timer's TimeTracker project, when the picked project links several: "None" or one of them; ⌥0…9 and ⌥←→ pick. */
-export function TimerRow({ project, picked, onPick }: { project: ActivityProject; picked: string | null; onPick: (id: string | null) => void }) {
+/** The timer's TimeTracker project: a choice when the project links several (⌥0…9, ⌥⌘←→), else as text. */
+export function TimerRow({ project, picked, onPick }: { project: ActivityProject | undefined; picked: string | null; onPick: (id: string | null) => void }) {
+  const links = project?.ttProjects ?? [];
   return (
-    <div className="activity-timer" data-stage="panel:timer" data-stage-label="Timer project (⌥0…⌥9, ⌥←→)">
+    <div className="activity-timer" data-stage="panel:timer" data-stage-label="Timer project (⌥0…⌥9, ⌥⌘←→)">
       <TimerIcon size={20} aria-hidden="true" />
-      <PanelSegmented
-        label="Timer"
-        segments={[
-          { id: NO_TIMER, label: "None", title: "No timer" },
-          ...project.ttProjects.map((tt) => ({ id: tt.id, label: tt.name, title: tt.client ?? undefined })),
-        ]}
-        value={picked ?? NO_TIMER}
-        onPick={(id) => onPick(id === NO_TIMER ? null : id)}
-      />
+      {project?.timerRow ? (
+        <PanelSegmented
+          label="Timer"
+          segments={[
+            { id: NO_TIMER, label: "None", title: "No timer" },
+            ...links.map((tt) => ({ id: tt.id, label: tt.name, title: tt.client ?? undefined })),
+          ]}
+          value={picked ?? NO_TIMER}
+          onPick={(id) => onPick(id === NO_TIMER ? null : id)}
+        />
+      ) : (
+        <span className="activity-timer__value" aria-label="Timer">
+          {links.length === 1 ? links[0].name : "No timer"}
+        </span>
+      )}
     </div>
   );
 }

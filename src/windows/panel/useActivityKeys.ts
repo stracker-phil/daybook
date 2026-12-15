@@ -3,23 +3,29 @@ import type { ActivitySuggestion } from "../../api";
 import { cycle } from "./listKeys";
 import { MAX_PROJECT_KEYS } from "./parts";
 
-type Modifier = "meta" | "alt";
+type Modifier = "meta" | "alt" | "metaAlt";
 
 const STEPS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
 const SIDE_STEPS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
 
+const HELD: Record<Modifier, { meta: boolean; alt: boolean }> = {
+  meta: { meta: true, alt: false },
+  alt: { meta: false, alt: true },
+  metaAlt: { meta: true, alt: true },
+};
+
 /** Only `modifier` is held (Shift aside), so other combinations stay free. */
 const holdsOnly = (e: KeyboardEvent, modifier: Modifier) =>
-  !e.ctrlKey && (modifier === "meta" ? e.metaKey && !e.altKey : e.altKey && !e.metaKey);
+  !e.ctrlKey && e.metaKey === HELD[modifier].meta && e.altKey === HELD[modifier].alt;
 
 /** The digit of ⌘N (`meta`) or ⌥N (`alt`); else null. */
-function digitWith(e: KeyboardEvent, modifier: Modifier): number | null {
+function digitWith(e: KeyboardEvent, modifier: Exclude<Modifier, "metaAlt">): number | null {
   if (!holdsOnly(e, modifier)) return null;
   const digit = /^Digit([0-9])$/.exec(e.code)?.[1];
   return digit === undefined ? null : Number(digit);
 }
 
-/** The step of ⌘←→ (`meta`) or ⌥←→ (`alt`); else null. With Shift they select text as usual. */
+/** The step of ⌘←→ (`meta`) or ⌥⌘←→ (`metaAlt`); else null. With Shift they select text as usual. */
 function sideStepWith(e: KeyboardEvent, modifier: Modifier): number | null {
   return holdsOnly(e, modifier) && !e.shiftKey ? (SIDE_STEPS[e.key] ?? null) : null;
 }
@@ -47,8 +53,8 @@ interface ActivityKeys {
 }
 
 /**
- * The note field's keys: ↑↓ suggestions, ⌘1–9, ⌘←→ and Tab the project, ⌥0–9 and ⌥←→ the timer, ↵ submits.
- * ⌘←→ and ⌥←→ move the caret as usual while there is nothing to switch.
+ * The note field's keys: ↑↓ suggestions, ⌘1–9, ⌘←→ and Tab the project, ⌥0–9 and ⌥⌘←→ the timer, ↵ submits.
+ * ⌘←→ moves the caret as usual while there is nothing to switch; ⌥←→ always jumps words.
  */
 export function useActivityKeys({ items, current, projects, project, timers, pickedTimer, highlight, pickProject, pickTimer, submit }: ActivityKeys) {
   return (e: KeyboardEvent<HTMLInputElement>) => {
@@ -57,7 +63,7 @@ export function useActivityKeys({ items, current, projects, project, timers, pic
     const projectDigit = digitWith(e, "meta");
     const timerDigit = digitWith(e, "alt");
     const projectStep = sideStepWith(e, "meta");
-    const timerStep = sideStepWith(e, "alt");
+    const timerStep = sideStepWith(e, "metaAlt");
     if (step) {
       e.preventDefault();
       // Your input sits before the suggestions as position -1, so the cycle runs over one more place.
