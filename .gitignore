@@ -7,6 +7,8 @@ dist-ssr/
 *.log
 src-tauri/gen/schemas/
 .project-launcher.json
+
+# The step plan is a working document, not part of the repo
 docs/plan/
 
 # Track project Claude tooling (overrides global ignore), but not local settings

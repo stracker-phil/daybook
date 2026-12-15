@@ -3,7 +3,7 @@
 UI changes follow [docs/ux.md → Stable controls](../../docs/ux.md#stable-controls):
 
 - A click never changes what is under the cursor; clicking the same spot again does the same thing again.
-- Lists keep their order while used; ticking an item changes only its box, and a ticked item keeps its row
+- Lists and pickers keep their order while used; ticking an item changes only its box, and a ticked item keeps its row
   until the pointer leaves the list.
 - Toggles keep their size (state by color, not by an added icon); optional buttons keep their slot.
 - Hovering never moves anything: hover changes color only, never layout, scroll position or order.

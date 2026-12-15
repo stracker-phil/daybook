@@ -47,8 +47,8 @@ If the caller names a file without a mode, default to `CHANGES in`.
 
 ### 3. Boundaries (Daybook's architecture, `docs/architecture.md`)
 - Frontend code calling `invoke` or `listen` anywhere but `src/api/index.ts` and a module's `src/<module>/api.ts`.
-- Frontend code doing logic: date math beyond formatting, parsing or editing note text, matching projects,
-  deciding what a command does. That belongs in Rust; the page asks and renders.
+- Frontend code doing logic: date math beyond formatting, filtering, sorting, grouping, parsing or editing
+  note text, matching projects, deciding what a command does. That belongs in Rust; the page asks and renders.
 - A Tauri command (`commands.rs`, `*_commands.rs`, `<module>/commands.rs`) that contains logic beyond argument plumbing; it belongs in its module
   (`store/`, `cli/`, `menu/`, …).
 - Rust types crossing to the page without `#[serde(rename_all = "camelCase")]`, or a changed shape whose
