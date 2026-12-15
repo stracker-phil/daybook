@@ -23,7 +23,8 @@ another page in a webview.
 - **Stricter CSP** in `tauri.conf.json`: only bundled scripts load (`script-src 'self'`); no frames, objects,
   `<base>` or form targets. Inline styles stay allowed (`style-src 'self' 'unsafe-inline'`): CodeMirror, the
   quick-notes editor, injects its theme and highlighting as `<style>` elements, which Taskboard's
-  `style-src-elem 'self'` blocks. `devCsp` gets the same.
+  `style-src-elem 'self'` blocks. `devCsp` gets the same, and keeps `'unsafe-inline'` scripts for Vite's dev
+  client, a variation of the catalog's dev CSP: the dev server is never shipped.
 - **No navigation.** A plugin on every webview (Burrow's `burrow_tauri::navigation::guard`, formerly
   `window/navigation.rs`) allows only the app's own pages;
   anything else is blocked and logged. Web links already open in the browser.
@@ -34,7 +35,8 @@ another page in a webview.
   `taskboard`, `plaunch`, `obsidian`) and the socket; most of that is outside what the sandbox allows.
 - **No entitlements, like Taskboard:** Daybook's Music, call detection and calendar would stop working.
 - **`style-src-elem 'self'` with a nonce for CodeMirror** (`EditorView.cspNonce`): the nonce would have to
-  reach the page from Rust per load; a style can't run code, so the gain is small.
+  Tauri's page nonces are its own, so the editor's `cspNonce` is for pages outside Tauri; a style can't run
+  code, so the gain is small.
 
 ## Consequences
 

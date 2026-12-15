@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-06), implemented on Burrow `v0.8.0`. Follows the family's rule that shared code comes from
+Accepted (2026-12-06), implemented on Burrow `v0.8.0`; updated for `v0.12.0` (2026-12-15). Follows the family's rule that shared code comes from
 Burrow by tag, never as a copy (`CLAUDE.md`, the `burrow` plugin's `app-blueprint` skill).
 
 ## Context
@@ -37,22 +37,18 @@ What stays Daybook's, and why:
 - **Settings window placement** (`window/settings.rs`). The window is Burrow's `SettingsWindow`; Daybook moves
   it to the pointer's screen before it shows, like every window of a menu-bar app (ADR 0051), and keeps
   its page ids in `PAGES`.
-- **The overlay palette** (`windows/panel/PaletteView.tsx` on the panel parts in `windows/panel/parts/`).
-  Burrow's `Palette variant="panel"` refocuses on window focus (untested in a non-activating panel) and is
-  drawn unlike the panel's other views (ADR 0028). Daybook keeps its view until Burrow ships the panel
-  window and its parts.
-- **List keys in the panel** (`windows/panel/listKeys.ts` `cycle`, `useKeyScroll`). A list scrolls only after
-  a key move, never on a hover highlight (`docs/ux.md` → Stable controls); Burrow's palette list scrolls on
-  hover.
-- **`DraftInput`** (`components/settings/controls.tsx`). Inline item lines need a bare input with a class and
-  a number range; Burrow's `DraftField` has neither. It runs on Burrow's `useDraft`.
-- **The tray** (`tray.rs`, `menu/model.rs`, `menu/update.rs`). Burrow has no tray module yet; the menu-bar
-  item is built from Daybook's model and changed item by item (ADR 0045).
+- **The overlay views and their parts** (`windows/panel/PaletteView.tsx`, `windows/panel/parts/`,
+  `windows/panel/listKeys.ts`). The panel window is Burrow's `Panel`; its views keep Daybook's parts, since
+  Burrow's `PanelList` and `PanelOption` have no context-tinted selection, no key column and no icon tone, and
+  draw unlike the other overlays (ADR 0028). Burrow's `Palette variant="panel"` waits for the same.
+- **`DraftInput`** (`components/settings/controls.tsx`). Inline item lines need a bare input with a whole-number
+  range; Burrow's `DraftField` wraps its input in a settings field. It runs on Burrow's `useDraft`.
+- **The tray** (`tray.rs`, `menu/model.rs`, `menu/update.rs`). Burrow's `MenuBar::tray` builds each planned menu
+  as a submenu, and the menu-bar item's menu is flat; Daybook builds it from its own model, changed item by
+  item (ADR 0045), and drops a state older than the shown one as Burrow's turns do.
 - **Smaller helpers without a Burrow module:** the notification settings (`notify/`, ADR 0057), the local
-  HTTP API (`http_api/`, ADR 0021), the vault watcher with a maximum wait (`vault/watch.rs`), the
-  TimeTracker `watch` stream in its own process group (`timetracker/cli.rs`), `ClearOnDrop` (`lock.rs`),
-  the global-hotkey notation at the recorder (`lib/shortcuts.ts` `storedBinding`, `settingsShortcut`), the
-  zoom commands (`commands/index.ts`), the overlay panel window and its parts, and the rail.
+  HTTP API (`http_api/`, ADR 0021), the global-hotkey notation at the recorder (`lib/shortcuts.ts`
+  `storedBinding`, `settingsShortcut`) and the standard menus' keys it checks against, and the rail.
 
 - Rejected: keeping Daybook's copies (every fix had to be made twice, and the family drifted apart);
   copying Burrow's source into the repo (the same drift, one step later); waiting until Burrow covers
@@ -65,5 +61,5 @@ What stays Daybook's, and why:
   mode, and Daybook stays on one tag until its plan is done.
 - Every piece that stays Daybook's is a change request for Burrow; when Burrow ships it, the next upgrade
   replaces Daybook's piece and updates this record.
-- Burrow's TS types for its own structs are written by hand in `src/api/types.ts`, since Burrow's `ts`
-  feature writes them outside Daybook's generated file.
+- Burrow's types that cross IPC come from `@burrow/ui`: with the crates' `ts` feature the generated file names
+  them (`import("@burrow/ui").StatusGroup`) instead of a copy.

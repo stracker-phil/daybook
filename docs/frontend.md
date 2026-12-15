@@ -212,7 +212,8 @@ window", `EVERY_WINDOW`), `hub` ("In the Daybook window") only in the Daybook wi
 | `zoom.in`, `zoom.out` | Larger text, Smaller text (step through `TEXT_SIZES`, saved quietly; past either end nothing changes; `repeatable`, `aboveOverlays`) | – | ⌘= ⌘- |
 | `zoom.reset` | Default text size (`DEFAULT_TEXT_SIZE`; `aboveOverlays`) | – | – (⌘0 is the app menu's Daybook) |
 
-The zoom commands stay Daybook's: they step through its `TEXT_SIZES` and save the setting. Settings ⌘,, the
+The zoom commands are Burrow's `textSizeCommands` over Daybook's `TEXT_SIZES`, saving the setting; `zoom.reset` drops its
+⌘0. Settings ⌘,, the
 palette ⌘K, Close Window ⌘W and ⌘Q are app menu items running Rust commands; the native menu takes their keys
 before the page sees them.
 

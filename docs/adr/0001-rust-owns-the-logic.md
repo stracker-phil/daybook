@@ -25,3 +25,5 @@ that cannot be unit tested without a DOM.
 - The logic is unit tested in Rust; the prototype's tests port as Rust tests.
 - More IPC types and round trips, even for small things.
 - A UI feature usually needs a Rust change first.
+- What the page shows on hover comes with the data it already has (the day timeline's events and their
+  details), never as an IPC call per hover.

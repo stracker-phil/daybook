@@ -31,3 +31,5 @@ link, so a link could set the day's status, change the Slack status over the net
 - Burrow's bus has no such flag, so it is Daybook's `bus::Flags` on the command's meta (a candidate for
   Burrow's bus).
 - Scripts that set the status through a link need the CLI or the HTTP API instead.
+- The log names a link's action only when Daybook knows it (`deep_link.rs` `logged_action`); anything else is
+  "unknown action", so a link's text never reaches the log.
