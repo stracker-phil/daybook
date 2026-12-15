@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useTabTrap } from "@burrow/ui";
 import { api, type ActivitySession, type OfferOff, type PanelSession, type StatusRequest } from "../../api";
-import { useTabTrap } from "../../lib/useTabTrap";
 import { applySettingsLook } from "../../lib/theme";
 import { useContextColor } from "../../lib/useContextColor";
 import { handlePanelKeydown, installPanelCommands } from "./commands";

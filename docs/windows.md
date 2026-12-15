@@ -236,7 +236,7 @@ session's view, reports ready and painted, observes its height, and loads the ap
 `PanelApp` is mounted, and routes the window's keys to it in the bubble phase, after the views: a view that
 answers a key itself (Escape back to a list, ↵ to run) calls `preventDefault()`, and the key goes no further;
 Burrow's `handlePageKeydown` decides the rest (no key during text composition, none under an open popover or
-menu, a held Escape runs once). `useTabTrap` (`src/lib/`) keeps Tab and ⇧Tab inside the page: leaving the
+menu, a held Escape runs once). `useTabTrap` (`@burrow/ui`) keeps Tab and ⇧Tab inside the page: leaving the
 web content would move focus out of the window, and the overlay would close. Views: `context` (`ContextView`, the switcher), `palette` (`PaletteView`,
 [commands.md](commands.md#palette)), `status` (`StatusView` with `EndOfDayListStep` and `EndOfDayStep`), `focus` (`FocusView` with `FocusEditor`, [slack.md](slack.md#the-days-message)), `activity` (`ActivityView` with `ActivityParts`, sticky; [timetracker.md](timetracker.md#the-activity-overlay)), `journal` (`JournalView`, `JournalForm`
 with `JournalAnswers`, autosaved through Burrow's `useAutosave` (with a maximum wait); [vault.md](vault.md#journal)), `wizard` (`WizardView`, a
