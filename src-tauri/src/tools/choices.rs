@@ -130,6 +130,15 @@ pub fn link_target(argument: &str) -> String {
         .map_or_else(|_| argument.to_string(), |target| target.into_owned())
 }
 
+/// `Waiting · 1/3` for a pending one, else its progress.
+fn waiting(pending: bool, of: &Progress) -> Option<String> {
+    let text = progress(of);
+    if !pending {
+        return text;
+    }
+    Some(text.map_or_else(|| "Waiting".into(), |text| format!("Waiting · {text}")))
+}
+
 fn progress(progress: &Progress) -> Option<String> {
     match progress {
         Progress { total: 0, .. } => None,
@@ -191,7 +200,7 @@ fn journal_choices(state: &ToolState) -> Vec<Choice> {
             item_with_detail(
                 &group.title,
                 format!("journal:open:{}", group.title),
-                progress(&group.progress),
+                waiting(group.pending, &group.progress),
             )
         })
         .collect();
@@ -202,7 +211,7 @@ fn journal_choices(state: &ToolState) -> Vec<Choice> {
             item_with_detail(
                 &routine.name,
                 format!("routine:{}", routine.id),
-                progress(&routine.progress),
+                waiting(routine.pending, &routine.progress),
             )
         })
         .collect();
@@ -395,6 +404,7 @@ mod tests {
         GroupProgress {
             title: title.into(),
             progress: Progress { done, total },
+            pending: false,
         }
     }
 
@@ -519,12 +529,47 @@ mod tests {
                 id: "wrap".into(),
                 name: "Wrap-up".into(),
                 progress: Progress { done: 5, total: 3 },
+                pending: false,
             }],
             ..fixture()
         };
         assert_eq!(
             tool_choices(ToolId::Journal, &state),
             vec![picked("Wrap-up", "routine:wrap", Some("Done"), None)]
+        );
+    }
+
+    #[test]
+    fn a_pending_item_reads_waiting_with_its_progress_when_it_has_questions() {
+        let state = ToolState {
+            journal_groups: vec![
+                GroupProgress {
+                    pending: true,
+                    ..group("Dawn", 1, 3)
+                },
+                GroupProgress {
+                    pending: true,
+                    ..group("Notiz", 0, 0)
+                },
+                group("Dusk", 1, 4),
+            ],
+            routines: vec![RoutineProgress {
+                id: "wrap".into(),
+                name: "Wrap-up".into(),
+                progress: Progress { done: 1, total: 3 },
+                pending: true,
+            }],
+            ..fixture()
+        };
+        assert_eq!(
+            tool_choices(ToolId::Journal, &state),
+            vec![
+                picked("Dawn", "journal:open:Dawn", Some("Waiting · 1/3"), None),
+                picked("Notiz", "journal:open:Notiz", Some("Waiting"), None),
+                picked("Dusk", "journal:open:Dusk", Some("1/4"), None),
+                heading("Routines"),
+                picked("Wrap-up", "routine:wrap", Some("Waiting · 1/3"), None),
+            ]
         );
     }
 

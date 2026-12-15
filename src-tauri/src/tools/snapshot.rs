@@ -8,6 +8,7 @@ use super::state::{
 use crate::state::AppState;
 use crate::store::settings::Settings;
 use crate::vault::note::Note;
+use crate::wizard::prompts::Target;
 use crate::{
     activity, calls, jira, journal, links, music, projects, quick_notes, routines, search, status,
     timetracker,
@@ -45,6 +46,10 @@ pub fn snapshot(app: &AppHandle) -> ToolState {
     let journal_groups = journal::progress_in(&settings, note.as_deref());
     let (answered, total) = journal::overall(&journal_groups);
     let routines = routines::progress_in(app, &settings, &lines, day);
+    let nudges = state.fired.nudges(day);
+    let waiting = |target: Target, progress: &Progress| {
+        progress.done < progress.total && nudges.is_pending(&target.key())
+    };
     let note_topics = quick_notes::topics_in(&settings, &lines);
     let quick_access = links::current(app);
     let tracking = timetracker::tracking(app);
@@ -88,23 +93,31 @@ pub fn snapshot(app: &AppHandle) -> ToolState {
         },
         journal_groups: journal_groups
             .into_iter()
-            .map(|group| GroupProgress {
-                title: group.title,
-                progress: Progress {
+            .map(|group| {
+                let progress = Progress {
                     done: group.answered,
                     total: group.total,
-                },
+                };
+                GroupProgress {
+                    pending: waiting(Target::Journal(group.title.clone()), &progress),
+                    title: group.title,
+                    progress,
+                }
             })
             .collect(),
         routines: routines
             .into_iter()
-            .map(|routine| RoutineProgress {
-                id: routine.id,
-                name: routine.name,
-                progress: Progress {
+            .map(|routine| {
+                let progress = Progress {
                     done: routine.done,
                     total: routine.total,
-                },
+                };
+                RoutineProgress {
+                    pending: waiting(Target::Routine(routine.id.clone()), &progress),
+                    id: routine.id,
+                    name: routine.name,
+                    progress,
+                }
             })
             .collect(),
         search_scopes: search::scopes::resolve(&settings.search.scopes).names(),

@@ -56,8 +56,10 @@ as fired even when nothing was open. Only one thing opens per reason; the others
 **Pending** (`routines.json` `pending`, `skipped`; `routines/fired.rs` `Nudges`, keys `routine:<id>` and
 `journal:<group>`): a reminded candidate and anything the wizard opened stays pending for the rest of the day
 until it is done or skipped (`routine:skip:<id>`, `journal:skip:<group>`), so closing the overlay early leaves it
-pending. A change emits `routines_changed`; the Daybook window reads `hub_view` again. The board's reminder rules
-show a pending routine or group also after its due window ([calendar.md](calendar.md#reminders)).
+pending. A change emits `routines_changed` and refreshes the tray; the Daybook window reads `hub_view` again. The
+board's reminder rules show a pending routine or group also after its due window
+([calendar.md](calendar.md#reminders)); the menu-bar title adds `•`, and the tray, the palette and the rail list it
+([commands.md](commands.md)). The journal overlay skips the shown group with ⌘⌫ like the routine overlay.
 
 It never opens (and the due time doesn't remind):
 - **while away** (asleep or locked, [presence-and-calls.md](presence-and-calls.md#presence)): events that

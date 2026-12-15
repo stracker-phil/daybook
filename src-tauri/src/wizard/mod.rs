@@ -130,6 +130,7 @@ fn nudges_changed(app: &AppHandle) {
     if let Err(e) = app.emit(ROUTINES_CHANGED_EVENT, ()) {
         log::warn!("Couldn't announce the routines' change: {e}");
     }
+    crate::tray::refresh(app);
 }
 
 /// `targets` stay pending until done or skipped today.
@@ -277,13 +278,13 @@ pub fn register(bus: &mut CommandBus<AppHandle>) {
         Command::new("routine:skip:", "Skip a routine today")
             .with(Flags::NEEDS_VAULT)
             .family("<routine>")
-            .run(|app, id| async move { skip(&app, &Target::Routine(id)) }),
+            .run(|app, id| crate::error::blocking(move || skip(&app, &Target::Routine(id)))),
     );
     bus.add_family(
         Command::new("journal:skip:", "Skip a journal group today")
             .with(Flags::NEEDS_VAULT)
             .family("<group>")
-            .run(|app, group| async move { skip(&app, &Target::Journal(group)) }),
+            .run(|app, group| crate::error::blocking(move || skip(&app, &Target::Journal(group)))),
     );
 }
 

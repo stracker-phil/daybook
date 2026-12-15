@@ -129,8 +129,11 @@ and `enabled`, `Radio`, `Info`, `Submenu`, `Separator`); `menu/choices.rs` turns
   submenus with nothing left to run, so a tool appears once its step registers its commands.
 - `menu_bar_title(state, now)` (`menu/title.rs`): the current context's label, then the status in a context with
   the `status` feature: while Working nothing when TimeTracker runs a timer (its own item names it), `No timer`
-  when it runs none, `Working` when TimeTracker isn't running or installed; `Break · 12m` on a break; nothing for Off. Empty
-  (icon only) without a vault.
+  when it runs none, `Working` when TimeTracker isn't running or installed; `Break · 12m` on a break; nothing for Off; then
+  `•` while a routine or journal group is pending ([routines.md](routines.md#the-wizard)). Empty (icon only) without a vault.
+- Pending routines and journal groups (`ToolState::pending`) head the menu, one line each (`Morning · 2 open`, running
+  `routine:<id>` or `journal:open:<group>`), above the tools; their choices in the Journal submenu, the palette and the
+  rail read `Waiting · 1/3`, and the rail's Journal button names them (`Waiting: Morning, Dawn · …`).
 - `tray::refresh(app)` brings the title and menu up to date item by item, rebuilding only when items or keys
   changed ([ADR 0045](adr/0045-menus-are-updated-in-place.md)): after a settings save, a note event, a status
   change, every minute (`status::start`) and a menu click (which first puts back a check item macOS ticked

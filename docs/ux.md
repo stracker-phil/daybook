@@ -499,7 +499,8 @@ It stays open while focus is elsewhere. The end-of-day list step uses the same e
 
 **The journal overlay** (`journal` view, ⌘J in the app, `journal:open:<group>` for one group): "Journal" with
 the groups as the pill segmented control on the right (⌘1…⌘9 switch; `⌘ 1–N Group` in the footer); it opens on the asked group, else the first with
-open questions. Each question is its title (semibold), its hint (`--fs-meta`, `--text-muted`) and its answers as plain
+open questions. ⌘⌫ "Skip Today" (`journal:skip:<group>`) skips the shown group for the day and closes, disabled once
+it is answered. Each question is its title (semibold), its hint (`--fs-meta`, `--text-muted`) and its answers as plain
 rows: numbered for a list, a checkbox per task (disabled while the row is empty, done ones struck through in
 `--text-secondary`), a growing text field for text; a free-text group is one growing field. There is always one empty row at
 the end (the only one with a placeholder); ↵ goes to the next row, ↑↓ move between fields, ⌫ on an empty row

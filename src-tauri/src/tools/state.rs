@@ -39,6 +39,8 @@ pub struct Progress {
 pub struct GroupProgress {
     pub title: String,
     pub progress: Progress,
+    /// Waits for you today (docs/routines.md → Pending).
+    pub pending: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -46,6 +48,17 @@ pub struct RoutineProgress {
     pub id: String,
     pub name: String,
     pub progress: Progress,
+    /// Waits for you today (docs/routines.md → Pending).
+    pub pending: bool,
+}
+
+/// A routine or journal group waiting for you, with the command that opens it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Waiting<'a> {
+    pub name: &'a str,
+    pub command: String,
+    /// Steps or questions still open.
+    pub open: u32,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -223,16 +236,19 @@ pub(crate) fn fixture() -> ToolState {
             GroupProgress {
                 title: "Dawn".into(),
                 progress: Progress { done: 1, total: 3 },
+                pending: false,
             },
             GroupProgress {
                 title: "Health".into(),
                 progress: Progress { done: 0, total: 0 },
+                pending: false,
             },
         ],
         routines: vec![RoutineProgress {
             id: "wrap".into(),
             name: "Wrap-up".into(),
             progress: Progress { done: 1, total: 3 },
+            pending: false,
         }],
         links_now: vec![LinkItem::Link(link("Board", "https://board"))],
         links_more: vec![LinkItem::Group {
@@ -280,11 +296,107 @@ impl ToolState {
         let id = self.context.as_deref()?;
         self.contexts.iter().find(|context| context.id == id)
     }
+
+    /// The routines, then the journal groups, waiting for you.
+    pub fn pending(&self) -> Vec<Waiting<'_>> {
+        let open = |progress: &Progress| progress.total.saturating_sub(progress.done);
+        let routines = self
+            .routines
+            .iter()
+            .filter(|routine| routine.pending)
+            .map(|routine| Waiting {
+                name: &routine.name,
+                command: format!("routine:{}", routine.id),
+                open: open(&routine.progress),
+            });
+        let groups = self
+            .journal_groups
+            .iter()
+            .filter(|group| group.pending)
+            .map(|group| Waiting {
+                name: &group.title,
+                command: format!("journal:open:{}", group.title),
+                open: open(&group.progress),
+            });
+        routines.chain(groups).collect()
+    }
+
+    pub fn has_pending(&self) -> bool {
+        self.routines.iter().any(|routine| routine.pending)
+            || self.journal_groups.iter().any(|group| group.pending)
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pending_lists_waiting_routines_then_waiting_groups_with_their_open_count() {
+        let routine = |id: &str, name: &str, done, total, pending| RoutineProgress {
+            id: id.into(),
+            name: name.into(),
+            progress: Progress { done, total },
+            pending,
+        };
+        let group = |title: &str, done, total, pending| GroupProgress {
+            title: title.into(),
+            progress: Progress { done, total },
+            pending,
+        };
+        let state = ToolState {
+            routines: vec![
+                routine("morning", "Morning", 1, 3, true),
+                routine("wrap", "Wrap-up", 0, 2, false),
+            ],
+            journal_groups: vec![group("Health", 0, 2, false), group("Dawn", 1, 4, true)],
+            ..bare_state()
+        };
+        assert_eq!(
+            state.pending(),
+            vec![
+                Waiting {
+                    name: "Morning",
+                    command: "routine:morning".into(),
+                    open: 2,
+                },
+                Waiting {
+                    name: "Dawn",
+                    command: "journal:open:Dawn".into(),
+                    open: 3,
+                },
+            ]
+        );
+        assert!(bare_state().pending().is_empty());
+    }
+
+    #[test]
+    fn something_is_pending_when_a_routine_or_a_group_waits() {
+        let routine = |pending| RoutineProgress {
+            id: "morning".into(),
+            name: "Morning".into(),
+            progress: Progress { done: 0, total: 2 },
+            pending,
+        };
+        let group = |pending| GroupProgress {
+            title: "Dawn".into(),
+            progress: Progress { done: 0, total: 2 },
+            pending,
+        };
+        for (routines, groups, expected) in [
+            (vec![routine(true)], vec![], true),
+            (vec![], vec![group(true)], true),
+            (vec![routine(false)], vec![group(false)], false),
+            (vec![], vec![], false),
+        ] {
+            let state = ToolState {
+                routines,
+                journal_groups: groups,
+                ..bare_state()
+            };
+            assert_eq!(state.has_pending(), expected);
+        }
+    }
 
     #[test]
     fn the_day_activity_is_offered_with_the_status_feature_while_timetracker_is_installed() {

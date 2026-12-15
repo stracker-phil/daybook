@@ -1,5 +1,6 @@
-//! The menu-bar item's title: the context's label and the status. TimeTracker's own item tells what is
-//! timed, so Daybook adds text only when TimeTracker has nothing to say. Pure.
+//! The menu-bar item's title: the context's label, the status and a mark while a routine waits.
+//! TimeTracker's own item tells what is timed, so Daybook adds text only when TimeTracker has nothing to
+//! say. Pure.
 
 use chrono::NaiveDateTime;
 
@@ -41,7 +42,9 @@ fn status_title(state: &ToolState, now: NaiveDateTime) -> String {
     }
 }
 
-/// The context's label and the status (`[W] Break · 12m`); empty shows the icon alone.
+const PENDING_MARK: &str = "•";
+
+/// The context's label, the status and the pending mark (`[W] Break · 12m •`); empty shows the icon alone.
 pub fn menu_bar_title(state: &ToolState, now: NaiveDateTime) -> String {
     if !state.has_vault {
         return String::new();
@@ -50,8 +53,10 @@ pub fn menu_bar_title(state: &ToolState, now: NaiveDateTime) -> String {
         .current_context()
         .map(|context| context.label.trim().to_string())
         .unwrap_or_default();
-    [label, status_title(state, now)]
+    let mark = state.has_pending().then(|| PENDING_MARK.to_string());
+    [Some(label), Some(status_title(state, now)), mark]
         .into_iter()
+        .flatten()
         .filter(|part| !part.is_empty())
         .collect::<Vec<_>>()
         .join(" ")
@@ -62,7 +67,7 @@ mod tests {
     use chrono::NaiveDate;
 
     use super::*;
-    use crate::tools::{ContextItem, TimerView, bare_state};
+    use crate::tools::{ContextItem, GroupProgress, Progress, TimerView, bare_state};
 
     fn relabelled(label: &str) -> ToolState {
         ToolState {
@@ -254,6 +259,47 @@ mod tests {
             ..relabelled(" ")
         };
         assert_eq!(menu_bar_title(&state, at(10, 0)), "Working");
+    }
+
+    fn waiting() -> Vec<GroupProgress> {
+        vec![GroupProgress {
+            title: "Dawn".into(),
+            progress: Progress { done: 0, total: 2 },
+            pending: true,
+        }]
+    }
+
+    #[test]
+    fn a_pending_item_adds_a_mark_after_the_rest_of_the_title() {
+        let state = ToolState {
+            tt: TtState::Available,
+            journal_groups: waiting(),
+            ..bare_state()
+        };
+        assert_eq!(menu_bar_title(&state, at(10, 0)), "[W] No timer •");
+    }
+
+    #[test]
+    fn the_pending_mark_stands_alone_when_nothing_else_is_shown() {
+        let state = ToolState {
+            status: None,
+            journal_groups: waiting(),
+            ..relabelled(" ")
+        };
+        assert_eq!(menu_bar_title(&state, at(10, 0)), "•");
+    }
+
+    #[test]
+    fn the_title_is_unchanged_when_nothing_is_pending() {
+        let state = ToolState {
+            tt: TtState::Available,
+            journal_groups: vec![GroupProgress {
+                pending: false,
+                ..waiting().remove(0)
+            }],
+            ..bare_state()
+        };
+        assert_eq!(menu_bar_title(&state, at(10, 0)), "[W] No timer");
     }
 
     #[test]

@@ -231,6 +231,23 @@ fn today_note_entries(state: &ToolState) -> Vec<MenuEntry> {
     entries
 }
 
+/// One line per routine or journal group waiting for you (`Morning · 2 open`), above the tools.
+fn pending_entries(state: &ToolState) -> Vec<MenuEntry> {
+    let pending = state.pending();
+    if pending.is_empty() {
+        return Vec::new();
+    }
+    let mut entries: Vec<MenuEntry> = pending
+        .into_iter()
+        .map(|waiting| {
+            let label = format!("{} · {} open", waiting.name, waiting.open);
+            plain(&label, &waiting.command)
+        })
+        .collect();
+    entries.push(MenuEntry::Separator);
+    entries
+}
+
 fn settings_and_quit() -> Vec<MenuEntry> {
     vec![
         // ⌘, is the app menu's key (`MENU_ITEMS`), not a global shortcut.
@@ -248,6 +265,7 @@ pub fn build_menu(input: &MenuInput) -> Vec<MenuEntry> {
         return menu;
     }
     let mut menu = today_note_entries(state);
+    menu.extend(pending_entries(state));
     menu.extend(tool_section(input));
     let links = link_menu(state);
     if !links.is_empty() {
@@ -289,7 +307,8 @@ mod tests {
     use super::*;
     use crate::timetracker::TtState;
     use crate::tools::{
-        ContextItem, GroupProgress, Link, Music, MusicItem, Progress, Topic, bare_state, fixture,
+        ContextItem, GroupProgress, Link, Music, MusicItem, Progress, RoutineProgress, Topic,
+        bare_state, fixture,
     };
 
     fn place(ids: &[ToolId]) -> Vec<ToolPlacement> {
@@ -363,6 +382,7 @@ mod tests {
         GroupProgress {
             title: title.into(),
             progress: Progress { done, total },
+            pending: false,
         }
     }
 
@@ -606,6 +626,52 @@ mod tests {
             menu[1],
             command_entry("Log Activity…", "activity:switch", None)
         );
+    }
+
+    #[test]
+    fn pending_items_get_a_line_each_above_the_tools_followed_by_a_separator() {
+        let state = ToolState {
+            routines: vec![RoutineProgress {
+                id: "morning".into(),
+                name: "Morning".into(),
+                progress: Progress { done: 1, total: 3 },
+                pending: true,
+            }],
+            journal_groups: vec![GroupProgress {
+                pending: true,
+                ..group("Dawn", 0, 1)
+            }],
+            ..bare_state()
+        };
+        let menu = menu_of(&state, &[ToolId::Search]);
+        assert_eq!(
+            labels(&menu)[..5],
+            [
+                "Morning · 2 open",
+                "Dawn · 1 open",
+                "—",
+                "Search Vault…",
+                "—"
+            ]
+        );
+        assert_eq!(
+            menu[0],
+            command_entry("Morning · 2 open", "routine:morning", None)
+        );
+        assert_eq!(
+            menu[1],
+            command_entry("Dawn · 1 open", "journal:open:Dawn", None)
+        );
+        assert_eq!(menu[2], MenuEntry::Separator);
+    }
+
+    #[test]
+    fn no_pending_lines_appear_when_nothing_waits() {
+        let state = ToolState {
+            journal_groups: vec![group("Dawn", 0, 1)],
+            ..bare_state()
+        };
+        assert_eq!(labels(&menu_of(&state, &[])), BASELINE);
     }
 
     #[test]

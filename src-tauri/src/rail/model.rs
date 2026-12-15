@@ -170,18 +170,21 @@ fn activity_button(state: &ToolState) -> Button {
 fn journal_button(state: &ToolState) -> Button {
     let progress = &state.journal;
     let has_questions = progress.total > 0;
+    let answered = if has_questions {
+        format!("{} of {} questions answered", progress.done, progress.total)
+    } else {
+        "Answer today’s journal questions".into()
+    };
+    let pending = state.pending();
+    let detail = if pending.is_empty() {
+        answered
+    } else {
+        let names: Vec<&str> = pending.iter().map(|waiting| waiting.name).collect();
+        format!("Waiting: {} · {answered}", names.join(", "))
+    };
     Button {
         caption: has_questions.then(|| format!("{}/{}", progress.done, progress.total)),
-        ..button(
-            "Journal",
-            Some(if has_questions {
-                format!("{} of {} questions answered", progress.done, progress.total)
-            } else {
-                "Answer today’s journal questions".into()
-            }),
-            "journal:open",
-            true,
-        )
+        ..button("Journal", Some(detail), "journal:open", true)
     }
 }
 
@@ -359,7 +362,8 @@ mod tests {
     use crate::menu::model::CommandsStub;
     use crate::music::state::MusicListItem;
     use crate::tools::{
-        ContextItem, LauncherProject, Link, Progress, ProjectGroup, TimerView, bare_state, fixture,
+        ContextItem, GroupProgress, LauncherProject, Link, Progress, ProjectGroup, RoutineProgress,
+        TimerView, bare_state, fixture,
     };
 
     fn music(player: PlayerState, entry: Option<&str>, track: Option<&str>) -> MusicState {
@@ -746,6 +750,29 @@ mod tests {
         assert_eq!(tool.caption.as_deref(), Some("1/3"));
         assert_eq!(tool.command, "journal:open");
         assert_eq!(tool.menu, Some(ToolId::Journal));
+    }
+
+    #[test]
+    fn the_journal_names_what_waits_before_the_answered_count() {
+        let state = ToolState {
+            journal_groups: vec![GroupProgress {
+                title: "Dawn".into(),
+                progress: Progress { done: 0, total: 2 },
+                pending: true,
+            }],
+            routines: vec![RoutineProgress {
+                id: "morning".into(),
+                name: "Morning".into(),
+                progress: Progress { done: 0, total: 2 },
+                pending: true,
+            }],
+            ..fixture()
+        };
+        let tool = Setup::new(&[ToolId::Journal], state).tool(ToolId::Journal);
+        assert_eq!(
+            tool.detail.as_deref(),
+            Some("Waiting: Morning, Dawn · 1 of 3 questions answered")
+        );
     }
 
     #[test]

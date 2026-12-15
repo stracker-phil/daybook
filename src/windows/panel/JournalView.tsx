@@ -1,5 +1,5 @@
 import { useApiResult } from "@burrow/ui";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api, toAppError, type JournalGroupView, type JournalInfo } from "../../api";
 import { JournalForm } from "./JournalForm";
 import { CLOSE_HINT, PanelFooter, PanelPrompt, PanelSegmented, type PanelHint } from "./parts";
@@ -29,7 +29,7 @@ function Unreadable({ message }: { message: string }) {
   );
 }
 
-/** The journal, one group at a time; ⌘1…⌘n switch groups and answers are saved as you type. */
+/** The journal, one group at a time: ⌘1…⌘n switch groups, ⌘⌫ skips today, answers save as you type. */
 export function JournalView({ group: asked }: { group: string | null }) {
   const { info, error: unreadable } = useJournalInfo();
   const [selected, setSelected] = useState(asked);
@@ -39,8 +39,23 @@ export function JournalView({ group: asked }: { group: string | null }) {
   // Pinned once shown: the answer that completes a group must not move you to the next one mid-sentence.
   if (active && selected !== active.title) setSelected(active.title);
 
+  const canSkip = !!active && active.answered < active.total;
+  const shown = active?.title;
+  const skip = useCallback(() => {
+    if (shown === undefined) return;
+    api.runCommand(`journal:skip:${shown}`).then(
+      () => api.panelClose(),
+      (e) => setError(toAppError(e).message),
+    );
+  }, [shown]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey && e.key === "Backspace") {
+        e.preventDefault();
+        if (!e.repeat && canSkip) skip();
+        return;
+      }
       const digit = /^Digit([1-9])$/.exec(e.code);
       const group = e.metaKey && digit ? groups?.[Number(digit[1]) - 1] : undefined;
       if (!group) return;
@@ -49,11 +64,13 @@ export function JournalView({ group: asked }: { group: string | null }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [groups]);
+  }, [groups, canSkip, skip]);
 
   if (!info || !groups) return unreadable ? <Unreadable message={unreadable} /> : null;
 
-  const hints: PanelHint[] = groups.length > 1 ? [{ keys: ["⌘", `1–${groups.length}`], label: "Group" }, CLOSE_HINT] : [CLOSE_HINT];
+  const skipHint: PanelHint = { keys: ["⌘", "⌫"], label: "Skip Today", onClick: skip, disabled: !canSkip };
+  const groupHints: PanelHint[] = groups.length > 1 ? [{ keys: ["⌘", `1–${groups.length}`], label: "Group" }] : [];
+  const hints = [...groupHints, skipHint, CLOSE_HINT];
   return (
     <div className="panel-card journal-view">
       <PanelPrompt className="journal-heading">

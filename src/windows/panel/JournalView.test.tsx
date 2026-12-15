@@ -347,6 +347,75 @@ describe("JournalView", () => {
     });
   });
 
+  describe("skipping today", () => {
+    const cmdBackspace = (init: KeyboardEventInit = {}) => fireEvent.keyDown(window, { key: "Backspace", code: "Backspace", metaKey: true, ...init });
+    const answered = group("Morning", [question("Grateful for", "list")], { answered: 1, total: 1 });
+
+    beforeEach(() => {
+      mocked.runCommand.mockResolvedValue(undefined);
+      mocked.panelClose.mockResolvedValue(undefined);
+    });
+
+    it("lists Skip Today with ⌘⌫ before Close", async () => {
+      await renderView([MORNING]);
+      expect(hintKeys("Skip Today")).toEqual(["⌘", "⌫"]);
+      expect(hintKeys("Close")).toEqual(["esc"]);
+      const skip = screen.getByText("Skip Today");
+      const close = screen.getByText("Close");
+      expect(skip.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("skips the shown group and closes the panel when the hint is clicked", async () => {
+      await renderView([MORNING, EVENING], "Evening");
+      await userEvent.click(screen.getByRole("button", { name: "Skip Today" }));
+      await waitFor(() => expect(mocked.panelClose).toHaveBeenCalled());
+      expect(mocked.runCommand).toHaveBeenCalledWith("journal:skip:Evening");
+    });
+
+    it("skips the shown group and closes the panel on ⌘⌫", async () => {
+      await renderView([MORNING, EVENING], "Morning");
+      cmdBackspace();
+      await waitFor(() => expect(mocked.panelClose).toHaveBeenCalled());
+      expect(mocked.runCommand).toHaveBeenCalledWith("journal:skip:Morning");
+    });
+
+    it("skips the group switched to", async () => {
+      await renderView([MORNING, EVENING], "Morning");
+      await userEvent.click(screen.getByRole("button", { name: "Evening" }));
+      cmdBackspace();
+      await waitFor(() => expect(mocked.runCommand).toHaveBeenCalledWith("journal:skip:Evening"));
+    });
+
+    it("disables the hint and ignores ⌘⌫ when every question of the group is answered", async () => {
+      await renderView([answered]);
+      expect(screen.getByRole("button", { name: "Skip Today" })).toBeDisabled();
+      cmdBackspace();
+      await userEvent.click(screen.getByRole("button", { name: "Skip Today" }));
+      expect(mocked.runCommand).not.toHaveBeenCalled();
+      expect(mocked.panelClose).not.toHaveBeenCalled();
+    });
+
+    it("ignores a held ⌘⌫", async () => {
+      await renderView([MORNING]);
+      cmdBackspace({ repeat: true });
+      expect(mocked.runCommand).not.toHaveBeenCalled();
+    });
+
+    it("ignores ⌫ without ⌘", async () => {
+      await renderView([MORNING]);
+      fireEvent.keyDown(window, { key: "Backspace", code: "Backspace" });
+      expect(mocked.runCommand).not.toHaveBeenCalled();
+    });
+
+    it("shows the message of a failed skip in the footer and keeps the panel open", async () => {
+      mocked.runCommand.mockRejectedValue({ kind: "io", message: "Note is locked", code: null });
+      await renderView([MORNING]);
+      await userEvent.click(screen.getByRole("button", { name: "Skip Today" }));
+      expect(await screen.findByText("Note is locked")).toBeInTheDocument();
+      expect(mocked.panelClose).not.toHaveBeenCalled();
+    });
+  });
+
   describe("empty and failing", () => {
     it("points to Settings when there are no journal questions", async () => {
       await renderView([]);
