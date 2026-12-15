@@ -4,7 +4,9 @@
 mod eventkit;
 pub mod events;
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
+
+use crate::clock::WallInstant;
 
 use chrono::{Days, NaiveDate, NaiveTime};
 use serde::Serialize;
@@ -29,7 +31,7 @@ const PRIVACY_SETTINGS: &str =
 struct Cached {
     day: NaiveDate,
     calendars: Vec<String>,
-    at: Instant,
+    at: WallInstant,
     events: Vec<Event>,
 }
 
@@ -38,7 +40,7 @@ struct CachedAhead {
     from: NaiveDate,
     days: u64,
     calendars: Vec<String>,
-    at: Instant,
+    at: WallInstant,
     events: Vec<CalendarEvent>,
 }
 
@@ -96,7 +98,7 @@ impl Calendar {
         inner.cached.push(Cached {
             day,
             calendars: calendars.to_vec(),
-            at: Instant::now(),
+            at: WallInstant::now(),
             events: events.clone(),
         });
         events
@@ -133,7 +135,7 @@ impl Calendar {
             from,
             days,
             calendars: calendars.to_vec(),
-            at: Instant::now(),
+            at: WallInstant::now(),
             events: events.clone(),
         });
         events

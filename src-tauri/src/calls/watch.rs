@@ -245,7 +245,7 @@ fn check_error<'a>(seen: &'a Seen, bundle_id: &str) -> Option<&'a str> {
 /// The active call's detector kept failing: logged, in the action log and once as a notification.
 fn failing(app: &AppHandle, name: &str, error: &str, trigger: &action_log::Trigger) {
     let text = format!("{name}'s call check failed {MAX_FAILURES} times in a row");
-    log::warn!("{text}; the call counts as ended: {error}");
+    log::warn!("{text}; the call counts as ended");
     let _entered = trigger.enter();
     action_log::log(
         ActionTarget::Daybook,

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -198,6 +198,39 @@ describe("MusicView", () => {
       await userEvent.keyboard("{Meta>}p{/Meta}");
       expect(await screen.findByText("Paused · Song")).toBeInTheDocument();
       expect(mocked.panelClose).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("a held key", () => {
+    const hold = (init: KeyboardEventInit) => {
+      fireEvent.keyDown(input(), init);
+      fireEvent.keyDown(input(), { ...init, repeat: true });
+    };
+
+    it("toggles playback once for a held ⌘P", async () => {
+      mocked.musicToggle.mockResolvedValue(state({ player: "paused" }));
+      await renderView({ player: "playing" });
+      hold({ key: "p", code: "KeyP", metaKey: true });
+      await screen.findByText("Paused");
+      expect(mocked.musicToggle.mock.calls).toHaveLength(1);
+    });
+
+    it("plays once for a held Enter", async () => {
+      mocked.musicPlay.mockResolvedValue(state());
+      await renderView();
+      fireEvent.keyDown(input(), { key: "Enter" });
+      await vi.waitFor(() => expect(mocked.panelClose).toHaveBeenCalled());
+      fireEvent.keyDown(input(), { key: "Enter", repeat: true });
+      expect(mocked.musicPlay.mock.calls).toEqual([["a"]]);
+    });
+
+    it("plays once for a held ⌘ plus a digit", async () => {
+      mocked.musicPlay.mockResolvedValue(state());
+      await renderView();
+      fireEvent.keyDown(input(), { key: "3", code: "Digit3", metaKey: true });
+      await vi.waitFor(() => expect(mocked.panelClose).toHaveBeenCalled());
+      fireEvent.keyDown(input(), { key: "3", code: "Digit3", metaKey: true, repeat: true });
+      expect(mocked.musicPlay.mock.calls).toEqual([["c"]]);
     });
   });
 

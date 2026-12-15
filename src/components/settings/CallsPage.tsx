@@ -153,7 +153,7 @@ function AppTriggers({ s, set, info, reload }: SettingsPageProps & { info: Calls
             onChange: (patch) => edit.change(i, patch),
             actions: edit.actions(i, "Remove App"),
           };
-          return check ? <BuiltInTrigger key={i} check={check} {...props} /> : <CustomTrigger key={i} {...props} />;
+          return check ? <BuiltInTrigger key={edit.key(i)} check={check} {...props} /> : <CustomTrigger key={edit.key(i)} {...props} />;
         })}
       </ControlRow>
       <EntryFooter>

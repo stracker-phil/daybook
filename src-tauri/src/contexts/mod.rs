@@ -264,7 +264,10 @@ pub fn apply_schedule(app: &AppHandle) {
             notify_switch(app, previous.as_ref(), &next);
         }
         Ok(None) => {}
-        Err(e) => log::warn!("Couldn't switch the context by its work hours: {e}"),
+        Err(e) => log::warn!(
+            "Couldn't switch the context by its work hours: {:?}",
+            e.kind()
+        ),
     }
 }
 

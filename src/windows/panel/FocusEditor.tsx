@@ -50,13 +50,14 @@ export function FocusEditor({ value, projects, onChange, onConfirm, onSkip, onSe
     if (e.nativeEvent.isComposing || e.ctrlKey || e.altKey) return;
     if (e.key === "Enter" && e.metaKey) {
       e.preventDefault();
+      if (e.repeat) return;
       if (e.shiftKey && onSkip) onSkip();
       else onConfirm();
       return;
     }
     if (e.metaKey && !e.shiftKey && e.key.toLowerCase() === "s") {
       e.preventDefault();
-      onSend?.();
+      if (!e.repeat) onSend?.();
       return;
     }
     const edit = keyEdit(e, value, shown);

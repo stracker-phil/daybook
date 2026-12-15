@@ -2,12 +2,13 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use serde::Serialize;
 use ts_rs::TS;
 
 use super::parse::{ListedProject, failure_message, parse_projects};
+use crate::clock::WallInstant;
 use crate::error::{AppError, AppResult};
 use crate::lock::MutexExt;
 use crate::process;
@@ -30,7 +31,7 @@ pub struct LauncherProjects {
 pub struct Launcher {
     folders: Vec<PathBuf>,
     /// The last list and when it was made; held while a list runs, so callers share one run.
-    listed: Mutex<Option<(Instant, LauncherProjects)>>,
+    listed: Mutex<Option<(WallInstant, LauncherProjects)>>,
 }
 
 impl Default for Launcher {
@@ -94,7 +95,7 @@ impl Launcher {
         *listed = projects
             .error
             .is_none()
-            .then(|| (Instant::now(), projects.clone()));
+            .then(|| (WallInstant::now(), projects.clone()));
         projects
     }
 

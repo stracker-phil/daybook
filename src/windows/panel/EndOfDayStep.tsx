@@ -14,11 +14,11 @@ export function EndOfDayStep({ check, message, error, onAnswer }: { check: EndOf
   }, []);
 
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.nativeEvent.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
     const answer = ANSWER_KEYS[e.key.toLowerCase()];
     if (!answer) return;
     e.preventDefault();
-    onAnswer(answer);
+    if (!e.repeat) onAnswer(answer);
   };
 
   return (

@@ -1,9 +1,27 @@
-//! Wall-clock helpers: `YYYY-MM-DD` days, `HH:MM` strings, minutes since midnight and weekly time
-//! windows. Pure.
+//! Wall-clock helpers: `YYYY-MM-DD` days, `HH:MM` strings, minutes since midnight, weekly time windows and
+//! the age of a cache. Pure.
+
+use std::time::{Duration, SystemTime};
 
 use chrono::{Datelike, NaiveDate, NaiveDateTime, Timelike};
 
 use crate::error::{AppError, AppResult};
+
+/// When a cache was filled, on the wall clock: `Instant` stands still while the Mac sleeps, so a cache aged by
+/// it would still count as fresh after waking.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WallInstant(SystemTime);
+
+impl WallInstant {
+    pub fn now() -> Self {
+        Self(SystemTime::now())
+    }
+
+    /// A clock set back makes the stamp stale.
+    pub fn elapsed(&self) -> Duration {
+        self.0.elapsed().unwrap_or(Duration::MAX)
+    }
+}
 
 const MINUTES_PER_DAY: u32 = 24 * 60;
 const DAY_FORMAT: &str = "%Y-%m-%d";

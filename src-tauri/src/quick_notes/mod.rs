@@ -299,7 +299,7 @@ pub fn quick_notes_close(app: AppHandle) {
 
 fn topic_choices(app: &AppHandle) -> Vec<ArgChoice> {
     let topics = today_topics(app, &current_settings(app)).unwrap_or_else(|e| {
-        log::warn!("Couldn't list today's note topics: {e}");
+        log::warn!("Couldn't list today's note topics: {:?}", e.kind());
         Vec::new()
     });
     topics

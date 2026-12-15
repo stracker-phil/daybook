@@ -69,7 +69,7 @@ export function LinkAdder<T extends Named>({ candidates, label, noun, placeholde
       setActive((current + step + found.length) % found.length);
     } else if (e.key === "Enter") {
       e.preventDefault();
-      add(found[current]);
+      if (!e.repeat) add(found[current]);
     } else if (e.key === "Escape" && query) {
       // Clears the text instead of closing the window.
       e.preventDefault();

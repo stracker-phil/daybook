@@ -1,6 +1,7 @@
 import { shownToasts } from "@burrow/ui";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
@@ -181,6 +182,23 @@ describe("CallsPage", () => {
       const { s, set } = await renderPage();
       await userEvent.click(blockOf("Teams").getByRole("button", { name: "Remove App" }));
       expect(set.mock.lastCall![0].meetings.rules).toEqual(s.meetings.rules.filter((r) => r.app !== "Teams"));
+    });
+  });
+
+  describe("a rule's unsaved name", () => {
+    function Stateful() {
+      const [s, setS] = useState(settings());
+      return <CallsPage s={s} set={(patch) => setS((current) => ({ ...current, ...patch }))} commit={async () => null} />;
+    }
+
+    it("stays with its rule when the rule above is removed", async () => {
+      render(<Stateful />);
+      await screen.findByRole("switch", { name: "Watch apps" });
+      await userEvent.type(blockOf("Teams").getByRole("textbox", { name: "Name" }), "X");
+      fireEvent.click(blockOf("Zoom").getByRole("button", { name: "Remove App" }));
+      expect(screen.queryByRole("switch", { name: "Recognize Zoom calls" })).not.toBeInTheDocument();
+      expect(blockOf("Teams").getByRole("textbox", { name: "Name" })).toHaveValue("TeamsX");
+      expect(blockOf("Meet").getByRole("textbox", { name: "Name" })).toHaveValue("Meet");
     });
   });
 

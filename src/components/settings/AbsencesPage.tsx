@@ -57,7 +57,7 @@ export function AbsencesPage({ s, set }: SettingsPageProps) {
       >
         <ControlRow stacked>
           {rules.map((rule, i) => (
-            <AbsenceRule key={i} rule={rule} onChange={(patch) => edit.change(i, patch)} onRemove={() => edit.remove(i)} />
+            <AbsenceRule key={edit.key(i)} rule={rule} onChange={(patch) => edit.change(i, patch)} onRemove={() => edit.remove(i)} />
           ))}
         </ControlRow>
         <EntryFooter>

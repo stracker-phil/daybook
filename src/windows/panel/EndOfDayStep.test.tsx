@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -59,6 +59,20 @@ describe("EndOfDayStep", () => {
     it("ignores Y with ⌘ held", async () => {
       const onAnswer = renderStep();
       await userEvent.keyboard("{Meta>}y{/Meta}");
+      expect(onAnswer).not.toHaveBeenCalled();
+    });
+
+    it("answers once for a held key", () => {
+      const onAnswer = renderStep();
+      const yes = screen.getByRole("button", { name: /Yes/ });
+      fireEvent.keyDown(yes, { key: "y" });
+      fireEvent.keyDown(yes, { key: "y", repeat: true });
+      expect(onAnswer.mock.calls).toEqual([["done"]]);
+    });
+
+    it("ignores an answer key during IME composition", () => {
+      const onAnswer = renderStep();
+      fireEvent.keyDown(screen.getByRole("button", { name: /Yes/ }), { key: "y", isComposing: true });
       expect(onAnswer).not.toHaveBeenCalled();
     });
 

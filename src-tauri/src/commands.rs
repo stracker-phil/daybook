@@ -51,7 +51,7 @@ pub fn apply_settings(app: &AppHandle, previous: Option<&Settings>, saved: &Sett
     if let Some(enabled) = effects.launch_at_login
         && let Err(e) = autostart::apply(app, enabled)
     {
-        log::warn!("{e}");
+        log::warn!("Couldn't apply launch at login: {:?}", e.kind());
     }
 }
 

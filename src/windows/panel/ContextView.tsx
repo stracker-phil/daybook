@@ -47,10 +47,10 @@ export function ContextView() {
       setActive((i) => (i + step + contexts.length) % contexts.length);
     } else if (e.key === "Enter") {
       e.preventDefault();
-      choose(active);
+      if (!e.repeat) choose(active);
     } else if (digit) {
       e.preventDefault();
-      choose(digit - 1);
+      if (!e.repeat) choose(digit - 1);
     }
   };
 

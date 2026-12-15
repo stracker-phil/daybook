@@ -111,20 +111,20 @@ export function MusicView() {
     const step = DIRECTION[e.key];
     if (command && e.code === "KeyP") {
       e.preventDefault();
-      void act(api.musicToggle());
+      if (!e.repeat) void act(api.musicToggle());
     } else if (command && VOLUME_BY_KEY[e.key]) {
       e.preventDefault();
       changeVolume(VOLUME_BY_KEY[e.key]);
     } else if (digit) {
       e.preventDefault();
-      play(shown[digit - 1]);
+      if (!e.repeat) play(shown[digit - 1]);
     } else if (step && !e.metaKey && shown.length > 0) {
       e.preventDefault();
       setSelected(cycle(current, step, shown.length));
       keyMoved();
     } else if (e.key === "Enter") {
       e.preventDefault();
-      play(shown[current]);
+      if (!e.repeat) play(shown[current]);
     }
   };
 

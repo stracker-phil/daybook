@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -73,6 +73,15 @@ describe("AbsencesPage", () => {
       renderPage();
       await userEvent.click(rule(8).getByRole("button", { name: "Remove Rule" }));
       expect(lastSaved().statusRules.rules).toEqual([rules().rules[1]]);
+    });
+
+    it("keeps a refused draft with its own rule when the rule above is removed", async () => {
+      renderPage();
+      await replace(rule(168).getByRole("spinbutton", { name: "Hours before" }), "0");
+      await userEvent.click(rule(8).getByRole("button", { name: "Remove Rule" }));
+      await waitFor(() => expect(screen.queryByRole("switch", { name: "Absence within 8 hours" })).not.toBeInTheDocument());
+      expect(rule(168).getByRole("spinbutton", { name: "Hours before" })).toHaveValue(0);
+      expect(rule(168).getByRole("alert")).toHaveTextContent("Enter a whole number from 1 to 1440.");
     });
 
     it("appends a 24 hour rule with a default status from Add Rule", async () => {

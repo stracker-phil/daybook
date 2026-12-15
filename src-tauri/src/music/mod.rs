@@ -154,14 +154,15 @@ pub async fn refresh(app: &AppHandle) {
     if app.state::<AppState>().settings.get().music.is_empty() {
         return;
     }
-    let error = read(app).await.err().map(|e| e.to_string());
+    let error = read(app).await.err();
+    let message = error.as_ref().map(ToString::to_string);
     let mut live = music(app).live.lock_unpoisoned();
-    if let Some(message) = &error
-        && live.last_error.as_ref() != Some(message)
+    if let Some(e) = &error
+        && live.last_error != message
     {
-        log::warn!("Reading Music failed: {message}");
+        log::warn!("Reading Music failed: {:?}", e.kind());
     }
-    live.last_error = error;
+    live.last_error = message;
 }
 
 /// Reads now and once more when the change has settled.

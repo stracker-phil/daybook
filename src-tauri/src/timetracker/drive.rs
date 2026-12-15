@@ -27,13 +27,16 @@ async fn run_step(app: &AppHandle, step: TimerStep) {
             .await;
             match marked {
                 Ok(()) => log::info!("Status → timer: marked the start of the day"),
-                Err(e) => log::warn!("Couldn't mark the start of the day in TimeTracker: {e}"),
+                Err(e) => log::warn!(
+                    "Couldn't mark the start of the day in TimeTracker: {:?}",
+                    e.kind()
+                ),
             }
         }
         TimerStep::Ask => {
             log::info!("Status → timer: asked what you work on");
             if let Err(e) = activity::open(app, ActivityMode::Switch, None).await {
-                log::warn!("Couldn't ask what you work on: {e}");
+                log::warn!("Couldn't ask what you work on: {:?}", e.kind());
             }
         }
         TimerStep::Stop => match blocking(app, |tool| client::stop(tool)).await {

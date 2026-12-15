@@ -98,10 +98,10 @@ export function LinkForm({ item, seed, current, onSaved, onRemoved, onCancel }: 
       cancel();
     } else if (e.key === "Enter" && (e.metaKey || inNameField)) {
       e.preventDefault();
-      save();
+      if (!e.repeat) save();
     } else if (e.key === "Backspace" && e.metaKey && !isTextField(e.target)) {
       e.preventDefault();
-      remove();
+      if (!e.repeat) remove();
     }
   };
 

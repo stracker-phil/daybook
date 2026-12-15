@@ -207,6 +207,15 @@ describe("LinkForm", () => {
       await waitFor(() => expect(onSaved).toHaveBeenCalledWith(SAVED));
     });
 
+    it("saves once for a held ⌘↵", async () => {
+      const { onSaved } = await renderForm({ seed: { target: TARGET } });
+      const held = { key: "Enter", metaKey: true };
+      fireEvent.keyDown(choice("Always"), held);
+      await waitFor(() => expect(onSaved).toHaveBeenCalledWith(SAVED));
+      fireEvent.keyDown(choice("Always"), { ...held, repeat: true });
+      expect(mocked.linksAdd.mock.calls).toHaveLength(1);
+    });
+
     it("saves with the Save button", async () => {
       const { onSaved } = await renderForm({ seed: { target: TARGET } });
       await userEvent.click(saveButton());
@@ -237,6 +246,19 @@ describe("LinkForm", () => {
       await userEvent.click(screen.getByRole("button", { name: "Remove" }));
       await waitFor(() => expect(onRemoved).toHaveBeenCalledWith(removed, item));
       expect(mocked.linksRemove).toHaveBeenCalledWith(4, item.link);
+    });
+  });
+
+  describe("removing with ⌘⌫", () => {
+    it("removes once for a held key outside a text field", async () => {
+      mocked.linksRemove.mockResolvedValue(linkEdit(quickAccess([]), null));
+      const item = linkItem("Board", 4);
+      const { onRemoved } = await renderForm({ item });
+      const held = { key: "Backspace", metaKey: true };
+      fireEvent.keyDown(choice("Always"), held);
+      await waitFor(() => expect(onRemoved).toHaveBeenCalled());
+      fireEvent.keyDown(choice("Always"), { ...held, repeat: true });
+      expect(mocked.linksRemove.mock.calls).toEqual([[4, item.link]]);
     });
   });
 

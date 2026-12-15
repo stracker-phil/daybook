@@ -72,7 +72,7 @@ fn start_first(apps: &[AppRef]) -> bool {
     for app in apps.iter().filter(|app| !running.contains(&app.bundle_id)) {
         match open(vec!["-g".into(), "-b".into(), app.bundle_id.clone()]) {
             Ok(()) => started = true,
-            Err(e) => log::warn!("Couldn't start {} before the call: {e}", app.app),
+            Err(_) => log::warn!("Couldn't start {} before the call", app.app),
         }
     }
     started

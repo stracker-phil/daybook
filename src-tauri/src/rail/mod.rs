@@ -27,6 +27,7 @@ use self::controller::{Action, Controller, Poll, RailShown};
 use self::model::{RailInput, RailModel, rail_model};
 use self::tip::TipState;
 use self::tip_window::{apply_tip, hide_tip, send_content};
+use crate::clock::WallInstant;
 use crate::events::{RAIL_MODEL_EVENT, RAIL_POINTER_EVENT, RAIL_SHOWN_EVENT};
 use crate::lock::MutexExt;
 use crate::state::AppState;
@@ -47,7 +48,7 @@ pub struct RailState {
     model: Mutex<Option<RailModel>>,
     /// The tools' state the model was built from, for the tooltip's choices.
     tools: Mutex<Option<ToolState>>,
-    model_built: Mutex<Option<Instant>>,
+    model_built: Mutex<Option<WallInstant>>,
     has_vault: AtomicBool,
     started: Instant,
 }
@@ -209,7 +210,7 @@ fn update(app: &AppHandle, state: &ToolState) -> RailModel {
     let rail = rail(app);
     let model = build_model(app, state);
     *rail.tools.lock_unpoisoned() = Some(state.clone());
-    *rail.model_built.lock_unpoisoned() = Some(Instant::now());
+    *rail.model_built.lock_unpoisoned() = Some(WallInstant::now());
     let changed = {
         let mut current = rail.model.lock_unpoisoned();
         let changed = current.as_ref() != Some(&model);

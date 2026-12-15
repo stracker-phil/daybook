@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -86,6 +86,26 @@ describe("ContextView", () => {
     await renderView();
     await userEvent.keyboard("{Enter}");
     expect(mocked.runCommand).toHaveBeenCalledWith("mode:work");
+  });
+
+  describe("a held key", () => {
+    const press = (init: KeyboardEventInit) => {
+      const list = screen.getByRole("listbox", { name: "Contexts" });
+      fireEvent.keyDown(list, init);
+      fireEvent.keyDown(list, { ...init, repeat: true });
+    };
+
+    it("switches once for a held Enter", async () => {
+      await renderView();
+      press({ key: "Enter" });
+      expect(mocked.runCommand.mock.calls).toEqual([["mode:work"]]);
+    });
+
+    it("switches once for a held digit", async () => {
+      await renderView();
+      press({ key: "2", code: "Digit2" });
+      expect(mocked.runCommand.mock.calls).toEqual([["mode:private"]]);
+    });
   });
 
   it("shows the message of a rejected switch", async () => {

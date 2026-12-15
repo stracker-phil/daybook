@@ -124,7 +124,7 @@ async fn run_steps(app: &AppHandle, title: &str, steps: Vec<Step>) {
                 );
             }
             Ok(None) => {}
-            Err(e) => log::warn!("{title}: {step:?} failed: {e}"),
+            Err(e) => log::warn!("{title}: {step:?} failed: {:?}", e.kind()),
         }
     }
 }

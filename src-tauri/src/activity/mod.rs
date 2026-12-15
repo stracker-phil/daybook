@@ -27,6 +27,7 @@ use self::pick::{ActivityPick, Plan};
 use self::prefill::Prefill;
 use self::session::{ActivityMode, ActivitySession, SessionInput, build_session, tt_projects};
 use crate::bus::{Command, CommandBus, Flags};
+use crate::clock::WallInstant;
 use crate::clock::is_within_window;
 use crate::error::AppResult;
 use crate::events::{CONTEXT_CHANGED_EVENT, STATUS_CHANGED_EVENT};
@@ -46,7 +47,7 @@ const FRESH: Duration = Duration::from_secs(4);
 const STALE: Duration = Duration::from_secs(60);
 
 struct Fetched {
-    at: Instant,
+    at: WallInstant,
     timers: Vec<RecentTimer>,
 }
 
@@ -107,7 +108,7 @@ pub async fn tick(app: &AppHandle) {
         .lock_unpoisoned()
         .tick(&conditions, &moment, Instant::now());
     if due && let Err(e) = open(app, ActivityMode::Checkin, None).await {
-        log::warn!("Opening the check-in failed: {e}");
+        log::warn!("Opening the check-in failed: {:?}", e.kind());
     }
 }
 
@@ -157,7 +158,7 @@ fn set_kept(app: &AppHandle, activity: Option<KeptActivity>) -> bool {
         .current_activity
         .set(state.notes.today(), activity)
         .unwrap_or_else(|e| {
-            log::warn!("Couldn't keep the current activity: {e}");
+            log::warn!("Couldn't keep the current activity: {:?}", e.kind());
             false
         })
 }
@@ -185,7 +186,7 @@ fn finish_pick(app: &AppHandle, plan: &Plan) {
         && status::today(app).status != Some(Status::Working)
         && let Err(e) = status::set_working_by_activity(app)
     {
-        log::warn!("Couldn't set Working for the activity: {e}");
+        log::warn!("Couldn't set Working for the activity: {:?}", e.kind());
     }
     restart_check_ins(app);
     if window::panel::view(app).as_deref() == Some(VIEW) {
@@ -280,7 +281,7 @@ async fn fetch_recent(app: &AppHandle) -> bool {
     let timers = timetracker::blocking(app, move |tool| latest::recent(tool, recent::LIMIT, today))
         .await
         .unwrap_or_else(|e| {
-            log::warn!("Couldn't list TimeTracker's recent timers: {e}");
+            log::warn!("Couldn't list TimeTracker's recent timers: {:?}", e.kind());
             Vec::new()
         });
     let mut cached = activity(app).recent.lock_unpoisoned();
@@ -288,7 +289,7 @@ async fn fetch_recent(app: &AppHandle) -> bool {
         .as_ref()
         .is_none_or(|fetched| fetched.timers != timers);
     *cached = Some(Fetched {
-        at: Instant::now(),
+        at: WallInstant::now(),
         timers,
     });
     changed
