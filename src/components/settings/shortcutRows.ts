@@ -1,8 +1,8 @@
 /** Settings → Shortcuts' groups for Burrow's `ShortcutsPage`, and what a change saves. Pure. */
-import { bindingOf, chordLabel, menuShortcutGroups, type BindingOverrides, type MenuShortcut, type PageCommand, type ShortcutGroup, type ShortcutHolder, type ShortcutItem } from "@burrow/ui";
+import { acceptsGlobal, bindingOf, chordLabel, findTakenShortcut, menuShortcutGroups, SYSTEM_SHORTCUTS, type BindingOverrides, type MenuShortcut, type PageCommand, type ShortcutGroup, type ShortcutHolder, type ShortcutItem } from "@burrow/ui";
 import type { Hotkeys, ShortcutOverview } from "../../api";
 import { scopeTitle } from "../../commands";
-import { acceptsGlobal, findShortcutConflict, settingsShortcut, storedBinding, SYSTEM_SHORTCUTS } from "../../lib/shortcuts";
+import { settingsShortcut, STANDARD_MENU_SHORTCUTS, storedBinding } from "../../lib/shortcuts";
 
 /** Keeps a global shortcut's row id (`Settings.hotkeys` key) apart from the commands' ids. */
 const GLOBAL_PREFIX = "hotkeys.";
@@ -15,14 +15,14 @@ const storedShortcut = (hotkeys: Hotkeys, action: string) => (hotkeys as Record<
 /** The global shortcuts, which work in every app; Rust stores and registers them in Settings notation. A key macOS or
  *  the app menu has too is named under the row. */
 export function globalGroup({ global, menu, registered }: ShortcutOverview, hotkeys: Hotkeys): ShortcutGroup {
-  const taken = [...SYSTEM_SHORTCUTS, ...menu.map((key) => ({ shortcut: key.key ?? "", label: key.label }))];
+  const taken = [...SYSTEM_SHORTCUTS, ...STANDARD_MENU_SHORTCUTS, ...menu.map((key) => ({ binding: key.key ?? "", label: key.label }))];
   return {
     id: "global",
     title: "In every app",
     description: `Global shortcuts. Click a shortcut and press the new keys; ⌫ clears it, Esc cancels.${registered ? "" : " The debug build registers none; they take effect in the installed app."}`,
     rows: global.map(({ action, title, help, defaultShortcut }) => {
       const binding = storedBinding(storedShortcut(hotkeys, action));
-      const clash = findShortcutConflict(binding, taken);
+      const clash = findTakenShortcut(binding, taken);
       return {
         id: GLOBAL_PREFIX + action,
         title,

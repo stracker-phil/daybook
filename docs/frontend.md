@@ -75,8 +75,8 @@ The `search` overlay view lives in `src/windows/panel/search/`: `SearchView` (fi
 The quick-notes editor is one too, `src/windows/quicknotes/`: `QuickNotesApp` (title strip, editor, status
 line; Esc saves and closes) over `useQuickNote` (loads the topic on `quick_note_target`, autosaves through
 Burrow's `useAutosave` (with a maximum wait) with the loaded text as `base`, reloads on `note_changed` and focus only while nothing is
-unsaved, and keeps a refused draft until "Load the note"), `MarkdownEditor` (CodeMirror 6: `lang-markdown`, the
-format keymap, a fresh editor per loaded text) and `markdown.ts` (pure ⌘B, ⌘I, ⌘L edits). It has no store and
+unsaved, and keeps a refused draft until "Load the note"), Burrow's `MarkdownEditor` (`@burrow/ui/markdown`:
+CodeMirror 6 with ⌘B, ⌘I, ⌘L, a fresh editor per loaded text) with Daybook's colors (`look.ts` `HIGHLIGHT`). It has no store and
 no toasts; errors go to the log.
 
 `main` keeps its place in the tree when the sidebar or the inspector hides, so the board keeps its state.
@@ -237,8 +237,8 @@ scope, which catches typos at install time.
   is in [windows.md](windows.md#page-side).
 - **Global shortcuts** in Settings notation (`shift+cmd+k`) have their helpers in `lib/shortcuts.ts`:
   `storedBinding` and `settingsShortcut` convert to and from Burrow's stored form (`Mod+Shift+K`),
-  `acceptsGlobal` says which recorded chords a global shortcut takes (⌘, ⌃ or ⌥ except for function keys), and
-  `findShortcutConflict` finds a key in `SYSTEM_SHORTCUTS` or the menu's whatever the spelling.
+  and `STANDARD_MENU_SHORTCUTS` lists the standard menus' keys; Burrow's `acceptsGlobal` says which recorded chords a
+  global shortcut takes, and its `findTakenShortcut` finds a key among `SYSTEM_SHORTCUTS`, those and the menu's.
 
 ### Remote
 
@@ -274,8 +274,7 @@ log through `api.logError`, and `toastUnexpected(error)` for `useWindowErrors`; 
 `toastError` (or `fail`). Burrow counts a repeated message up (`×2`), keeps at most five (the oldest drops
 out), dismisses them after 2.5 s (success), 4 s (info), 8 s (error) or 10 s with an action, and shows an error
 as "Something went wrong" over its first line with the rest behind Details.
-`lib/clipboard.ts`'s `copyText(text, what)` copies and confirms with "Copied <what>", or toasts that the
-clipboard is not available.
+Burrow's `copyWithToast(text, "Copied <what>")` copies and confirms, or toasts that it could not copy.
 
 ## Menus and questions
 

@@ -1,6 +1,5 @@
-import { Group, Row, Switch, timeAgo } from "@burrow/ui";
+import { copyWithToast, Group, Row, Switch, timeAgo } from "@burrow/ui";
 import { api, type AutomationInfo } from "../../api";
-import { copyText } from "../../lib/clipboard";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { fail } from "../../state/requests";
 
@@ -40,7 +39,7 @@ export function PresentationsGroup({ s, set, info }: Pick<SettingsPageProps, "s"
       )}
       {s.api.presentations && s.api.enabled && (
         <Row anchor="presentations.register-with-stage" label="Register with Stage" description={<span className="mono selectable">{info.registerCommand}</span>}>
-          <button type="button" className="btn" onClick={() => void copyText(info.registerCommand, "the command")}>
+          <button type="button" className="btn" onClick={() => void copyWithToast(info.registerCommand, "Copied the command")}>
             Copy
           </button>
         </Row>

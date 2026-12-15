@@ -1,9 +1,8 @@
 import type { MenuShortcut, PageCommand, ShortcutItem } from "@burrow/ui";
-import { registerPageCommands, registerPageScope } from "@burrow/ui";
+import { acceptsGlobal, registerPageCommands, registerPageScope } from "@burrow/ui";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { ShortcutOverview } from "../../api";
 import { settings } from "../../test/settings";
-import { acceptsGlobal } from "../../lib/shortcuts";
 import { globalAction, globalGroup, holdersIn, menuGroups, windowGroups, withHotkey, withKeybinding } from "./shortcutRows";
 
 const cmd = (id: string, scope: string | undefined, defaultBinding?: string): PageCommand => ({ id, title: `Title of ${id}`, scope, defaultBinding, run: () => {} });
@@ -59,9 +58,13 @@ describe("globalGroup", () => {
     expect(globalGroup(overview(), hotkeys).rows.every((r) => r.accepts === acceptsGlobal)).toBe(true);
   });
 
-  it("names a macOS key a shortcut has in the row's description", () => {
-    const group = globalGroup(overview(), { ...hotkeys, search: "cmd+space" });
-    expect(group.rows[1].description).toBe("Also used by Spotlight.");
+  it.each([
+    ["a system key", "cmd+space", "Spotlight"],
+    ["a standard menu key", "cmd+c", "Copy"],
+    ["a standard menu key with a modifier", "shift+cmd+z", "Redo"],
+  ])("names the holder of %s (%s) in the row's description", (_kind, shortcut, holder) => {
+    const group = globalGroup(overview(), { ...hotkeys, search: shortcut });
+    expect(group.rows[1].description).toBe(`Also used by ${holder}.`);
   });
 
   it("names a menu key a shortcut has, whatever the spelling", () => {

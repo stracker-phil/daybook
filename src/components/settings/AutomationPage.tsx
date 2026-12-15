@@ -1,7 +1,6 @@
-import { Group, isDocumentVisible, NumberField, Row, Switch, useApiResult } from "@burrow/ui";
+import { copyWithToast, Group, isDocumentVisible, NumberField, Row, Switch, useApiResult } from "@burrow/ui";
 import { useEffect, useState } from "react";
 import { api, type AutomationInfo } from "../../api";
-import { copyText } from "../../lib/clipboard";
 import { onShown } from "../../lib/visible";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { fail } from "../../state/requests";
@@ -63,7 +62,7 @@ function CommandLine({ cli }: { cli: AutomationInfo["cli"] }) {
         <span className={`settings-state ${cli.linked ? "found" : "missing"}`}>{cli.linked ? "Linked" : "Not linked"}</span>
       </Row>
       <Row anchor="automation.test-command" label="Test command" description={<span className="mono selectable">{TEST_COMMAND}</span>}>
-        <button type="button" className="btn" onClick={() => void copyText(TEST_COMMAND, "the command")}>
+        <button type="button" className="btn" onClick={() => void copyWithToast(TEST_COMMAND, "Copied the command")}>
           Copy
         </button>
       </Row>
@@ -87,7 +86,7 @@ function Token({ token, onChanged }: { token: string; onChanged: () => void }) {
   return (
     <Row anchor="automation.token" label="Token" description="Send it as “Authorization: Bearer …”. A new token stops old scripts. Stored in the Keychain.">
       <input className="input mono" type="password" readOnly aria-label="API token" value={token} />
-      <button type="button" className="btn" disabled={!token} onClick={() => void copyText(token, "the token")}>
+      <button type="button" className="btn" disabled={!token} onClick={() => void copyWithToast(token, "Copied the token")}>
         Copy
       </button>
       <button type="button" className="btn" disabled={busy} onClick={regenerate}>
@@ -126,7 +125,7 @@ export function AutomationPage({ s, set }: SettingsPageProps) {
         <Row anchor="automation.http-examples" label="Examples" stacked>
           <Code lines={info.examples} />
           <div className="button-row">
-            <button type="button" className="btn" disabled={!info.token} onClick={() => void copyText(info.examples.map((line) => line.replaceAll(TOKEN_PLACEHOLDER, info.token)).join("\n"), "the examples")}>
+            <button type="button" className="btn" disabled={!info.token} onClick={() => void copyWithToast(info.examples.map((line) => line.replaceAll(TOKEN_PLACEHOLDER, info.token)).join("\n"), "Copied the examples")}>
               Copy Examples
             </button>
           </div>

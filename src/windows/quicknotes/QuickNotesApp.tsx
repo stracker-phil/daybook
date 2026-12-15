@@ -4,7 +4,8 @@ import { api, type Settings } from "../../api";
 import { installCommands, setQuickNoteLoaded } from "../../commands";
 import { useSettingsLook } from "../../lib/theme";
 import { useStore } from "../../state/store";
-import { MarkdownEditor, type MarkdownEditorHandle } from "./MarkdownEditor";
+import { MarkdownEditor, type MarkdownEditorHandle } from "@burrow/ui/markdown";
+import { HIGHLIGHT } from "./look";
 import { usePresentationFont, usePresenting } from "./presentation";
 import { useQuickNote, type SaveStatus } from "./useQuickNote";
 
@@ -127,7 +128,9 @@ export function QuickNotesApp() {
       )}
       {note ? (
         <div ref={box} className="quick-notes-body">
-          <MarkdownEditor ref={editor} documentKey={String(session)} value={draft.body} onChange={(body) => edit({ body })} />
+          <div className="quick-note-frame" data-stage="quick-notes:editor" data-stage-label="Quick notes editor">
+            <MarkdownEditor ref={editor} className="quick-note-editor" label="Note" placeholder="Write in Markdown…" autoFocus highlight={HIGHLIGHT} documentKey={String(session)} value={draft.body} onChange={(body) => edit({ body })} />
+          </div>
           {presenting && <div ref={mirror} className="quick-notes-mirror" aria-hidden="true" />}
         </div>
       ) : (

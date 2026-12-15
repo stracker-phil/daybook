@@ -1,4 +1,4 @@
-import { getPageScope, isTextInput, overlayTakesKeys, registerPageCommands, registerPageScope, setBindingOverrides, type PageCommand } from "@burrow/ui";
+import { getPageScope, isTextInput, overlayTakesKeys, registerPageCommands, registerPageScope, setBindingOverrides, textSizeCommands, type PageCommand } from "@burrow/ui";
 import { DEFAULT_TEXT_SIZE, TEXT_SIZES, type TextSize } from "../api";
 import { runBusCommand } from "../state/requests";
 import { useStore } from "../state/store";
@@ -24,17 +24,13 @@ export const EVERY_WINDOW = "In every window";
 /** Where a command's key works, as Settings and the `?` sheet head its group. */
 export const scopeTitle = (scope: string | undefined): string => (scope === undefined ? EVERY_WINDOW : (getPageScope(scope)?.label ?? scope));
 
-function saveTextSize(textSize: TextSize) {
-  const s = useStore.getState();
-  if (s.settings && s.settings.textSize !== textSize) void s.saveSettings({ textSize }, { quiet: true });
-}
-
-/** The next text size step; past the smallest or largest it stays. */
-function zoomText(step: 1 | -1) {
-  const current = TEXT_SIZES.findIndex((t) => t.size === useStore.getState().settings?.textSize);
-  const next = TEXT_SIZES[Math.min(Math.max(current + step, 0), TEXT_SIZES.length - 1)];
-  saveTextSize(next.size);
-}
+/** ⌘0 opens Daybook (the app menu), so the reset has no key. */
+const TEXT_SIZE_COMMANDS = textSizeCommands<TextSize>({
+  current: () => useStore.getState().settings?.textSize ?? null,
+  save: (textSize) => void useStore.getState().saveSettings({ textSize }, { quiet: true }),
+  reset: DEFAULT_TEXT_SIZE,
+  sizes: TEXT_SIZES.map(({ size }) => ({ id: size })),
+}).map((command) => (command.id === "zoom.reset" ? { ...command, defaultBinding: undefined } : command));
 
 /** `?` opens the overview of the scopes active now, not over another sheet; pressed again it closes it. */
 function toggleShortcuts() {
@@ -72,9 +68,7 @@ const APP_COMMANDS: PageCommand[] = [
   { id: "inspector.toggle", title: "Toggle inspector", scope: "hub", defaultBinding: "Mod+Ctrl+I", run: () => useStore.getState().toggleInspector() },
   { id: "quickNotes.present", title: "Present quick note", scope: "quickNotes", defaultBinding: "Mod+Alt+P", when: () => quickNoteLoaded, run: presentQuickNote },
   { id: "window.close", title: "Close window", defaultBinding: "Escape", when: notTyping, run: closeWindow },
-  { id: "zoom.in", title: "Larger text", defaultBinding: "Mod+=", repeatable: true, aboveOverlays: true, run: () => zoomText(1) },
-  { id: "zoom.out", title: "Smaller text", defaultBinding: "Mod+-", repeatable: true, aboveOverlays: true, run: () => zoomText(-1) },
-  { id: "zoom.reset", title: "Default text size", aboveOverlays: true, run: () => saveTextSize(DEFAULT_TEXT_SIZE) },
+  ...TEXT_SIZE_COMMANDS,
 ];
 
 /** Every window registers every command, so Settings can list them; a scope keeps a key to its window. Safe to call again. */

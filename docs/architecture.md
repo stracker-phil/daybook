@@ -323,7 +323,7 @@ src/
   components/                Sidebar (on Burrow's Sidebar), hub/ (Board, TodayCard, Events, DayTimeline, Inspector, TodoList, ActivityTab, ActivityCard), Toolbar, ShortcutsHost (Burrow's `?` sheet), ErrorBoundary (Burrow's crash screen with the log), settings/ (the pages on Burrow's SettingsWindow and blocks), …
   windows/panel/             the overlay page: PanelApp and a view per overlay (Palette, Context, Status, OfferOff, Focus, Journal, Wizard, QuickNotes, Links, Jira, Projects, Music, Activity, ShortcutList, Sample), parts/, search/
   windows/settings/          the Settings window's page: SettingsApp
-  windows/quicknotes/        the quick-notes editor's page: QuickNotesApp, useQuickNote, MarkdownEditor, markdown
+  windows/quicknotes/        the quick-notes editor's page: QuickNotesApp, useQuickNote, look (the editor's colors)
   windows/rail/ railtip/     the rail and its tooltip: RailApp, RailTipApp
   stage/                     the Stage hooks: anchors, actions (stage.md)
   registry/settingsPages.ts  the Settings pages by id, in nav order
