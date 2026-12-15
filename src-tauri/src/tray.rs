@@ -2,6 +2,7 @@
 //! its items or keys change (`menu::update`). Item ids are command ids, so clicks go through `menu::clicked`.
 
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use chrono::Local;
 use tauri::image::Image;
@@ -25,9 +26,14 @@ const TRAY_ID: &str = "main";
 /// A template image, 36 px for the menu bar's 18 pt icon height; macOS tints it for the menu bar's appearance.
 const ICON: &[u8] = include_bytes!("../icons/tray/tray.png");
 
-/// What the item shows now and the menu it shows it in; touched only on the main thread.
+/// What the item shows now and the menu it shows it in; touched only on the main thread. A refresh takes the
+/// next turn before it reads the state, and a state older than the shown one is dropped.
 #[derive(Default)]
-pub struct Shown(Mutex<Option<Showing>>);
+pub struct Shown {
+    showing: Mutex<Option<Showing>>,
+    turns: AtomicU64,
+    applied: AtomicU64,
+}
 
 struct Showing {
     title: String,
@@ -60,20 +66,21 @@ fn entries(app: &AppHandle, state: &ToolState) -> Vec<MenuEntry> {
 
 /// Brings the title and menu up to the current state; the rail and the app menu follow the same state.
 pub fn refresh(app: &AppHandle) {
+    let turn = app.state::<Shown>().turns.fetch_add(1, Ordering::Relaxed) + 1;
     let state = tools::snapshot(app);
     rail::state_changed(app, &state);
     let title = menu_bar_title(&state, Local::now().naive_local());
     let entries = entries(app, &state);
     // Menu calls from another thread wait for the main thread, so `Shown` is only locked there.
     crate::menu::refresh(app);
-    on_main_thread(app, move |app| show(app, title, entries));
+    on_main_thread(app, move |app| show(app, turn, title, entries));
 }
 
 /// Puts back what the menu shows after macOS ticked a check item by itself on a click.
 pub fn undo_native_tick(app: &AppHandle) {
     on_main_thread(app, |app| {
         let shown = app.state::<Shown>();
-        let shown = shown.0.lock_unpoisoned();
+        let shown = shown.showing.lock_unpoisoned();
         match shown.as_ref() {
             Some(showing) => apply(&showing.menu, &update::checks(&showing.entries)),
             None => Ok(()),
@@ -96,12 +103,16 @@ fn on_main_thread(
     }
 }
 
-fn show(app: &AppHandle, title: String, entries: Vec<MenuEntry>) -> tauri::Result<()> {
+fn show(app: &AppHandle, turn: u64, title: String, entries: Vec<MenuEntry>) -> tauri::Result<()> {
     let Some(tray) = app.tray_by_id(TRAY_ID) else {
         return Ok(());
     };
-    let shown = app.state::<Shown>();
-    let mut shown = shown.0.lock_unpoisoned();
+    let state = app.state::<Shown>();
+    if turn < state.applied.load(Ordering::Relaxed) {
+        return Ok(());
+    }
+    state.applied.store(turn, Ordering::Relaxed);
+    let mut shown = state.showing.lock_unpoisoned();
     if let Some(showing) = shown.as_mut()
         && let Some(changes) = update::changes(&showing.entries, &entries)
     {
