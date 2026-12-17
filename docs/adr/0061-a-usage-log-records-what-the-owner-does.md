@@ -24,8 +24,9 @@ build's own folder).
 - The page (`@burrow/ui`, recorder set in `lib/usage.ts`): every app command it runs (`commands/index.ts`
   wraps them with `recordCommand`; a key unless `runVia` says otherwise), Settings pages as `settings/<id>`,
   sheets and popovers (`useRecordedOverlays`), and the kind of every error it reports (`state/requests.ts`).
-- A command is recorded under the name the bus runs it by (`CommandBus::command_name`): a family's argument,
-  a context, link, routine or note title, never reaches the file. Burrow cleans every text field to id
+- A command is recorded by the id the bus registered it under (`CommandBus::registered_id`, handed to the log
+  through `burrow_tauri::usage::name_commands_by`): a family's argument, a context, link, routine or note
+  title, never reaches the file, from Rust or the page. Burrow cleans every text field to id
   characters on top. An unknown id isn't recorded.
 - Settings → Privacy & Data: "Record usage" (`recordUsage`, on by default; takes effect at once) and "Show
   Usage Log" (`app:usageLog`).

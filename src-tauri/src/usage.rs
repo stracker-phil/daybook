@@ -1,6 +1,6 @@
 //! The usage log (catalog `usage-log`, ADR 0061) on Burrow's `usage`: one JSON line per thing the owner did,
-//! in `<log dir>/usage/usage-YYYY-MM.jsonl`. Lines carry ids and kinds only; a command loses its family's
-//! argument here (a context, link or routine id is the owner's word), Burrow cleans the rest.
+//! in `<log dir>/usage/usage-YYYY-MM.jsonl`. Lines carry ids and kinds only: a command is recorded by the id
+//! the bus registered it under, without a family's argument (a context, link or routine id is the owner's word).
 
 pub use burrow_core::usage::{LaunchHow, UsageEvent, Via, WindowAction};
 use burrow_core::usage::{UsageLog, UsageSource};
@@ -18,6 +18,13 @@ const SOURCE: UsageSource = UsageSource {
 /// Starts the log, recording while `enabled` (Settings → Privacy & Data).
 pub fn manage(app: &AppHandle, enabled: bool) {
     burrow_tauri::usage::manage(app, SOURCE, enabled);
+    let handle = app.clone();
+    burrow_tauri::usage::name_commands_by(app, move |id| {
+        handle
+            .state::<bus::Commands>()
+            .registered_id(id)
+            .map(Into::into)
+    });
 }
 
 /// Starts or stops recording at once.
@@ -39,35 +46,15 @@ pub fn record_window(app: &AppHandle, name: &str) {
     );
 }
 
-/// A command the bus knows, by the name it runs under; an unknown one isn't recorded.
+/// A command by the id the bus registered it under; an id the bus doesn't know isn't recorded.
 pub fn record_command(app: &AppHandle, id: &str, via: Via) {
-    if let Some(id) = command_name(app, id) {
-        record(app, UsageEvent::Command { id, via });
-    }
-}
-
-fn command_name(app: &AppHandle, id: &str) -> Option<String> {
-    command_id(&app.state::<bus::Commands>(), id)
-}
-
-/// The id a command is recorded by: the name the bus runs it under, without a family's argument; `None` for an
-/// id the bus doesn't know.
-pub fn command_id<H: bus::Host>(commands: &bus::CommandBus<H>, id: &str) -> Option<String> {
-    commands
-        .knows(id)
-        .then(|| commands.command_name(id).trim_end_matches(':').to_string())
+    let id = id.to_string();
+    record(app, UsageEvent::Command { id, via });
 }
 
 /// What the page saw the owner do: commands by key or button, views, overlays and error kinds.
 #[tauri::command]
-pub fn usage_record(app: AppHandle, log: State<'_, UsageLog>, event: UsageEvent) {
-    let event = match event {
-        UsageEvent::Command { id, via } => match command_name(&app, &id) {
-            Some(id) => UsageEvent::Command { id, via },
-            None => return,
-        },
-        event => event,
-    };
+pub fn usage_record(log: State<'_, UsageLog>, event: UsageEvent) {
     log.record_from_page(event);
 }
 
@@ -82,53 +69,4 @@ pub fn show_folder(app: &AppHandle) -> AppResult<()> {
     app.opener()
         .open_path(dir.to_string_lossy(), None::<&str>)
         .map_err(|e| AppError::Io(e.to_string()))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::bus::{Command, CommandBus, Host};
-
-    #[derive(Clone)]
-    struct TestHost;
-
-    impl Host for TestHost {
-        fn has_vault(&self) -> bool {
-            true
-        }
-
-        fn choose_vault(&self) {}
-
-        fn report_failure(&self, _id: &str, _error: &AppError) {}
-    }
-
-    fn bus() -> CommandBus<TestHost> {
-        let mut bus = CommandBus::default();
-        bus.add(Command::new("status:working", "Working").run(|_: TestHost| async { Ok(()) }));
-        bus.add_family(
-            Command::new("mode:", "Switch")
-                .family("<context>")
-                .run(|_: TestHost, _| async { Ok(()) }),
-        );
-        bus.add_family(
-            Command::new("notes:topic:", "Topic")
-                .family("<n>:<title>")
-                .run(|_: TestHost, _| async { Ok(()) }),
-        );
-        bus
-    }
-
-    #[test]
-    fn a_command_is_recorded_by_its_name_without_the_familys_argument() {
-        let bus = bus();
-
-        for (id, expected) in [
-            ("mode:work", Some("mode")),
-            ("status:working", Some("status:working")),
-            ("notes:topic:2:Some title", Some("notes:topic")),
-            ("nope:nothing", None),
-        ] {
-            assert_eq!(command_id(&bus, id).as_deref(), expected, "{id}");
-        }
-    }
 }
