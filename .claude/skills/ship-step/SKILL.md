@@ -22,9 +22,7 @@ description: Finish a development step in Daybook - clean up and review the code
    `window.daybook`) and check it with `scripts/dev/screenshot.sh <png>`. Never use AppleScript clicks or
    keystrokes; they need focus. For UI changes, click every new or changed control twice and run
    `scripts/dev/e2e.sh` (no drift; `.claude/rules/stable-controls.md`). When the checks are done, quit the
-   debug app fully (`scripts/stop-app.sh` with the CLI path above). Where the debug build replaces a real
-   path with a stand-in (the scratch vault, made-up calendar events, the TimeTracker stand-in), say in the
-   report that the release path was covered by tests only.
+   debug app fully (`scripts/stop-app.sh` with the CLI path above).
 5. Update the affected `docs/` page if behavior, commands, files or extension points changed (a new module
    goes into the repository map in `docs/architecture.md` and `CLAUDE.md`; a new timer into the timer list in
    `docs/backend.md` → Timers); add an ADR for a new decision, or update the ADR of one that changed
@@ -47,6 +45,6 @@ description: Finish a development step in Daybook - clean up and review the code
 8. If this step added an ADR that other apps of the family could share, name it in the report as a catalog
    candidate for a Burrow session (the `burrow` plugin's `app-blueprint` skill, mode `record`); never edit the
    catalog from here.
-9. Report to the user: what changed, the `ci` summary, what was checked in the running app and what by
-   tests only, open review questions, any step that was skipped and why, the open items of
+9. Report to the user: what changed, the `ci` summary, what was checked in the running app, open review
+   questions, any step that was skipped and why, the open items of
    `docs/plan/review.md`, and that the release app was installed with its new version.
