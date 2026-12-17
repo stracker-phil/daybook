@@ -3,7 +3,7 @@ import { useState, type KeyboardEvent } from "react";
 import { FileText } from "lucide-react";
 import { api, type SearchResult } from "../../../api";
 import { cycle } from "../listKeys";
-import { PanelOption } from "../parts";
+import { PanelList, PanelOption } from "../parts";
 
 const MAX_NOTES = 5;
 const DELAY_MS = 120;
@@ -32,13 +32,13 @@ export function useNoteSuggestions(text: string | null, onPick: (path: string) =
 
 export function NoteSuggestions({ notes, index, onPick }: { notes: SearchResult[]; index: number; onPick: (path: string) => void }) {
   return (
-    <ul role="listbox" className="palette-list link-notes" aria-label="Matching notes">
+    <PanelList className="link-notes" aria-label="Matching notes">
       {notes.map((note, i) => (
-        <PanelOption key={note.path} selected={i === index} icon={FileText} onClick={() => onPick(note.path)}>
+        <PanelOption key={note.path} selected={i === index} lead={<FileText size={16} aria-hidden="true" />} onClick={() => onPick(note.path)}>
           <span className="grow-text">{note.name}</span>
           <span className="palette-detail o3">{note.folder}</span>
         </PanelOption>
       ))}
-    </ul>
+    </PanelList>
   );
 }

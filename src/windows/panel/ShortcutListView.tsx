@@ -2,7 +2,7 @@ import { Fragment, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { api, toAppError } from "../../api";
 import { cycle, useKeyScroll } from "./listKeys";
-import { PanelFooter, PanelInput, PanelList, PanelOption, SectionHeader, type PanelHint } from "./parts";
+import { fieldStage, PanelCaption, PanelFooter, PanelInput, PanelList, PanelOption, type PanelHint } from "./parts";
 
 export interface CommandRow {
   key: string;
@@ -121,7 +121,8 @@ export function ShortcutListView<T extends CommandRow>(props: ShortcutListViewPr
   return (
     <div className="panel-card palette-view">
       <PanelInput
-        icon={Icon}
+        icon={<Icon size={20} aria-hidden="true" />}
+        attributes={fieldStage(placeholder)}
         aria-label={inputLabel}
         placeholder={placeholder}
         value={query}
@@ -135,11 +136,11 @@ export function ShortcutListView<T extends CommandRow>(props: ShortcutListViewPr
         {rows && keys.length === 0 && <li className="panel-empty">{rows.length === 0 ? emptyText : noMatchText}</li>}
         {shown.map((row, index) => (
           <Fragment key={row.key}>
-            {(index === 0 || shown[index - 1].group !== row.group) && <SectionHeader>{row.group}</SectionHeader>}
+            {(index === 0 || shown[index - 1].group !== row.group) && <PanelCaption>{row.group}</PanelCaption>}
             <PanelOption
               ref={index === current ? activeRef : undefined}
               selected={index === current}
-              number={index < SHORTCUT_ROWS ? `⌘${index + 1}` : ""}
+              keys={index < SHORTCUT_ROWS ? `⌘${index + 1}` : ""}
               {...row.data}
               // The second click of a double-click lands on the selected row and opens it.
               onClick={() => (index === current ? open(row) : select(index))}
@@ -153,7 +154,7 @@ export function ShortcutListView<T extends CommandRow>(props: ShortcutListViewPr
           <PanelOption
             ref={onExtra ? activeRef : undefined}
             selected={onExtra}
-            number=""
+            keys=""
             onClick={() => (onExtra ? extra.run() : select(shown.length))}
           >
             <extra.icon size={16} aria-hidden="true" />

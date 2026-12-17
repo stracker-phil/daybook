@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode, type Ref } from "react";
 import { Hash } from "lucide-react";
 import type { SearchResult, TextPart } from "../../../api";
-import { PanelList, PanelOption, SectionHeader } from "../parts";
+import { CONTEXT_HIGHLIGHT, PanelCaption, PanelList, PanelOption } from "../parts";
 
 /** Rust marks the matched terms; this only renders them. */
 function Parts({ parts }: { parts: TextPart[] }) {
@@ -37,8 +37,8 @@ export function ResultList({ suggestions, results, active, emptyText, onSuggesti
 
   if (suggestions.length > 0) {
     return (
-      <PanelList selection="tint" className="search-list" aria-label="Scopes">
-        <SectionHeader>Scopes</SectionHeader>
+      <PanelList highlight={CONTEXT_HIGHLIGHT} className="search-list" aria-label="Scopes">
+        <PanelCaption>Scopes</PanelCaption>
         {suggestions.map((name) => (
           <Row key={name} active={name === active} activeRef={activeRef} onClick={() => onSuggestion(name)}>
             <Hash size={16} className="o3" aria-hidden="true" />
@@ -50,7 +50,7 @@ export function ResultList({ suggestions, results, active, emptyText, onSuggesti
   }
 
   return (
-    <PanelList selection="tint" className="search-list" aria-label="Results">
+    <PanelList highlight={CONTEXT_HIGHLIGHT} className="search-list" aria-label="Results">
       {results.length === 0 && (
         <li role="presentation" className="search-empty">
           {emptyText}

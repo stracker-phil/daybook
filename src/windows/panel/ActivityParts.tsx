@@ -1,7 +1,7 @@
 import { forwardRef, type MouseEvent, type Ref } from "react";
 import { Activity, History, Timer, type LucideIcon, type LucideProps } from "lucide-react";
 import type { ActivityProject, ActivitySuggestion, SuggestionGroup } from "../../api";
-import { PanelList, PanelOption, PanelSegmented, SectionHeader } from "./parts";
+import { CONTEXT_HIGHLIGHT, PanelCaption, PanelList, PanelOption, PanelSegmented } from "./parts";
 
 // TimeTracker ids are never empty.
 const NO_TIMER = "";
@@ -81,7 +81,7 @@ export function SuggestionList({ items, highlighted, activeRef, onPick }: {
   onPick: (suggestion: ActivitySuggestion) => void;
 }) {
   return (
-    <PanelList selection="tint" className="activity-suggestions" aria-label="Suggestions">
+    <PanelList highlight={CONTEXT_HIGHLIGHT} className="activity-suggestions" aria-label="Suggestions">
       {items.length === 0 && <li className="panel-empty">Press ↵ to start it.</li>}
       {items.flatMap((suggestion, index) => {
         const key = `${suggestion.group}\u0000${suggestion.display}`;
@@ -90,7 +90,7 @@ export function SuggestionList({ items, highlighted, activeRef, onPick }: {
             key={key}
             ref={index === highlighted ? activeRef : undefined}
             selected={index === highlighted}
-            icon={History}
+            lead={<History size={16} aria-hidden="true" />}
             className="activity-suggestion"
             onClick={() => onPick(suggestion)}
           >
@@ -100,7 +100,7 @@ export function SuggestionList({ items, highlighted, activeRef, onPick }: {
         const startsGroup = index === 0 || items[index - 1].group !== suggestion.group;
         if (!startsGroup) return [row];
         const heading = GROUPS.find((group) => group.group === suggestion.group)?.heading;
-        return [<SectionHeader key={`${key}\u0000heading`}>{heading}</SectionHeader>, row];
+        return [<PanelCaption key={`${key}\u0000heading`}>{heading}</PanelCaption>, row];
       })}
     </PanelList>
   );

@@ -4,7 +4,7 @@ import { History, Ticket } from "lucide-react";
 import { api, toAppError } from "../../api";
 import { fuzzyFilter } from "./fuzzy";
 import { cycle, useKeyScroll } from "./listKeys";
-import { ESCAPE_HINT, PanelFooter, PanelInput, PanelList, PanelOption, PanelPrompt, SectionHeader, type PanelHint } from "./parts";
+import { CONTEXT_HIGHLIGHT, ESCAPE_HINT, fieldStage, PanelCaption, PanelFooter, PanelInput, PanelList, PanelOption, PanelPrompt, type PanelHint } from "./parts";
 
 const MAX_SUGGESTIONS = 8;
 const STEPS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
@@ -46,8 +46,8 @@ export function JiraView() {
     <div className="panel-card">
       <PanelPrompt>Open Jira issue</PanelPrompt>
       <PanelInput
-        icon={Ticket}
-        stageLabel="Open Jira issue"
+        icon={<Ticket size={20} aria-hidden="true" />}
+        attributes={fieldStage("Open Jira issue")}
         aria-label="Open Jira issue"
         placeholder="6805, QRS-6805 or a Jira link"
         value={value}
@@ -59,16 +59,16 @@ export function JiraView() {
         onKeyDown={onKeyDown}
       />
       {suggestions && suggestions.length > 0 && (
-        <PanelList selection="tint" className="jira-suggestions" aria-label="Last 7 days">
+        <PanelList highlight={CONTEXT_HIGHLIGHT} className="jira-suggestions" aria-label="Last 7 days">
           {visible.length === 0 ? (
             <li role="presentation" className="panel-empty">
               Press ↵ to open it.
             </li>
           ) : (
-            <SectionHeader>Last 7 Days</SectionHeader>
+            <PanelCaption>Last 7 Days</PanelCaption>
           )}
           {visible.map((key, index) => (
-            <PanelOption key={key} ref={index === current ? activeRef : undefined} selected={index === current} icon={History} onClick={() => open(key)}>
+            <PanelOption key={key} ref={index === current ? activeRef : undefined} selected={index === current} lead={<History size={16} aria-hidden="true" />} onClick={() => open(key)}>
               <span className="grow-text">{key}</span>
             </PanelOption>
           ))}

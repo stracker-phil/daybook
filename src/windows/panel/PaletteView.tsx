@@ -3,7 +3,7 @@ import { KeyCaps } from "@burrow/ui";
 import { Check, Command, FolderOpen, Layers, Link2, Music, type LucideIcon } from "lucide-react";
 import { api, toAppError, type PaletteEntry, type PaletteKind, type PalettePrefix, type PaletteResults } from "../../api";
 import { useKeyScroll } from "./listKeys";
-import { PanelFooter, PanelInput, PanelKey, PanelList, PanelOption, SectionHeader } from "./parts";
+import { CONTEXT_HIGHLIGHT, fieldStage, PanelCaption, PanelFooter, PanelInput, PanelKey, PanelList, PanelOption } from "./parts";
 
 const ICONS: Record<PaletteKind, LucideIcon> = {
   command: Command,
@@ -29,7 +29,7 @@ function PaletteRow({ entry, icon: Icon, active, activeRef, onHover, onRun }: Ro
     <PanelOption
       ref={active ? activeRef : undefined}
       selected={active}
-      icon={Icon}
+      lead={<Icon size={16} aria-hidden="true" />}
       data-stage={`palette:${entry.command.toLowerCase().replace(/[^a-z0-9:]+/g, "-")}`}
       data-stage-label={entry.label}
       onMouseMove={onHover}
@@ -157,19 +157,18 @@ export function PaletteView() {
   return (
     <div className="panel-card command-palette">
       <PanelInput
-        icon={Command}
-        stage="palette:search"
-        stageLabel="Search commands"
+        icon={<Command size={20} aria-hidden="true" />}
+        attributes={fieldStage("Search commands", "palette:search")}
         aria-label="Search"
         placeholder={prefix ? `Search ${prefix.label.toLowerCase()}…` : "Search commands, links, projects, music and contexts…"}
         value={query}
         onChange={(e) => changeQuery(e.target.value)}
         onKeyDown={onKeyDown}
       />
-      <PanelList selection="tint" className="palette-results" aria-label="Results" data-stage-list="palette:results">
+      <PanelList highlight={CONTEXT_HIGHLIGHT} className="palette-results" aria-label="Results" data-stage-list="palette:results">
         {groups.map((group, g) => (
           <Fragment key={group.kind}>
-            <SectionHeader>{group.heading}</SectionHeader>
+            <PanelCaption>{group.heading}</PanelCaption>
             {group.entries.map((entry, i) => {
               const index = starts[g] + i;
               return (

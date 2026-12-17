@@ -7,7 +7,7 @@ import { ResultList } from "./ResultList";
 import { usePreviewHistory } from "./usePreviewHistory";
 import { useResultActions } from "./useResultActions";
 import { useScopeChips } from "./useScopeChips";
-import { ESCAPE_HINT, PanelFooter, PanelInput, type PanelHint } from "../parts";
+import { ESCAPE_HINT, fieldStage, PanelFooter, PanelInput, type PanelHint } from "../parts";
 
 /** While the index builds, the results are asked for again this often. */
 const INDEXING_POLL_MS = 700;
@@ -149,8 +149,8 @@ export function SearchView({ scope }: { scope: string | null }) {
     <div className="panel-card search-view" tabIndex={-1} onKeyDown={onKeyDown}>
       <PanelInput
         ref={input}
-        icon={Search}
-        stageLabel="Search notes"
+        icon={<Search size={20} aria-hidden="true" />}
+        attributes={fieldStage("Search notes")}
         leading={
           <ScopeChips
             scopes={chips.scopes}

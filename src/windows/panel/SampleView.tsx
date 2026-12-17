@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
+import { PanelInput, PanelList, PanelOption } from "./parts";
 
 const ITEMS = ["First item", "Second item", "Third item"];
 
@@ -9,29 +10,26 @@ export function SampleView({ sticky }: { sticky: boolean }) {
   const [active, setActive] = useState(0);
   return (
     <div className="panel-card" aria-label="Hello, overlay">
-      <div className="palette-input">
-        <Sparkles size="1.077rem" aria-hidden="true" />
-        <input
-          autoFocus
-          aria-label="Text"
-          placeholder={sticky ? "Hello, sticky overlay" : "Hello, overlay"}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-            if (!step) return;
-            e.preventDefault();
-            setActive((i) => (i + step + ITEMS.length) % ITEMS.length);
-          }}
-        />
-      </div>
-      <ul className="palette-list scroller" role="listbox" aria-label="Items">
+      <PanelInput
+        icon={<Sparkles size="1.077rem" aria-hidden="true" />}
+        aria-label="Text"
+        placeholder={sticky ? "Hello, sticky overlay" : "Hello, overlay"}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+          if (!step) return;
+          e.preventDefault();
+          setActive((i) => (i + step + ITEMS.length) % ITEMS.length);
+        }}
+      />
+      <PanelList aria-label="Items">
         {ITEMS.map((item, i) => (
-          <li key={item} role="option" aria-selected={i === active} className={i === active ? "active" : undefined} onMouseMove={() => setActive(i)}>
+          <PanelOption key={item} selected={i === active} keepFocus={false} onMouseMove={() => setActive(i)}>
             {item}
-          </li>
+          </PanelOption>
         ))}
-      </ul>
+      </PanelList>
       <div className="panel-actions">
         <button type="button" className="btn">
           A button

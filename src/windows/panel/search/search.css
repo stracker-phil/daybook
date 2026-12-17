@@ -10,10 +10,10 @@
 .scope-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 
 .search-split { display: flex; flex: 1; min-height: 0; border-top: 1px solid var(--border); }
-.search-list.palette-list { flex: none; width: 380px; max-height: none; box-sizing: border-box; border-top: none; border-right: 1px solid var(--border); }
+.search-list.panel__list { flex: none; width: 380px; max-height: none; box-sizing: border-box; border-top: none; border-right: 1px solid var(--border); }
 /* Rows like Glaze's command items: 8px radius, 6px 8px padding; a result stacks its title over the matched line. */
-.search-list.palette-list > li:not(.palette-section) { padding: 6px 8px; border-radius: 8px; }
-.search-list.palette-list > li.search-empty { justify-content: center; color: var(--text-muted); }
+.search-list.panel__list > li:not(.palette__caption) { padding: 6px 8px; border-radius: 8px; }
+.search-list.panel__list > li.search-empty { justify-content: center; color: var(--text-muted); }
 
 .search-result { display: flex; flex-direction: column; gap: 2px; min-width: 0; width: 100%; }
 .search-result-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; }

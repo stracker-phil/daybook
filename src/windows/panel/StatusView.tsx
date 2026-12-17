@@ -3,7 +3,7 @@ import { CircleCheck, Coffee, Moon, type LucideIcon } from "lucide-react";
 import { api, toAppError, type EndOfDayAnswer, type Status, type StatusMap, type StatusRequest } from "../../api";
 import { EndOfDayStep } from "./EndOfDayStep";
 import { EndOfDayListStep } from "./EndOfDayListStep";
-import { CurrentMarker, ESCAPE_HINT, PanelFooter, PanelInput, PanelList, PanelOption, PanelPrompt } from "./parts";
+import { CurrentMarker, ESCAPE_HINT, fieldStage, PanelFooter, PanelInput, PanelList, PanelOption, PanelPrompt } from "./parts";
 
 const OPTIONS: { status: Status; icon: LucideIcon; label: string; placeholder: string }[] = [
   { status: "working", icon: CircleCheck, label: "Working and present", placeholder: "Message, e.g. good morning" },
@@ -94,8 +94,8 @@ export function StatusView({ request }: { request: StatusRequest }) {
     <div className="panel-card status-view">
       <PanelPrompt>What is your status?</PanelPrompt>
       <PanelInput
-        icon={option.icon}
-        stageLabel="Status message"
+        icon={<option.icon size={20} aria-hidden="true" />}
+        attributes={fieldStage("Status message")}
         aria-label="Message"
         aria-controls="status-options"
         aria-activedescendant={`status-${picked}`}
@@ -116,9 +116,9 @@ export function StatusView({ request }: { request: StatusRequest }) {
             data-stage-label={item.label}
             data-stage-list="statuses"
             selected={item.status === picked}
-            number={`⌘${i + 1}`}
-            icon={item.icon}
-            iconSecondary
+            keys={`⌘${i + 1}`}
+            lead={<item.icon size={16} aria-hidden="true" />}
+            leadTone="secondary"
             onMouseMove={() => pick(item.status)}
             onClick={() => submit(item.status)}
           >

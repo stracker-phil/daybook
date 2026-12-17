@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { NotebookPen, Plus } from "lucide-react";
 import { api, toAppError, type QuickNoteTopics, type TopicRow } from "../../api";
 import { useKeyScroll } from "./listKeys";
-import { ESCAPE_HINT, PanelFooter, PanelInput, PanelList, PanelOption } from "./parts";
+import { ESCAPE_HINT, fieldStage, PanelFooter, PanelInput, PanelList, PanelOption } from "./parts";
 
 const STEPS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
 /** How far each `#` past `###` indents a topic, in px. */
@@ -73,8 +73,8 @@ export function QuickNotesView() {
   return (
     <div className="panel-card palette-view">
       <PanelInput
-        icon={NotebookPen}
-        stageLabel="Quick note topic"
+        icon={<NotebookPen size={20} aria-hidden="true" />}
+        attributes={fieldStage("Quick note topic")}
         aria-label="Topic"
         placeholder={`Pick a topic under ${topics?.notesHeading ?? "## Notes"} or type a new title…`}
         value={query}
@@ -87,8 +87,8 @@ export function QuickNotesView() {
             key={`${row.create ? "new" : "old"}:${row.topic.level}:${row.topic.title}`}
             ref={index === active ? activeRef : undefined}
             selected={index === active}
-            icon={row.create ? Plus : undefined}
-            iconSecondary
+            lead={row.create ? <Plus size={16} aria-hidden="true" /> : undefined}
+            leadTone="secondary"
             onMouseMove={() => setActive(index)}
             onClick={() => open(row)}
           >

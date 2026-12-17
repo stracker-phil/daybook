@@ -1,4 +1,4 @@
-import { PanelHintItem } from "./PanelFooter";
+import { PanelHintItem } from "@burrow/ui";
 
 /** ⌘1…⌘9 pick a project by position. */
 export const MAX_PROJECT_KEYS = 9;

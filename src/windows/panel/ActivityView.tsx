@@ -4,7 +4,7 @@ import { api, toAppError, type ActivitySession, type ActivitySuggestion, type Er
 import { ActivityIcon, GROUPS, ProjectPicker, SuggestionList, TimerRow, keepFocus, timerChoices } from "./ActivityParts";
 import { fuzzyFilter } from "./fuzzy";
 import { useKeyScroll } from "./listKeys";
-import { ESCAPE_HINT, PanelFooter, PanelInput, PanelPrompt, ProjectKeys, type PanelHint } from "./parts";
+import { ESCAPE_HINT, fieldStage, PanelFooter, PanelInput, PanelPrompt, ProjectKeys, type PanelHint } from "./parts";
 import { useActivityKeys } from "./useActivityKeys";
 import { useCheckInTimeout } from "./useCheckInTimeout";
 
@@ -169,9 +169,9 @@ export function ActivityView({ session }: { session: ActivitySession }) {
       <PanelPrompt>{session.prompt}</PanelPrompt>
       <PanelInput
         ref={input}
-        icon={ActivityIcon}
+        icon={<ActivityIcon size={20} aria-hidden="true" />}
         leading={<ProjectPicker projects={session.projects} picked={shown.project} onPick={pickProject} />}
-        stageLabel="Activity note"
+        attributes={fieldStage("Activity note")}
         aria-label="Note"
         placeholder={names.length > 0 ? "Note, e.g. QRS-6805 review" : "What are you working on?"}
         value={note}

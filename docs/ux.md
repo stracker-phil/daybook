@@ -478,11 +478,11 @@ parts are in `src/windows/panel/parts/` ([frontend.md](frontend.md#overlay-parts
   column ("⌘1"; 20px for the context switcher's "1"). The selected row is grey (`--list-selection`) in status,
   context, links, projects, quick notes and the wizard, and the context's tint (`--context-tint`) in activity,
   Jira, music, the palette and search. The text stays `--text`; nothing is accent-filled.
-- **Section headers** (`SectionHeader`) are 11px/500 in `--text-muted`, 8px 10px 4px.
+- **Section headers** (`PanelCaption`) are 11px/500 in `--text-muted`, 8px 10px 4px.
 - **Current** (`CurrentMarker`): an 11px/500 pill, `--context-text` on `--context-tint`; the row's own context
   in the switcher, else the current context.
 - **Footer** (`PanelFooter`): a rule on top, 8px 16px; the error (red) or a status on the left, the key hints
-  on the right, 16px apart. A hint is one outline key cap per key (`PanelKey`: 16px tall, 4px radius, a 1px
+  on the right, 16px apart. A hint is one outline key cap per key (Burrow's `.keycap`, drawn like `PanelKey`: 16px tall, 4px radius, a 1px
   `--border` frame, no fill, 11px mono in `--text-muted`) and a Title Case label in `--text-muted`, e.g. `↑ ↓ Status`, `↵ Set`,
   `esc Cancel`; views that only show things end with `esc Close`.
 - **Project keys** (`ProjectKeys`, activity and focus): ⌘1…⌘9 as key caps with the project names, wrapping.

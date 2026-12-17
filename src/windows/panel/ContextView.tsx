@@ -59,7 +59,7 @@ export function ContextView() {
       <PanelPrompt>Switch context</PanelPrompt>
       <PanelList ref={list} aria-label="Contexts" tabIndex={0} onKeyDown={onKeyDown}>
         {contexts.map((context, i) => (
-          <PanelOption key={context.id} selected={i === active} number={i < 9 ? `${i + 1}` : ""} narrowNumber onMouseMove={() => setActive(i)} onClick={() => choose(i)}>
+          <PanelOption key={context.id} selected={i === active} keys={i < 9 ? `${i + 1}` : ""} narrowKeys onMouseMove={() => setActive(i)} onClick={() => choose(i)}>
             <span className="grow-text">{context.title}</span>
             {context.id === state?.current && <CurrentMarker context={context.color} />}
           </PanelOption>

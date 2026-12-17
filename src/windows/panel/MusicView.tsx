@@ -3,7 +3,7 @@ import { Music } from "lucide-react";
 import { api, toAppError, type MusicEntry, type MusicListItem, type MusicState } from "../../api";
 import { entryLabel } from "../../lib/music";
 import { cycle, useKeyScroll } from "./listKeys";
-import { CLOSE_HINT, CurrentMarker, PanelFooter, PanelInput, PanelList, PanelOption, type PanelHint } from "./parts";
+import { CLOSE_HINT, CONTEXT_HIGHLIGHT, CurrentMarker, fieldStage, PanelFooter, PanelInput, PanelList, PanelOption, type PanelHint } from "./parts";
 
 const VOLUME_STEP = 10;
 const SHORTCUT_ROWS = 9;
@@ -131,8 +131,8 @@ export function MusicView() {
   return (
     <div className="panel-card">
       <PanelInput
-        icon={Music}
-        stageLabel="Music entry"
+        icon={<Music size={20} aria-hidden="true" />}
+        attributes={fieldStage("Music entry")}
         aria-label="Entry"
         placeholder="Play…"
         value={query}
@@ -149,7 +149,7 @@ export function MusicView() {
           {typeof music.volume === "number" && <Volume volume={music.volume} />}
         </div>
       )}
-      <PanelList selection="tint" className="music-list" aria-label="Music">
+      <PanelList highlight={CONTEXT_HIGHLIGHT} className="music-list" aria-label="Music">
         {entries && shown.length === 0 && (
           <li role="presentation" className="panel-empty">
             {entries.length === 0 ? "No music yet. Add playlists in Settings → Music." : "No matching entry."}
@@ -160,7 +160,7 @@ export function MusicView() {
             key={entry.id}
             ref={index === current ? activeRef : undefined}
             selected={index === current}
-            number={index < SHORTCUT_ROWS ? `⌘${index + 1}` : ""}
+            keys={index < SHORTCUT_ROWS ? `⌘${index + 1}` : ""}
             // The second click of a double-click lands on the selected row and plays it.
             onClick={() => (index === current ? play(entry) : setSelected(index))}
           >
