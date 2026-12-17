@@ -132,7 +132,7 @@ export; moving to a newer tag is the blueprint's `upgrade` mode.
 | `burrow_tauri::navigation` | the navigation guard | `app.rs` |
 | `burrow_core::usage`, `burrow_tauri::usage` | the usage log (ADR 0061) | `usage.rs`, `bus/app.rs`, `app.rs` |
 | `burrow_tauri::panel` | a window as a non-activating `NSPanel` (feature `panel`) | `window/panel/native.rs`, `rail/native.rs` |
-| `burrow_tauri::menu` | the app menu as a spec, shown and updated in place (`MenuBar`) | `menu/mod.rs`, `shortcuts/overview.rs` |
+| `burrow_tauri::menu` | the app menu and the menu-bar menu as specs, shown and updated in place (`MenuBar`, `MenuBar::tray`) | `menu/mod.rs`, `menu/tray_spec.rs`, `tray.rs`, `shortcuts/overview.rs` |
 | `burrow_tauri::settings_window` | the Settings window | `window/settings.rs` |
 | `burrow_tauri::autostart` | launch at login, with the debug build's own agent | `autostart.rs` |
 | `burrow_tauri::dev` | debug window frame, background launch, eval | `dev.rs`, `app.rs` (`apply_dev_frame`) |
@@ -309,7 +309,7 @@ src-tauri/
   src/tray.rs notify/        menu-bar item, notifications and what macOS allows them (ADR 0057)
   src/deep_link.rs           daybook:// links
   src/window/                the Daybook window, Settings (settings.rs), the overlay panel (panel/), the quick-notes editor and its presentation, screens, focus hand-back (windows.md); the navigation guard is Burrow's
-  src/menu/                  app menu as Burrow's MenuSpec, shown through its MenuBar (mod.rs), its keys (command_shortcuts.rs), the menu-bar menu model (model.rs)
+  src/menu/                  app menu as Burrow's MenuSpec, shown through its MenuBar (mod.rs), its keys (command_shortcuts.rs), the menu-bar menu model (model.rs) as Burrow's flat spec (tray_spec.rs)
   src/help.rs about.rs       Help menu targets outside the app (the README); what Settings → About and Privacy & Data show
   src/autostart.rs           launch at login (Burrow's autostart, the debug build's own LaunchAgent)
   src/vault/                 daily notes: location, note edits, ops, writer, bounded reads, pending changes, Obsidian CLI, watcher (vault.md)

@@ -118,7 +118,7 @@ part.
 
 `menu/model.rs` builds the menu as `MenuEntry` data (`menu/entry.rs`: `Command` with an optional shown shortcut
 and `enabled`, `Radio`, `Info`, `Submenu`, `Separator`); `menu/choices.rs` turns a tool's choices into lines
-(`with_choices`), `menu/activity.rs` builds the Activity tool's part; `tray.rs` turns the menu into native items whose ids are the command ids.
+(`with_choices`), `menu/activity.rs` builds the Activity tool's part; `menu/tray_spec.rs` turns the menu into Burrow's flat `MenuSpec`, whose item ids are the command ids, and `tray.rs` shows it.
 
 - `build_menu(MenuInput { state, hotkeys, tools })`: without a vault only Choose Vault…, Settings… and Quit.
   Otherwise Create Today's Note (with "N entries waiting for today's note") while the note is missing, the

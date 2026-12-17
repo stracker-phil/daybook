@@ -430,12 +430,15 @@ cached for 60 s, only for Settings because it may start Project Launcher) and `o
 
 `tray.rs`: `tray::install(app)` builds the menu bar item `main` from `icons/tray/tray.png` (36 px, the menu bar's
 18 pt icon height) as a template image (macOS tints it for the menu bar), tooltip `APP_NAME`, menu on click.
-Its title and menu come from `menu::model`. `tray::refresh` computes them and, on the main thread, changes
-only what differs: the title, and labels, enabled and checked states item by item (`menu::update::changes`);
-it rebuilds the menu (`set_menu`) only when its items or keys change, since every new menu makes macOS redraw
-it ([ADR 0045](adr/0045-menus-are-updated-in-place.md)). `tray::Shown` keeps the shown entries and menu. Item
-ids are command ids, so clicks run through `menu::clicked`, which also puts back a check item macOS ticked by
-itself (`tray::undo_native_tick`). The menu's contents: [commands.md](commands.md#menu-bar-menu).
+Its title and menu come from `menu::model`. `tray::refresh` computes them; the menu goes through
+`menu::tray_spec` (a flat `MenuSpec`, submenus by position) to its own Burrow `MenuBar::tray`, which changes
+labels, enabled and checked states item by item, refills a submenu in place and rebuilds the menu only when
+its items or keys change, since every new menu makes macOS redraw it
+([ADR 0045](adr/0045-menus-are-updated-in-place.md)). The title is set on the main thread only when it
+differs. `tray::Shown` holds that `MenuBar`, the shown title and entries, and the turns that drop a state
+older than the shown one. Item ids are command ids, so clicks run through `menu::clicked`, which also has
+the `MenuBar` put back a check item macOS ticked by itself (`tray::clicked`). The rail's right-click builds
+the same entries as a one-off native menu (`tray::context_menu`). The menu's contents: [commands.md](commands.md#menu-bar-menu).
 
 ## Persistence
 
@@ -574,7 +577,7 @@ whose command is unknown are left out, each item gets its enabled state) and sho
 ([ADR 0045](adr/0045-menus-are-updated-in-place.md)). It runs at setup, on every `tray::refresh` and from
 `shortcuts_pause`: while Settings records a shortcut (`shortcuts::paused`) the plan has `keys_paused`, so no
 item carries its key and macOS's own items (About, Hide, Edit's, Window's) are left out; the menus keep their
-titles. The menu-bar menu (the tray) stays Daybook's (`tray.rs`, `menu/model.rs`). The menus, keys and clicks: [commands.md](commands.md#app-menu); the keys also
+titles. The menu-bar menu (the tray) is Daybook's model (`menu/model.rs`) on its own `MenuBar::tray` (`tray.rs`). The menus, keys and clicks: [commands.md](commands.md#app-menu); the keys also
 in [ux.md](ux.md#menu-bar).
 
 - **README.** Help → README runs `app:readme` (`help::open_readme`): the `README.md` bundled as a resource

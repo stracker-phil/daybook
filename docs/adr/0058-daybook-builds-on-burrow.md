@@ -43,9 +43,10 @@ What stays Daybook's, and why:
   draw unlike the other overlays (ADR 0028). Burrow's `Palette variant="panel"` waits for the same.
 - **`DraftInput`** (`components/settings/controls.tsx`). Inline item lines need a bare input with a whole-number
   range; Burrow's `DraftField` wraps its input in a settings field. It runs on Burrow's `useDraft`.
-- **The tray** (`tray.rs`, `menu/model.rs`, `menu/update.rs`). Burrow's `MenuBar::tray` builds each planned menu
-  as a submenu, and the menu-bar item's menu is flat; Daybook builds it from its own model, changed item by
-  item (ADR 0045), and drops a state older than the shown one as Burrow's turns do.
+- **The tray's model and title** (`menu/model.rs`, `tray.rs`). The menu is shown through Burrow's
+  `MenuBar::tray` (`MenuSpec::flat`, `menu/tray_spec.rs`); the menu-bar title, which Burrow does not set, and
+  the rail's right-click menu (`tray::context_menu`, a one-off native menu Burrow cannot build from a plan)
+  stay Daybook's.
 - **Smaller helpers without a Burrow module:** the notification settings (`notify/`, ADR 0057), the local
   HTTP API (`http_api/`, ADR 0021), the global-hotkey notation at the recorder (`lib/shortcuts.ts`
   `storedBinding`, `settingsShortcut`) and the standard menus' keys it checks against, and the rail.

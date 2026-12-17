@@ -1,6 +1,7 @@
 //! The app menu (Daybook, File, Edit, Window, Help) as Burrow's `MenuSpec` table, shown and updated in
 //! place through Burrow's `MenuBar` (`refresh`), and clicks on any menu item: every item's id is the
-//! command it runs. The menu-bar menu (the tray) is Daybook's own; its model is in `model`.
+//! command it runs. The menu-bar menu (the tray) is built in `model` and shown through `tray_spec` on its own
+//! `MenuBar::tray`.
 
 mod activity;
 mod choices;
@@ -9,7 +10,7 @@ mod entry;
 pub mod model;
 mod prune;
 mod title;
-pub mod update;
+pub mod tray_spec;
 
 use burrow_tauri::menu::{
     Entry, Item, KeyOverrides, MenuBar, MenuSpec, Native, PlanOptions, plan_with,
@@ -122,7 +123,7 @@ pub fn clicked(app: &AppHandle, id: &str) {
         Via::Menu
     };
     bus::spawn(app, id, via);
-    tray::undo_native_tick(app);
+    tray::clicked(app, id);
     tray::refresh(app);
 }
 

@@ -53,7 +53,7 @@ reqwest = { version = "0.13", default-features = false, features = ["rustls", "f
 security-framework = "3"
 # The family's shared library (docs/architecture.md → Burrow), pinned by tag.
 burrow-core = { git = "https://github.com/stracker-phil/burrow", tag = "v0.13.0", features = ["ts", "watch"] }
-burrow-tauri = { git = "https://github.com/stracker-phil/burrow", tag = "v0.13.0", features = ["ts", "panel"] }
+burrow-tauri = { git = "https://github.com/stracker-phil/burrow", tag = "v0.13.0", features = ["ts", "panel", "tray"] }
 
 [features]
 # Exposes test helpers to integration tests in tests/.
