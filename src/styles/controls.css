@@ -35,7 +35,7 @@
 /* Daybook's ring (base.css) only, and no dimming of its own: a disabled control's row dims it. */
 .segmented__btn:focus-visible { box-shadow: none; }
 .segmented__btn:disabled { opacity: 1; }
-.segmented__btn[aria-pressed="true"] { background: var(--raised); box-shadow: var(--shadow-raised); }
+.segmented__btn:is([aria-pressed="true"], [aria-checked="true"]) { background: var(--raised); box-shadow: var(--shadow-raised); }
 
 /* Burrow's menu and pop-up draw their own focus, so Daybook's outline ring stays off them. */
 :is(.menu, .menu__item, .menu__search input, .popup-button):focus-visible { outline: none; }

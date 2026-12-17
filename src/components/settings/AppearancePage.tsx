@@ -33,7 +33,7 @@ export function AppearancePage(props: SettingsPageProps) {
       <Group anchor="appearance.look" title="Look">
         <SchemePicker anchor="appearance.light-mode-scheme" label="Light mode scheme" schemes={SCHEMES} value={s.lightScheme} onChange={(lightScheme) => set({ lightScheme })} />
         <SchemePicker anchor="appearance.dark-mode-scheme" label="Dark mode scheme" schemes={SCHEMES} value={s.darkScheme} onChange={(darkScheme) => set({ darkScheme })} />
-        <AccentRow anchor="appearance.accent" label="Accent" description="Buttons, links, selection and focus. System follows macOS." hues={ACCENTS} value={s.accent} onChange={(accent) => set({ accent })} />
+        <AccentRow anchor="appearance.accent" texts={{ accent: "Accent" }} description="Buttons, links, selection and focus. System follows macOS." hues={ACCENTS} value={s.accent} onChange={(accent) => set({ accent })} />
       </Group>
       <Group anchor="appearance.text" title="Text">
         <TextSizeRow

@@ -305,7 +305,7 @@ describe("App", () => {
       await vi.waitFor(() => expect(inspector()).not.toBeInTheDocument());
       await emit("show_activity_tab", undefined);
       expect(inspector()).toBeInTheDocument();
-      expect(within(inspector()!).getByRole("button", { name: "Activity" })).toHaveAttribute("aria-pressed", "true");
+      expect(within(inspector()!).getByRole("radio", { name: "Activity" })).toBeChecked();
     });
 
     it("answers to the new key when the keybindings change", async () => {

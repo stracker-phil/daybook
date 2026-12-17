@@ -163,13 +163,13 @@ describe("Inspector", () => {
       render(<Inspector />);
     }
 
-    const tabSwitch = () => screen.queryByRole("group", { name: "Inspector tab" });
+    const tabSwitch = () => screen.queryByRole("radiogroup", { name: "Inspector tab" });
 
     it("offers the Todos and Activity switch when Rust offers the tab", async () => {
       await renderWithTabs("todos");
-      const buttons = within(tabSwitch()!).getAllByRole("button");
-      expect(buttons.map((b) => b.textContent)).toEqual(["Todos", "Activity"]);
-      expect(within(tabSwitch()!).getByRole("button", { name: "Todos" })).toHaveAttribute("aria-pressed", "true");
+      const tabs = within(tabSwitch()!).getAllByRole("radio");
+      expect(tabs.map((b) => b.textContent)).toEqual(["Todos", "Activity"]);
+      expect(within(tabSwitch()!).getByRole("radio", { name: "Todos" })).toBeChecked();
     });
 
     it("shows no switch and the todos when the tab is not offered, even if Activity was saved", async () => {
@@ -188,24 +188,24 @@ describe("Inspector", () => {
 
     it("switches to the todos and back to the title with the count", async () => {
       await renderWithTabs("activity");
-      await userEvent.click(within(tabSwitch()!).getByRole("button", { name: "Todos" }));
+      await userEvent.click(within(tabSwitch()!).getByRole("radio", { name: "Todos" }));
       expect(screen.getByText("1 open")).toBeInTheDocument();
       expect(screen.getByText("Write report")).toBeInTheDocument();
     });
 
     it("saves the chosen tab after the debounce", async () => {
       await renderWithTabs("todos");
-      await userEvent.click(within(tabSwitch()!).getByRole("button", { name: "Activity" }));
+      await userEvent.click(within(tabSwitch()!).getByRole("radio", { name: "Activity" }));
       await vi.waitFor(() => expect(mocked.setUiState).toHaveBeenCalledWith(expect.objectContaining({ inspectorTab: "activity" })), { timeout: 2000 });
     });
 
     it("presses the saved tab and saves the other one when it is clicked", async () => {
       await renderWithTabs("activity");
       const switchGroup = within(tabSwitch()!);
-      expect(switchGroup.getByRole("button", { name: "Activity" })).toHaveAttribute("aria-pressed", "true");
-      expect(switchGroup.getByRole("button", { name: "Todos" })).toHaveAttribute("aria-pressed", "false");
-      await userEvent.click(switchGroup.getByRole("button", { name: "Todos" }));
-      expect(switchGroup.getByRole("button", { name: "Todos" })).toHaveAttribute("aria-pressed", "true");
+      expect(switchGroup.getByRole("radio", { name: "Activity" })).toBeChecked();
+      expect(switchGroup.getByRole("radio", { name: "Todos" })).not.toBeChecked();
+      await userEvent.click(switchGroup.getByRole("radio", { name: "Todos" }));
+      expect(switchGroup.getByRole("radio", { name: "Todos" })).toBeChecked();
       await vi.waitFor(() => expect(mocked.setUiState).toHaveBeenCalledWith(expect.objectContaining({ inspectorTab: "todos" })), { timeout: 2000 });
     });
 

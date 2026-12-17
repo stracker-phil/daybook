@@ -79,13 +79,13 @@ describe("AppearancePage", () => {
   });
 
   describe("text size", () => {
-    const sizes = () => within(screen.getByRole("group", { name: "Text size" }));
+    const sizes = () => within(screen.getByRole("radiogroup", { name: "Text size" }));
 
     it("presses only the stored size", () => {
       render(<AppearancePage s={settings({ textSize: "large" })} set={set} commit={commit} />);
-      expect(sizes().getByRole("button", { name: "Large" })).toHaveAttribute("aria-pressed", "true");
-      expect(sizes().getByRole("button", { name: "Medium" })).toHaveAttribute("aria-pressed", "false");
-      expect(sizes().getByRole("button", { name: "Small" })).toHaveAttribute("aria-pressed", "false");
+      expect(sizes().getByRole("radio", { name: "Large" })).toBeChecked();
+      expect(sizes().getByRole("radio", { name: "Medium" })).not.toBeChecked();
+      expect(sizes().getByRole("radio", { name: "Small" })).not.toBeChecked();
     });
 
     it.each([
@@ -93,7 +93,7 @@ describe("AppearancePage", () => {
       ["Large", "large"],
     ])("saves the size picked (%s)", async (name, textSize) => {
       render(<AppearancePage s={settings()} set={set} commit={commit} />);
-      await userEvent.click(sizes().getByRole("button", { name }));
+      await userEvent.click(sizes().getByRole("radio", { name }));
       expect(set).toHaveBeenCalledWith({ textSize });
     });
   });

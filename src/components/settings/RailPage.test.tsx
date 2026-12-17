@@ -37,7 +37,7 @@ function renderGroups(patch: Partial<Rail> = {}) {
 }
 
 const savedRail = () => save.mock.lastCall![0].rail!;
-const group = (name: string) => within(screen.getByRole("group", { name }));
+const group = (name: string) => within(screen.getByRole("radiogroup", { name }));
 
 describe("RailPage", () => {
   beforeEach(() => {
@@ -84,7 +84,7 @@ describe("RailPage", () => {
       ["Position", "Top", { position: "top" }],
     ] as [string, string, Partial<Rail>][])("saves the rail when %s is set to %s", async (label, button, patch) => {
       const rail = renderGroups();
-      await userEvent.click(group(label).getByRole("button", { name: button }));
+      await userEvent.click(group(label).getByRole("radio", { name: button }));
       expect(savedRail()).toEqual({ ...rail, ...patch });
     });
 
@@ -107,10 +107,10 @@ describe("RailPage", () => {
       expect(save).not.toHaveBeenCalled();
     });
 
-    it("presses the saved value in a segmented control", () => {
+    it("checks the saved value in a segmented control", () => {
       renderGroups({ shape: "docked" });
-      expect(group("Shape").getByRole("button", { name: "Docked" })).toHaveAttribute("aria-pressed", "true");
-      expect(group("Shape").getByRole("button", { name: "Pill" })).toHaveAttribute("aria-pressed", "false");
+      expect(group("Shape").getByRole("radio", { name: "Docked" })).toBeChecked();
+      expect(group("Shape").getByRole("radio", { name: "Pill" })).not.toBeChecked();
     });
   });
 
@@ -137,7 +137,7 @@ describe("RailPage", () => {
       renderGroups();
       expect(popUp("Trigger zone")).toBeEnabled();
       expect(popUp("Show after")).toBeEnabled();
-      for (const button of group("Trigger along").getAllByRole("button")) expect(button).toBeEnabled();
+      for (const button of group("Trigger along").getAllByRole("radio")) expect(button).toBeEnabled();
     });
 
     it("disables Trigger zone, Show after and Trigger along while Show at the screen edge is off", async () => {
@@ -145,7 +145,7 @@ describe("RailPage", () => {
       await userEvent.click(screen.getByRole("switch", { name: "Show at the screen edge" }));
       expect(popUp("Trigger zone")).toBeDisabled();
       expect(popUp("Show after")).toBeDisabled();
-      for (const button of group("Trigger along").getAllByRole("button")) expect(button).toBeDisabled();
+      for (const button of group("Trigger along").getAllByRole("radio")) expect(button).toBeDisabled();
     });
 
     it("keeps Hide after and the tooltip delay enabled while Show at the screen edge is off", () => {
@@ -156,20 +156,20 @@ describe("RailPage", () => {
 
     it("disables Trigger along when Position is At the pointer, and enables it again for another position", async () => {
       renderGroups();
-      await userEvent.click(group("Position").getByRole("button", { name: "At the pointer" }));
-      for (const button of group("Trigger along").getAllByRole("button")) expect(button).toBeDisabled();
-      await userEvent.click(group("Position").getByRole("button", { name: "Top" }));
-      for (const button of group("Trigger along").getAllByRole("button")) expect(button).toBeEnabled();
+      await userEvent.click(group("Position").getByRole("radio", { name: "At the pointer" }));
+      for (const button of group("Trigger along").getAllByRole("radio")) expect(button).toBeDisabled();
+      await userEvent.click(group("Position").getByRole("radio", { name: "Top" }));
+      for (const button of group("Trigger along").getAllByRole("radio")) expect(button).toBeEnabled();
     });
 
     it("disables the call edge and position when Keep it visible during meetings is off", async () => {
       renderGroups();
       for (const name of ["Edge during a call", "Position during a call"]) {
-        for (const button of group(name).getAllByRole("button")) expect(button).toBeEnabled();
+        for (const button of group(name).getAllByRole("radio")) expect(button).toBeEnabled();
       }
       await userEvent.click(screen.getByRole("switch", { name: "Keep it visible during meetings" }));
       for (const name of ["Edge during a call", "Position during a call"]) {
-        for (const button of group(name).getAllByRole("button")) expect(button).toBeDisabled();
+        for (const button of group(name).getAllByRole("radio")) expect(button).toBeDisabled();
       }
     });
   });

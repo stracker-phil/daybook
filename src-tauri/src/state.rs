@@ -61,7 +61,8 @@ impl AppState {
         crate::action_log::remove_retired_file(config_dir);
         let settings_file = config_dir.join(SETTINGS_FILE);
         let had_settings = settings_file.exists();
-        let (keybindings, keybindings_loaded) = KeybindingsStore::open_reported(config_dir);
+        let keybindings = KeybindingsStore::open(config_dir);
+        let keybindings_moved_aside = matches!(keybindings.loaded(), Loaded::MovedAside { .. });
         let state = Self {
             settings: SettingsStore::open(config_dir),
             keybindings,
@@ -88,10 +89,7 @@ impl AppState {
                 had_settings && !settings_file.exists(),
                 SETTINGS_MOVED_ASIDE,
             ),
-            (
-                matches!(keybindings_loaded, Loaded::MovedAside { .. }),
-                KEYBINDINGS_MOVED_ASIDE,
-            ),
+            (keybindings_moved_aside, KEYBINDINGS_MOVED_ASIDE),
         ];
         for (_, message) in moved_aside.into_iter().filter(|(moved, _)| *moved) {
             let message = message.into();

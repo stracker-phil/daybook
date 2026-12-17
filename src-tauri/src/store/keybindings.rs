@@ -20,16 +20,14 @@ pub struct KeybindingsStore {
 impl KeybindingsStore {
     /// Reads bindings in any spelling and drops unreadable ones; the next change writes the stored form.
     pub fn open(dir: &Path) -> Self {
-        Self::open_reported(dir).0
+        let store =
+            keybindings::KeybindingsStore::open_known(dir.join("keybindings.json"), &[], |_| true);
+        Self { store }
     }
 
-    /// [`open`](Self::open), and whether a broken file was moved aside.
-    pub fn open_reported(dir: &Path) -> (Self, Loaded) {
-        let (store, loaded) =
-            keybindings::KeybindingsStore::open_reported(dir.join("keybindings.json"), &[], |_| {
-                true
-            });
-        (Self { store }, loaded)
+    /// How the file loaded: whether a broken file was moved aside.
+    pub fn loaded(&self) -> &Loaded {
+        self.store.loaded()
     }
 
     pub fn get(&self) -> Keybindings {

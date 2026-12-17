@@ -256,11 +256,11 @@ describe("SettingsWindow", () => {
 
   describe("Appearance", () => {
     const schemes = (name: string) => within(screen.getByRole("radiogroup", { name }));
-    const groupNamed = (name: string) => within(screen.getByRole("group", { name }));
     const renderAppearance = (patch: Parameters<typeof settings>[0] = {}) => renderWindow("appearance", patch);
 
     it("has no Mode switcher", () => {
       renderAppearance();
+      expect(screen.queryByRole("radiogroup", { name: "Mode" })).not.toBeInTheDocument();
       expect(screen.queryByRole("group", { name: "Mode" })).not.toBeInTheDocument();
     });
 
@@ -297,22 +297,22 @@ describe("SettingsWindow", () => {
     });
 
     describe("Text size", () => {
-      const sizes = () => groupNamed("Text size");
+      const sizes = () => schemes("Text size");
 
       it("offers Small, Medium and Large", () => {
         renderAppearance();
-        expect(sizes().getAllByRole("button").map((b) => b.textContent)).toEqual(["Small", "Medium", "Large"]);
+        expect(sizes().getAllByRole("radio").map((b) => b.textContent)).toEqual(["Small", "Medium", "Large"]);
       });
 
-      it("presses the saved size", () => {
+      it("checks the saved size", () => {
         renderAppearance({ textSize: "large" });
-        expect(sizes().getByRole("button", { name: "Large" })).toHaveAttribute("aria-pressed", "true");
-        expect(sizes().getByRole("button", { name: "Medium" })).toHaveAttribute("aria-pressed", "false");
+        expect(sizes().getByRole("radio", { name: "Large" })).toBeChecked();
+        expect(sizes().getByRole("radio", { name: "Medium" })).not.toBeChecked();
       });
 
       it("saves the clicked size", async () => {
         renderAppearance();
-        await userEvent.click(sizes().getByRole("button", { name: "Small" }));
+        await userEvent.click(sizes().getByRole("radio", { name: "Small" }));
         expect(mocked.updateSettings).toHaveBeenLastCalledWith({ textSize: "small" });
       });
 

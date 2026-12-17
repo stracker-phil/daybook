@@ -61,7 +61,6 @@ impl Bridge {
         match sent.await {
             Ok(result) => result,
             Err(NoReply::NotSent(e)) => failed(format!("Couldn't reach the Daybook window: {e}")),
-            Err(NoReply::Dropped) => failed("The Daybook window dropped the request".into()),
             Err(NoReply::TimedOut) => failed("The Daybook window did not answer in time".into()),
         }
     }
