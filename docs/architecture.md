@@ -106,7 +106,7 @@ These rules hold everywhere in the code. Keep them when you change things.
 
 ## Burrow
 
-Daybook builds on Burrow, the family's shared code (`../burrow`), pinned by one release tag, `v0.12.0`:
+Daybook builds on Burrow, the family's shared code (`../burrow`), pinned by one release tag, `v0.13.0`:
 `burrow-core` and `burrow-tauri` in `src-tauri/Cargo.toml` (features `ts`, `watch` and `panel`; `burrow-core/test-util` behind
 Daybook's `test-util`), `@burrow/ui` in `package.json`. Daybook keeps its domain, its `AppError`, its palettes
 and its texts, and adds to a shared piece through one wrapper; what stays its own and why is

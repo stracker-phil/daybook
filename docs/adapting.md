@@ -6,11 +6,11 @@ rules in `.claude/rules/` and to these docs. The `ship-step` skill runs after ev
 tests, lint, build, launch, commit), and subagents in `.claude/agents/` write the tests, run the suites and
 review changed files. This page lists what such changes touch.
 
-## Family catalog: last aligned 2026-12-15
+## Family catalog: last aligned 2026-12-17
 
 Daybook follows the family catalog (the `burrow` plugin's `app-blueprint` skill) and takes its shared code
-from Burrow by tag (`v0.12.0`, [architecture: Burrow](architecture.md#burrow),
-[ADR 0058](adr/0058-daybook-builds-on-burrow.md)). Last aligned with the catalog: 2026-12-15, the date of
+from Burrow by tag (`v0.13.0`, [architecture: Burrow](architecture.md#burrow),
+[ADR 0058](adr/0058-daybook-builds-on-burrow.md)). Last aligned with the catalog: 2026-12-17, the date of
 the last `burrow:app-blueprint` upgrade. The next adoption or upgrade checks each entry of the catalog's
 `references/log.md` after this date and moves the date forward when its plan is done.
 
