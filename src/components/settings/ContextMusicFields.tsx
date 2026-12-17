@@ -1,7 +1,6 @@
-import { PopUpButton, Row, Switch } from "@burrow/ui";
+import { DraftField, PopUpButton, Row, Switch } from "@burrow/ui";
 import type { Context, ContextMusic, MusicEntry, OnCall } from "../../api";
 import { entryLabel } from "../../lib/music";
-import { DraftInput } from "./controls";
 
 const ON_CALL: { value: OnCall; label: string }[] = [
   { value: "nothing", label: "Keep playing" },
@@ -28,7 +27,7 @@ export function ContextMusicFields({ context, entries, onChange }: { context: Co
           {music.onCall === "lower" && (
             <>
               <span className="muted">to</span>
-              <DraftInput
+              <DraftField bare
                 type="number"
                 aria-label="Volume during a call in percent"
                 className="input music-call-volume"

@@ -1,6 +1,6 @@
 /** Daybook's own parts of Settings pages; the shared blocks come from `@burrow/ui`. */
-import { useId, type InputHTMLAttributes, type ReactNode } from "react";
-import { SwitchInput, useDraft, type FieldCommit } from "@burrow/ui";
+import { useId, type ReactNode } from "react";
+import { DraftField, SwitchInput, type FieldCommit } from "@burrow/ui";
 
 /** Rows that repeat per item or come from Rust as they are: the search finds their page, not each row. */
 export function Unindexed({ children }: { children: ReactNode }) {
@@ -84,7 +84,7 @@ export function FormText({ label, value, placeholder, hint, onCommit }: { label:
   const id = useId();
   return (
     <FormRow label={label} htmlFor={id} hint={hint}>
-      <DraftInput id={id} className="input" placeholder={placeholder} value={value} onCommit={onCommit} />
+      <DraftField bare id={id} className="input" placeholder={placeholder} value={value} onCommit={onCommit} />
     </FormRow>
   );
 }
@@ -110,56 +110,3 @@ export function Checkbox({ label, checked, disabled, onChange, children }: { lab
   );
 }
 
-type DraftInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "type" | "min" | "max" | "required" | "onChange" | "onBlur" | "onKeyDown"> & {
-  value: string;
-  onCommit: FieldCommit<string>;
-  type?: "text" | "number" | "time";
-  /** A number's range; the field checks it before committing. */
-  min?: number;
-  max?: number;
-  /** An empty value isn't saved; the field shows the saved one again. */
-  required?: boolean;
-};
-
-const isWhole = (text: string, min = -Infinity, max = Infinity) => {
-  const number = Number(text);
-  return text.trim() !== "" && Number.isInteger(number) && number >= min && number <= max;
-};
-
-/** The refusal for a number outside its range. */
-const rangeMessage = (min?: number, max?: number) =>
-  min !== undefined && max !== undefined ? `Enter a whole number from ${min} to ${max}.` : "Enter a whole number.";
-
-/** A bare input on `useDraft` for a field inside a line of its own: a refused value stays with its message. */
-export function DraftInput({ value, onCommit, type = "text", min, max, required, ...input }: DraftInputProps) {
-  const number = type === "number";
-  const errorId = useId();
-  const draft = useDraft({
-    value,
-    onCommit,
-    required: required || number,
-    commitSteps: number,
-    check: number ? (text) => (isWhole(text, min, max) ? null : rangeMessage(min, max)) : undefined,
-  });
-  return (
-    <>
-      <input
-        {...input}
-        type={type}
-        min={min}
-        max={max}
-        aria-invalid={draft.error ? true : undefined}
-        aria-describedby={draft.error ? errorId : undefined}
-        value={draft.text}
-        onChange={draft.onChange}
-        onBlur={draft.onBlur}
-        onKeyDown={draft.onKeyDown}
-      />
-      {draft.error && (
-        <span id={errorId} className="settings-field__error" role="alert">
-          {draft.error}
-        </span>
-      )}
-    </>
-  );
-}

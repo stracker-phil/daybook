@@ -342,30 +342,32 @@ Shell components in `components/`:
 
 `src/windows/panel/parts/` (exported by `index.ts`) holds what every overlay view builds from, in the
 prototype's look ([ux.md](ux.md#overlays), [ADR 0028](adr/0028-overlays-follow-the-prototype.md)); their CSS is
-in `src/windows/panel/panel.css`. Views use these instead of their own markup.
+in `src/windows/panel/panel.css`, which keeps the overlay's sizes over Burrow's palette classes. Views use these
+instead of their own markup.
 
 Every key handler of a text field ignores keys while an input method composes (`e.nativeEvent.isComposing`),
 so the Return that confirms composed text never runs, sets, opens or saves anything; the overlay views,
 Settings' search and fields, the menu's search, the link adder and Burrow's page keys (`keyVerdict`) all follow this.
 
-- `PanelInput.tsx`: `PanelPrompt` (the small question above a view; a drag region) and `PanelInput` (the 48px
-  field row: an icon, an optional `leading` part such as scope chips or the activity picker, the field, which
-  takes the keyboard on open; `stage` and `stageLabel` name the row for Stage).
-- `PanelList.tsx`: `PanelList` (a `listbox`; `selection` `"grey"` by default or `"tint"` for the context's
-  tint), `PanelOption` (an `option` row with `selected`, an optional `number` column, `narrowNumber`, `icon`,
-  `iconSecondary`; `keepFocus`, on by default, keeps the keyboard in the field on a click), `SectionHeader` (a
-  group's heading, not an option) and `CurrentMarker` (the "Current" pill in a `context`'s colour, else the
-  current one's).
-- `PanelFooter.tsx`: `PanelFooter` (`hints`, `status`, `error`, children between them; a drag region),
-  `PanelKey` (one outline key cap), `PanelHint` (`{ keys, label }`, one cap per key), `ESCAPE_HINT`
-  (`esc Cancel`), `CLOSE_HINT` (`esc Close`) and `PanelHintItem` (one hint's caps and label).
+- `index.ts` re-exports Burrow's panel parts: `PanelPrompt` (the small question above a view; a drag region),
+  `PanelInput` (the 48px field row: an `icon` element, an optional `leading` part such as scope chips or the
+  activity picker, the field, which takes the keyboard on open; `attributes={fieldStage(label, stage?)}` names
+  the row for Stage, `panel:input` by default), `PanelList` (a `listbox`; grey selection, or
+  `highlight={CONTEXT_HIGHLIGHT}` for the context's tint), `PanelOption` (an `option` row with `selected`, an
+  optional `keys` column, `narrowKeys`, a `lead` icon element, `leadTone="secondary"`; `keepFocus`, on by
+  default, keeps the keyboard in the field on a click), `PanelCaption` (a group's heading, not an option),
+  `PanelFooter` (`hints`, `status`, `error`, children between them; a drag region; the status is a live region),
+  `PanelHint` (`{ keys, label }`, one cap per key) and `PanelHintItem` (one hint's caps and label). It adds
+  `ESCAPE_HINT` (`esc Cancel`), `CLOSE_HINT` (`esc Close`), `CONTEXT_HIGHLIGHT` and `fieldStage`.
+- `CurrentMarker.tsx`: `CurrentMarker` (the "Current" pill in a `context`'s colour, else the current one's).
+- `PanelKey.tsx`: `PanelKey` (one outline key cap in a button or a palette prefix).
 - `ProjectKeys.tsx`: `ProjectKeys` (the first nine names as ⌘1…⌘9 caps) and `MAX_PROJECT_KEYS`.
 - `PanelChoices.tsx`: `PanelChoices` (a form row of choices, one or several pressed; one Tab stop, ← → move).
 - `PanelSegmented.tsx`: `PanelSegmented` (`label`, `segments` with an optional tooltip `title`, `value` or
   `null`, `onPick`); clicks leave the keyboard in the field.
 
 `src/windows/panel/dragRegion.ts` `DRAG_REGION` spreads `data-tauri-drag-region="deep"` on the grabber
-(`PanelApp`), `PanelPrompt` and `PanelFooter` ([windows.md](windows.md#the-overlay)).
+(`PanelApp`); Burrow's `PanelPrompt` and `PanelFooter` carry their own ([windows.md](windows.md#the-overlay)).
 
 ## Settings
 
@@ -387,19 +389,18 @@ A page's blocks are Burrow's: `Group` (heading, `description`, `anchor`), `Row` 
 `nested`, `disabled`), `Switch` (a disabled one dims its row), `SwitchInput` (`readOnly` for a fixed value: the
 Daybook tool's Window switch), `SegmentedRow`, and the fields `TextField` and `NumberField`, which commit on blur
 or Return through `onCommit` and keep a refused value with its message under the field
-([D7](#field-errors)). `controls.tsx` holds Daybook's own parts: `Unindexed` (rows the search finds by their page
-only), `DraftInput` (a bare input on Burrow's `useDraft` for a field inside a line: commits on blur or Enter,
-number steps after a pause, a number outside `min`/`max` or a refusal stays with its message after the field),
-`ControlRow` (controls without a label: a repeating item's lines, or a value right under its switch),
+([D7](#field-errors)); a field inside a line of its own is `DraftField bare` (a whole number with `type="number"`
+and `min`/`max`). `controls.tsx` holds Daybook's own parts: `Unindexed` (rows the search finds by their page
+only), `ControlRow` (controls without a label: a repeating item's lines, or a value right under its switch),
 `EntryFooter` (an item card's last row: Add on the left, its `ItemActions` at the end), `AddButton` (adds an item
 below a list of cards), `PathText` (a path with `~/`, selectable), `LeadSwitch` (a workflow block: switch, name or
 `title`, `accessory`, then a `.form-grid`), `FormRow` (a small label and a left-aligned control with an optional
-`hint`) and `FormText` (a `DraftInput` as a `FormRow`), which lay out the Workday page, call detection, absence
+`hint`) and `FormText` (a `DraftField` as a `FormRow`), which lay out the Workday page, call detection, absence
 rules and reminders; `InlineSwitch` (a switch with its text to the right, a `FormRow` control) and `Checkbox` (a
 checkbox with its label, `.check`). `fields.tsx` holds the card-per-item fields: `ColorField`, `ToggleChips` (a
 few options picked as chips, the chosen ones filled; `contextChoices` titles the contexts), `DaysField` (weekday
-chips), `TimeRangeField` (two `DraftInput` times; `openEnd` lets the end be cleared), `CommitInput` (a
-`DraftInput` that saves its trimmed text), `ItemActions` (↑ ↓ when given `onMove`, and a trash icon when given
+chips), `TimeRangeField` (two `DraftField` times; `openEnd` lets the end be cleared), `CommitInput` (a
+`DraftField` that saves its trimmed text), `ItemActions` (↑ ↓ when given `onMove`, and a trash icon when given
 `onRemove`, named Move Up, Move Down and the remove label), `moveItem`, `replaceItem`; `listEditor.tsx`
 `useListEditor(list, save)` gives a list's `change`, `move`, `remove`, `add` and `actions(index, removeLabel?)`,
 each saving the whole list, and `key(index)`, a row key that follows its item through moves and removals.

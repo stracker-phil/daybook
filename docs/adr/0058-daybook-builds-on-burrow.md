@@ -37,12 +37,11 @@ What stays Daybook's, and why:
 - **Settings window placement** (`window/settings.rs`). The window is Burrow's `SettingsWindow`; Daybook moves
   it to the pointer's screen before it shows, like every window of a menu-bar app (ADR 0051), and keeps
   its page ids in `PAGES`.
-- **The overlay views and their parts** (`windows/panel/PaletteView.tsx`, `windows/panel/parts/`,
-  `windows/panel/listKeys.ts`). The panel window is Burrow's `Panel`; its views keep Daybook's parts, since
-  Burrow's `PanelList` and `PanelOption` have no context-tinted selection, no key column and no icon tone, and
-  draw unlike the other overlays (ADR 0028). Burrow's `Palette variant="panel"` waits for the same.
-- **`DraftInput`** (`components/settings/controls.tsx`). Inline item lines need a bare input with a whole-number
-  range; Burrow's `DraftField` wraps its input in a settings field. It runs on Burrow's `useDraft`.
+- **The overlay views** (`windows/panel/*View.tsx`, `windows/panel/listKeys.ts`). The panel window is Burrow's
+  `Panel` and the views build from Burrow's panel parts (`PanelList`, `PanelOption`, `PanelInput`,
+  `PanelFooter`, …, re-exported by `windows/panel/parts/`), sized to the prototype by `panel.css` (ADR 0028).
+  Daybook keeps `PanelKey` (an outline cap; Burrow's `.keycap` is filled), `CurrentMarker`, `ProjectKeys`,
+  `PanelChoices` and `PanelSegmented`.
 - **The tray's model and title** (`menu/model.rs`, `tray.rs`). The menu is shown through Burrow's
   `MenuBar::tray` (`MenuSpec::flat`, `menu/tray_spec.rs`); the menu-bar title, which Burrow does not set, and
   the rail's right-click menu (`tray::context_menu`, a one-off native menu Burrow cannot build from a plan)

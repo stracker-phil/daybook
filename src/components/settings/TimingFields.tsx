@@ -1,7 +1,7 @@
-import { Row, Switch } from "@burrow/ui";
+import { DraftField, Row, Switch } from "@burrow/ui";
 import { useRef, type ReactNode } from "react";
 import type { OpenEvent, Timing } from "../../api";
-import { Checkbox, ControlRow, DraftInput } from "./controls";
+import { Checkbox, ControlRow } from "./controls";
 import { TimeRangeField } from "./fields";
 
 const NEW_DUE = { from: "09:00", to: "" };
@@ -46,7 +46,7 @@ export function TimingFields({ timing, contextEvent, onChange }: { timing: Timin
       label: "After starting work or a call,",
       detail: (
         <>
-          <DraftInput
+          <DraftField bare
             className="input number"
             type="number"
             aria-label="Minutes of work"

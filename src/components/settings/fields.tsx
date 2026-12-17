@@ -1,7 +1,7 @@
 /** Fields shared by the card-per-item settings pages. */
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
+import { DraftField } from "@burrow/ui";
 import type { Context, ContextColor } from "../../api";
-import { DraftInput } from "./controls";
 
 export const CONTEXT_COLORS: ContextColor[] = ["blue", "purple", "pink", "red", "orange", "yellow", "green", "teal", "graphite"];
 
@@ -70,7 +70,7 @@ export function DaysField({ label, days, onChange }: { label: string; days: numb
 
 /** An `HH:MM` field that saves on blur or ↵; saving per keystroke would garble the time mid-entry. */
 function TimeInput({ label, value, onCommit, openEnd }: { label: string; value: string; onCommit: (value: string) => void; openEnd?: boolean }) {
-  return <DraftInput type="time" className="input time" aria-label={label} required={!openEnd} value={value} onCommit={onCommit} />;
+  return <DraftField bare type="time" className="input time" aria-label={label} required={!openEnd} value={value} onCommit={onCommit} />;
 }
 
 /** With `openEnd`, the end may be cleared: the range then runs to the end of the day. */
@@ -136,7 +136,7 @@ export function CommitInput({ label, value, onCommit, placeholder, required, cla
   className?: string;
 }) {
   return (
-    <DraftInput
+    <DraftField bare
       className={["input", className].filter(Boolean).join(" ")}
       aria-label={label}
       placeholder={placeholder}

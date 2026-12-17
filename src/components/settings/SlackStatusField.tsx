@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { PopUpButton } from "@burrow/ui";
+import { DraftField, PopUpButton } from "@burrow/ui";
 import type { Presence, SlackStatus } from "../../api";
 import { asShortcode } from "../../lib/slackEmoji";
 import { PRESENCE_LABELS, PresenceDot, SlackLine } from "../SlackStatus";
-import { Checkbox, DraftInput } from "./controls";
+import { Checkbox } from "./controls";
 
 const PRESENCES: Presence[] = ["auto", "away", "keep"];
 
@@ -39,8 +39,8 @@ export function SlackStatusEditor({ value, onChange }: { value: SlackStatus; onC
       {open && (
         <>
           <div className="slack-status-line">
-            <DraftInput className="input slack-status-emoji" aria-label="Emoji" placeholder=":emoji:" disabled={kept} value={value.emoji} onCommit={(emoji) => change({ emoji: asShortcode(emoji) })} />
-            <DraftInput className="input slack-status-text-input" aria-label="Status text" placeholder="What's your status?" disabled={kept} value={value.text} onCommit={(text) => change({ text })} />
+            <DraftField bare className="input slack-status-emoji" aria-label="Emoji" placeholder=":emoji:" disabled={kept} value={value.emoji} onCommit={(emoji) => change({ emoji: asShortcode(emoji) })} />
+            <DraftField bare className="input slack-status-text-input" aria-label="Status text" placeholder="What's your status?" disabled={kept} value={value.text} onCommit={(text) => change({ text })} />
             <PopUpButton
               aria-label="Presence"
               value={value.presence}

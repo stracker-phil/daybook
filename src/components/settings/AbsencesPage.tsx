@@ -1,7 +1,7 @@
-import { Group, NumberField, TextField } from "@burrow/ui";
+import { DraftField, Group, NumberField, TextField } from "@burrow/ui";
 import type { StatusRule, StatusRules } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
-import { ControlRow, DraftInput, EntryFooter, FormRow, LeadSwitch } from "./controls";
+import { ControlRow, EntryFooter, FormRow, LeadSwitch } from "./controls";
 import { ItemActions, joinList, parseList } from "./fields";
 import { useListEditor } from "./listEditor";
 import { SlackStatusEditor } from "./SlackStatusField";
@@ -22,7 +22,7 @@ function AbsenceRule({ rule, onChange, onRemove }: { rule: StatusRule; onChange:
   const title = (
     <>
       <strong>Absence starts within</strong>
-      <DraftInput
+      <DraftField bare
         className="input number hours-input"
         type="number"
         aria-label="Hours before"
