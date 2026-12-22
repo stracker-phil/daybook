@@ -1,4 +1,4 @@
-import { useApiResult } from "@burrow/ui";
+import { unlisten, useApiResult } from "@burrow/ui";
 import { useEffect, useRef, useState } from "react";
 import { api, toAppError, type ActivitySession, type ActivitySuggestion, type ErrorKind, type TimerChanged, type TtState } from "../../api";
 import { ActivityIcon, GROUPS, ProjectPicker, SuggestionList, TimerRow, keepFocus, timerChoices } from "./ActivityParts";
@@ -16,8 +16,8 @@ function useTracking(initial: TtState) {
   const [tracking, setTracking] = useState<TimerChanged>({ tt: initial, timer: null });
   useEffect(() => {
     void api.timetrackerTimer().then(setTracking, () => {});
-    const unlisten = api.onTimerChanged(setTracking);
-    return () => void unlisten.then((fn) => fn()).catch(() => {});
+    const subscription = api.onTimerChanged(setTracking);
+    return () => unlisten(subscription);
   }, []);
   const setTt = (tt: TtState) => setTracking((current) => ({ ...current, tt }));
   return { ...tracking, setTt };

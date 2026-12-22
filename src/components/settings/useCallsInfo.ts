@@ -1,4 +1,4 @@
-import { useApiResult } from "@burrow/ui";
+import { unlisten, useApiResult } from "@burrow/ui";
 import { useEffect } from "react";
 import { api } from "../../api";
 
@@ -7,11 +7,11 @@ export function useCallsInfo() {
   const result = useApiResult("calls", api.callsInfo, { keepData: true });
   const { reload } = result;
   useEffect(() => {
-    const unlisten = api.onCallChanged(reload);
+    const subscription = api.onCallChanged(reload);
     window.addEventListener("focus", reload);
     return () => {
       window.removeEventListener("focus", reload);
-      void unlisten.then((fn) => fn()).catch(() => {});
+      unlisten(subscription);
     };
   }, [reload]);
   return result;

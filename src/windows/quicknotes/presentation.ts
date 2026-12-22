@@ -1,3 +1,4 @@
+import { unlisten } from "@burrow/ui";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { api } from "../../api";
 
@@ -38,11 +39,11 @@ export function usePresenting(): boolean {
       },
       () => {},
     );
-    const unlisten = api.onQuickNotePresentation((state) => {
+    const subscription = api.onQuickNotePresentation((state) => {
       heard = true;
       setPresenting(state.presenting);
     });
-    return () => void unlisten.then((fn) => fn()).catch(() => {});
+    return () => unlisten(subscription);
   }, []);
   return presenting;
 }

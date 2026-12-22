@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { KeyCaps } from "@burrow/ui";
+import { KeyCaps, unlisten } from "@burrow/ui";
 import { Check, Minus, Plus, type LucideIcon } from "lucide-react";
 import { api, type FocusLine, type FocusMark, type ReminderAction, type ReminderLine } from "../../api";
 import { fail, runBusCommand } from "../../state/requests";
@@ -19,8 +19,8 @@ function Reminder({ reminder }: { reminder: ReminderLine }) {
     if (!actionKey) return;
     const focus = () => button.current?.focus({ preventScroll: true });
     focus();
-    const unlisten = api.onWindowOpened(focus);
-    return () => void unlisten.then((fn) => fn()).catch(() => {});
+    const subscription = api.onWindowOpened(focus);
+    return () => unlisten(subscription);
   }, [actionKey]);
 
   const content = (

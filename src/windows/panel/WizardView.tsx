@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { chordLabel } from "@burrow/ui";
+import { chordLabel, unlisten } from "@burrow/ui";
 import { Check, ExternalLink } from "lucide-react";
 import { api, toAppError, type RoutineStepView, type RoutineView } from "../../api";
 import { CLOSE_HINT, PanelFooter, PanelList, PanelOption, PanelPrompt } from "./parts";
@@ -18,8 +18,6 @@ export function linkLabel(link: string): string {
   }
   return link.split("/").pop()?.replace(/\.md$/, "") || link;
 }
-
-const unlisten = (subscription: Promise<() => void>) => void subscription.then((stop) => stop(), () => {});
 
 /**
  * The routine as today's note has it, read again whenever the note or Settings change (ticks made in Obsidian

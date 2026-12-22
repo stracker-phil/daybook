@@ -138,7 +138,7 @@ export; moving to a newer tag is the blueprint's `upgrade` mode.
 | `burrow_tauri::settings_window` | the Settings window | `window/settings.rs` |
 | `burrow_tauri::autostart` | launch at login, with the debug build's own agent | `autostart.rs` |
 | `burrow_tauri::dev` | debug window frame, background launch, eval | `dev.rs`, `app.rs` (`apply_dev_frame`) |
-| `@burrow/ui` hosts | `MenuHost`, `TooltipHost`, `ConfirmHost`, `Toasts`, `ErrorBoundary`, `installNativeMenuGuard` | each page's `main.tsx` and root (`App.tsx`, `windows/*/`); `components/ErrorBoundary.tsx` wraps the crash screen with the log |
+| `@burrow/ui` window shell | `WindowRoot` (crash screen, hosts, uncaught errors, native-menu guard, focus dimming) | each page's `main.tsx`; the rail windows use `components/RailWindowRoot.tsx` (crash screen and log only) |
 | `@burrow/ui` keys and commands | page commands, `installPageKeys`, `chordLabel`, `ShortcutsDialog`, `ShortcutsPage` | `commands/index.ts`, `components/ShortcutsHost.tsx`, `lib/shortcuts.ts` |
 | `@burrow/ui` settings | `SettingsWindow`, pages, blocks and fields, `useDraft`, About, Diagnostics, Appearance rows | `components/settings/` |
 | `@burrow/ui` controls and helpers | `Sidebar`, `PopUpButton`, `SegmentedControl`, `useApiResult`, `useAutosave`, `useLaunchEvents`, `isDocumentVisible`, `timeAgo` | `components/`, `windows/`, `lib/` |
@@ -241,7 +241,7 @@ Changing the accent, the main write path today:
 
 Every interval, poll and debounce, in Rust and in the page. Tokio intervals set `MissedTickBehavior::Delay`
 ([backend: timers](backend.md#timers)); a hidden page reads nothing on a timer and catches up once when it
-shows (`lib/visible.ts` `onShown`, Burrow's `isDocumentVisible`). A Rust loop that runs for as long as the app
+shows (Burrow's `onShown` and `isDocumentVisible`). A Rust loop that runs for as long as the app
 does, a call follower included (`calls::follow`, `calls::subscriptions`), runs under Burrow's `task::supervise`,
 which starts it again a second after a panic. One-shot delays (a quit that lets its reply
 out, a settle after a change, a fade) are left out.
@@ -331,7 +331,7 @@ src/
   windows/rail/ railtip/     the rail and its tooltip: RailApp, RailTipApp
   stage/                     the Stage hooks: anchors, actions (stage.md)
   registry/settingsPages.ts  the Settings pages by id, in nav order
-  lib/                       helpers: theme (Burrow's appearance), toast (`toastError` on Burrow's toasts), visible (`onShown`), shortcuts, …
+  lib/                       helpers: theme (Burrow's appearance), windowErrors (the log of the crash screen and toast-less windows), shortcuts, …
   styles/ test/
 docs/                        this folder; adr/ holds the decision records
 scripts/dev/ scripts/*.sh    dev loop, demo screens, e2e and smoke checks; release, install, stop, signing, clean build

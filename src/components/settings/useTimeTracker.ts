@@ -1,4 +1,4 @@
-import { useApiResult } from "@burrow/ui";
+import { unlisten, useApiResult } from "@burrow/ui";
 import { useCallback, useEffect, useRef } from "react";
 import { api, toAppError } from "../../api";
 import { fail } from "../../state/requests";
@@ -9,8 +9,8 @@ export const openTimeTracker = () => void api.timetrackerFocus().catch((e) => fa
 /** Reads again whenever TimeTracker's timer or state changes, e.g. once it starts. */
 function useReloadOnTimerChanged(reload: () => void) {
   useEffect(() => {
-    const unlisten = api.onTimerChanged(() => reload());
-    return () => void unlisten.then((fn) => fn()).catch(() => {});
+    const subscription = api.onTimerChanged(() => reload());
+    return () => unlisten(subscription);
   }, [reload]);
 }
 

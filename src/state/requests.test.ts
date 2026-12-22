@@ -1,13 +1,27 @@
-import { setUsageRecorder } from "@burrow/ui";
+import { Toasts, setUsageRecorder } from "@burrow/ui";
+import { act, render, screen } from "@testing-library/react";
+import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../test/apiMock")).createApiMock() }));
 
 import { api } from "../api";
 import { installUsage } from "../lib/usage";
-import { runBusCommand } from "./requests";
+import { fail, runBusCommand } from "./requests";
 
 const mocked = vi.mocked(api, true);
+
+describe("fail", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("toasts the label and the message, and logs the label and the kind without the message", async () => {
+    render(createElement(Toasts));
+    act(() => fail({ kind: "notFound", message: "Garden plans.md is missing", code: null }, "Couldn't save"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't save: Garden plans.md is missing");
+    expect(mocked.logError).toHaveBeenCalledWith("Couldn't save (notFound)");
+    expect(JSON.stringify(mocked.logError.mock.calls)).not.toContain("Garden plans");
+  });
+});
 
 describe("failed requests in the usage log", () => {
   beforeEach(() => {

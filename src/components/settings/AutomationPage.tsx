@@ -1,7 +1,6 @@
-import { copyWithToast, Group, isDocumentVisible, NumberField, Row, Switch, useApiResult } from "@burrow/ui";
+import { copyWithToast, Group, isDocumentVisible, NumberField, onShown, Row, Switch, useApiResult } from "@burrow/ui";
 import { useEffect, useState } from "react";
 import { api, type AutomationInfo } from "../../api";
-import { onShown } from "../../lib/visible";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { fail } from "../../state/requests";
 import { PresentationsGroup } from "./PresentationsGroup";

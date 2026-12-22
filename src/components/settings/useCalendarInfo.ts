@@ -1,4 +1,4 @@
-import { useApiResult } from "@burrow/ui";
+import { unlisten, useApiResult } from "@burrow/ui";
 import { useEffect } from "react";
 import { api } from "../../api";
 
@@ -7,8 +7,8 @@ export function useCalendarInfo() {
   const result = useApiResult("calendar", api.calendarInfo, { keepData: true });
   const { reload } = result;
   useEffect(() => {
-    const unlisten = api.onCalendarChanged(reload);
-    return () => void unlisten.then((fn) => fn()).catch(() => {});
+    const subscription = api.onCalendarChanged(reload);
+    return () => unlisten(subscription);
   }, [reload]);
   return result;
 }

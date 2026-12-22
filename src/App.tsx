@@ -1,21 +1,21 @@
 import { useEffect } from "react";
-import { confirm, ConfirmHost, installPageKeys, isDocumentVisible, runPageCommand, runVia, useRecordedOverlays, setMenuKeys, toast, Toasts, trackWindowFocus, useLaunchEvents, useWindowErrors } from "@burrow/ui";
-import { api, toAppError, type LaunchEvent, type LinkQuestion } from "./api";
+import { confirm, installPageKeys, isDocumentVisible, onShown, runPageCommand, runVia, setMenuKeys, toast, unlisten, useLaunchEvents } from "@burrow/ui";
+import { api, type LaunchEvent, type LinkQuestion } from "./api";
 import { Board } from "./components/hub/Board";
 import { Inspector } from "./components/hub/Inspector";
 import { ShortcutsHost } from "./components/ShortcutsHost";
 import { Sidebar } from "./components/Sidebar";
-import { toastError, toastUnexpected } from "./lib/toast";
 import { installCommands } from "./commands";
 import { answerRemote } from "./commands/remote";
 import { useSettingsLook } from "./lib/theme";
 import { useContextColor } from "./lib/useContextColor";
-import { onShown } from "./lib/visible";
+import { showError } from "./state/requests";
 import { flushUiState, useStore } from "./state/store";
 import "./styles";
 
 function handleLaunchEvent(event: LaunchEvent) {
-  if (event.type === "error") toastError(event.message);
+  // A message, not an error: Rust logged the failure, the page only shows it.
+  if (event.type === "error") toast("error", event.message);
   if (event.type === "notice") toast("info", event.message);
 }
 
@@ -25,11 +25,7 @@ const LINK_STAGE = { "data-stage": "sheet:link-question", "data-stage-label": "C
 async function answerLink(question: LinkQuestion) {
   const { title, text, action } = question;
   const confirmed = await confirm({ title, text, action, safe: true, defaultButton: "action", attributes: LINK_STAGE });
-  try {
-    await api.linkAnswer(question.id, confirmed);
-  } catch (e) {
-    toastError(toAppError(e).message);
-  }
+  await api.linkAnswer(question.id, confirmed).catch((e: unknown) => showError(e, "Couldn't answer the link"));
 }
 
 function useBackendEvents() {
@@ -47,7 +43,7 @@ function useBackendEvents() {
     const stopWatchingShown = onShown(reloadHub);
     // The greeting and the day follow the clock.
     const everyMinute = window.setInterval(reloadHub, 60_000);
-    const unlisten = [
+    const subscriptions = [
       api.onRemote((e) => void answerRemote(e)),
       api.onSettingsChanged((settings) => (applySettings(settings), reloadHub())),
       api.onKeybindingsChanged(applyKeybindings),
@@ -72,7 +68,7 @@ function useBackendEvents() {
     return () => {
       window.clearInterval(everyMinute);
       stopWatchingShown();
-      unlisten.forEach((p) => void p.then((fn) => fn()).catch(() => {}));
+      subscriptions.forEach(unlisten);
       removePageKeys();
       window.removeEventListener("beforeunload", flushUiState);
     };
@@ -93,7 +89,7 @@ function useLaunchRequests() {
     listen: api.onLaunch,
     ready: installCommandsThenListen,
     handle: handleLaunchEvent,
-    onError: (e) => toastError(`Launch request failed: ${toAppError(e).message}`),
+    onError: (e) => showError(e, "Launch request failed"),
   });
 }
 
@@ -118,10 +114,7 @@ export default function App() {
   useSettingsLook(settings);
   useBackendEvents();
   useLaunchRequests();
-  useRecordedOverlays();
-  useWindowErrors(toastUnexpected);
   useContextColor();
-  useEffect(trackWindowFocus, []);
 
   return (
     <>
@@ -129,8 +122,6 @@ export default function App() {
         <Workspace />
       </div>
       <ShortcutsHost />
-      <ConfirmHost />
-      <Toasts />
     </>
   );
 }

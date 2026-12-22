@@ -1,8 +1,8 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { installNativeMenuGuard, MenuHost, TooltipHost } from "@burrow/ui";
-import { ErrorBoundary, LogWindowErrors } from "../../components/ErrorBoundary";
+import { WindowRoot } from "@burrow/ui";
 import { applyInitialLook } from "../../lib/theme";
+import { logError, logUncaught, openLogFolder } from "../../lib/windowErrors";
 import "../../styles";
 import "./quicknotes.css";
 import { QuickNotesApp } from "./QuickNotesApp";
@@ -10,16 +10,11 @@ import { installStageHooks } from "../../stage/hooks";
 
 applyInitialLook();
 void installStageHooks("quick-notes");
-installNativeMenuGuard();
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
-    <ErrorBoundary>
+    <WindowRoot onError={logUncaught("Quick notes")} onCrash={logError} onOpenLog={openLogFolder}>
       <QuickNotesApp />
-      <TooltipHost />
-      <MenuHost />
-    </ErrorBoundary>
-    {/* This window has no toasts: its errors go to the log, also after a crash. */}
-    <LogWindowErrors source="Quick notes" />
+    </WindowRoot>
   </React.StrictMode>,
 );

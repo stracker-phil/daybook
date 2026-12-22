@@ -1,7 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { installNativeMenuGuard } from "@burrow/ui";
-import { ErrorBoundary, LogWindowErrors } from "../../components/ErrorBoundary";
+import { RailWindowRoot } from "../../components/RailWindowRoot";
 import { applyInitialLook } from "../../lib/theme";
 import "../../styles";
 import "./rail.css";
@@ -14,10 +14,8 @@ installNativeMenuGuard();
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
-    <ErrorBoundary>
+    <RailWindowRoot source="Rail">
       <RailApp />
-    </ErrorBoundary>
-    {/* This window has no toasts: its errors go to the log, also after a crash. */}
-    <LogWindowErrors source="Rail" />
+    </RailWindowRoot>
   </React.StrictMode>,
 );

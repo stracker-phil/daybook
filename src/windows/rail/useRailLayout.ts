@@ -1,3 +1,4 @@
+import { unlisten } from "@burrow/ui";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, type RailModel, type RailPoint, type RailShown, type ToolId } from "../../api";
 import { usePushed } from "../../lib/usePushed";
@@ -95,9 +96,9 @@ export function usePointerHover(bar: HTMLElement | null, tooltipDelay: number): 
       const rect = target.getBoundingClientRect();
       tip.show(tool, rect.top + rect.height / 2);
     };
-    const unlisten = api.onRailPointer(onPointer);
+    const subscription = api.onRailPointer(onPointer);
     return () => {
-      void unlisten.then((fn) => fn()).catch(() => {});
+      unlisten(subscription);
       tip.hide();
     };
   }, [tip]);

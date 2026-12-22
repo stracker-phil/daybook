@@ -13,5 +13,5 @@ export async function answerRemote({ id, request }: RemoteEvent): Promise<void> 
   } catch (e) {
     error = toAppError(e).message;
   }
-  await api.remoteReply(id, result, error).catch((e) => api.logError(`Remote reply failed: ${toAppError(e).message}`));
+  await api.remoteReply(id, result, error).catch((e) => api.logError(`Remote reply failed (${toAppError(e).kind})`));
 }

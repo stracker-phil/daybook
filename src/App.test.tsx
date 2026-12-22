@@ -1,4 +1,4 @@
-import { TooltipHost } from "@burrow/ui";
+import { WindowRoot } from "@burrow/ui";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,6 +7,7 @@ vi.mock("./api", async (orig) => ({ ...(await orig<object>()), api: (await impor
 
 import App from "./App";
 import { api, EMPTY_UI_STATE, type HubView } from "./api";
+import { reportUncaught } from "./state/requests";
 import { resetStore, useStore } from "./state/store";
 import { events, type EventPayloads } from "./test/apiMock";
 import { settings } from "./test/settings";
@@ -39,10 +40,19 @@ const hub = (patch: Partial<HubView> = {}): HubView => ({
   ...patch,
 });
 
+/** Renders the app inside the window root, as `main.tsx` does. */
+function renderInRoot() {
+  render(
+    <WindowRoot onError={reportUncaught}>
+      <App />
+    </WindowRoot>,
+  );
+}
+
 /** Renders the app and waits until the settings arrived and the commands are installed. */
 async function renderApp(patch: Parameters<typeof resetStore>[0] = {}) {
   resetStore(patch);
-  render(<App />);
+  renderInRoot();
   await vi.waitFor(() => expect(useStore.getState().settings).not.toBeNull());
   await screen.findByRole("main");
   await vi.waitFor(() => expect(mocked.launchListen).toHaveBeenCalled());
@@ -104,7 +114,7 @@ describe("App", () => {
       let release: (value: ReturnType<typeof settings>) => void = () => {};
       mocked.getSettings.mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
       resetStore();
-      render(<App />);
+      renderInRoot();
       await emit("launch", { type: "notice", message: "Opened the settings" });
       await screen.findByText("Opened the settings");
       expect(mocked.launchListen).not.toHaveBeenCalled();
@@ -354,21 +364,18 @@ describe("App", () => {
     it("names the app menu's key on the Settings gear", async () => {
       mocked.shortcutOverview.mockResolvedValueOnce({ registered: true, global: [], menu: [{ menu: "Daybook", label: "Settings", command: "app:settings", defaultKey: "cmd+,", key: "cmd+," }] });
       await renderApp();
-      render(<TooltipHost />);
       await userEvent.hover(within(sidebar()!).getByRole("button", { name: "Settings" }));
       expect(await screen.findByRole("tooltip")).toHaveTextContent("Settings (⌘,)");
     });
 
     it("names no key on the Settings gear when the menu has none", async () => {
       await renderApp();
-      render(<TooltipHost />);
       await userEvent.hover(within(sidebar()!).getByRole("button", { name: "Settings" }));
       expect(await screen.findByRole("tooltip")).toHaveTextContent(/^Settings$/);
     });
 
     it("names the inspector's key on its toolbar button", async () => {
       await renderApp();
-      render(<TooltipHost />);
       await userEvent.hover(screen.getByRole("button", { name: "Hide Inspector" }));
       expect(await screen.findByRole("tooltip")).toHaveTextContent("Hide Inspector (⌃⌘I)");
     });
@@ -424,7 +431,7 @@ describe("App", () => {
       await renderApp();
       await emit("link_question",question);
       await userEvent.click(await screen.findByRole("button", { name: "Archive" }));
-      expect(await screen.findByRole("alert")).toHaveTextContent("Note is locked");
+      expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't answer the link: Note is locked");
     });
 
     it("stays open and unanswered when the scrim is pressed", async () => {

@@ -1,4 +1,4 @@
-import { Group, Row, useApiResult } from "@burrow/ui";
+import { Group, Row, unlisten, useApiResult } from "@burrow/ui";
 import { useEffect, useState } from "react";
 import { api, type SlackInfo } from "../../api";
 import { fail } from "../../state/requests";
@@ -9,8 +9,8 @@ function useSlackInfo() {
   const result = useApiResult("slack", api.slackInfo, { keepData: true });
   const { reload } = result;
   useEffect(() => {
-    const unlisten = api.onSlackChanged(reload);
-    return () => void unlisten.then((fn) => fn()).catch(() => {});
+    const subscription = api.onSlackChanged(reload);
+    return () => unlisten(subscription);
   }, [reload]);
   return result;
 }

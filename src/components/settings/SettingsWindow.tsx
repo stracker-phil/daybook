@@ -1,13 +1,5 @@
 import { useEffect, useMemo, useRef, type ComponentType, type RefObject } from "react";
-import {
-  focusSettingsSearch,
-  resolveSettingsTarget,
-  SettingsWindow as BurrowSettingsWindow,
-  type SettingsPage as BurrowSettingsPage,
-  type SettingsReveal,
-  type SettingsWindowProps,
-  useRecordedView,
-} from "@burrow/ui";
+import { focusSettingsSearch, resolveSettingsTarget, type SettingsPage as BurrowSettingsPage, type SettingsReveal, SettingsWindow as BurrowSettingsWindow, type SettingsWindowProps, unlisten, useRecordedView } from "@burrow/ui";
 import { api } from "../../api";
 import { useSettingsPages, type SettingsPage } from "../../registry/settingsPages";
 import { useStageMeta } from "../../stage/meta";
@@ -60,8 +52,8 @@ function burrowPage(page: SettingsPage): BurrowSettingsPage {
 /** ⌘F, the app menu's Search key, reaches this window as `settings_find` while it is in front. */
 function useFindKey() {
   useEffect(() => {
-    const unlisten = api.onSettingsFind(() => void focusSettingsSearch());
-    return () => void unlisten.then((fn) => fn());
+    const subscription = api.onSettingsFind(() => void focusSettingsSearch());
+    return () => unlisten(subscription);
   }, []);
 }
 

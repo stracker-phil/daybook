@@ -1,12 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { ShortcutEdit, UsageEvent } from "@burrow/ui";
+import { createErrorReader, type ShortcutEdit, type UsageEvent } from "@burrow/ui";
 import type {
   AboutInfo,
   ActivityMode,
   ActivityPick,
   ActivitySuggestion,
-  AppError,
   AppRef,
   ArtistSearch,
   AutomationInfo,
@@ -355,10 +354,4 @@ const ERROR_KINDS: Record<ErrorKind, true> = {
   timetrackerMissing: true,
 };
 
-export function toAppError(e: unknown): AppError {
-  if (e && typeof e === "object" && "kind" in e && "message" in e && Object.hasOwn(ERROR_KINDS, String(e.kind))) {
-    return e as AppError;
-  }
-  const message = e && typeof e === "object" && "message" in e ? String(e.message) : String(e);
-  return { kind: "io", message };
-}
+export const toAppError = createErrorReader(ERROR_KINDS, "io");

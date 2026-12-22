@@ -51,8 +51,10 @@ What stays Daybook's, and why:
   `PageLaunches`, which delivers through a handle. A Dock click shows the window through `window::show_main`
   (pointer screen, Dock icon, usage record), which `run_event`'s `MainWindow::show` doesn't do; the exit arm
   adds Daybook's work and `process::stop_all`.
-- **Smaller helpers without a Burrow module:** the notification settings (`notify/`, ADR 0057), the local
-  HTTP API (`http_api/`, ADR 0021), the global-hotkey notation at the recorder (`lib/shortcuts.ts`
+- **The rail windows' root** (`components/RailWindowRoot.tsx`). The rail and its tooltip are never key, and
+  `WindowRoot` dims a window that isn't, with no prop to leave it out; they mount only the crash screen and log
+  what nothing caught, as `WindowRoot` would.
+- **Smaller helpers without a Burrow module:** the local HTTP API (`http_api/`, ADR 0021), the global-hotkey notation at the recorder (`lib/shortcuts.ts`
   `storedBinding`, `settingsShortcut`) and the standard menus' keys it checks against, and the rail.
 
 - Rejected: keeping Daybook's copies (every fix had to be made twice, and the family drifted apart);

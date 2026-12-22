@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useTabTrap } from "@burrow/ui";
+import { unlisten, useTabTrap } from "@burrow/ui";
 import { api, type ActivitySession, type OfferOff, type PanelSession, type StatusRequest } from "../../api";
 import { applySettingsLook } from "../../lib/theme";
 import { useContextColor } from "../../lib/useContextColor";
@@ -69,13 +69,13 @@ export function PanelApp() {
   useEffect(() => {
     // A session sent before this page listened is asked for once.
     void api.panelSession().then((current) => setSession((known) => known ?? current), () => {});
-    const unlisten = api.onPanelSession(setSession);
+    const subscription = api.onPanelSession(setSession);
     const removeCommands = installPanelCommands();
     window.addEventListener("keydown", handlePanelKeydown);
     return () => {
       window.removeEventListener("keydown", handlePanelKeydown);
       removeCommands();
-      void unlisten.then((fn) => fn()).catch(() => {});
+      unlisten(subscription);
     };
   }, []);
 

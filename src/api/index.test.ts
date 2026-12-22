@@ -6,7 +6,7 @@ describe("toAppError", () => {
     "passes an error of the known kind %s through",
     (kind) => {
       const error = { kind, message: "Nope", field: { path: "name", message: "is empty" } };
-      expect(toAppError(error)).toBe(error);
+      expect(toAppError(error)).toEqual(error);
     },
   );
 

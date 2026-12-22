@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { installPageKeys, Toasts, trackWindowFocus, useRecordedOverlays, useWindowErrors } from "@burrow/ui";
+import { installPageKeys, unlisten } from "@burrow/ui";
 import { api } from "../../api";
 import { SettingsWindow, type SettingsRequest } from "../../components/settings/SettingsWindow";
-import { toastUnexpected } from "../../lib/toast";
 import { installCommands } from "../../commands";
 import { useSettingsLook } from "../../lib/theme";
 import { useContextColor } from "../../lib/useContextColor";
@@ -18,14 +17,14 @@ function useSettingsEvents(open: (id: string) => void) {
   useEffect(() => {
     const { loadSettings, applySettings, applyKeybindings } = useStore.getState();
     void loadSettings().then(() => installCommands("settings"));
-    const unlisten = [
+    const subscriptions = [
       api.onOpenSettings(open),
       api.onSettingsChanged(applySettings),
       api.onKeybindingsChanged(applyKeybindings),
     ];
     const removePageKeys = installPageKeys();
     return () => {
-      unlisten.forEach((p) => void p.then((fn) => fn()).catch(() => {}));
+      subscriptions.forEach(unlisten);
       removePageKeys();
     };
   }, [open]);
@@ -38,14 +37,5 @@ export function SettingsApp() {
   useSettingsLook(settings);
   useContextColor();
   useSettingsEvents(open);
-  useRecordedOverlays();
-  useWindowErrors(toastUnexpected);
-  useEffect(trackWindowFocus, []);
-
-  return (
-    <>
-      <SettingsWindow request={request} onOpen={open} />
-      <Toasts />
-    </>
-  );
+  return <SettingsWindow request={request} onOpen={open} />;
 }

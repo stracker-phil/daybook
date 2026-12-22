@@ -1,3 +1,4 @@
+import { WindowRoot } from "@burrow/ui";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -5,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api } from "../../api";
+import { reportUncaught } from "../../state/requests";
 import { resetStore, useStore } from "../../state/store";
 import { events } from "../../test/apiMock";
 import { settings } from "../../test/settings";
@@ -16,7 +18,11 @@ const mocked = vi.mocked(api, true);
 async function renderSettings(search = "") {
   window.history.pushState({}, "", `/${search}`);
   resetStore();
-  render(<SettingsApp />);
+  render(
+    <WindowRoot onError={reportUncaught}>
+      <SettingsApp />
+    </WindowRoot>,
+  );
   await screen.findByRole("navigation", { name: "Settings pages" });
   await vi.waitFor(() => expect(events.listening("open_settings")).toBeGreaterThan(0));
   // This window's own load must be done: a stale load of an earlier test could have filled the store already.

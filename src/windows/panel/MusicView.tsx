@@ -1,3 +1,4 @@
+import { unlisten } from "@burrow/ui";
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { Music } from "lucide-react";
 import { api, toAppError, type MusicEntry, type MusicListItem, type MusicState } from "../../api";
@@ -58,8 +59,8 @@ function useMusicState() {
       setError(toAppError(e).message);
       api.getSettings().then((settings) => setSaved(settings.music.map(listItem)), () => setSaved([]));
     });
-    const unlisten = api.onMusicChanged(setMusic);
-    return () => void unlisten.then((fn) => fn()).catch(() => {});
+    const subscription = api.onMusicChanged(setMusic);
+    return () => unlisten(subscription);
   }, []);
 
   return { music, setMusic, entries: music?.entries ?? saved, error, setError };

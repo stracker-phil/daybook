@@ -1,4 +1,4 @@
-import { useApiResult } from "@burrow/ui";
+import { unlisten, useApiResult } from "@burrow/ui";
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { Link2, Pencil, Plus } from "lucide-react";
 import { api, toAppError, type LinkEdit, type LinkItem, type QuickAccess } from "../../api";
@@ -25,8 +25,8 @@ function useLinks() {
   const { data, error, reload } = useApiResult("links", api.linksView, { keepData: true, toError: toAppError });
   const [edited, setEdited] = useState<QuickAccess | null>(null);
   useEffect(() => {
-    const unlisten = api.onSettingsChanged(reload);
-    return () => void unlisten.then((fn) => fn()).catch(() => {});
+    const subscription = api.onSettingsChanged(reload);
+    return () => unlisten(subscription);
   }, [reload]);
   useEffect(() => setEdited(null), [data]);
   return { view: edited ?? data, error: error?.message ?? null, setView: setEdited };

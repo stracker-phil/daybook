@@ -1,10 +1,11 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { ConfirmHost, installNativeMenuGuard, MenuHost, TooltipHost } from "@burrow/ui";
-import { ErrorBoundary } from "../../components/ErrorBoundary";
+import { WindowRoot } from "@burrow/ui";
 import { applyInitialLook } from "../../lib/theme";
+import { logError, openLogFolder } from "../../lib/windowErrors";
 import { installUsage } from "../../lib/usage";
 import { installModules } from "../../modules";
+import { reportUncaught } from "../../state/requests";
 import { useStore } from "../../state/store";
 import "../../styles";
 import { SettingsApp } from "./SettingsApp";
@@ -14,17 +15,13 @@ installModules("settings");
 installUsage();
 applyInitialLook();
 void installStageHooks("settings");
-installNativeMenuGuard();
 
 if (import.meta.env.VITE_DEV_HOOKS === "1") window.daybook = useStore;
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
-    <ErrorBoundary>
+    <WindowRoot onError={reportUncaught} onCrash={logError} onOpenLog={openLogFolder}>
       <SettingsApp />
-      <TooltipHost />
-      <MenuHost />
-      <ConfirmHost />
-    </ErrorBoundary>
+    </WindowRoot>
   </React.StrictMode>,
 );

@@ -15,37 +15,37 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
    right-click that no app menu handled shows nothing, so the WebView's Reload and Inspect Element never appear;
    text fields keep Cut, Copy and Paste.
 5. `main.tsx` assigns the store to `window.daybook` only when `import.meta.env.VITE_DEV_HOOKS` is `"1"` (the
-   debug bundle of `bun run build:app`, driven by `scripts/dev/js.sh`), then renders
-   `<ErrorBoundary><App/><TooltipHost/><MenuHost/></ErrorBoundary>`; Settings, the panel and the quick-notes editor mount
-   Burrow's `TooltipHost` and `MenuHost` the same way, the rail doesn't ([ux.md](ux.md#tooltips)).
-   `components/ErrorBoundary.tsx` wraps Burrow's `ErrorBoundary`: a crash goes to the log (`api.logError`), and
-   the crash screen's Open Log Folder runs `api.openLogFolder`. The windows without toasts (the panel, the
-   quick-notes editor, the rail and its tooltip) mount `LogWindowErrors` next to it, which logs what nothing
-   caught through Burrow's `useWindowErrors` as `<window>: <message>`.
+   debug bundle of `bun run build:app`, driven by `scripts/dev/js.sh`), then renders `<App/>` in Burrow's
+   `WindowRoot`: the crash screen, the hosts of menus, questions, prompts, toasts and tooltips, uncaught errors
+   reported, the WebView's own menu kept shut and the page dimmed while the window isn't key. Settings, the
+   panel and the quick-notes editor mount it the same way. A crash goes to the log (`lib/windowErrors.ts`
+   `logError`), and the crash screen's Open Log Folder runs `api.openLogFolder`. The Daybook window and Settings
+   report what nothing caught as an error toast (`reportUncaught`); the panel and the quick-notes editor only log
+   it as `<window>: uncaught error (<kind>)` (`logUncaught`). The rail and its tooltip are never key, so they
+   mount `components/RailWindowRoot.tsx` instead: the crash screen and `logUncaught`, no hosts
+   ([ux.md](ux.md#tooltips)), no dimming.
 6. `App.tsx` imports the stylesheets (`styles/index.ts`) and runs `useBackendEvents()` and
    `useLaunchRequests()` once:
    1. `useLaunchRequests` is Burrow's `useLaunchEvents`: it subscribes to `onLaunch`, then `loadSettings()`
       loads settings and keybindings, `installCommands()` runs again to apply the user's bindings, and only
       then `api.launchListen()` tells Rust the page listens, so the held launch events arrive in order, none
-      twice: `error` shows an error toast (`toastError`), `notice` an info toast; `activate` is Rust's and
+      twice: `error` shows an error toast (Rust logged it), `notice` an info toast; `activate` is Rust's and
       needs nothing from the page. A failed subscription or `launchListen` toasts "Launch request failed".
       `loadUiState()` loads the window layout. `api.shortcutOverview` gives the app menu's keys to Burrow's
       `setMenuKeys` once, so a `data-command` tooltip names them (`Settings (⌘,)`).
    2. `loadHub()` loads the Daybook window's view model, again every minute and on `settings_changed`,
       `context_changed`, `status_changed`, `note_changed`, `calendar_changed`, `call_changed`, `slack_changed`,
       `timer_changed`, `music_changed` and `window_opened`. A hidden window loads nothing and catches up when
-      it shows again (Burrow's `isDocumentVisible`; `lib/visible.ts` `onShown`); `useActivityDay` and Settings → Automation's
+      it shows again (Burrow's `isDocumentVisible` and `onShown`); `useActivityDay` and Settings → Automation's
       poll skip their ticks the same way.
    3. It subscribes to `launch` (drain again), `remote` (to `answerRemote`), `settings_changed`,
       `keybindings_changed` (`applyKeybindings`), `toggle_inspector` (Burrow's `runPageCommand("inspector.toggle")`, which waits while a sheet or popover is open, as its key does) and `show_activity_tab`
       (`showActivityTab`).
-   4. It routes the window's keys to the page commands with Burrow's `installPageKeys` and adds `beforeunload` to `flushUiState`; `App` (and
-      `SettingsApp`) pass `toastUnexpected` to Burrow's `useWindowErrors`, so an uncaught error or rejection is
-      an error toast "Unexpected error: …" that also goes to the log.
+   4. It routes the window's keys to the page commands with Burrow's `installPageKeys` and adds `beforeunload` to `flushUiState`.
 7. `useSettingsLook(settings)` applies the appearance whenever the settings or the OS appearance change;
    `useContextColor()` (`lib/useContextColor.ts`) puts the current context's colour on the root, as Settings
    and the overlay do ([ux.md](ux.md#contexts)).
-8. Burrow's `trackWindowFocus()` keeps `data-window-blurred` on `<html>` while the window isn't key;
+8. `WindowRoot` keeps `data-window-blurred` on `<html>` while the window isn't key;
    `shell.css` dims titles, toolbar buttons and the sidebar to 40% and turns accent fills grey then, as Glaze
    does.
 
@@ -107,8 +107,10 @@ after creation, so a module can register its slice late. `resetStore(patch)` run
 `create` again and applies `patch`, for tests. The `Store` interface extends every slice's type; a module adds
 its members with `declare module "../state/store" { interface Store { … } }`.
 
-`state/requests.ts` builds Burrow's `createRequestHelpers` with `toAppError` and `toastError`: `fail(e, failure)`
-shows the error toast `<failure>: <reason>` (which also logs it), `attempt(call, failure)` resolves to the value
+`state/requests.ts` builds Burrow's `createErrorReporting` with `toAppError` and `api.logError`: `fail(e, failure)`
+(also `showError`) shows the error toast `<failure>: <reason>`, records the kind in the usage log and writes
+`<failure> (<kind>)` to the log, never the message; `reportUncaught` does the same for what nothing caught.
+`refusalOf` gives a field's own message from Rust's field error. `attempt(call, failure)` resolves to the value
 or `null` after that toast, `succeeded(call, failure)` to whether the call went through;
 `runBusCommand(id, failure)` runs a bus command and toasts `<failure>: <reason>` when it fails. The store
 re-exports `fail` with `flushUiState`. Toasts and questions are Burrow's module state,
@@ -270,9 +272,7 @@ element that opened it. A sheet carries its Stage anchor through `attributes` (`
 `sheet:link-question`, `sheet:reassign`, [stage.md](stage.md#windows-and-anchors)).
 
 Toasts are Burrow's: `toast(kind, message, action?)` from `@burrow/ui`, drawn by its `Toasts` in the Daybook
-window and Settings. `lib/toast.ts` adds `toastError(message)`, an error toast that also goes to the
-log through `api.logError`, and `toastUnexpected(error)` for `useWindowErrors`; every error toast goes through
-`toastError` (or `fail`). Burrow counts a repeated message up (`×2`), keeps at most five (the oldest drops
+window and Settings. Every error toast for a failed call goes through `fail` (or `showError`). Burrow counts a repeated message up (`×2`), keeps at most five (the oldest drops
 out), dismisses them after 2.5 s (success), 4 s (info), 8 s (error) or 10 s with an action, and shows an error
 as "Something went wrong" over its first line with the rest behind Details.
 Burrow's `copyWithToast(text, "Copied <what>")` copies and confirms, or toasts that it could not copy.
@@ -334,9 +334,9 @@ Shell components in `components/`:
   anywhere focuses the input).
 - `Accent.tsx`: `accentColor(accent, shade)`, a TimeTracker project's colour at one of its shades, which Burrow's
   `AccentDot` paints.
-- `ErrorBoundary.tsx`: `ErrorBoundary` (Burrow's crash screen with Try again and Open Log Folder; the crash and
-  its component stack go to the log) and `LogWindowErrors` (see the start-up above).
-- `lib/toast.ts`: `logError`, `toastError` and `toastUnexpected` over Burrow's `toast`.
+- `RailWindowRoot.tsx`: the rail windows' root (Burrow's crash screen and `logUncaught`; see the start-up above).
+- `lib/windowErrors.ts`: `logError`, `openLogFolder` and `logUncaught(source)`, for the crash screen and the
+  windows without toasts.
 
 ### Overlay parts
 

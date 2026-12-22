@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { handlePageKeydown } from "@burrow/ui";
+import { handlePageKeydown, unlisten } from "@burrow/ui";
 import { api, type Settings } from "../../api";
 import { installCommands, setQuickNoteLoaded } from "../../commands";
 import { useSettingsLook } from "../../lib/theme";
@@ -13,8 +13,8 @@ function useAppearance() {
   const [settings, setSettings] = useState<Settings | null>(null);
   useEffect(() => {
     void api.getSettings().then(setSettings, () => {});
-    const unlisten = api.onSettingsChanged(setSettings);
-    return () => void unlisten.then((fn) => fn()).catch(() => {});
+    const subscription = api.onSettingsChanged(setSettings);
+    return () => unlisten(subscription);
   }, []);
   useSettingsLook(settings);
 }
@@ -45,8 +45,8 @@ function useKeybindings() {
     installCommands("quicknotes");
     const { applyKeybindings } = useStore.getState();
     void api.getKeybindings().then(applyKeybindings, () => {});
-    const unlisten = api.onKeybindingsChanged(applyKeybindings);
-    return () => void unlisten.then((fn) => fn()).catch(() => {});
+    const subscription = api.onKeybindingsChanged(applyKeybindings);
+    return () => unlisten(subscription);
   }, []);
 }
 

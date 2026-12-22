@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type CSSProperties } from "react";
-import { KeyCaps } from "@burrow/ui";
+import { KeyCaps, unlisten } from "@burrow/ui";
 import { Check, Volume2 } from "lucide-react";
 import { api, type Choice, type RailTipContent } from "../../api";
 import { useSettings } from "../../lib/useSettings";
@@ -42,11 +42,11 @@ const pick = (command: string) => () => void api.railTipRun(command);
 function useRelayedHover(): string | null {
   const [hovered, setHovered] = useState<string | null>(null);
   useEffect(() => {
-    const unlisten = api.onRailTipPointer((point) => {
+    const subscription = api.onRailTipPointer((point) => {
       const row = elementAt(point, "[data-item]");
       setHovered(row?.dataset.item ?? null);
     });
-    return () => void unlisten.then((fn) => fn()).catch(() => {});
+    return () => unlisten(subscription);
   }, []);
   return hovered;
 }
@@ -122,12 +122,12 @@ export function RailTipApp() {
   const header = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const unlisten = [
+    const subscriptions = [
       api.onRailTipContent((next) => dispatch({ type: "content", content: next })),
       api.onRailTipPlaced((sequence) => dispatch({ type: "placed", sequence })),
       api.onRailTipHidden(() => dispatch({ type: "hidden" })),
     ];
-    return () => unlisten.forEach((u) => void u.then((fn) => fn()).catch(() => {}));
+    return () => subscriptions.forEach(unlisten);
   }, []);
 
   // Measured right after the commit, not after an animation frame: a hidden window gets none.

@@ -1,3 +1,4 @@
+import { unlisten } from "@burrow/ui";
 import { useEffect } from "react";
 import { api, type ContextState } from "../api";
 
@@ -13,7 +14,7 @@ export function useContextColor() {
   useEffect(() => {
     const refresh = () => void api.contextState().then(applyContextColor, () => {});
     refresh();
-    const unlisten = [api.onContextChanged(refresh), api.onSettingsChanged(refresh)];
-    return () => unlisten.forEach((p) => void p.then((fn) => fn()).catch(() => {}));
+    const subscriptions = [api.onContextChanged(refresh), api.onSettingsChanged(refresh)];
+    return () => subscriptions.forEach(unlisten);
   }, []);
 }
