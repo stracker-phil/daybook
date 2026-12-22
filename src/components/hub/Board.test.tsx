@@ -1,5 +1,5 @@
 import { shownToasts } from "@burrow/ui";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -41,6 +41,29 @@ describe("Board", () => {
       await userEvent.click(screen.getByRole("button", { name: "Hide Inspector" }));
       await userEvent.click(screen.getByRole("button", { name: "Show Inspector" }));
       expect(screen.getByRole("button", { name: "Hide Inspector" })).toHaveAttribute("aria-pressed", "true");
+    });
+  });
+
+  describe("changing the day", () => {
+    const withEvent = (hub: HubView, day: string): HubView => ({
+      ...hub,
+      day,
+      events: {
+        timeline: { hours: [], workHours: null, fullDay: [], blocks: [{ key: "a", span: { from: 0.1, to: 0.2 }, label: "09:00–09:30 Standup", past: false, follows: false }], now: null },
+        rows: [{ key: "a", title: "Standup", time: "09:00–09:30", calendar: "Work", meeting: null, past: false }],
+      },
+    });
+
+    it("clears the highlighted event when another day takes its place under the pointer", async () => {
+      await renderBoard();
+      const hub = useStore.getState().hub!;
+      act(() => useStore.setState({ hub: withEvent(hub, "2026-10-24") }));
+      const row = () => screen.getByText("Standup").closest("[data-highlighted]")!;
+      await userEvent.hover(row());
+      expect(row()).toHaveAttribute("data-highlighted", "true");
+
+      act(() => useStore.setState({ hub: withEvent({ ...hub, isToday: false }, "2026-10-25") }));
+      expect(row()).toHaveAttribute("data-highlighted", "false");
     });
   });
 

@@ -136,7 +136,7 @@ export function ContextsPage({ s, set }: SettingsPageProps) {
     <>
       {contexts.map((context, i) => (
         <ContextCard
-          key={context.id || i}
+          key={edit.key(i)}
           context={context}
           scopes={scopes}
           calendars={calendars}

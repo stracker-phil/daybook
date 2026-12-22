@@ -61,6 +61,17 @@ describe("SlackGroup", () => {
       expect(mocked.slackConnect).toHaveBeenCalledWith("xoxp-2");
     });
 
+    it("connects once when Enter is held down", async () => {
+      await renderGroup({ connected: false, identity: null });
+      const field = screen.getByLabelText("User token");
+      await userEvent.type(field, "xoxp-4");
+      fireEvent.keyDown(field, { key: "Enter" });
+      fireEvent.keyDown(field, { key: "Enter", repeat: true });
+      fireEvent.keyDown(field, { key: "Enter", repeat: true });
+      expect(mocked.slackConnect).toHaveBeenCalledTimes(1);
+      expect(mocked.slackConnect).toHaveBeenCalledWith("xoxp-4");
+    });
+
     it("does not connect on the Enter that confirms an input method's text", async () => {
       await renderGroup({ connected: false, identity: null });
       await userEvent.type(screen.getByLabelText("User token"), "xoxp-3");

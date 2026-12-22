@@ -131,7 +131,7 @@ export function MusicPage({ s, set }: SettingsPageProps) {
       <div className="item-list">
         {entries.map((entry, i) => (
           <EntryRow
-            key={entry.id || i}
+            key={edit.key(i)}
             entry={entry}
             playlists={playlists}
             actions={edit.actions(i, "Remove Entry")}

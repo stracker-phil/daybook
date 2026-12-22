@@ -23,7 +23,7 @@ export function Board() {
       </Toolbar>
       <div className="board scroller">
         {hub && (
-          <div className="board-content">
+          <div key={hub.day} className="board-content">
             <TodayCard reminder={hub.reminder} focus={hub.focus} isToday={hub.isToday} focusShortcut={hub.focusShortcut} />
             <Events hub={hub} />
             <div role="separator" className="board-hairline" />

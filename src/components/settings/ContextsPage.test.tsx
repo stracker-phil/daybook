@@ -1,11 +1,11 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type CalendarInfo, type Context, type Settings } from "../../api";
-import { resetStore } from "../../state/store";
+import { resetStore, useStore } from "../../state/store";
 import { settings } from "../../test/settings";
 import { SettingsWindow } from "./SettingsWindow";
 import { chooseOn, optionsOf } from "../../test/popUp";
@@ -300,6 +300,19 @@ describe("ContextsPage", () => {
         expect.objectContaining<Partial<Context>>({ name: "New context", label: "", color: "purple", features: [], searchScope: "all", workHours: null, autoSwitch: false }),
       );
       expect(await screen.findByRole("heading", { name: "New context" })).toBeInTheDocument();
+    });
+
+    it("keeps the focus in the new card's name field when the backend fills in its id", async () => {
+      renderPage();
+      await userEvent.click(screen.getByRole("button", { name: "Add Context" }));
+      await screen.findByRole("heading", { name: "New context" });
+      await userEvent.click(card("New context").getByRole("textbox", { name: "Name" }));
+      expect(card("New context").getByRole("textbox", { name: "Name" })).toHaveFocus();
+
+      const current = useStore.getState().settings!;
+      act(() => useStore.getState().applySettings({ ...current, contexts: current.contexts.map((c) => (c.id === "" ? { ...c, id: "new-context" } : c)) }));
+      expect(useStore.getState().settings!.contexts[2].id).toBe("new-context");
+      expect(card("New context").getByRole("textbox", { name: "Name" })).toHaveFocus();
     });
 
     it("adds a context that shows the rail at the screen edge", async () => {
