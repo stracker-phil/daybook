@@ -140,11 +140,11 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn unknown_keys_load_without_harm_and_are_dropped_on_the_next_save() {
+    async fn unknown_top_level_keys_stay_in_the_file_after_a_save() {
         let dir = temp_config_dir();
         write_settings(
             dir.path(),
-            r#"{"fontUi": "Helvetica", "accent": "teal", "tracker": {"idleMinutes": 9}}"#,
+            r#"{"futureField": 1, "accent": "teal", "tracker": {"idleMinutes": 9}}"#,
         );
         let store = SettingsStore::open(dir.path());
 
@@ -155,9 +155,25 @@ mod tests {
 
         assert_eq!(loaded, settings(|s| s.accent = "teal".into()));
         let written = written(dir.path());
-        assert!(written.get("fontUi").is_none());
-        assert!(written.get("tracker").is_none());
+        assert_eq!(written["futureField"], serde_json::json!(1));
+        assert_eq!(written["tracker"], serde_json::json!({"idleMinutes": 9}));
         assert_eq!(written["accent"], "orange");
+    }
+
+    #[test]
+    fn a_file_holding_a_json_array_loads_defaults_and_is_moved_to_a_corrupt_backup() {
+        let dir = temp_config_dir();
+        write_settings(dir.path(), "[]");
+
+        assert_eq!(SettingsStore::open(dir.path()).get(), Settings::default());
+
+        let backups = corrupt_backups(dir.path());
+        assert_eq!(backups.len(), 1);
+        assert_eq!(
+            std::fs::read_to_string(dir.path().join(&backups[0])).unwrap(),
+            "[]"
+        );
+        assert_eq!(dir_entries(dir.path()), backups);
     }
 
     #[test]

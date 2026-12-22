@@ -464,7 +464,7 @@ The file itself is Burrow's `JsonFile` (`store::json_file`), which:
 |---|---|
 | `settings.json` | `Settings` ([Settings](#settings)) |
 | `keybindings.json` | `{ "commandId": "Mod+Shift+X" \| null }` overrides; `null` unbinds ([Key bindings](#key-bindings)) |
-| `ui_state.json` | `UiState` (`store/ui_state.rs`): `sidebarHidden`, `inspectorHidden`, `hidePastEvents`, `collapsedTodoGroups` (the folded todo groups), `inspectorTab` (`todos`, `activity`); missing keys take the defaults, unknown keys are ignored; written at most every 500 ms (`coalescing`), and what waits on quit (`RunEvent::Exit`) |
+| `ui_state.json` | `UiState` (`store/ui_state.rs`): `sidebarHidden`, `inspectorHidden`, `hidePastEvents`, `collapsedTodoGroups` (the folded todo groups), `inspectorTab` (`todos`, `activity`); missing keys take the defaults, unknown keys stay in the file; written at most every 500 ms (`coalescing`), and what waits on quit (`RunEvent::Exit`) |
 | `daybook.sock`, `daybook.lock` | single instance |
 | `context.json` | `Active { id, setAt }`, the current context (`contexts::Contexts`) |
 | `status-memory.json` | `StatusMemory { date, status, since, workedToday }`, today's status (`status::Statuses`, [status.md](status.md)) |
@@ -511,9 +511,9 @@ ids of removed contexts leave the lists of projects, routines and links (`forget
 list means every context),
 every routine and journal group has exactly one reminder rule, and a section or tool added later is placed
 after the one it follows by default. Loading a file and every `update_settings` from the page take this one
-path, so nothing the page or a hand edit sends can break the app, and only invalid JSON quarantines the file.
+path, so nothing the page or a hand edit sends can break the app, and only a file that is no JSON object is quarantined.
 `sanitized()` repairs a value built in Rust the same way (a round trip through `from_json`). Unknown top-level keys
-stay in the file on a save (Burrow's `JsonStore`), so a newer version's settings survive an older build. `SettingsStore::update` returns `(previous, saved)` from one lock; every save emits
+stay in the file on a save (`Settings` skips them as `IgnoredAny`, so Burrow's `JsonStore` writes them back), so a newer version's settings survive an older build. `SettingsStore::update` returns `(previous, saved)` from one lock; every save emits
 `settings_changed` with the saved settings. Code that changes a part of the settings goes through
 `SettingsStore::change` (`commands::change_settings` applies the result): the edit runs on the current settings
 under the store's lock, so a save in between is never overwritten by an older copy (`update_settings` merges the

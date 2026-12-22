@@ -17,7 +17,10 @@ mod vault;
 mod workflows;
 
 use std::collections::HashSet;
+use std::fmt;
+use std::sync::LazyLock;
 
+use serde::de::{IgnoredAny, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -189,9 +192,40 @@ impl Settings {
     }
 }
 
+static KNOWN_KEYS: LazyLock<HashSet<String>> = LazyLock::new(|| {
+    let Ok(Value::Object(fields)) = serde_json::to_value(Settings::default()) else {
+        unreachable!("Settings serialize to an object");
+    };
+    fields.into_iter().map(|(key, _)| key).collect()
+});
+
+/// A key this build doesn't know is skipped as `IgnoredAny`: Burrow's `JsonStore` (`serde_ignored`)
+/// records it as unknown and writes it back on the next save, so a newer build's settings survive.
 impl<'de> Deserialize<'de> for Settings {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        Ok(Self::from_json(&Value::deserialize(deserializer)?))
+        deserializer.deserialize_map(SettingsVisitor)
+    }
+}
+
+struct SettingsVisitor;
+
+impl<'de> Visitor<'de> for SettingsVisitor {
+    type Value = Settings;
+
+    fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
+        formatter.write_str("a settings object")
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Settings, A::Error> {
+        let mut known = serde_json::Map::new();
+        while let Some(key) = map.next_key::<String>()? {
+            if KNOWN_KEYS.contains(&key) {
+                known.insert(key, map.next_value()?);
+            } else {
+                map.next_value::<IgnoredAny>()?;
+            }
+        }
+        Ok(Settings::from_json(&Value::Object(known)))
     }
 }
 
