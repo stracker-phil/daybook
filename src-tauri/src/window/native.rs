@@ -15,7 +15,9 @@ use objc2_core_foundation::CFArray;
 use objc2_core_graphics::{CGWindowListCopyWindowInfo, CGWindowListOption, kCGNullWindowID};
 use objc2_foundation::{NSNotification, NSNotificationCenter, NSPoint, NSRect, NSSize, NSString};
 
-use super::display::{Rect, Screen, frame_on_display, screen_at};
+pub use burrow_tauri::screens::{pointer, pointer_screen, screens};
+
+use super::display::{Rect, frame_on_display, screen_at};
 use super::front_app::{FrontApp, ShownWindow, has_shown_window, topmost_app};
 
 fn to_rect(r: NSRect) -> Rect {
@@ -31,45 +33,6 @@ fn to_ns(r: Rect) -> NSRect {
 unsafe fn window<'a>(ns_window: *mut c_void) -> &'a AnyObject {
     // SAFETY: the caller passes a live window.
     unsafe { &*ns_window.cast::<AnyObject>() }
-}
-
-pub fn screens() -> Vec<Screen> {
-    // SAFETY: `+[NSScreen screens]` returns an array of NSScreen; this runs on the main thread.
-    unsafe {
-        let Some(screens): Option<Retained<AnyObject>> = msg_send![class!(NSScreen), screens]
-        else {
-            return Vec::new();
-        };
-        let count: usize = msg_send![&screens, count];
-        (0..count)
-            .map(|i| {
-                let screen: Retained<AnyObject> = msg_send![&screens, objectAtIndex: i];
-                let frame: NSRect = msg_send![&screen, frame];
-                let visible: NSRect = msg_send![&screen, visibleFrame];
-                Screen {
-                    frame: to_rect(frame),
-                    visible: to_rect(visible),
-                }
-            })
-            .collect()
-    }
-}
-
-/// The pointer in Cocoa coordinates.
-pub fn pointer() -> (f64, f64) {
-    // SAFETY: `+[NSEvent mouseLocation]` takes no arguments.
-    let point: NSPoint = unsafe { msg_send![class!(NSEvent), mouseLocation] };
-    (point.x, point.y)
-}
-
-fn pointer_on(screens: &[Screen]) -> Option<Screen> {
-    let (x, y) = pointer();
-    screen_at(screens, x, y)
-}
-
-/// The screen with the pointer.
-pub fn pointer_screen() -> Option<Screen> {
-    pointer_on(&screens())
 }
 
 /// # Safety
@@ -94,7 +57,8 @@ pub unsafe fn set_frame(ns_window: *mut c_void, frame: Rect) {
 /// `ns_window` is a live `NSWindow`, on the main thread.
 pub unsafe fn move_to_pointer_screen(ns_window: *mut c_void) {
     let screens = screens();
-    let Some(target) = pointer_on(&screens) else {
+    let (x, y) = pointer();
+    let Some(target) = screen_at(&screens, x, y) else {
         return;
     };
     // SAFETY: the caller passes a live window.

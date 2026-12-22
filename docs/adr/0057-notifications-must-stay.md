@@ -15,9 +15,9 @@ unseen. No app can set the style itself; it can only notice and ask.
 
 - **The bundle asks for alerts.** `src-tauri/Info.plist` sets `NSUserNotificationAlertStyle` to `alert`, for
   both builds.
-- **Daybook reads its settings** from the UserNotifications framework (`notify/native.rs`:
+- **Daybook reads its settings** from the UserNotifications framework (Burrow's `burrow_tauri::notifications::read`:
   authorization status and alert style) and maps them to persistent, temporary, off, not asked or unknown
-  (`notify/permission.rs`). Every read blocks on the blocking pool, never the main thread, and gives up after
+  (`Permission`; `notify/permission.rs` adds the launch notice). Every read blocks on the blocking pool, never the main thread, and gives up after
   3 s as unknown; outside an `.app` (`tauri dev`, tests) nothing is asked, because the framework stops a
   process without a bundle.
 - **Where it shows.** Settings → Diagnostics → Permissions has a Notifications row, read each time the page

@@ -62,7 +62,9 @@ pub fn notifications() -> Option<crate::notify::permission::Permission> {
     use crate::notify::permission::Permission;
     match dev::var(PREFIX, "NOTIFICATIONS").as_deref() {
         Some("system") => None,
-        Some(name) => Some(Permission::from_name(name).unwrap_or(Permission::Persistent)),
+        Some(name) => {
+            Some(crate::notify::permission::named(name).unwrap_or(Permission::Persistent))
+        }
         None => Some(Permission::Persistent),
     }
 }

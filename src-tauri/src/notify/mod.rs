@@ -2,7 +2,6 @@
 //! A notification's button runs a bus command: the button's id is its command id. `settings` reads what
 //! macOS allows them (ADR 0057).
 
-mod native;
 pub mod permission;
 mod settings;
 

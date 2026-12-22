@@ -30,7 +30,7 @@ pub struct TodoGroup {
     pub todos: Vec<OpenTodo>,
 }
 
-fn group_label(date: NaiveDate, today: NaiveDate, locale: DateLocale) -> String {
+fn group_label(date: NaiveDate, today: NaiveDate, locale: &DateLocale) -> String {
     let this_week = today - Days::new(u64::from(today.weekday().num_days_from_monday()));
     let last_week = this_week - Days::new(7);
     if date >= today {
@@ -55,7 +55,7 @@ pub fn group_by_date(
 ) -> Vec<TodoGroup> {
     let mut groups: Vec<TodoGroup> = Vec::new();
     for (date, todo) in todos {
-        let label = group_label(date, today, locale);
+        let label = group_label(date, today, &locale);
         match groups.last_mut() {
             Some(group) if group.label == label => group.todos.push(todo),
             _ => groups.push(TodoGroup {
@@ -109,7 +109,7 @@ mod tests {
             (day(2026, 3, 1), "March"),
             (day(2025, 12, 31), "2025"),
         ] {
-            assert_eq!(group_label(date, today(), english()), expected, "{date}");
+            assert_eq!(group_label(date, today(), &english()), expected, "{date}");
         }
     }
 
@@ -121,13 +121,13 @@ mod tests {
             (day(2026, 5, 1), "Mai"),
             (day(2025, 12, 31), "2025"),
         ] {
-            assert_eq!(group_label(date, today(), german()), expected, "{date}");
+            assert_eq!(group_label(date, today(), &german()), expected, "{date}");
         }
         assert_eq!(
-            group_label(day(2026, 3, 1), today(), DateLocale::parse("de_AT")),
+            group_label(day(2026, 3, 1), today(), &DateLocale::parse("de_AT")),
             "März"
         );
-        assert_eq!(group_label(day(2026, 9, 29), today(), german()), "Today");
+        assert_eq!(group_label(day(2026, 9, 29), today(), &german()), "Today");
     }
 
     #[test]

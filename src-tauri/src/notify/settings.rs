@@ -4,7 +4,6 @@
 use tauri::AppHandle;
 use tauri_plugin_opener::OpenerExt;
 
-use super::native;
 use super::permission::{self, Permission};
 use crate::bus::{Command, CommandBus};
 use crate::error::{AppError, AppResult, blocking};
@@ -17,7 +16,7 @@ fn read_blocking() -> Permission {
     if let Some(pretended) = crate::dev::notifications() {
         return pretended;
     }
-    native::read()
+    burrow_tauri::notifications::read()
 }
 
 pub async fn read() -> Permission {
@@ -44,7 +43,8 @@ async fn fix(app: AppHandle) -> AppResult<()> {
     let mut permission = read().await;
     if permission == Permission::NotAsked {
         permission = blocking(|| {
-            native::ask();
+            // Daybook shows no Dock badge, so it asks for alerts and sounds only.
+            burrow_tauri::notifications::ask(false);
             Ok(read_blocking())
         })
         .await?;

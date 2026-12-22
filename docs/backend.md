@@ -713,7 +713,8 @@ by the scripts, not by the app.
 
 ## Dates and times
 
-`locale.rs` `DateLocale` formats every date and time Daybook shows through macOS's `NSDateFormatter`, from a
+`locale.rs` `DateLocale` formats every date and time Daybook shows through macOS's `NSDateFormatter`
+(Burrow's `burrow_core::dates::DateLocale`, which it wraps), from a
 template the formatter adapts to the locale ([ADR 0050](adr/0050-dates-and-times-are-formatted-by-macos.md)):
 `weekday` (`EEEE`), `month` (`LLLL`, "Jänner" in Austria), `long_date` (`yMMMMd`), `day_title` (`EEEEMMMMd`),
 `short_date` and `short_day` (`MMMd`, `EEEMMMd`, with `y` when the year isn't today's) and `time` (`jm`: "18:39",
@@ -739,7 +740,6 @@ dev-dependency on itself turns on for integration tests ([ADR 0006](adr/0006-tes
 | `tauri-plugin-deep-link` | `daybook://` links |
 | `tauri-plugin-global-shortcut` | global shortcuts ([commands.md](commands.md#global-shortcuts)) |
 | `tauri-plugin-notification` | notifications (`notify/mod.rs`): failed commands nobody waits for |
-| `objc2-user-notifications` | what System Settings → Notifications allows Daybook (`notify/native.rs`, [ADR 0057](adr/0057-notifications-must-stay.md)) |
 | `reqwest` (rustls, form) | the only HTTP client, in `net.rs` ([ADR 0020](adr/0020-network-only-to-listed-hosts.md)) |
 | `security-framework` | random bytes for the HTTP API token (`http_api/token.rs`); the Keychain itself is Burrow's `secrets` |
 | `percent-encoding` | a link's target in its command id (`tools::link_command`) |

@@ -40,7 +40,6 @@ objc2-app-kit = { version = "0.3", default-features = false, features = ["std", 
 objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFArray", "CFDictionary", "CFNumber", "CFString"] }
 objc2-application-services = { version = "0.3", default-features = false, features = ["std", "libc", "HIServices", "AXUIElement", "AXError"] }
 objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGWindow"] }
-objc2-user-notifications = { version = "0.3", default-features = false, features = ["std", "block2", "UNUserNotificationCenter", "UNNotificationSettings"] }
 regex = "1"
 # Pinned (Tauri pulls it in): the overlay's panel class repeats `TaoWindow`'s `focusable` ivar, which 0.37.2
 # moved into a Rust struct. See docs/windows.md.
@@ -52,8 +51,8 @@ percent-encoding = "2"
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "form"] }
 security-framework = "3"
 # The family's shared library (docs/architecture.md → Burrow), pinned by tag.
-burrow-core = { git = "https://github.com/stracker-phil/burrow", tag = "v0.14.1", features = ["ts", "watch"] }
-burrow-tauri = { git = "https://github.com/stracker-phil/burrow", tag = "v0.14.1", features = ["ts", "panel", "tray"] }
+burrow-core = { git = "https://github.com/stracker-phil/burrow", tag = "v0.14.1", features = ["ts", "watch", "dates"] }
+burrow-tauri = { git = "https://github.com/stracker-phil/burrow", tag = "v0.14.1", features = ["ts", "panel", "tray", "screens", "notifications"] }
 
 [features]
 # Exposes test helpers to integration tests in tests/.

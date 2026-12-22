@@ -305,7 +305,7 @@ src-tauri/
   src/net.rs                 the only HTTP client (the Keychain is Burrow's `secrets`)
   src/tools/                 the tools and their choices, which tools a surface shows
   src/hub/                   the Daybook window's view model (hub_view) and its sidebar rows
-  src/locale.rs              `DateLocale`: dates and times formatted by macOS (`NSDateFormatter`, `system`)
+  src/locale.rs              `DateLocale`: Daybook's date forms on Burrow's `dates` (`system`)
   src/palette/               palette entries, ranking, running a pick
   src/shortcuts/             global shortcuts, accelerator names (Burrow's keys::Chord), the Shortcuts page's overview
   src/tray.rs notify/        menu-bar item, notifications and what macOS allows them (ADR 0057)

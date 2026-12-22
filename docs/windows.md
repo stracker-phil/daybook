@@ -18,9 +18,9 @@ in.
 | `settings.rs` | the Settings window (Burrow's `SettingsWindow`, moved to the pointer's screen), its page ids (`PAGES`) and former pages (`SECTIONS`, `page_of`) |
 | `quick_notes.rs` | the quick-notes editor window: open on a topic, focus, hide with its frame kept |
 | `presentation.rs` | the quick-notes editor's presentation mode ([Presentation](#quick-notes-editor)) |
-| `display.rs` | pure geometry: `Rect`, `Screen`, `frame_on_display`, `screen_at`, `top_center` |
+| `display.rs` | pure geometry: `frame_on_display`, `presentation_frame`, `exit_frame`, `refit`; `Rect`, `Screen`, `screen_at`, `top_center` are Burrow's (`burrow_tauri::screens`) |
 | `front_app.rs` | `FrontApp` and the pure close decision `hand_back` |
-| `native.rs` | AppKit: screens, the pointer, window frames, the frontmost app, activating and hiding apps |
+| `native.rs` | AppKit: window frames (screens and the pointer from `burrow_tauri::screens`), the frontmost app, activating and hiding apps |
 | `panel/mod.rs` | the overlay: build, open, close, height, focus events |
 | `panel/material.rs` | the popover material (`effects`) and its appearance per content tone (`match_content`) |
 | `panel/placement.rs` | where the overlay sits: `place` (centred on a fresh open), `resize_from_top` (while open) |

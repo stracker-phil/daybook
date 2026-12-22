@@ -132,7 +132,7 @@ pub fn hub_view_at(
         settings_shortcut: crate::menu::command_shortcuts::SETTINGS.shortcut.into(),
         notes_shortcut: None,
         todos: Vec::new(),
-        timetracker: show_link(day, is_today, locale),
+        timetracker: show_link(day, is_today, &locale),
         activity_tab: false,
     }
 }

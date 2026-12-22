@@ -57,7 +57,7 @@ fn relative(vault: &Path, file: &Path) -> String {
         .into_owned()
 }
 
-fn detail(date: NaiveDate, section: &str, today: NaiveDate, locale: DateLocale) -> String {
+fn detail(date: NaiveDate, section: &str, today: NaiveDate, locale: &DateLocale) -> String {
     let day = locale.short_date(date, today);
     if section.is_empty() {
         day
@@ -82,7 +82,7 @@ pub fn open_todos(app: &AppHandle, settings: &Settings, today: NaiveDate) -> Vec
         .into_iter()
         .map(|(note, todo)| {
             let open = OpenTodo {
-                detail: detail(note.date, &todo.section, today, locale),
+                detail: detail(note.date, &todo.section, today, &locale),
                 text: todo.text,
                 date: iso_day(note.date),
                 file: relative(&vault, &note.file),

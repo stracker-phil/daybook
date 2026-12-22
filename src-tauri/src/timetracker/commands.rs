@@ -80,7 +80,7 @@ pub struct TimeTrackerLink {
 
 /// "Open in TimeTracker" today, "Show 26 October 2026 in TimeTracker" (the date in `locale`) on another
 /// day.
-pub fn show_link(day: NaiveDate, is_today: bool, locale: DateLocale) -> TimeTrackerLink {
+pub fn show_link(day: NaiveDate, is_today: bool, locale: &DateLocale) -> TimeTrackerLink {
     if is_today {
         return TimeTrackerLink {
             command: "timetracker:show".into(),
@@ -130,7 +130,7 @@ mod tests {
     fn today_links_to_the_plain_show_command() {
         let day = NaiveDate::from_ymd_opt(2026, 10, 27).unwrap();
         assert_eq!(
-            show_link(day, true, DateLocale::parse("en_GB")),
+            show_link(day, true, &DateLocale::parse("en_GB")),
             TimeTrackerLink {
                 command: "timetracker:show".into(),
                 label: "Open in TimeTracker".into(),
@@ -142,7 +142,7 @@ mod tests {
     fn another_day_links_to_that_day_with_a_dated_label() {
         let day = NaiveDate::from_ymd_opt(2026, 10, 26).unwrap();
         assert_eq!(
-            show_link(day, false, DateLocale::parse("en_GB")),
+            show_link(day, false, &DateLocale::parse("en_GB")),
             TimeTrackerLink {
                 command: "timetracker:show:2026-10-26".into(),
                 label: "Show 26 October 2026 in TimeTracker".into(),
@@ -154,7 +154,7 @@ mod tests {
     fn the_dated_label_names_the_day_in_the_locale() {
         let day = NaiveDate::from_ymd_opt(2026, 10, 26).unwrap();
         assert_eq!(
-            show_link(day, false, DateLocale::parse("de_DE")).label,
+            show_link(day, false, &DateLocale::parse("de_DE")).label,
             "Show 26. Oktober 2026 in TimeTracker"
         );
     }
@@ -163,7 +163,7 @@ mod tests {
     fn the_link_and_the_info_serialize_with_camel_case_fields() {
         let day = NaiveDate::from_ymd_opt(2026, 10, 26).unwrap();
         assert_eq!(
-            serde_json::to_value(show_link(day, true, DateLocale::parse("en_GB"))).unwrap(),
+            serde_json::to_value(show_link(day, true, &DateLocale::parse("en_GB"))).unwrap(),
             serde_json::json!({ "command": "timetracker:show", "label": "Open in TimeTracker" })
         );
         let info = TimeTrackerInfo {

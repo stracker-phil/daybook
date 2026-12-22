@@ -1,48 +1,16 @@
 //! What System Settings → Notifications allows Daybook, and what the owner is told about it (ADR 0057).
-//! Pure: `native` asks macOS.
+//! Pure; Burrow's `notifications` asks macOS.
 
-use objc2_user_notifications::{UNAlertStyle, UNAuthorizationStatus};
+pub use burrow_tauri::notifications::{Permission, settings_url};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Permission {
-    /// Allowed, and each one stays until it is dismissed.
-    Persistent,
-    /// Allowed, but each one disappears after a few seconds.
-    Temporary,
-    /// Not allowed, or never shown on the desktop.
-    Off,
-    /// macOS hasn't asked the owner yet.
-    NotAsked,
-    /// macOS didn't answer, or this process can't ask.
-    Unknown,
-}
-
-impl Permission {
-    pub fn from_settings(status: UNAuthorizationStatus, style: UNAlertStyle) -> Self {
-        match status {
-            UNAuthorizationStatus::NotDetermined => Self::NotAsked,
-            UNAuthorizationStatus::Denied => Self::Off,
-            UNAuthorizationStatus::Authorized
-            | UNAuthorizationStatus::Provisional
-            | UNAuthorizationStatus::Ephemeral => match style {
-                UNAlertStyle::Alert => Self::Persistent,
-                UNAlertStyle::Banner => Self::Temporary,
-                // Allowed, but only in the Notification Center, never on the desktop.
-                _ => Self::Off,
-            },
-            _ => Self::Unknown,
-        }
-    }
-
-    /// Parses a permission name as a debug build's switch writes it.
-    pub fn from_name(name: &str) -> Option<Self> {
-        match name {
-            "persistent" => Some(Self::Persistent),
-            "temporary" => Some(Self::Temporary),
-            "off" => Some(Self::Off),
-            "not_asked" => Some(Self::NotAsked),
-            _ => None,
-        }
+/// A permission name as a debug build's switch writes it.
+pub fn named(name: &str) -> Option<Permission> {
+    match name {
+        "persistent" => Some(Permission::Persistent),
+        "temporary" => Some(Permission::Temporary),
+        "off" => Some(Permission::Off),
+        "not_asked" => Some(Permission::NotAsked),
+        _ => None,
     }
 }
 
@@ -63,55 +31,9 @@ pub fn launch_notice(permission: Permission) -> Option<String> {
     ))
 }
 
-/// System Settings → Notifications → the app with this bundle identifier.
-pub fn settings_url(bundle_id: &str) -> String {
-    format!("x-apple.systempreferences:com.apple.Notifications-Settings.extension?id={bundle_id}")
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn an_allowed_status_maps_by_its_alert_style() {
-        for status in [
-            UNAuthorizationStatus::Authorized,
-            UNAuthorizationStatus::Provisional,
-            UNAuthorizationStatus::Ephemeral,
-        ] {
-            for (style, expected) in [
-                (UNAlertStyle::Alert, Permission::Persistent),
-                (UNAlertStyle::Banner, Permission::Temporary),
-                (UNAlertStyle::None, Permission::Off),
-            ] {
-                assert_eq!(
-                    Permission::from_settings(status, style),
-                    expected,
-                    "{status:?} {style:?}"
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn denied_is_off_and_not_determined_is_not_asked_for_every_style() {
-        for style in [
-            UNAlertStyle::None,
-            UNAlertStyle::Banner,
-            UNAlertStyle::Alert,
-        ] {
-            assert_eq!(
-                Permission::from_settings(UNAuthorizationStatus::Denied, style),
-                Permission::Off,
-                "{style:?}"
-            );
-            assert_eq!(
-                Permission::from_settings(UNAuthorizationStatus::NotDetermined, style),
-                Permission::NotAsked,
-                "{style:?}"
-            );
-        }
-    }
 
     #[test]
     fn a_pretended_permission_is_read_from_its_name() {
@@ -124,7 +46,7 @@ mod tests {
             ("Persistent", None),
             ("", None),
         ] {
-            assert_eq!(Permission::from_name(name), expected, "{name}");
+            assert_eq!(named(name), expected, "{name}");
         }
     }
 
@@ -149,13 +71,5 @@ mod tests {
     fn the_temporary_notice_names_the_temporary_style() {
         let text = launch_notice(Permission::Temporary).unwrap();
         assert!(text.contains("Temporary"));
-    }
-
-    #[test]
-    fn the_settings_url_points_at_the_apps_notification_page() {
-        assert_eq!(
-            settings_url("com.example.daybook"),
-            "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=com.example.daybook"
-        );
     }
 }
