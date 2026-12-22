@@ -108,6 +108,8 @@ fn config_dir() -> PathBuf {
     burrow_core::cli::config_dir(IDENTIFIER).unwrap_or_else(|| fail(NO_HOME))
 }
 
+/// The demo seed's scratch vault lives under it (debug builds only).
+#[cfg(debug_assertions)]
 pub(crate) fn home() -> PathBuf {
     std::env::home_dir().unwrap_or_else(|| fail(NO_HOME))
 }
