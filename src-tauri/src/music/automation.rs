@@ -104,7 +104,7 @@ fn remember_lowered(app: &AppHandle, lowered: Option<Lowered>) {
         .music_held
         .update(|held| *held = lowered);
     if let Err(e) = saved {
-        log::warn!("Couldn't remember the lowered music volume: {e}");
+        log::warn!("Couldn't remember the lowered music volume ({})", e.kind());
     }
 }
 
@@ -114,7 +114,7 @@ async fn run_steps(app: &AppHandle, title: &str, steps: Vec<Step>) {
     for step in steps {
         match run(app, &step).await {
             Ok(Some(text)) => {
-                log::info!("{title}: {step:?} done");
+                log::info!("{title}: {} done", step.name());
                 action_log::log_titled(
                     Some(title),
                     ActionTarget::Daybook,
@@ -124,7 +124,7 @@ async fn run_steps(app: &AppHandle, title: &str, steps: Vec<Step>) {
                 );
             }
             Ok(None) => {}
-            Err(e) => log::warn!("{title}: {step:?} failed: {:?}", e.kind()),
+            Err(e) => log::warn!("{title}: {} failed: {:?}", step.name(), e.kind()),
         }
     }
 }

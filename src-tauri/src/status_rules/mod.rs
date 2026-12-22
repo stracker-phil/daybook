@@ -4,7 +4,7 @@
 pub mod rules;
 
 use std::ffi::CStr;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 use burrow_tauri::task::supervise;
@@ -54,11 +54,9 @@ async fn current_heads_up(app: &AppHandle) -> Option<HeadsUp> {
 
 /// Tells Slack the heads-up that holds now.
 async fn refresh(app: &AppHandle) {
-    let checking = &app.state::<Checking>().inner().0;
-    if checking.swap(true, Ordering::SeqCst) {
+    let Some(_running) = ClearOnDrop::try_begin(&app.state::<Checking>().inner().0) else {
         return;
-    }
-    let _running = ClearOnDrop(checking);
+    };
     let heads_up = current_heads_up(app).await;
     slack::set_heads_up(app, heads_up);
 }

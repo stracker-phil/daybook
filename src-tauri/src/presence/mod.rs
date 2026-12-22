@@ -6,7 +6,7 @@ pub mod checks;
 mod native;
 
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::AtomicBool;
 use std::time::{Duration, Instant, SystemTime};
 
 use tauri::{AppHandle, Manager};
@@ -178,12 +178,11 @@ pub async fn verify(app: &AppHandle) {
 }
 
 fn poll_while_locked(app: &AppHandle) {
-    if presence(app).polling.swap(true, Ordering::SeqCst) {
-        return;
-    }
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        let _polling = ClearOnDrop(&presence(&app).polling);
+        let Some(_polling) = ClearOnDrop::try_begin(&presence(&app).polling) else {
+            return;
+        };
         while away(&app).locked {
             tokio::time::sleep(LOCK_POLL).await;
             verify(&app).await;

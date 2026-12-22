@@ -71,7 +71,7 @@ impl Status {
         if let Some(e) = &error
             && self.error.as_ref() != Some(e)
         {
-            log::warn!("Checking for a call failed: {e}");
+            log::warn!("Checking for a call failed ({} bytes of output)", e.len());
         }
         self.error = error;
     }

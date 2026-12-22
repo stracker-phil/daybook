@@ -64,7 +64,7 @@ pub fn views_of(app: &AppHandle, settings: &Settings, day: NaiveDate) -> Vec<Rou
         Vec::new()
     } else {
         read_lines(app, settings, day).unwrap_or_else(|e| {
-            log::warn!("Couldn't read the routines of {day}: {e}");
+            log::warn!("Couldn't read the routines of {day} ({:?})", e.kind());
             Vec::new()
         })
     };

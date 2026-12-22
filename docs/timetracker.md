@@ -19,7 +19,8 @@ maps the result (`client::reply_result`):
 | no exit code, timeout | didn't answer | `timetracker_not_running` |
 | can't start the tool | not installed | `timetracker_missing` |
 
-Notes go as `--note=<text>`, so a note starting with `-` is never read as a flag. **Debug builds never send a
+Notes go as `--note=<text>`, so a note starting with `-` is never read as a flag; an id that starts with `-` is
+refused before the run (`client::id_arg`, `invalid_input`). **Debug builds never send a
 command that changes TimeTracker's data** (`timer start`, `timer stop`, `activity add`, `record`, `edit`, `delete`: anything
 `client::changes_data` doesn't list as a read): they log it as a dry run, so a debug Daybook can't touch the owner's
 real timers. Reads, `show` and `focus` run as usual. Every data-changing run is one line in the action log
@@ -83,7 +84,7 @@ Oscorp · QRS-6805?" for a check-in, from the current activity), the current con
 (`activity_projects`), each with its active linked TimeTracker projects (`tt_projects`; archived ones left out) and
 `timerRow` when it links more than one, the project, timer project and note picked first (the prefill's, else the
 timer's, else the kept activity's). `activity_suggestions` (`suggest.rs`, pure) lists the live call, today's events
-since the timer started (at most 3), today's Jira tickets and recent timers (`recent.rs`; a pick
+since the timer started (at most 3), today's Jira tickets and recent timers (`recent.rs`, kept by `recent_timers.rs`; a pick
 fills the Daybook project, the timer project, the note and the tag). The issue open in Taskboard
 (`jira::taskboard_issue`: `taskboard current`, asked on the blocking pool each time the overlay loads its
 suggestions, only with the Jira feature) heads the recent timers as `<key> · Taskboard` unless the running

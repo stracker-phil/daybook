@@ -10,12 +10,12 @@ pub mod pause;
 pub mod pick;
 pub mod prefill;
 pub mod recent;
+mod recent_timers;
 pub mod session;
 pub mod suggest;
 
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use chrono::{DateTime, Local, NaiveDateTime};
 use tauri::{AppHandle, Listener, Manager};
@@ -25,37 +25,26 @@ use self::commands::submit_pick;
 use self::current::{KeptActivity, current_view, follow_timer};
 use self::pick::{ActivityPick, Plan};
 use self::prefill::Prefill;
+use self::recent_timers::{RecentTimers, recent_timers};
+pub use self::recent_timers::{forget_recent, tool_activities};
 use self::session::{ActivityMode, ActivitySession, SessionInput, build_session, tt_projects};
 use crate::bus::{Command, CommandBus, Flags};
-use crate::clock::WallInstant;
 use crate::clock::is_within_window;
 use crate::error::AppResult;
 use crate::events::{CONTEXT_CHANGED_EVENT, STATUS_CHANGED_EVENT};
-use crate::lock::{ClearOnDrop, MutexExt};
+use crate::lock::MutexExt;
 use crate::state::AppState;
 use crate::store::settings::{Feature, Project, Settings, Status};
-use crate::timetracker::reply::{RecentTimer, TimerState};
-use crate::timetracker::{self, TtState, client, latest};
-use crate::tools::RecentActivity;
+use crate::timetracker::reply::TimerState;
+use crate::timetracker::{self, client};
 use crate::{calls, presence, status, tray, window};
 
 pub const VIEW: &str = "activity";
-/// Recent timers this young aren't asked for again when the overlay opens.
-const FRESH: Duration = Duration::from_secs(4);
-/// The menu's recent timers are asked for again after this long; a change in TimeTracker drops them
-/// sooner.
-const STALE: Duration = Duration::from_secs(60);
-
-struct Fetched {
-    at: WallInstant,
-    timers: Vec<RecentTimer>,
-}
 
 #[derive(Default)]
 pub struct Activity {
     check_ins: Mutex<CheckIns>,
-    recent: Mutex<Option<Fetched>>,
-    fetching: AtomicBool,
+    recent: RecentTimers,
 }
 
 fn activity(app: &AppHandle) -> &Activity {
@@ -119,11 +108,6 @@ pub fn restart_check_ins(app: &AppHandle) {
         .check_ins
         .lock_unpoisoned()
         .restart(&conditions, Instant::now());
-}
-
-/// The recent timers are asked for again next time.
-pub fn forget_recent(app: &AppHandle) {
-    *activity(app).recent.lock_unpoisoned() = None;
 }
 
 /// TimeTracker's recordings changed: the recent timers are asked for again.
@@ -264,74 +248,6 @@ pub async fn open(app: &AppHandle, mode: ActivityMode, prefill: Option<Prefill>)
     let session = session_now(app, mode, prefill.as_ref());
     window::panel::open(app, VIEW, serde_json::to_value(session)?).await;
     Ok(())
-}
-
-fn fresh_recent(app: &AppHandle) -> Option<Vec<RecentTimer>> {
-    activity(app)
-        .recent
-        .lock_unpoisoned()
-        .as_ref()
-        .filter(|fetched| fetched.at.elapsed() < FRESH)
-        .map(|fetched| fetched.timers.clone())
-}
-
-/// Asks TimeTracker for its recent timers and keeps them; `true` when they changed.
-async fn fetch_recent(app: &AppHandle) -> bool {
-    let today = Local::now().date_naive();
-    let timers = timetracker::blocking(app, move |tool| latest::recent(tool, recent::LIMIT, today))
-        .await
-        .unwrap_or_else(|e| {
-            log::warn!("Couldn't list TimeTracker's recent timers: {:?}", e.kind());
-            Vec::new()
-        });
-    let mut cached = activity(app).recent.lock_unpoisoned();
-    let changed = cached
-        .as_ref()
-        .is_none_or(|fetched| fetched.timers != timers);
-    *cached = Some(Fetched {
-        at: WallInstant::now(),
-        timers,
-    });
-    changed
-}
-
-/// The recent timers, asked for again when older than `FRESH`; none while TimeTracker isn't running.
-async fn recent_timers(app: &AppHandle) -> Vec<RecentTimer> {
-    if timetracker::tracking(app).tt != TtState::Available {
-        return Vec::new();
-    }
-    if let Some(timers) = fresh_recent(app) {
-        return timers;
-    }
-    fetch_recent(app).await;
-    fresh_recent(app).unwrap_or_default()
-}
-
-/// The tools' recent activities from the timers listed last; missing or stale ones are asked for
-/// again in the background and the menu follows.
-pub fn tool_activities(app: &AppHandle, offered: &[&Project]) -> Vec<RecentActivity> {
-    let available = timetracker::tracking(app).tt == TtState::Available;
-    if !available {
-        return Vec::new();
-    }
-    let service = activity(app);
-    let (timers, stale) = match service.recent.lock_unpoisoned().as_ref() {
-        Some(fetched) => (fetched.timers.clone(), fetched.at.elapsed() >= STALE),
-        None => (Vec::new(), true),
-    };
-    if stale && !service.fetching.swap(true, Ordering::SeqCst) {
-        let app = app.clone();
-        tauri::async_runtime::spawn(async move {
-            let changed = {
-                let _fetching = ClearOnDrop(&activity(&app).fetching);
-                fetch_recent(&app).await
-            };
-            if changed {
-                tray::refresh(&app);
-            }
-        });
-    }
-    recent::recent_activities(&timers, offered)
 }
 
 async fn toggle_pause(app: &AppHandle) -> AppResult<()> {

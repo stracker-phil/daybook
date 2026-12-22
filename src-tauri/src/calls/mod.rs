@@ -215,13 +215,17 @@ pub struct CallsInfo {
 }
 
 #[tauri::command]
-pub fn calls_info(app: AppHandle) -> CallsInfo {
+pub async fn calls_info(app: AppHandle) -> AppResult<CallsInfo> {
+    crate::error::blocking(move || Ok(snapshot(&app))).await
+}
+
+fn snapshot(app: &AppHandle) -> CallsInfo {
     let settings = app.state::<AppState>().settings.get();
-    let state = calls(&app);
+    let state = calls(app);
     let status = state.watch.status.lock_unpoisoned();
     CallsInfo {
         detecting: detecting(&settings),
-        active: active(&app).as_ref().map(CallView::from),
+        active: active(app).as_ref().map(CallView::from),
         accessibility: access::is_trusted(),
         missing: status.missing.clone(),
         error: status.error.clone(),

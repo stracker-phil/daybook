@@ -61,6 +61,14 @@ impl Reason {
 }
 
 impl Target {
+    /// The target without its id or title, for the log.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Target::Routine(_) => "routine",
+            Target::Journal(_) => "journal group",
+        }
+    }
+
     /// The key it is pending or skipped under in `routines.json`, e.g. `routine:morning`.
     pub fn key(&self) -> String {
         match self {

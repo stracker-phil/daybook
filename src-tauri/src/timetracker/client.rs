@@ -129,6 +129,16 @@ pub fn state_of(error: &AppError) -> TtState {
     }
 }
 
+/// An id from TimeTracker's data, refused when TimeTracker would read it as an option.
+fn id_arg(id: &str) -> AppResult<&str> {
+    if id.starts_with('-') {
+        return Err(AppError::InvalidInput(
+            "A TimeTracker id can't start with a dash".into(),
+        ));
+    }
+    Ok(id)
+}
+
 fn call(tt: &dyn TimeTracker, args: &[&str]) -> AppResult<String> {
     let mut args = args.to_vec();
     args.push("--json");
@@ -178,7 +188,7 @@ pub fn start(
 ) -> AppResult<()> {
     let note = (!note.trim().is_empty()).then(|| format!("--note={note}"));
     let tag = tag.map(|tag| format!("--tag={tag}"));
-    let mut args = vec!["timer", "start", project_id];
+    let mut args = vec!["timer", "start", id_arg(project_id)?];
     args.extend(note.as_deref());
     args.extend(tag.as_deref());
     call(tt, &args).map(|_| ())
@@ -229,7 +239,7 @@ pub fn record(
     let note_arg = format!("--note={note}");
     let mut args = vec!["record"];
     if let Some(project_id) = project_id {
-        args.extend(["--project", project_id]);
+        args.extend(["--project", id_arg(project_id)?]);
     }
     args.extend(["--span", &span, &note_arg, "--source", "Daybook"]);
     parse_recorded(&call(tt, &args)?).map_err(AppError::TimeTrackerRefused)
@@ -242,7 +252,7 @@ pub fn extend(
     times: (NaiveDateTime, NaiveDateTime),
 ) -> AppResult<()> {
     let span = span(times);
-    call(tt, &["edit", id, "--span", &span]).map(|_| ())
+    call(tt, &["edit", id_arg(id)?, "--span", &span]).map(|_| ())
 }
 
 /// The suggestion `id` with its final span and note, and `project_id` when known (a project, once set,
@@ -256,16 +266,16 @@ pub fn update(
 ) -> AppResult<()> {
     let span = span(times);
     let note_arg = format!("--note={note}");
-    let mut args = vec!["edit", id];
+    let mut args = vec!["edit", id_arg(id)?];
     if let Some(project_id) = project_id {
-        args.extend(["--project", project_id]);
+        args.extend(["--project", id_arg(project_id)?]);
     }
     args.extend(["--span", &span, &note_arg]);
     call(tt, &args).map(|_| ())
 }
 
 pub fn dismiss(tt: &dyn TimeTracker, id: &str) -> AppResult<()> {
-    call(tt, &["delete", id]).map(|_| ())
+    call(tt, &["delete", id_arg(id)?]).map(|_| ())
 }
 
 /// Shows TimeTracker's Day view of `day`, else today; starts TimeTracker if needed.
@@ -888,6 +898,34 @@ mod tests {
         let tt = Fake::answering(reply(Some(0), "", ""));
         dismiss(&tt, "s-1").unwrap();
         assert_eq!(tt.calls(), vec![vec!["delete", "s-1", "--json"]]);
+    }
+
+    #[test]
+    fn an_id_that_starts_with_a_dash_is_refused_before_anything_runs() {
+        let tt = Fake::answering(reply(Some(0), "", ""));
+        let span = (local(10, 0, 0), local(10, 5, 0));
+        let results = [
+            ("start", start(&tt, "-x", "", None)),
+            ("extend", extend(&tt, "-s", span)),
+            ("dismiss", dismiss(&tt, "-s")),
+            ("update id", update(&tt, "--s-1", None, span, "n")),
+            (
+                "update project",
+                update(&tt, "s-1", Some("--project=other"), span, "n"),
+            ),
+            (
+                "record project",
+                record(&tt, Some("--project=other"), span, "n").map(|_| ()),
+            ),
+        ];
+        for (name, result) in results {
+            assert_eq!(
+                result.unwrap_err().kind(),
+                ErrorKind::InvalidInput,
+                "{name}"
+            );
+        }
+        assert_eq!(tt.calls(), Vec::<Vec<String>>::new());
     }
 
     #[test]

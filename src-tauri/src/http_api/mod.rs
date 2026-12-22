@@ -89,7 +89,10 @@ async fn move_token_to_keychain(app: &AppHandle) {
     });
     match cleared.await {
         Ok(_) => log::info!("Moved the API token from the settings to the Keychain"),
-        Err(e) => log::warn!("Couldn't clear the API token from the settings: {e}"),
+        Err(e) => log::warn!(
+            "Couldn't clear the API token from the settings ({:?})",
+            e.kind()
+        ),
     }
 }
 

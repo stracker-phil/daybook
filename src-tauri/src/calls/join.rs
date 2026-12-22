@@ -99,8 +99,9 @@ pub async fn join(app: &AppHandle, link: MeetingLink) -> AppResult<()> {
     log::info!("Joining the {} call in {}", link.app.name(), chosen.app);
     if let Err(e) = open_blocking(open_args(&link.url, Some(&chosen))).await {
         log::warn!(
-            "Couldn't open the call in {}, using the default app: {e}",
-            chosen.app
+            "Couldn't open the call in {}, using the default app ({} bytes of output)",
+            chosen.app,
+            e.len()
         );
         return open_default(app, &link.url);
     }

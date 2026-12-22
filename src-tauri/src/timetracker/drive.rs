@@ -48,13 +48,12 @@ async fn run_step(app: &AppHandle, step: TimerStep) {
             note,
             tag,
         } => {
-            let line = format!("{project_id} · {note} · {}", tag.as_deref().unwrap_or("–"));
             let started = blocking(app, move |tool| {
                 client::start(tool, &project_id, &note, tag.as_deref())
             })
             .await;
             match started {
-                Ok(()) => log::info!("Status → timer: started {line}"),
+                Ok(()) => log::info!("Status → timer: started"),
                 Err(e) => timer_failed(app, &e, NOT_STARTED),
             }
         }

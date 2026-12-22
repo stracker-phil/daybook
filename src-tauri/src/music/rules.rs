@@ -27,6 +27,19 @@ pub enum Step {
     Start { entry: String },
 }
 
+impl Step {
+    /// The step without its playlist, for the log.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Step::Pause => "pause",
+            Step::Resume => "resume",
+            Step::Lower { .. } => "lower",
+            Step::Restore => "restore",
+            Step::Start { .. } => "start",
+        }
+    }
+}
+
 /// The volume before a call and the one it was lowered to.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Lowered {

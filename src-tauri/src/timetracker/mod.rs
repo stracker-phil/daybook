@@ -235,7 +235,7 @@ async fn link_projects(app: &AppHandle, listed: &[TtProject]) {
         relink(settings, &listed);
     });
     if let Err(e) = changed.await {
-        log::warn!("Couldn't save the TimeTracker links: {e}");
+        log::warn!("Couldn't save the TimeTracker links ({:?})", e.kind());
     }
 }
 
@@ -250,7 +250,7 @@ pub async fn load_projects(app: &AppHandle) -> AppResult<Vec<TtProject>> {
 async fn load_projects_logged(app: &AppHandle) -> Option<Vec<TtProject>> {
     load_projects(app)
         .await
-        .inspect_err(|e| log::warn!("Couldn't list TimeTracker's projects: {e}"))
+        .inspect_err(|e| log::warn!("Couldn't list TimeTracker's projects ({:?})", e.kind()))
         .ok()
 }
 

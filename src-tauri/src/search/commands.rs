@@ -106,9 +106,9 @@ pub async fn search_open(app: AppHandle, path: String) -> AppResult<()> {
 
 /// The note's wikilink, e.g. `[[Plan]]`.
 #[tauri::command]
-pub fn search_link(app: AppHandle, path: String) -> AppResult<String> {
+pub async fn search_link(app: AppHandle, path: String) -> AppResult<String> {
     guard(&path)?;
-    Ok(app.state::<AppState>().search.index.wikilink_for(&path))
+    blocking(move || Ok(app.state::<AppState>().search.index.wikilink_for(&path))).await
 }
 
 /// Whether the preview may open `url`: web links without credentials, mail and Obsidian links.

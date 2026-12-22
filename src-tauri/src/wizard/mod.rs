@@ -80,7 +80,11 @@ fn pending(app: &AppHandle, settings: &Settings, target: &Target) -> bool {
         }
     };
     result.unwrap_or_else(|e| {
-        log::warn!("Couldn't tell whether {target:?} is still open: {e}");
+        log::warn!(
+            "Couldn't tell whether a {} is still open ({:?})",
+            target.kind(),
+            e.kind()
+        );
         false
     })
 }
@@ -108,7 +112,7 @@ fn mark(app: &AppHandle, key: &str) -> bool {
         .fired
         .mark(key, state.notes.today())
         .unwrap_or_else(|e| {
-            log::warn!("Couldn't remember that {key} opened: {e}");
+            log::warn!("Couldn't remember that a prompt opened ({:?})", e.kind());
             false
         })
 }
@@ -156,7 +160,7 @@ async fn choose(app: &AppHandle, reason: Reason, moment: Moment) -> Chosen {
     })
     .await
     .unwrap_or_else(|e| {
-        log::warn!("Choosing what the wizard opens failed: {e}");
+        log::warn!("Choosing what the wizard opens failed ({:?})", e.kind());
         Chosen::default()
     })
 }
@@ -187,7 +191,7 @@ fn remind(app: &AppHandle, targets: &[Target]) {
 }
 
 async fn show(app: &AppHandle, target: Target) {
-    log::info!("The wizard opens {target:?}");
+    log::info!("The wizard opens a {}", target.kind());
     // Closed before it is done, it stays pending.
     remind(app, std::slice::from_ref(&target));
     match target {
