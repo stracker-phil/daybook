@@ -23,7 +23,8 @@ the rail, the quick notes editor, the Settings window, dialogs, toasts and the n
 - **Overlays never navigate.** Closing an overlay hands focus only to the app the owner looks at now; it never
   switches Spaces or brings back the app it opened over. Inside the window, closing a dialog returns the focus to
   where it was.
-- **Tab never leaves a dialog** (Burrow's `Modal`); clicking outside closes every overlay except the quick notes editor.
+- **Tab never leaves a dialog** (Burrow's `Modal`). A sheet closes only by its buttons or Esc, never by a press on the scrim;
+  a click outside closes a popover, a menu, the palette and every other overlay except the quick notes editor.
 - **All configuration lives in Settings**, never in vault files or frontmatter; only links are edited in their
   overlay too ([ADR 0055](adr/0055-links-are-edited-in-their-overlay.md)). A concept with several options
   gets its own page with one card per item; multi-selects are an inline list with ✕ and a type-to-add field that
@@ -82,8 +83,10 @@ Under `prefers-reduced-motion` movement is instant, fades are short and the puls
 A Settings row found by the search washes in the accent once (Burrow's `data-found`, restarted on every pick;
 Daybook's `settings-found` keyframes in `styles/motion.css` make it stronger). Popovers rise in and fade out, inert while leaving; a disclosure
 animates its height, its rows fade and what's below glides; a view switch is instant. Burrow's motion helpers
-(`usePresence`, `useGlide`, `useListGlide`, `useHeightGlide`, `useFlash`, the `.motion-off` class; `@burrow/ui`)
-are taken from there by their first caller; no Daybook view uses them yet.
+(`usePresence`, `useGlide`, `useListGlide`, `useHeightGlide`, `useFlash`; `@burrow/ui`) are taken from there by
+their first caller; no Daybook view uses them yet, only Burrow's own components (toasts, popovers, menus). They set
+`data-motion-off` on an element for the frame that draws its new state, so a state change that must not animate
+(`transition: none`) stays instant.
 
 ## Tooltips
 
@@ -391,7 +394,9 @@ Buttons in a row end with the default button: Cancel, then Save.
 | Crash page | Burrow's `ErrorBoundary` (`.crash`) | the error in mono `--danger-text` |
 | Failed load | Burrow's `InlineAlert` (`.inline-alert`) | an icon in `--danger-text`, what failed in bold, the reason below, Try Again where a reload helps |
 
-Toasts dismiss themselves (success after 2.5 s, info 4 s, errors 8 s, one with an action 10 s); an error reads
+Toasts dismiss themselves (success after 2.5 s, info 4 s, errors 8 s, one with an action 10 s); the time stands
+still while the pointer is over the stack, the focus is in a toast or its Details are open, and a repeat starts it
+again. An error reads
 "Something went wrong" over its first line, with Details for the rest, and repeats count up (`×3`) instead of
 stacking.
 
@@ -430,13 +435,14 @@ A focus ring is for the keyboard only; a click never draws one. Buttons, rows an
 
 Inside a window: toasts and dialogs, both `--pop` with `--shadow-popover` (a hairline ring and a soft drop; no border).
 Toasts take `--radius` (10px), sheets `--radius-lg` (12px) over `--scrim`. Overlays take `Esc` first
-(only the topmost overlay answers it). A click on the scrim closes the dialog, except a question that must be
-answered (a link's change). Tab cycles inside it in reading
+(only the topmost overlay answers it). A press on the scrim does nothing: a sheet stays until its Cancel or action
+button or Esc answers it. Tab cycles inside it in reading
 order: fields first, then Cancel and the default button; the first control, or the one a dialog marks with
 `autoFocus`, has the focus, and closing returns it to where it was.
 
-- **Toasts wait to be seen.** A toast's time ([Components](#components)) runs only while its window shows:
-  Burrow's `Toasts` pauses it while the document is hidden (`useDocumentVisible`), so an error raised while the
+- **Toasts wait to be seen.** A toast's time ([Components](#components)) runs only while its window shows and
+  nobody reads it: Burrow's `Toasts` pauses it while the pointer is over the stack, the focus is in the toast or
+  its Details are open, and while the document is hidden (`useDocumentVisible`), so an error raised while the
   Daybook window or Settings is closed to the menu bar still shows when it opens. The overlay panel, the rail
   and the quick-notes editor have no toasts: the panel shows an error in its footer, the editor in its status
   line, and what they can't show goes to the log.
@@ -446,8 +452,9 @@ order: fields first, then Cancel and the default button; the first control, or t
   command that holds it ([ADR 0047](adr/0047-one-binding-per-command.md)). Removing a link in its overlay
   doesn't ask: the footer offers Undo (⌘Z) instead. Remove on a Settings card (a context, a project, a routine,
   a journal group, a workflow block) removes it at once.
-- **The scrim.** A press on the scrim cancels a sheet, as Cancel does, except a question that must be answered
-  (a link's change, `dismissOnScrim: false`). The overlay panel has no scrim: a click outside closes it, except
+- **The scrim.** A press on the scrim does nothing: Burrow's `Modal` closes only by its buttons or Esc, and no
+  Daybook sheet passes `dismissOnScrim` (a question, a link's change, the shortcuts sheet). Popovers, menus and the
+  palette still close on a press outside. The overlay panel has no scrim: a click outside closes it, except
   the quick-notes editor, which is a window of its own.
 - **Nothing blanks.** A view keeps what it shows until the next is loaded: another day's board replaces the
   shown one only once it is there (`loadHub`), a reloading list keeps its rows. There is no skeleton: the
@@ -661,7 +668,9 @@ Results are the overlay's rows with Glaze's command items' 8px radius; the activ
   (`.settings-nav`, 190px wide, Glaze's sidebar: a drag strip for the window buttons and a search field stay
   put, only the list below scrolls; 26px rows under small `--text-muted` group headings, so the 18 pages fit 720px
   without scrolling; the current page filled with the accent, its text and icon `--text-on-accent`, grey
-  `--fill-pressed` while the window is in the background) and the page on `--panel-bg` (Burrow's `.settings__pane`): the title in `--fs-title` semibold in the
+  `--fill-pressed` while the window is in the background; the whole window dims while it isn't key
+  (`data-window-blurred` on `<html>`): the page list sits at 60%, and checked boxes, switches and chips turn grey
+  as the prototype's do, the default button keeps the accent) and the page on `--panel-bg` (Burrow's `.settings__pane`): the title in `--fs-title` semibold in the
   strip beside the window buttons (it drags the window), the intro in regular `--text` (what it touches in
   **bold**), then groups 24px apart. Every change applies at once; there is no Save.
 - A page has either an intro or group descriptions that say the same, never both; a row's description adds
@@ -778,6 +787,10 @@ pop-up button, which mark focus their own way.
   them (Settings' rows and item lines set a width), so a choice never moves their neighbours; a value that is
   none of the choices shows the placeholder in `--text-muted`. A disabled one dims at Burrow's opacity, except in
   a disabled Settings row, which dims it already.
+- **A row that does what a command does comes from the command.** Its item id is the command id (`Item::new(label,
+  command)` in `menu/mod.rs` and `menu/tray_spec.rs`); Burrow's `MenuBar::plan` leaves it out when the bus doesn't
+  know the command, greys it by the bus's `available`, and takes its key from the table (`menu/command_shortcuts.rs`,
+  fixed: Daybook's bar has no owner bindings). A click runs the command.
 - **What stays native.** The menu bar and the menu-bar item's menu, and for now the rail's right-click (a native
   menu of the rail's panel window, `api.railContextMenu`). The rail tip's choices are an inline list, not a menu.
 
@@ -799,6 +812,8 @@ Rules of the page's keys (Burrow's `keyVerdict`):
   belongs to it.
 - ↩ and Space on a focused button, link or checkbox activate it.
 - A held key repeats only the text size steps.
+- Settings → Shortcuts changes one action per edit (Burrow's `ShortcutEdit`: set, clear or reset, applied in one
+  write; a key another command holds is asked about first, [ADR 0047](adr/0047-one-binding-per-command.md)).
 - A command has one binding, and the owner's key always wins: a default never replaces a key the owner set. No
   menu item carries a rebindable key that an accelerator couldn't show (the family's `Copy Value (Y)` case):
   the app menu's keys are fixed, page commands have no menu items, and a global shortcut shows on its menu-bar
@@ -815,6 +830,7 @@ Rules of the page's keys (Burrow's `keyVerdict`):
 | `day.previous` / `day.next` / `day.today` | Previous day with a note / Next day with a note / Back to today (not while typing) | P / N / O | Daybook window |
 | `quickNotes.present` | Present quick note (while a note is loaded) | ⌥⌘P | Quick notes editor |
 | `window.close` | Close window (not while editing text; a sheet takes Escape first) | ⎋ | every window |
+| `settings.search` / `settings.close` | Search Settings / Close Settings (Burrow's `settingsWindowCommands`; Escape shares its key with `window.close`, `exclusiveWith`, so the window closes once) | ⌘F / ⎋ | Settings window ("In the Settings window") |
 | `zoom.in` / `zoom.out` / `zoom.reset` | Larger text / Smaller text / Default text size | ⌘= / ⌘- / – | every window |
 
 Keys of controls, not commands (they act on the focused control and are not rebindable):
@@ -824,6 +840,7 @@ Keys of controls, not commands (they act on the focused control and are not rebi
 | Dialogs | Tab and ⇧Tab cycle inside; Escape closes |
 | Overlays | Tab stays inside; Escape closes |
 | Palette | ↑↓ move, ↵ runs, Escape closes |
+| Overlay panel lists (Burrow's `useFieldListKeys`: palette, search, quick notes, activity, status, context, music, shortcut list, Jira) | ↑↓ move and wrap, PageUp and PageDown and Home and End move the highlight from the field, disabled rows are skipped, ↵ acts once per press (a held ↵ doesn't repeat), nothing acts during IME composition |
 | Menus and pop-up buttons ([Menus](#menus)) | ↑↓ move, letters jump, ↵ or a click picks, → and ← open and close a submenu, Escape closes |
 | Settings → Shortcuts | a key field records the next key (global shortcuts and the menu's keys pause meanwhile); Escape stops, ⌫ unbinds |
 

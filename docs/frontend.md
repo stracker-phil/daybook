@@ -267,7 +267,8 @@ innermost scope first and "In every window" last, each with its key caps; only t
 
 Every sheet is Burrow's `Modal` (`@burrow/ui`, its `docs/ui.md`): it
 focuses its first control unless a child took focus, keeps Tab inside, closes on Escape (only the topmost
-overlay; not while a shortcut field records) and on a press on the scrim, and gives the focus back to the
+overlay; not while a shortcut field records) and by its own buttons, never on a press on the scrim (`dismissOnScrim`
+is off, and no Daybook sheet turns it on), and gives the focus back to the
 element that opened it. A sheet carries its Stage anchor through `attributes` (`sheet:shortcuts`,
 `sheet:link-question`, `sheet:reassign`, [stage.md](stage.md#windows-and-anchors)).
 
@@ -289,10 +290,10 @@ window's `main.tsx` but the rail's and its tooltip's mounts `MenuHost`; Daybook'
 right-click is native.
 
 Questions are Burrow's `confirm({ title, text, action, … })`, shown by its `ConfirmHost` in the Daybook window
-and Settings; it resolves `true` on the action and `false` on Cancel, Escape or a press on the scrim. Its action
+and Settings; it resolves `true` on the action and `false` on Cancel or Escape. Its action
 button is red unless the question passes `safe`, and focus starts on Cancel unless it passes
 `defaultButton: "action"`. Daybook asks two: a link's change (`App.tsx` `answerLink`: `safe`, the action
-focused, `dismissOnScrim: false`, so it stays until the owner answers) and a shortcut reassignment
+focused; like every sheet it stays until the owner answers) and a shortcut reassignment
 (Burrow's `ShortcutsPage`, with its `reassignQuestion`).
 
 ## Components

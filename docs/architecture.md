@@ -118,13 +118,16 @@ export; moving to a newer tag is the blueprint's `upgrade` mode.
 | Burrow | What it gives | Daybook's side |
 |---|---|---|
 | `burrow_core::lock` | poison-tolerant locks, `ClearOnDrop` for busy flags | `lock.rs` (re-export) |
-| `burrow_core::fs`, `json_file`, `json_store` | private folders, atomic writes (`write_new`), JSON stores that repair on load | `lib.rs` (`create_private_dir`), `store/` (re-exported), every feature's store, `vault/writer.rs` |
+| `burrow_core::fs`, `json_file`, `json_store` | private folders, atomic writes (`write_new`), JSON stores that repair on load; `JsonStore::coalescing` joins quick successive saves into one write | `lib.rs` (`create_private_dir`), `store/` (re-exported), every feature's store, `vault/writer.rs`; `store/ui_state.rs` coalesces the layout's saves |
 | `burrow_core::watch` | `FolderWatch`, changed files in batches | `vault/mod.rs` (daily notes), `search/mod.rs` (the vault) |
+| `burrow_core::cli` | the launch front half: `fail`, `config_dir`, `print_result` and `print_error` (JSON or text, a closed pipe is quiet), `LogLevel` | `lib.rs`, `instance.rs`, `cli/mod.rs` |
+| `burrow_core::error_json`, `remote` | the family's error shape (`ErrorJson`, `FieldJson`) and `IpcError<K>` | `error.rs`, `ipc.rs` |
+| `burrow_core::links`, `dates` | `is_web_url`, the check before a link goes to the browser; `DateLocale` (dates in the Mac's locale) | `commands.rs`; `locale.rs` |
 | `burrow_core::paths` | home paths shown from `~` (`tilde_in`) | `diagnostics/mod.rs` |
 | `burrow_core::error` | `from_burrow_errors!` over Burrow's error types (`SaveError`, `SecretError`, `RunError`, `KeyError`, `AutostartError`; `BusError` by hand) | `error.rs` (`AppError`) |
 | `burrow_core::instance`, `ipc` | instance lock, socket bind, serve, request, peer-uid check | `instance.rs`, `ipc.rs` (the messages), `remote.rs` (the `ipc::Handler`), `app.rs` (`serve_ipc`) |
 | `burrow_core::launch`, `pending` | the launch queue; requests waiting for the page's answer | `launch.rs`, `remote.rs` (`Bridge`) |
-| `burrow_core::bus` | the command bus, families, guard, infos | `bus/` (`Host`, `Flags`, Daybook's commands) |
+| `burrow_core::bus` | the command bus, families, guard, infos, `standard` (the family's command ids) | `bus/` (`Host`, `Flags`, Daybook's commands), `bus/commands.rs`, `menu/command_shortcuts.rs` |
 | `burrow_core::keys`, `keybindings` | chords and their names; the key-bindings store | `shortcuts/`, `store/keybindings.rs` |
 | `burrow_core::process` | the one subprocess helper (`Run`, timeout, output cap), a program that streams until stopped (`Running`), the tool `PATH` | `process.rs`, `timetracker/cli.rs` (`watch`) |
 | `burrow_core::secrets` | the Keychain | `slack/token.rs`, `http_api/token.rs` |
@@ -135,16 +138,24 @@ export; moving to a newer tag is the blueprint's `upgrade` mode.
 | `burrow_core::usage`, `burrow_tauri::usage` | the usage log (ADR 0061) | `usage.rs`, `bus/app.rs`, `app.rs` |
 | `burrow_tauri::panel` | a window as a non-activating `NSPanel` (feature `panel`) | `window/panel/native.rs`, `rail/native.rs` |
 | `burrow_tauri::menu` | the app menu and the menu-bar menu as specs, shown and updated in place (`MenuBar`, `MenuBar::tray`) | `menu/mod.rs`, `menu/tray_spec.rs`, `tray.rs`, `shortcuts/overview.rs` |
+| `burrow_tauri::hotkeys` | the global-shortcut plugin; `replace` registers the whole list, `REGISTERED` names what is held | `app.rs`, `shortcuts/mod.rs`, `shortcuts/overview.rs` |
+| `burrow_tauri::task`, `notifications`, `folders`, `remote` | `supervise` for a loop that lives as long as the app; the notification permission; reveal a folder; `quit_after_reply` | `scheduler.rs`, `calls/`, `music/`, `status/`, `wizard/`; `notify/`; `commands.rs`, `usage.rs`; `remote.rs` |
 | `burrow_tauri::settings_window` | the Settings window | `window/settings.rs` |
 | `burrow_tauri::autostart` | launch at login, with the debug build's own agent | `autostart.rs` |
 | `burrow_tauri::dev` | debug window frame, background launch, eval | `dev.rs`, `app.rs` (`apply_dev_frame`) |
 | `@burrow/ui` window shell | `WindowRoot` (crash screen, hosts, uncaught errors, native-menu guard, focus dimming) | each page's `main.tsx`; the rail windows use `components/RailWindowRoot.tsx` (crash screen and log only) |
 | `@burrow/ui` keys and commands | page commands, `installPageKeys`, `chordLabel`, `ShortcutsDialog`, `ShortcutsPage` | `commands/index.ts`, `components/ShortcutsHost.tsx`, `lib/shortcuts.ts` |
 | `@burrow/ui` settings | `SettingsWindow`, pages, blocks and fields, `useDraft`, About, Diagnostics, Appearance rows | `components/settings/` |
+| `@burrow/ui` settings glue | `useSettingsRoute` (the `?page=` route and `open_settings` requests), `settingsWindowCommands` (⌘F and Escape of the Settings window), `commandShortcutGroups` (Shortcuts rows from page commands), `statusDiagnostics` (a Status row's command as its button), `settingsIndexRows` (the search rows of About and Launch at login) | `components/settings/SettingsWindow.tsx`, `commands/index.ts`, `components/settings/ShortcutsPage.tsx`, `DiagnosticsGroups.tsx`, `AboutPage.tsx`, `searchRows.ts` |
+| Stage page meta | `useStageMeta` is Daybook's own (`stage/meta.ts`), not Burrow's: a component tells Stage its view, Settings section and open parts | `components/hub/Board.tsx`, `components/settings/SettingsWindow.tsx` |
 | `@burrow/ui` controls and helpers | `Sidebar`, `PopUpButton`, `SegmentedControl`, `useApiResult`, `useAutosave`, `useLaunchEvents`, `isDocumentVisible`, `timeAgo` | `components/`, `windows/`, `lib/` |
-| `@burrow/ui` theme | `applyAppearance`, `applyRememberedAppearance`, `useLook`, `applyTextSize` | `lib/theme.ts` |
+| `@burrow/ui` autosave | `createAutosave` (a slice's debounced save outside React; `maxWaitMs` caps the wait); Daybook doesn't call `flushAutosaves` (the window-close save of every waiting draft) | `state/slices/viewState.ts` (the layout, 500 ms, 2 s max) |
+| `@burrow/ui` panel lists | `useFieldListKeys` (the highlight of a list driven from a text field: ↑↓, PageUp/PageDown, Home/End, ↵ once per press, the IME guard) and `rankIndex` (a ranked index folded once per list) | `windows/panel/` (`PaletteView`, `SearchView`, `QuickNotesView`, `ActivityView`, `StatusView`, `ContextView`, `MusicView`, `ShortcutListView`, `JiraView`, `links/NoteSuggestions`), `components/settings/LinkAdder.tsx`; `rankIndex` in `JiraView` and `ActivityView` |
+| `@burrow/ui` theme | `applyAppearance`, `applyRememberedAppearance`, `rememberedAppearance`, `applyTextSize`; `useLook` (a window's scheme, accent and text size in one call); `followAppearance` (the rail's window follows the app's look) | `lib/theme.ts`; `useLook` in `App.tsx`, `windows/settings/SettingsApp.tsx`, `windows/quicknotes/QuickNotesApp.tsx`; `followAppearance` in `windows/rail/railLook.ts` |
 | `@burrow/ui/styles.css` | metrics, motion, base, the shared components' styles (`burrow` layer) | `styles/index.ts` |
-| `@burrow/ui/testing` | `mockApi` for the API mock | `src/test/apiMock.ts` |
+| `@burrow/ui/testing` | `mockApi` and `createEventHub` for the API mock; `installDomStubs` and `resetWindowState` for jsdom | `src/test/apiMock.ts`, `src/test-setup.ts` |
+| `@burrow/ui/testing` checks | `tauriImportOffenders` (only `api.ts` files import Tauri) with `readSources`; `colorLiterals`, `colorLiteralProblems`, `customProperties` and `paletteProblems` (no color literal outside the palettes, the palettes complete); `oklchToRgb`, `rgbToOklch` and `paletteColors` (contrast); `scrollRuleProblemsIn` (the scroller rules) | `src/test/boundary.test.ts`, `src/styles/colors.test.ts`, `contrast.test.ts`, `scrollRules.test.ts` |
+| `@burrow/ui/testing` pop-up helpers | `withMenus`, `popUpButton`, `popUpValue`, `popUpOptions`, `choosePopUp`: drive Burrow's in-page pop-up buttons | the Settings page tests in `components/settings/*.test.tsx` |
 
 ## A setting, end to end
 
