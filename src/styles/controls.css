@@ -43,11 +43,3 @@
 .switch { box-shadow: inset 0 0 0 0.5px var(--fill-hover); }
 .switch:disabled { opacity: 1; }
 .switch:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-
-/* Accent and context swatches: the chosen one ringed by a shadow, not Burrow's outline. */
-.settings-accent__swatch { box-shadow: inset 0 0 0 0.5px var(--fill-pressed); }
-.settings-accent__swatch:not(:focus-visible) { outline: none; }
-.settings-accent__swatch[data-context] { background: var(--context); }
-/* A TimeTracker project's colour (`AccentDot`). */
-.accent-dot { flex: none; width: 0.615rem; height: 0.615rem; border-radius: 50%; }
-.settings-accent__swatch:is([aria-pressed="true"], [aria-checked="true"]) { box-shadow: 0 0 0 2px var(--panel-bg), 0 0 0 0.308rem var(--text-muted); }

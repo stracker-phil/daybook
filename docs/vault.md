@@ -170,7 +170,9 @@ Burrow's `watch::FolderWatch` (a `notify` watcher, FSEvents) reports the `.md` f
 batch once the folder has been quiet for 300 ms, or after 2 s when it never is (a file that keeps changing). `DailyNotes::watch_daily_notes` follows the daily-notes
 folder and everything below it (`WatchRoot::tree`, so year archives and month folders count): it starts at
 startup and is re-pointed after a settings save and on every `edit_today` (so a folder is picked up once it
-exists). Every batch also reaches the [open-todo index](#open-todos) (`NotesIndex::changed`).
+exists). Every batch also reaches the [open-todo index](#open-todos) (`NotesIndex::changed`). When FSEvents dropped
+events (`Changes::Rescan`), any note may have changed: the index forgets everything (`NotesIndex::forget_all`) and the
+listener treats it as a change of today's note.
 
 Every change reaches the listener `commands::install` sets, which emits `note_changed { day }`: `day` is
 today (`YYYY-MM-DD`) when today's note changed or the waiting changes or the creating state changed, `null` for

@@ -3,9 +3,8 @@
 
 pub mod overview;
 
-use std::sync::atomic::{AtomicBool, Ordering};
-
 use burrow_core::keys::Chord;
+use burrow_tauri::menu::MenuBar;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
@@ -64,14 +63,6 @@ pub fn hotkey_commands(hotkeys: &Hotkeys) -> [(&str, &'static str); 15] {
     HOTKEY_ACTIONS.map(|hotkey| ((hotkey.shortcut)(hotkeys).as_str(), hotkey.command))
 }
 
-/// Paused while a shortcut is being recorded, so its keys reach the page.
-#[derive(Default)]
-pub struct Pause(AtomicBool);
-
-pub fn paused(app: &AppHandle) -> bool {
-    app.state::<Pause>().0.load(Ordering::SeqCst)
-}
-
 /// What the menus show next to their items: the shortcuts that work.
 pub fn shown(app: &AppHandle) -> Hotkeys {
     if REGISTERED {
@@ -95,7 +86,7 @@ fn apply_now(app: &AppHandle) {
     if let Err(e) = shortcuts.unregister_all() {
         log::warn!("Couldn't remove the global shortcuts: {e}");
     }
-    if !REGISTERED || paused(app) {
+    if !REGISTERED || app.state::<MenuBar>().keys_paused() {
         return;
     }
     let hotkeys = app.state::<AppState>().settings.get().hotkeys;
@@ -121,11 +112,15 @@ fn apply_now(app: &AppHandle) {
 /// Settings records a shortcut: global shortcuts and the menu's key equivalents step aside meanwhile.
 #[tauri::command]
 pub fn shortcuts_pause(app: AppHandle, paused: bool) {
-    if app.state::<Pause>().0.swap(paused, Ordering::SeqCst) == paused {
-        return;
+    if app.state::<MenuBar>().pause_keys(paused) {
+        keys_changed(&app);
     }
-    apply(&app);
-    menu::refresh(&app);
+}
+
+/// Registers the global shortcuts again and plans the app menu after its keys rested or woke.
+pub fn keys_changed(app: &AppHandle) {
+    apply(app);
+    menu::refresh(app);
 }
 
 #[cfg(test)]

@@ -49,18 +49,15 @@ pub fn start(
         .manage(activity::Activity::default())
         .manage(rail::RailState::default())
         .manage(commands_bus())
-        .manage(shortcuts::Pause::default())
         .manage(burrow_tauri::menu::MenuBar::new())
         .manage(tray::Shown::default())
         .manage(deep_link::PendingLinks::default())
         .manage(crate::automation::link::LinkQuestions::default())
         .manage(http_api::HttpApi::default())
-        .plugin(burrow_tauri::log::private_log_dir())
-        .plugin(
-            burrow_tauri::log::log_builder_routing(action_log::TARGET, action_log::FILE_NAME)
-                .build(),
-        )
-        .plugin(burrow_tauri::log::init_logging(log_level.into()))
+        .plugin(burrow_tauri::log::plugin_with(
+            burrow_tauri::log::log_builder_routing(action_log::TARGET, action_log::FILE_NAME),
+            log_level.into(),
+        ))
         // Opening the stores can log (a broken file moved aside), so it waits for the log.
         .plugin(burrow_tauri::log::after_logging(move |app| {
             let state = open_state(&config_dir);
@@ -83,8 +80,15 @@ pub fn start(
         })
         .on_menu_event(|app, event| menu::clicked(app, event.id().as_ref()))
         .on_window_event(|window, event| {
+            let app = window.app_handle();
+            if app
+                .state::<burrow_tauri::menu::MenuBar>()
+                .wake_keys_on(event)
+            {
+                shortcuts::keys_changed(app);
+            }
             if let WindowEvent::CloseRequested { api, .. } = event
-                && window::close_requested(window.app_handle(), window.label())
+                && window::close_requested(app, window.label())
             {
                 api.prevent_close();
             }
@@ -160,9 +164,13 @@ pub fn start(
 /// Quitting during a call puts back the Slack status and the music volume the call replaced, within
 /// `EXIT_RESTORE`; what doesn't make it is restored at the next start.
 fn restore_after_call(app: &AppHandle) {
-    let finished = tauri::async_runtime::block_on(tokio::time::timeout(EXIT_RESTORE, async {
-        tokio::join!(slack::restore_on_exit(app), music::restore_on_exit(app));
-    }));
+    // The timeout is made inside the runtime: built on the main thread it finds no timer and panics.
+    let finished = tauri::async_runtime::block_on(async {
+        let restore = async {
+            tokio::join!(slack::restore_on_exit(app), music::restore_on_exit(app));
+        };
+        tokio::time::timeout(EXIT_RESTORE, restore).await
+    });
     if finished.is_err() {
         log::warn!("Restoring Slack and the music after the call took too long");
     }

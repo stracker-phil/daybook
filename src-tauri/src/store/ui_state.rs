@@ -192,8 +192,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn an_old_file_with_sidebar_width_and_pane_sizes_loads_and_drops_them_on_a_changed_save()
-    {
+    async fn an_old_file_with_sidebar_width_and_pane_sizes_loads_ignoring_them_and_saves_changes() {
         let dir = temp_config_dir();
         std::fs::write(
             dir.path().join("ui_state.json"),
@@ -222,9 +221,8 @@ mod tests {
             &std::fs::read_to_string(dir.path().join("ui_state.json")).unwrap(),
         )
         .unwrap();
-        assert!(saved.get("sidebarWidth").is_none());
-        assert!(saved.get("paneSizes").is_none());
         assert_eq!(saved["sidebarHidden"], false);
+        assert_eq!(UiStateStore::open(dir.path()).get().sidebar_hidden, false);
     }
 
     #[test]

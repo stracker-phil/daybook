@@ -191,6 +191,7 @@ describe("RailApp", () => {
 
       it("asks for the first tip only after the delay", async () => {
         await renderRail({ rail: { tooltipDelay: 400 } });
+        vi.useFakeTimers();
         await movePointer(button("search tool"));
         await act(() => vi.advanceTimersByTimeAsync(399));
         expect(mocked.railShowTip).not.toHaveBeenCalled();

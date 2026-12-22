@@ -71,10 +71,3 @@ export function withHotkey(hotkeys: Hotkeys, action: string, binding: string | n
   return { ...hotkeys, ...Object.fromEntries(cleared.map((other) => [other, ""])), [action]: settingsShortcut(binding) };
 }
 
-/** The overrides with `id` on `binding` (null: none) and the commands in `takenFrom` without a key; the default key
- *  drops the override instead. */
-export function withKeybinding(overrides: BindingOverrides, id: string, binding: string | null, takenFrom: readonly string[]): BindingOverrides {
-  const { [id]: _previous, ...rest } = overrides;
-  const own = chordLabel(binding) === chordLabel(bindingOf(id, {})) ? {} : { [id]: binding };
-  return { ...rest, ...Object.fromEntries(takenFrom.map((holder) => [holder, null])), ...own };
-}

@@ -24,7 +24,7 @@ const LINK_STAGE = { "data-stage": "sheet:link-question", "data-stage-label": "C
 /** A link's change runs only after the owner confirms it here; the sheet stays until it is answered. */
 async function answerLink(question: LinkQuestion) {
   const { title, text, action } = question;
-  const confirmed = await confirm({ title, text, action, safe: true, defaultButton: "action", dismissOnScrim: false, attributes: LINK_STAGE });
+  const confirmed = await confirm({ title, text, action, safe: true, defaultButton: "action", attributes: LINK_STAGE });
   try {
     await api.linkAnswer(question.id, confirmed);
   } catch (e) {

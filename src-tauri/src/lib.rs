@@ -174,6 +174,8 @@ pub fn run() {
         0
     };
 
+    let log_level = log_level.unwrap_or_default();
+    burrow_tauri::log::start(log_level.into());
     // Held while the app runs: the stores open later, inside the app (`app::open_state`).
     let instance_lock = instance::forward_or_lock(&config_dir, &socket, &message, exit_code);
     app::start(
@@ -181,7 +183,7 @@ pub fn run() {
         &socket,
         instance_lock,
         message,
-        log_level.unwrap_or_default(),
+        log_level,
         hidden,
     );
 }

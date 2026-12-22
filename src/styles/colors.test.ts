@@ -68,8 +68,12 @@ describe("palette files", () => {
     expect(files).toEqual(expect.arrayContaining(["content-dark.css", "content-light.css"]));
   });
 
-  it.each(["content-light", "content-dark"])("%s defines every token of Burrow's palette contract", (name) => {
-    expect(customProperties(palette(name))).toEqual(expect.arrayContaining([...PALETTE_TOKENS]));
+  it.each([
+    ["light", ["content-light", "sidebar-light"]],
+    ["dark", ["content-dark", "sidebar-dark"]],
+  ])("the %s scheme's palettes together define every token of Burrow's palette contract", (_scheme, names) => {
+    const defined = names.flatMap((name) => customProperties(palette(name)));
+    expect(defined).toEqual(expect.arrayContaining([...PALETTE_TOKENS]));
   });
 
   it.each(["content-light", "content-dark"])("%s defines the hue of every accent", (name) => {

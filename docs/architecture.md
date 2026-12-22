@@ -41,8 +41,10 @@ no database. The JSON files live in the config dir, `~/Library/Application Suppo
 | `quick_notes.json` | the quick-notes editor's frame ([vault.md](vault.md#quick-notes)) | `quick_notes::QuickNotes` |
 
 Each store wraps Burrow's `JsonStore` (`store::json_store`) over its `JsonFile` (`store::json_file`): files are
-0600 in a 0700 folder and written atomically; a missing file loads as defaults, unknown keys are ignored and
-a file that cannot be parsed is moved aside as `<name>.<timestamp>.corrupt`. The config dir also holds the
+0600 in a 0700 folder and written atomically (a linked file stays a link); a missing file loads as defaults,
+unknown top-level keys are read past and written back, a field that does not fit costs only that field (the
+file is copied aside as `.dropped`), a file that cannot be parsed is moved aside as `<name>.<timestamp>.corrupt`
+(three copies of each kept), and a change made outside the app is read in before the next update. The config dir also holds the
 socket `daybook.sock` and the instance lock `daybook.lock`.
 
 The vault is `settings.vault.path`. Daybook reads its daily notes and adds lines to known sections through one
@@ -106,7 +108,7 @@ These rules hold everywhere in the code. Keep them when you change things.
 
 ## Burrow
 
-Daybook builds on Burrow, the family's shared code (`../burrow`), pinned by one release tag, `v0.13.0`:
+Daybook builds on Burrow, the family's shared code (`../burrow`), pinned by one release tag, `v0.14.1`:
 `burrow-core` and `burrow-tauri` in `src-tauri/Cargo.toml` (features `ts`, `watch` and `panel`; `burrow-core/test-util` behind
 Daybook's `test-util`), `@burrow/ui` in `package.json`. Daybook keeps its domain, its `AppError`, its palettes
 and its texts, and adds to a shared piece through one wrapper; what stays its own and why is

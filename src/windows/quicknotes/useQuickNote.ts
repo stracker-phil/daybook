@@ -70,12 +70,14 @@ export function useQuickNote() {
       }
       topic.current = result.topic;
       base.current = result.body;
-      // Headings moved below the topic show as saved, unless typing went on meanwhile.
-      if (result.nested && latest.current.body === next.body) {
+      const typedOn = latest.current.title !== next.title || latest.current.body !== next.body;
+      if (typedOn) return;
+      // Headings moved below the topic show as saved.
+      if (result.nested) {
         latest.current = { ...latest.current, body: result.body };
         setDraft(latest.current);
       }
-      if (!autosave.isDirty()) setStatus({ kind: "saved" });
+      setStatus({ kind: "saved" });
     },
     onError: (e) => setStatus({ kind: "error", message: toAppError(e).message }),
   });

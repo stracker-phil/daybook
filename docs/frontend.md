@@ -45,7 +45,7 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
 7. `useSettingsLook(settings)` applies the appearance whenever the settings or the OS appearance change;
    `useContextColor()` (`lib/useContextColor.ts`) puts the current context's colour on the root, as Settings
    and the overlay do ([ux.md](ux.md#contexts)).
-8. Burrow's `trackWindowFocus()` keeps `window-blurred` on `<html>` while the window isn't key;
+8. Burrow's `trackWindowFocus()` keeps `data-window-blurred` on `<html>` while the window isn't key;
    `shell.css` dims titles, toolbar buttons and the sidebar to 40% and turns accent fills grey then, as Glaze
    does.
 
@@ -138,7 +138,7 @@ it. `src/api/index.ts` exports `api`, a flat object of thin `invoke` wrappers fo
 [backend.md](backend.md#tauri-commands):
 
 - settings and layout: `getSettings`, `updateSettings` (returns the settings as Rust saved them, repaired by
-  `Settings::from_json`), `getKeybindings`, `setKeybindings`, `getUiState`, `setUiState`;
+  `Settings::from_json`), `getKeybindings`, `keybindingEdit` (one Shortcuts edit), `getUiState`, `setUiState`;
 - launch at login: `autostartSet`, `autostartStatus` (whether the LaunchAgent is installed, the truth that
   `settings.launchAtLogin` mirrors);
 - the app: `runCommand(id)` (a Rust command, [commands.md](commands.md)), `launchListen`,
@@ -318,7 +318,7 @@ Shell components in `components/`:
   `useActivityDay(day)` reads `api.timetrackerDay` through `useApiResult` (again every minute, on focus and on
   `activity_changed` while the window shows, and once when it shows again); "TimeTracker isn't running" with Open TimeTracker, else the Recorded total, the empty
   text and one `ActivityCard` per card (`hub/ActivityCard.tsx`: the timesheet card in the project's colour
-  through `accentColor` and `AccentDot` from `Accent.tsx`, graphite for an unlisted project, striped while
+  through `accentColor` from `Accent.tsx` on Burrow's `AccentDot`, graphite for an unlisted project, striped while
   `suggestedBy`, a pulsing dot while `running`, taller by `durationMs`; the spans as its tooltip; a click or ↵
   shows the day in TimeTracker); or `hub/TodoList.tsx`: `hub.todos` as foldable groups (`uiState.collapsedTodoGroups`),
   each todo a checkbox (`role="checkbox"`, runs `api.todoComplete`, then `loadHub`) and its text, which opens its
@@ -332,8 +332,8 @@ Shell components in `components/`:
   its empty space drags the window.
 - `Field.tsx`: `InsetField` (the macOS field frame: icon, control, optional key caps from a `binding`; a click
   anywhere focuses the input).
-- `Accent.tsx`: `AccentSwatches` (one swatch per `ACCENTS` hue, for a TimeTracker project's colour),
-  `accentColor(accent, shade)` and `AccentDot` (a TimeTracker project's colour at one of its shades).
+- `Accent.tsx`: `accentColor(accent, shade)`, a TimeTracker project's colour at one of its shades, which Burrow's
+  `AccentDot` paints.
 - `ErrorBoundary.tsx`: `ErrorBoundary` (Burrow's crash screen with Try again and Open Log Folder; the crash and
   its component stack go to the log) and `LogWindowErrors` (see the start-up above).
 - `lib/toast.ts`: `logError`, `toastError` and `toastUnexpected` over Burrow's `toast`.
@@ -428,7 +428,7 @@ text disabled while it is checked).
 | Tools | Music (`music`) | `MusicPage`: one card "Playlists and stations", one line per entry (Name, Kind, the source: a playlist from the library or by name, an artist found with the search, or an Apple Music link; Shuffle for a playlist; ↑ ↓ and trash), then Add Entry and Load My Playlists. The context card adds `ContextMusicFields` (during a call, pause on Break and Done for today, start with the workday, resume) |
 | System | General (`general`) | `LaunchAtLoginSwitch` (Burrow's `LaunchAtLoginRow`): checked from `api.autostartStatus()` through `useApiResult` (the LaunchAgent, not the stored setting), changed through `setLaunchAtLogin` |
 | System | Appearance (`appearance`) | `AppearancePage`: Look: "Light mode scheme" and "Dark mode scheme", stacked rows of three tiles each (Burrow's `SchemePicker`, a miniature window per scheme carrying its `data-scheme`, checked for `lightScheme` or `darkScheme`), Accent (Burrow's `AccentRow` over `ACCENTS`, System first); Text: Text size (Burrow's `TextSizeRow`); Day timeline: Starts at and Ends at (`timeline.firstHour`, `lastHour`) |
-| System | Shortcuts (`shortcuts`) | `ShortcutsPage`: Burrow's `ShortcutsPage` (a filter field, a recorder per row with Reset and Remove in kept slots, the reassign question; shortcuts pause while one records, `api.shortcutsPause`) with the groups of `shortcutRows.ts`: "In every app" (`globalGroup`: the global shortcuts from `api.shortcutOverview()`, converted between Settings notation and the stored form, a key macOS or the menu holds named as "Also used by …", a note when this build registers none; saved into `settings.hotkeys` by `withHotkey`), "In every Daybook window" (`menuGroups`: the app menu's keys, fixed, through Burrow's `menuShortcutGroups` with `oneGroup`), then the page commands of every window by scope (`windowGroups`; saved through `saveKeybindings` by `withKeybinding`, the default key drops the override) |
+| System | Shortcuts (`shortcuts`) | `ShortcutsPage`: Burrow's `ShortcutsPage` (a filter field, a recorder per row with Reset and Remove in kept slots, the reassign question; shortcuts pause while one records, `api.shortcutsPause`) with the groups of `shortcutRows.ts`: "In every app" (`globalGroup`: the global shortcuts from `api.shortcutOverview()`, converted between Settings notation and the stored form, a key macOS or the menu holds named as "Also used by …", a note when this build registers none; saved into `settings.hotkeys` by `withHotkey`), "In every Daybook window" (`menuGroups`: the app menu's keys, fixed, through Burrow's `menuShortcutGroups` with `oneGroup`), then the page commands of every window by scope (`windowGroups`; each Reset, Remove or recorded key saved as one edit through `editKeybinding` → `api.keybindingEdit`, applied in Rust; Reset drops the override) |
 | System | Automation (`automation`) | `AutomationPage`: the `daybook` command (path, linked, a test command with Copy, examples), the HTTP API (switch, state, port, the token with Copy and New Token, curl examples), then `PresentationsGroup` (Allow presentations, its state, the discovery file with Show in Finder, the Stage register command with Copy, the last presenter request in Burrow's `timeAgo`; [stage.md](stage.md)); `api.automationInfo()` through `useApiResult`, again when a switch or the port changes and every 3 s while open |
 | System | Privacy & Data (`privacy`) | `PrivacyPage`: from `api.aboutInfo()` (`about_info`): On this Mac (the config dir, the vault path, the Keychain service and accounts of the tokens), then Sent elsewhere (each host of `net::HOSTS` with what it receives, `Unindexed`; the sibling apps through their CLIs; the Action log row naming `Actions.log` with Open Log Folder, `app:logs`) |
 | System | Diagnostics (`diagnostics`; former `status`) | `DiagnosticsPage`: diagnostics from `api.diagnosticsGet()` on Burrow's `DiagnosticsGroups` (`settings/DiagnosticsGroups.tsx`: a card per group, each value with its tone icon copies on a click, a row's command becomes its button; reloaded on show and focus) |
@@ -482,7 +482,7 @@ window's `--hairline`, `--wash` and `--wash-strong`), `sidebar.css`, `board.css`
   their specificity; an element rule that must stay under Burrow's classes goes into `@layer reset`
   (`base.css`). Where Daybook renders a Burrow class (`.btn--primary`, `.segmented__btn`, `.toast__text`,
   `.sheet`, `.toast`, `.tooltip`, `.inline-alert`, `.menu__check`, `.sidebar__*`, `.settings__*`, `.settings-nav__*`, `.settings-group__*`, `.settings-row__*`, `.settings-field__*`,
-  `.settings-tile*`, `.settings-accent*`, `.settings-status*`, `.crash__*`) its stylesheet sets only what differs
+  `.settings-tile*`, `.settings-status*`, `.crash__*`) its stylesheet sets only what differs
   from Burrow's rule. A box that scrolls carries Burrow's `.scroller` (`.scroller--x` sideways only); no
   Daybook rule sets `overflow: auto` or `scroll`.
 - **Sizing.** Chrome scales with the text size: `--px` is `calc(1rem / 13)` (`theme.css`) and Burrow's metrics

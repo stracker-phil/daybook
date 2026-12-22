@@ -95,6 +95,13 @@ impl Inner {
 }
 
 impl NotesIndex {
+    /// Forgets every note and todo, for a change the watcher couldn't name.
+    pub fn forget_all(&self) {
+        let mut inner = self.inner.lock_unpoisoned();
+        inner.notes = None;
+        inner.todos.clear();
+    }
+
     /// Forgets the todos of `paths`; a note that was added or removed makes the folder be read again.
     pub fn changed(&self, paths: &[PathBuf]) {
         let mut inner = self.inner.lock_unpoisoned();
@@ -328,6 +335,26 @@ mod tests {
             listed(&index, &dir),
             pairs(&[("2026-10-05", "Added"), ("2026-10-01", "First")])
         );
+    }
+
+    #[test]
+    fn forgetting_all_lists_added_notes_and_reads_changed_notes_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = write(&dir, "2026-10-01.md", "- [ ] Before\n");
+        let index = NotesIndex::default();
+        assert_eq!(listed(&index, &dir), pairs(&[("2026-10-01", "Before")]));
+
+        fs::write(&file, "- [ ] After\n").unwrap();
+        write(&dir, "2026/2026-10-05.md", "- [ ] Added\n");
+        assert_eq!(listed(&index, &dir), pairs(&[("2026-10-01", "Before")]));
+
+        index.forget_all();
+
+        assert_eq!(
+            listed(&index, &dir),
+            pairs(&[("2026-10-05", "Added"), ("2026-10-01", "After")])
+        );
+        assert_eq!(index.dated_notes(dir.path()).len(), 2);
     }
 
     #[test]

@@ -3,7 +3,7 @@ import { acceptsGlobal, registerPageCommands, registerPageScope } from "@burrow/
 import { beforeEach, describe, expect, it } from "vitest";
 import type { ShortcutOverview } from "../../api";
 import { settings } from "../../test/settings";
-import { globalAction, globalGroup, holdersIn, menuGroups, windowGroups, withHotkey, withKeybinding } from "./shortcutRows";
+import { globalAction, globalGroup, holdersIn, menuGroups, windowGroups, withHotkey } from "./shortcutRows";
 
 const cmd = (id: string, scope: string | undefined, defaultBinding?: string): PageCommand => ({ id, title: `Title of ${id}`, scope, defaultBinding, run: () => {} });
 
@@ -172,31 +172,5 @@ describe("withHotkey", () => {
 
   it("clears the global rows it takes the key from and ignores other ids", () => {
     expect(withHotkey(hotkeys, "hub", "Mod+Ctrl+Alt+N", ["hotkeys.journal", "sidebar.toggle"])).toEqual({ ...hotkeys, hub: "ctrl+alt+cmd+n", journal: "" });
-  });
-});
-
-describe("withKeybinding", () => {
-  it("sets the key and keeps the other overrides", () => {
-    expect(withKeybinding({ zoom: "Mod+7" }, "sidebar", "Mod+9", [])).toEqual({ zoom: "Mod+7", sidebar: "Mod+9" });
-  });
-
-  it("sets null to remove the key", () => {
-    expect(withKeybinding({}, "sidebar", null, [])).toEqual({ sidebar: null });
-  });
-
-  it("drops the override when the key is the default", () => {
-    expect(withKeybinding({ sidebar: "Mod+9", zoom: "Mod+7" }, "sidebar", "Mod+2", [])).toEqual({ zoom: "Mod+7" });
-  });
-
-  it("overrides a command without a default when a key is set", () => {
-    expect(withKeybinding({}, "inspector", "Mod+5", [])).toEqual({ inspector: "Mod+5" });
-  });
-
-  it("leaves the commands it takes the key from without one", () => {
-    expect(withKeybinding({}, "sidebar", "Mod+1", ["zoom"])).toEqual({ sidebar: "Mod+1", zoom: null });
-  });
-
-  it("drops the override at the default key and still clears the holders", () => {
-    expect(withKeybinding({ sidebar: "Mod+9" }, "sidebar", "Mod+2", ["inspector"])).toEqual({ inspector: null });
   });
 });

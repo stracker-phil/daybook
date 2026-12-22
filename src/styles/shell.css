@@ -59,8 +59,8 @@
 
 /* An inactive window dims like the prototype's (Glaze's `window-blurred`): titles, toolbar buttons and the sidebar
    at 40%, the pressed inspector tab grey. `trackWindowFocus` sets the class. */
-:root.window-blurred :is(.toolbar-title, .toolbar .icon-btn, .inspector-toggle, .sidebar__body > *, .sidebar__footer > *) { opacity: 0.4; }
-:root.window-blurred .inspector .segmented__btn[aria-checked="true"] { background: color-mix(in srgb, var(--text) 20%, transparent); color: var(--text); }
+:root[data-window-blurred] :is(.toolbar-title, .toolbar .icon-btn, .inspector-toggle, .sidebar__body > *, .sidebar__footer > *) { opacity: 0.4; }
+:root[data-window-blurred] .inspector .segmented__btn[aria-checked="true"] { background: color-mix(in srgb, var(--text) 20%, transparent); color: var(--text); }
 
 /* Burrow's crash.css with Daybook's heading, spacing and data size. */
 .crash h2 { margin: 0.83em 0; font-size: 1.5em; color: inherit; }

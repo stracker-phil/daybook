@@ -53,10 +53,10 @@ describe("SettingsApp", () => {
     await renderSettings();
     const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(false);
     act(() => void window.dispatchEvent(new Event("blur")));
-    expect(document.documentElement).toHaveClass("window-blurred");
+    expect(document.documentElement).toHaveAttribute("data-window-blurred");
     hasFocus.mockReturnValue(true);
     act(() => void window.dispatchEvent(new Event("focus")));
-    expect(document.documentElement).not.toHaveClass("window-blurred");
+    expect(document.documentElement).not.toHaveAttribute("data-window-blurred");
     hasFocus.mockRestore();
   });
 

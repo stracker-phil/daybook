@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { UsageEvent } from "@burrow/ui";
+import type { ShortcutEdit, UsageEvent } from "@burrow/ui";
 import type {
   AboutInfo,
   ActivityMode,
@@ -85,7 +85,7 @@ export const api = {
   /** Only the parts that changed: Rust merges them into the stored settings. */
   updateSettings: (patch: Partial<Settings>) => invoke<Settings>("update_settings", { patch }),
   getKeybindings: () => invoke<Keybindings>("get_keybindings"),
-  setKeybindings: (bindings: Keybindings) => invoke<Keybindings>("set_keybindings", { bindings }),
+  keybindingEdit: (edit: ShortcutEdit) => invoke<Keybindings>("keybinding_edit", { edit }),
   getUiState: () => invoke<UiState>("get_ui_state"),
   setUiState: (ui: UiState) => invoke<UiState>("set_ui_state", { ui }),
   /** Installs or removes the launch-at-login LaunchAgent and stores the choice; resolves whether it is on now. */

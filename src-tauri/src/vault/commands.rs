@@ -3,6 +3,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use burrow_core::watch::Changes;
 use chrono::NaiveDate;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -58,7 +59,7 @@ pub fn install(app: &AppHandle) {
 /// Today, unless only another day's note changed.
 fn changed_day(event: &NoteEvent, notes: &DailyNotes, settings: &Settings) -> Option<NaiveDate> {
     let today = notes.today();
-    let NoteEvent::Changed(paths) = event else {
+    let NoteEvent::Changed(Changes::Paths(paths)) = event else {
         return Some(today);
     };
     let today_path = notes.today_path(settings).ok()?;
@@ -72,8 +73,10 @@ fn on_note_event(app: &AppHandle, event: NoteEvent) {
     let state = app.state::<AppState>();
     let notes = Arc::clone(&state.notes);
     let settings = state.settings.get();
-    if let NoteEvent::Changed(paths) = &event {
-        state.todos.changed(paths);
+    match &event {
+        NoteEvent::Changed(Changes::Paths(paths)) => state.todos.changed(paths),
+        NoteEvent::Changed(Changes::Rescan) => state.todos.forget_all(),
+        NoteEvent::StateChanged => {}
     }
     let day = changed_day(&event, &notes, &settings);
     if let Err(e) = app.emit(

@@ -231,7 +231,8 @@ mod tests {
     }
 
     #[test]
-    fn burrow_errors_convert_to_their_kind_with_their_display_text() {
+    fn burrow_errors_convert_to_their_kind_with_their_display_text_and_name_files_without_their_folder()
+     {
         let spawn = || RunError::Spawn {
             program: "tool".into(),
             source: std::io::Error::other("not found"),
@@ -256,12 +257,12 @@ mod tests {
             (
                 SaveError::Unreadable("/data/settings.json".into()).into(),
                 ErrorKind::Io,
-                "/data/settings.json could not be read or moved aside, so it is not overwritten",
+                "settings.json could not be read or moved aside, so it is not overwritten",
             ),
             (
                 SaveError::ReadOnly("/data/settings.json".into()).into(),
                 ErrorKind::Io,
-                "/data/settings.json is open read-only",
+                "settings.json is open read-only",
             ),
             (
                 SecretError::NotText.into(),
@@ -286,6 +287,7 @@ mod tests {
         ];
         for (err, kind, message) in cases {
             assert_eq!(err.kind(), kind, "{message}");
+            assert!(!message.contains("/data"), "{message}");
             assert_eq!(
                 serde_json::to_value(&err).unwrap()["message"],
                 if kind == ErrorKind::Io {

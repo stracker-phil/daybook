@@ -38,7 +38,7 @@ the binary `daybook`. There is no database: the data is small JSON files in the 
 4. **`app::start`** (`app.rs`) builds Tauri with `remote::Bridge`, the overlay's
    `Panel`, the feature services (`calls::Calls`, `wizard::Wizard`, `presence::Presence`, `slack::Slack`,
    `music::Music`, `timetracker::TimeTrackerService`, `activity::Activity`, `rail::RailState`), the command bus
-   (`bus::Commands`, filled by `commands_bus`), `shortcuts::Pause`, Burrow's `menu::MenuBar`, `tray::Shown`, `deep_link::PendingLinks`,
+   (`bus::Commands`, filled by `commands_bus`), Burrow's `menu::MenuBar`, `tray::Shown`, `deep_link::PendingLinks`,
    `automation::link::LinkQuestions` and `http_api::HttpApi`:
    - plugins: Burrow's log plugins ([Logging](#logging)), then `burrow_tauri::log::after_logging`, whose
      setup opens the stores (`app::open_state`: the debug demo seed or the release build's prototype import,
@@ -155,7 +155,7 @@ itself. Panics unwind ([ADR 0005](adr/0005-panic-unwind.md)), so code takes `std
 Managed beside it: `remote::Bridge` (requests waiting for the page), `window::panel::Panel` (the overlay),
 `bus::Commands` (the command bus), `calls::Calls`, `wizard::Wizard`, `presence::Presence`, `slack::Slack` (the
 Slack client, token and live state), `music::Music`, `timetracker::TimeTrackerService`, `activity::Activity`,
-`rail::RailState`, `shortcuts::Pause`, `tray::Shown` (what the menu-bar item shows), `deep_link::PendingLinks`
+`rail::RailState`, `tray::Shown` (what the menu-bar item shows), `deep_link::PendingLinks`
 and `http_api::HttpApi`.
 
 ## Tauri commands
@@ -173,7 +173,7 @@ the vault ([vault.md](vault.md#commands)), routines ([routines.md](routines.md))
 |---|---|---|---|
 | `get_settings` | – | `Settings` | – |
 | `update_settings` | `patch`: the top-level parts of `Settings` that changed, merged into the stored ones (`Settings::patched`); `launchAtLogin` is ignored (only `autostart_set` changes it) | `Settings` (repaired by `from_json`); emits `settings_changed` | `io`; `invalid_input` for a bad Jira URL or prefix |
-| `get_keybindings` / `set_keybindings` | – / `bindings: Keybindings` | `Keybindings` (as stored); `set_keybindings` emits `keybindings_changed` | `io` |
+| `get_keybindings` / `keybinding_edit` | – / `edit: KeyEdit` (Burrow's `ShortcutEdit`: set, clear or reset, with the commands that lose the key) | `Keybindings` (as stored); `keybinding_edit` applies the edit in one write and emits `keybindings_changed` | `io`, `invalid_input` |
 | `get_ui_state` / `set_ui_state` | – / `ui: UiState` | `UiState` | `io` |
 | `autostart_set` (`autostart.rs`) | `enabled: bool` | `bool`: whether the LaunchAgent is installed now; also saves `settings.launchAtLogin` | `io` |
 | `autostart_status` (`autostart.rs`) | – | `bool`: whether the LaunchAgent is installed | – |
@@ -512,8 +512,8 @@ list means every context),
 every routine and journal group has exactly one reminder rule, and a section or tool added later is placed
 after the one it follows by default. Loading a file and every `update_settings` from the page take this one
 path, so nothing the page or a hand edit sends can break the app, and only invalid JSON quarantines the file.
-`sanitized()` repairs a value built in Rust the same way (a round trip through `from_json`). Unknown keys are
-dropped on the next save. `SettingsStore::update` returns `(previous, saved)` from one lock; every save emits
+`sanitized()` repairs a value built in Rust the same way (a round trip through `from_json`). Unknown top-level keys
+stay in the file on a save (Burrow's `JsonStore`), so a newer version's settings survive an older build. `SettingsStore::update` returns `(previous, saved)` from one lock; every save emits
 `settings_changed` with the saved settings. Code that changes a part of the settings goes through
 `SettingsStore::change` (`commands::change_settings` applies the result): the edit runs on the current settings
 under the store's lock, so a save in between is never overwritten by an older copy (`update_settings` merges the
@@ -571,11 +571,12 @@ again, since the prototype's `slack-token.bin` is encrypted for it alone); `Impo
 ## Native menu
 
 `menu/mod.rs` writes the app menu as Burrow's table (`menu::menus`: `MenuSpec`, `Item`, `Native`) with the
-fixed keys of `menu/command_shortcuts.rs`. `menu::refresh` resolves it with `plan_with` against the bus (items
+fixed keys of `menu/command_shortcuts.rs`. `menu::refresh` resolves it with `MenuBar::plan` against the bus (items
 whose command is unknown are left out, each item gets its enabled state) and shows the plan through Burrow's
 `MenuBar`, managed state: states change in place, the bar is built again only when items or keys change
 ([ADR 0045](adr/0045-menus-are-updated-in-place.md)). It runs at setup, on every `tray::refresh` and from
-`shortcuts_pause`: while Settings records a shortcut (`shortcuts::paused`) the plan has `keys_paused`, so no
+`shortcuts_pause`: while Settings records a shortcut (`MenuBar::pause_keys`; a window losing the focus wakes them,
+`MenuBar::wake_keys_on`) the plan has `keys_paused`, global shortcuts are unregistered, and no
 item carries its key and macOS's own items (About, Hide, Edit's, Window's) are left out; the menus keep their
 titles. The menu-bar menu (the tray) is Daybook's model (`menu/model.rs`) on its own `MenuBar::tray` (`tray.rs`). The menus, keys and clicks: [commands.md](commands.md#app-menu); the keys also
 in [ux.md](ux.md#menu-bar).
@@ -639,12 +640,13 @@ that panics or stops halfway never leaves them set. Every timer with its period 
 
 ## Logging
 
-Burrow's log plugins (`burrow_tauri::log`, registered in this order): `private_log_dir` makes
-`~/Library/Logs/com.philippstracker.daybook/` 0700 and its log file 0600 before anything opens it; the log
-plugin from `log_builder_routing(action_log::TARGET, "Actions")` writes stdout and `Daybook.log`, rotating 3
-files of 5 MiB with local timestamps, and sends records with the target `actions` to `Actions.log` only
-([Action log](#action-log)); `init_logging` sets the level: Info, or `--log-level` for that run; there is no
-setting. Nothing opens before them: the stores open in `after_logging`. A `settings.json` (it held the vault path)
+Burrow's logging (`burrow_tauri::log`): `lib.rs` `run` calls `log::start(level)` once the CLI is parsed, which keeps
+what is logged before the app is built and logs every panic (message, place, thread); the first plugin,
+`log::plugin_with(log_builder_routing(action_log::TARGET, "Actions"), level)`, makes
+`~/Library/Logs/com.philippstracker.daybook/` 0700 and its log file 0600 before anything opens it, writes stdout
+and `Daybook.log`, rotating 3 files of 5 MiB with local timestamps, sends records with the target `actions` to
+`Actions.log` only ([Action log](#action-log)) and writes the records kept since `start`. The level is Info, or
+`--log-level` for that run; there is no setting. Nothing opens before them: the stores open in `after_logging`. A `settings.json` (it held the vault path)
 or `keybindings.json` (the owner's shortcuts, `KeybindingsStore::loaded`) that had to be moved aside
 (`AppState::open`) adds a launch notice each. `open_log_folder` (Help → Open Log Folder) opens the
 folder. Text from `log_frontend_error` (target `frontend`) is cut to 4 KiB on a character boundary and its

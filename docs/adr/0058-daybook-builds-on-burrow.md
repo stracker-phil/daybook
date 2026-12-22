@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-12-06), implemented on Burrow `v0.8.0`; updated for `v0.13.0` (2026-12-17). Follows the family's rule that shared code comes from
+Accepted (2026-12-06), implemented on Burrow `v0.8.0`; updated for `v0.13.0` (2026-12-17) and `v0.14.1` (2026-12-22). Follows the family's rule that shared code comes from
 Burrow by tag, never as a copy (`CLAUDE.md`, the `burrow` plugin's `app-blueprint` skill).
 
 ## Context

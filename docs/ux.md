@@ -186,7 +186,7 @@ inspector each scroll below their titlebar row, with macOS's overlay scrollbars.
   as the toolbar's timer button (`TimeTrackerButton`, also in the board's toolbar) does. ⌃⌘I and the `PanelRight` button
   (`.inspector-toggle`, `aria-pressed`, fixed 8px from the window's lower right corner, transparent, `--text-muted`) show
   and hide it; the state is kept in `ui_state.json` (`inspectorHidden`).
-- **An inactive window** dims like the prototype's: while the window isn't key (`window-blurred` on `<html>`),
+- **An inactive window** dims like the prototype's: while the window isn't key (`data-window-blurred` on `<html>`),
   toolbar titles and buttons, the inspector toggle and the sidebar's content sit at 40%, and the pressed
   inspector tab turns grey (`--text` at 20%).
 - **Unified toolbar** (`Toolbar`, `.toolbar`): every view starts with one 52px row beside the window buttons
@@ -375,7 +375,7 @@ AppKit sizes and looks ([ADR 0026](adr/0026-the-daybook-window-follows-the-proto
 | Segmented control | Burrow's `SegmentedControl` (`.segmented`) | a 22px `--fill-hover` track with 2px padding; segments in `--text`; the pressed one raised on `--raised` with `--shadow-raised`, its label `--text-strong`. The overlay panel has its own (`PanelSegmented`, see [Overlays](#overlays)) |
 | Switch | `.switch` | 32 by 18px, a `--fill-pressed` track, a white `--knob` thumb with `--shadow-raised`; on, the track is the accent |
 | Key cap | Burrow's `KeyCaps` (`.keycaps`, a `.keycap` per key) | the UI font at `--fs-caption`, `--text-muted` on a `--fill-hover` rounded rect; the sidebar and the board's section titles draw one hairline chip per shortcut, as the prototype does. The overlay panel uses outline caps (`PanelKey`, see [Overlays](#overlays)) |
-| Swatches | `AccentSwatches` (`.settings-accent`), Burrow's `AccentRow` in Appearance | 16px circles with a hairline; the chosen one ringed by a shadow; `AccentRow` adds the System swatch first |
+| Swatches | Burrow's `AccentSwatches` (context colours, `ColorField`) and `AccentRow` in Appearance | 16px circles with a hairline; the chosen one ringed by an outline; `AccentRow` adds the System swatch first |
 
 Buttons in a row end with the default button: Cancel, then Save.
 

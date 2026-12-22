@@ -1,29 +1,15 @@
 /** Fields shared by the card-per-item settings pages. */
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
-import { DraftField } from "@burrow/ui";
+import { AccentSwatches, DraftField } from "@burrow/ui";
 import type { Context, ContextColor } from "../../api";
 
 export const CONTEXT_COLORS: ContextColor[] = ["blue", "purple", "pink", "red", "orange", "yellow", "green", "teal", "graphite"];
 
+const CONTEXT_SWATCHES = CONTEXT_COLORS.map((color) => ({ id: color, name: color, background: `var(--context-${color})` }));
+
 /** Colours come from the palette hues in styles/context.css. */
 export function ColorField({ label, value, onChange }: { label: string; value: ContextColor; onChange: (color: ContextColor) => void }) {
-  return (
-    <div className="settings-accent" role="radiogroup" aria-label={label}>
-      {CONTEXT_COLORS.map((color) => (
-        <button
-          key={color}
-          type="button"
-          className="settings-accent__swatch"
-          role="radio"
-          aria-checked={color === value}
-          aria-label={color}
-          title={color}
-          data-context={color}
-          onClick={() => onChange(color)}
-        />
-      ))}
-    </div>
-  );
+  return <AccentSwatches label={label} value={value} hues={CONTEXT_SWATCHES} onChange={onChange} />;
 }
 
 export interface Choice {

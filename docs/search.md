@@ -20,7 +20,8 @@ Links are not indexed; the preview resolves them by name and alias when it opens
 (`commands::settings_saved`): up to 8 readers fill it in batches of 64 notes, and search works meanwhile (the
 overlay shows `Indexing… N notes so far`). A generation counter drops a build for a vault that was left. A
 recursive `burrow_core::watch::FolderWatch` on the vault calls `SearchIndex::update` with the changed paths: a file is
-read again or removed, a new or renamed folder is read, and everything below a path that is gone is removed.
+read again or removed, a new or renamed folder is read, and everything below a path that is gone is removed. When
+FSEvents dropped events (`Changes::Rescan`), the index is built again.
 
 **Numbers** (a vault of about 2,300 notes, release build on Apple Silicon): a full build takes 75 to 115 ms. A query
 scans the notes in memory and takes well under a millisecond.

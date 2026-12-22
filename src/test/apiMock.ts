@@ -1,3 +1,4 @@
+import type { ShortcutEdit } from "@burrow/ui";
 import { createEventHub, mockApi, type MockedApi } from "@burrow/ui/testing";
 import type { api as realApi } from "../api";
 // Must not import the store or "../api" at runtime: they would load the real api module while it is being mocked.
@@ -80,7 +81,7 @@ export function createApiMock(): MockedApi<typeof realApi> {
       return { ...(await mock.getSettings()), ...saved };
     },
     getKeybindings: async () => ({}),
-    setKeybindings: async (bindings: Keybindings) => bindings,
+    keybindingEdit: async (_edit: ShortcutEdit) => ({}),
     getUiState: async () => EMPTY_UI_STATE,
     setUiState: async (ui: UiState) => ui,
     autostartSet: async (enabled: boolean) => enabled,

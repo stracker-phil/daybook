@@ -30,7 +30,7 @@ use crate::action_log::{self, ActionState, ActionTarget, Logged};
 use crate::error::{AppError, AppResult};
 use crate::lock::MutexExt;
 use crate::store::settings::Settings;
-use burrow_core::watch::{FolderWatch, WatchRoot};
+use burrow_core::watch::{Changes, FolderWatch, WatchRoot};
 
 const NO_VAULT: &str = "Choose your vault in Settings first.";
 const WAITS_FOR_NOTE: &str = "Written once today’s note exists";
@@ -73,8 +73,8 @@ pub enum WriteOutcome {
 /// What the listener hears.
 #[derive(Debug, Clone, PartialEq)]
 pub enum NoteEvent {
-    /// Notes in the watched folder changed.
-    Changed(Vec<PathBuf>),
+    /// Notes in the watched folder changed, or (`Changes::Rescan`) any of them may have.
+    Changed(Changes),
     /// Waiting changes or the creating state changed.
     StateChanged,
 }
@@ -349,9 +349,9 @@ impl DailyNotes {
             return;
         };
         let this = Arc::downgrade(self);
-        let started = FolderWatch::start(&[WatchRoot::tree(&folder)], is_note, move |paths| {
+        let started = FolderWatch::start(&[WatchRoot::tree(&folder)], is_note, move |changes| {
             if let Some(this) = this.upgrade() {
-                this.notify(NoteEvent::Changed(paths));
+                this.notify(NoteEvent::Changed(changes));
             }
         });
         match started {

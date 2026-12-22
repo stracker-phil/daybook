@@ -27,7 +27,7 @@ use crate::bus::{ArgChoice, Command, CommandBus, Flags};
 use crate::lock::MutexExt;
 use crate::state::AppState;
 use crate::window;
-use burrow_core::watch::{FolderWatch, WatchRoot};
+use burrow_core::watch::{Changes, FolderWatch, WatchRoot};
 
 /// The overlay view key the page routes on.
 pub const VIEW: &str = "search";
@@ -69,13 +69,19 @@ impl Search {
     fn watch_vault(&self, root: &Path) -> Option<FolderWatch> {
         let index = Arc::clone(&self.index);
         let inside = root.to_path_buf();
+        let vault = root.to_path_buf();
         let accept = move |path: &Path| {
             path.strip_prefix(&inside)
                 .is_ok_and(|relative| !is_hidden(relative))
         };
-        FolderWatch::start(&[WatchRoot::tree(root)], accept, move |paths| {
-            index.update(&paths)
-        })
+        FolderWatch::start(
+            &[WatchRoot::tree(root)],
+            accept,
+            move |changes| match changes {
+                Changes::Paths(paths) => index.update(&paths),
+                Changes::Rescan => index.build(&vault),
+            },
+        )
         .map_err(|e| log::warn!("Can't watch the vault for search: {:?}", e.kind()))
         .ok()
     }

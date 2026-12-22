@@ -1,7 +1,8 @@
 import type { CSSProperties, KeyboardEvent } from "react";
 import { Sparkles, Tag } from "lucide-react";
 import type { DayActivityCard } from "../../api";
-import { AccentDot, accentColor } from "../Accent";
+import { AccentDot } from "@burrow/ui";
+import { accentColor } from "../Accent";
 
 /** A project TimeTracker didn't list draws in graphite. */
 const UNLISTED_COLOR = "graphite";
@@ -28,7 +29,7 @@ export function ActivityCard({ card, onOpen }: { card: DayActivityCard; onOpen: 
       <span className="activity-card-title">{card.title}</span>
       {card.subtitle && (
         <span className="activity-card-subtitle">
-          <AccentDot accent={color} shade={shade} />
+          <AccentDot hue={color} color={accentColor(color, shade)} />
           {card.subtitle}
         </span>
       )}

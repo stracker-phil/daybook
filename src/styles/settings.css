@@ -11,7 +11,7 @@
 .settings-nav__strip { height: calc(var(--toolbar-height) - var(--space-4)); }
 .settings-nav__group { gap: 2px; animation: none; }
 .settings-nav__heading { padding: 0 var(--space-2) 2px; font-size: var(--fs-meta); }
-:root.window-blurred .settings-nav__item[aria-current="page"] { color: var(--text-strong); }
+:root[data-window-blurred] .settings-nav__item[aria-current="page"] { color: var(--text-strong); }
 .settings-nav__row { font-size: var(--fs-meta); }
 .settings-nav__search { appearance: auto; background: var(--fill-hover); }
 .settings-nav__search:focus { box-shadow: inset 0 0 0 1px var(--field-line); }
@@ -201,13 +201,13 @@
 .settings-row:has(.settings-status) .settings-row__text { flex: 1; }
 
 /* An inactive Settings window turns its accent fills grey, as Glaze's controls do. */
-:root.window-blurred .settings__pane :is(input[type="checkbox"]:not(.switch):checked, .switch:checked, .segmented.chips .segmented__btn[aria-pressed="true"]) {
+:root[data-window-blurred] .settings__pane :is(input[type="checkbox"]:not(.switch):checked, .switch:checked, .segmented.chips .segmented__btn[aria-pressed="true"]) {
   background-color: color-mix(in srgb, var(--text) 20%, transparent);
   color: var(--text);
 }
-:root.window-blurred .settings-nav { opacity: 0.6; }
+:root[data-window-blurred] .settings-nav { opacity: 0.6; }
 /* The default button keeps the accent. */
-:root.window-blurred .settings .btn--primary { background: var(--accent); }
+:root[data-window-blurred] .settings .btn--primary { background: var(--accent); }
 /* Rows the search doesn't index (`Unindexed`) keep the card's hairlines with the rows around them. */
 .settings-unindexed { display: contents; }
 .settings-unindexed + .settings-row, .settings-row + .settings-unindexed > .settings-row:first-child { border-top: 1px solid var(--hairline); }

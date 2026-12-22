@@ -145,7 +145,7 @@ and `enabled`, `Radio`, `Info`, `Submenu`, `Separator`); `menu/choices.rs` turns
 Others, Show All, Close Window ⌘Q), File (Command Palette… ⌘K, Search Vault… ⌘F, Journal… ⌘J, Daybook ⌘0,
 Close Window ⌘W), Edit, Window and Help (Show Data Folder, Open Log Folder, README; the sample overlays in
 debug builds). Items run bus commands and are left out while their command is unknown, greyed while it is
-disabled (Burrow's `plan_with`; `menu::refresh` shows the plan through Burrow's `MenuBar`). Their keys are
+disabled (`MenuBar::plan`; `menu::refresh` shows the plan through Burrow's `MenuBar`). Their keys are
 the fixed ones of `menu/command_shortcuts.rs` (`MENU_ITEMS` lists them with the menu that holds each), in
 Settings notation; the owner cannot rebind them. ⌘Q only closes the window in front; quitting is in the
 menu-bar menu. While a shortcut is recorded (`shortcuts_pause`) the plan has `keys_paused`: no item carries

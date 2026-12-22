@@ -1,4 +1,4 @@
-import { setBindingOverrides, toast } from "@burrow/ui";
+import { setBindingOverrides, toast, type ShortcutEdit } from "@burrow/ui";
 import { api, type Keybindings, type Settings } from "../../api";
 import { attempt, fail, refusalOf } from "../requests";
 import type { Slice } from "../store";
@@ -14,7 +14,7 @@ export interface SettingsSlice {
   /** Saves quietly for a Settings field's commit: resolves to Rust's message for a value it refuses, which stays
    *  under the field, or `null` once saved; any other failure is toasted and named under the field too. */
   commitSettings: (patch: Partial<Settings>) => Promise<string | null>;
-  saveKeybindings: (bindings: Keybindings) => Promise<void>;
+  editKeybinding: (edit: ShortcutEdit) => Promise<void>;
   /** Takes shortcut overrides saved in another window (`keybindings_changed`). */
   applyKeybindings: (bindings: Keybindings) => void;
   /** Turns launch at login on or off; resolves whether it is on now, or `null` when it failed (toasted). */
@@ -70,9 +70,9 @@ export const settingsSlice: Slice<SettingsSlice> = {
       setBindingOverrides(bindings);
     },
 
-    async saveKeybindings(bindings) {
+    async editKeybinding(edit) {
       try {
-        const saved = await api.setKeybindings(bindings);
+        const saved = await api.keybindingEdit(edit);
         set({ keybindings: saved });
         setBindingOverrides(saved);
       } catch (e) {

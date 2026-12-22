@@ -21,8 +21,6 @@ html { background: transparent; }
 .mono { font-variant-numeric: tabular-nums; }
 .o2 { color: var(--text-secondary); }
 .o3 { color: var(--text-muted); }
-.spacer { flex: 1; }
-.grow-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dimmed { opacity: 0.55; }
 
 @keyframes fade { from { opacity: 0; } }

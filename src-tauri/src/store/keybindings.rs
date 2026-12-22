@@ -34,11 +34,11 @@ impl KeybindingsStore {
         self.store.overrides()
     }
 
-    /// Replaces all overrides and returns them as saved; unreadable entries are dropped.
-    pub async fn update(&self, bindings: Keybindings) -> AppResult<Keybindings> {
-        // With no defaults known, Burrow keeps every override, `null` included.
+    /// Applies one edit from Settings → Shortcuts in one write and returns the overrides as saved.
+    pub async fn apply(&self, edit: KeyEdit) -> AppResult<Keybindings> {
+        // With no defaults known, Burrow keeps every override, `null` included; Reset drops it.
         self.store
-            .apply_async(KeyEdit::replace(bindings), KeyDefaults::default())
+            .apply_async(edit, KeyDefaults::default())
             .await
             .map_err(AppError::from)?;
         Ok(self.store.overrides())
@@ -63,52 +63,108 @@ mod tests {
         assert_eq!(KeybindingsStore::open(dir.path()).get(), Keybindings::new());
     }
 
-    #[tokio::test]
-    async fn overrides_including_an_unbound_command_survive_a_reopen() {
-        let dir = tempfile::tempdir().unwrap();
-        let bindings = overrides([("note.new", Some("Mod+Shift+K")), ("search.open", None)]);
+    fn set(command: &str, binding: &str, taken_from: &[&str]) -> KeyEdit {
+        serde_json::from_value(serde_json::json!({
+            "action": "set",
+            "command": command,
+            "binding": binding,
+            "takenFrom": taken_from,
+        }))
+        .unwrap()
+    }
 
-        KeybindingsStore::open(dir.path())
-            .update(bindings.clone())
-            .await
-            .unwrap();
+    fn clear(command: &str) -> KeyEdit {
+        serde_json::from_value(serde_json::json!({ "action": "clear", "command": command }))
+            .unwrap()
+    }
 
-        assert_eq!(KeybindingsStore::open(dir.path()).get(), bindings);
+    fn reset(command: &str) -> KeyEdit {
+        serde_json::from_value(
+            serde_json::json!({ "action": "reset", "command": command, "takenFrom": [] }),
+        )
+        .unwrap()
     }
 
     #[tokio::test]
-    async fn update_returns_the_stored_form_and_drops_unreadable_entries() {
+    async fn a_set_stores_the_key_in_the_stored_form_and_survives_a_reopen() {
         let dir = tempfile::tempdir().unwrap();
-        let store = KeybindingsStore::open(dir.path());
 
-        let saved = store
-            .update(overrides([
-                ("note.new", Some("CmdOrCtrl+Shift+K")),
-                ("search.open", Some("")),
-                ("", Some("Mod+J")),
-            ]))
+        let saved = KeybindingsStore::open(dir.path())
+            .apply(set("note.new", "CmdOrCtrl+Shift+K", &[]))
             .await
             .unwrap();
 
         let expected = overrides([("note.new", Some("Mod+Shift+K"))]);
         assert_eq!(saved, expected);
-        assert_eq!(store.get(), expected);
+        assert_eq!(KeybindingsStore::open(dir.path()).get(), expected);
     }
 
     #[tokio::test]
-    async fn update_replaces_all_earlier_overrides() {
+    async fn a_set_with_a_holder_leaves_the_holder_unbound_in_the_same_write() {
+        let dir = tempfile::tempdir().unwrap();
+
+        KeybindingsStore::open(dir.path())
+            .apply(set("note.new", "Mod+Shift+K", &["search.open"]))
+            .await
+            .unwrap();
+
+        assert_eq!(
+            KeybindingsStore::open(dir.path()).get(),
+            overrides([("note.new", Some("Mod+Shift+K")), ("search.open", None)])
+        );
+    }
+
+    #[tokio::test]
+    async fn a_clear_stores_null_for_the_command() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = KeybindingsStore::open(dir.path());
+
+        let saved = store.apply(clear("note.new")).await.unwrap();
+
+        let expected = overrides([("note.new", None)]);
+        assert_eq!(saved, expected);
+        assert_eq!(KeybindingsStore::open(dir.path()).get(), expected);
+    }
+
+    #[tokio::test]
+    async fn a_reset_drops_the_override() {
         let dir = tempfile::tempdir().unwrap();
         let store = KeybindingsStore::open(dir.path());
         store
-            .update(overrides([("note.new", Some("Mod+Shift+K"))]))
+            .apply(set("note.new", "Mod+Shift+K", &[]))
+            .await
+            .unwrap();
+        store
+            .apply(set("search.open", "Mod+Shift+F", &[]))
+            .await
+            .unwrap();
+
+        let saved = store.apply(reset("note.new")).await.unwrap();
+
+        let expected = overrides([("search.open", Some("Mod+Shift+F"))]);
+        assert_eq!(saved, expected);
+        assert_eq!(KeybindingsStore::open(dir.path()).get(), expected);
+    }
+
+    #[tokio::test]
+    async fn an_edit_keeps_the_overrides_of_other_commands() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = KeybindingsStore::open(dir.path());
+        store
+            .apply(set("note.new", "Mod+Shift+K", &[]))
             .await
             .unwrap();
 
         let saved = store
-            .update(overrides([("search.open", Some("Mod+Shift+F"))]))
+            .apply(set("search.open", "Mod+Shift+F", &[]))
             .await
             .unwrap();
 
-        assert_eq!(saved, overrides([("search.open", Some("Mod+Shift+F"))]));
+        let expected = overrides([
+            ("note.new", Some("Mod+Shift+K")),
+            ("search.open", Some("Mod+Shift+F")),
+        ]);
+        assert_eq!(saved, expected);
+        assert_eq!(KeybindingsStore::open(dir.path()).get(), expected);
     }
 }

@@ -19,7 +19,7 @@
     "release": "scripts/release.sh"
   },
   "dependencies": {
-    "@burrow/ui": "github:stracker-phil/burrow#v0.13.0",
+    "@burrow/ui": "github:stracker-phil/burrow#v0.14.1",
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.1",
     "@codemirror/lang-markdown": "^6.5.2",
@@ -28,7 +28,7 @@
     "@codemirror/view": "^6.43.15",
     "@lezer/highlight": "^1.2.5",
     "@tauri-apps/api": "^2",
-    "lucide-react": "^1.57.0",
+    "lucide-react": "^1.95.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-markdown": "10.1.0",

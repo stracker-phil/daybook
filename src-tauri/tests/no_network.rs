@@ -1,5 +1,5 @@
 //! Daybook's network decision (ADR 0020) as a test: the only network crate is `reqwest` (`net.rs`, to the
-//! hosts in `net::HOSTS`) with the hyper stack it pulls in. The local HTTP API (`http_api`) is Daybook's own
+//! hosts in `net::HOSTS`) with the hyper stack and the TLS (rustls) it pulls in. The local HTTP API (`http_api`) is Daybook's own
 //! server on tokio's `TcpListener`, so no server crate is allowed: one would fail here.
 
 use std::path::{Path, PathBuf};
@@ -36,6 +36,6 @@ fn reqwest_is_the_only_declared_network_dependency() {
 fn only_the_reqwest_stack_resolves_into_the_dependency_tree() {
     assert_eq!(
         resolved_network_crates_with(&manifest(), EXTRA_CRATES).unwrap(),
-        ["reqwest", "hyper", "hyper-util"]
+        ["reqwest", "hyper", "rustls", "hyper-util"]
     );
 }

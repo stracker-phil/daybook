@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import type { LinkedProject, Project, TimeTrackerProjects, TtProject } from "../../api";
-import { AccentDot } from "../Accent";
+import { AccentDot } from "@burrow/ui";
+import { accentColor } from "../Accent";
 import { LinkAdder, linkChoices } from "./LinkAdder";
 import { openTimeTracker, type TimeTrackerProjectsResult } from "./useTimeTracker";
 
@@ -46,7 +47,7 @@ export function TimeTrackerProjectsField({ project, projects, timetracker, onCha
             const gone = listedNow && !found;
             return (
               <li key={entry.id}>
-                {found && <AccentDot accent={found.color} shade={found.shade} />}
+                {found && <AccentDot hue={found.color} color={accentColor(found.color, found.shade)} />}
                 <ProjectLabel name={found?.name ?? entry.name} client={found?.client ?? null} />
                 {found?.archived && <span className="o3 launcher-note">(archived)</span>}
                 {gone && <span className="o3 launcher-note">Not in TimeTracker anymore</span>}
@@ -84,7 +85,7 @@ export function TimeTrackerProjectsField({ project, projects, timetracker, onCha
             const owner = ownerOf(entry.id);
             return (
               <>
-                <AccentDot accent={entry.color} shade={entry.shade} />
+                <AccentDot hue={entry.color} color={accentColor(entry.color, entry.shade)} />
                 <ProjectLabel name={entry.name} client={entry.client} />
                 {owner && <span className="o3 launcher-note">also in {owner}</span>}
               </>

@@ -1,6 +1,7 @@
 //! The core Tauri commands: settings, keybindings and UI state, and the small OS helpers (links,
 //! folders, the log folder) the page calls.
 
+use burrow_core::keybindings::KeyEdit;
 use burrow_core::log_text::sanitize_log_text;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
@@ -124,12 +125,12 @@ pub fn get_keybindings(state: State<'_, AppState>) -> Keybindings {
 }
 
 #[tauri::command]
-pub async fn set_keybindings(
+pub async fn keybinding_edit(
     app: AppHandle,
     state: State<'_, AppState>,
-    bindings: Keybindings,
+    edit: KeyEdit,
 ) -> AppResult<Keybindings> {
-    let saved = state.keybindings.update(bindings).await?;
+    let saved = state.keybindings.apply(edit).await?;
     if let Err(e) = app.emit(KEYBINDINGS_CHANGED_EVENT, &saved) {
         log::warn!("Couldn't announce the saved shortcuts: {e}");
     }

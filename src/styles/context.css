@@ -1,15 +1,27 @@
 /* A context's colour as `--context` (text, dots, pills) and `--context-tint` (selection, highlights), on any element
    with `data-context`; the root carries the current context's, and the sidebar takes it in its own tone. Built from
    the palettes' hues, so each scheme keeps its contrast (docs/ux.md, Context colours). */
-[data-context="blue"], [data-context="blue"] .sidebar { --context: var(--accent-hue-blue); }
-[data-context="purple"], [data-context="purple"] .sidebar { --context: var(--accent-hue-purple); }
-[data-context="pink"], [data-context="pink"] .sidebar { --context: var(--accent-hue-magenta); }
-[data-context="red"], [data-context="red"] .sidebar { --context: var(--accent-hue-red); }
-[data-context="orange"], [data-context="orange"] .sidebar { --context: var(--accent-hue-orange); }
-[data-context="yellow"], [data-context="yellow"] .sidebar { --context: var(--accent-hue-gold); }
-[data-context="green"], [data-context="green"] .sidebar { --context: var(--a-green); }
-[data-context="teal"], [data-context="teal"] .sidebar { --context: var(--accent-hue-teal); }
-[data-context="graphite"], [data-context="graphite"] .sidebar { --context: var(--accent-hue-graphite); }
+/* Each context colour as a token where the palettes set the hues (a swatch reads it without `data-context`). */
+[data-scheme], .sidebar {
+  --context-blue: var(--accent-hue-blue);
+  --context-purple: var(--accent-hue-purple);
+  --context-pink: var(--accent-hue-magenta);
+  --context-red: var(--accent-hue-red);
+  --context-orange: var(--accent-hue-orange);
+  --context-yellow: var(--accent-hue-gold);
+  --context-green: var(--a-green);
+  --context-teal: var(--accent-hue-teal);
+  --context-graphite: var(--accent-hue-graphite);
+}
+[data-context="blue"], [data-context="blue"] .sidebar { --context: var(--context-blue); }
+[data-context="purple"], [data-context="purple"] .sidebar { --context: var(--context-purple); }
+[data-context="pink"], [data-context="pink"] .sidebar { --context: var(--context-pink); }
+[data-context="red"], [data-context="red"] .sidebar { --context: var(--context-red); }
+[data-context="orange"], [data-context="orange"] .sidebar { --context: var(--context-orange); }
+[data-context="yellow"], [data-context="yellow"] .sidebar { --context: var(--context-yellow); }
+[data-context="green"], [data-context="green"] .sidebar { --context: var(--context-green); }
+[data-context="teal"], [data-context="teal"] .sidebar { --context: var(--context-teal); }
+[data-context="graphite"], [data-context="graphite"] .sidebar { --context: var(--context-graphite); }
 /* `--context-text` caps the lightness like `--accent-text`, so yellow stays readable on light surfaces; `--on-context`
    is the mark on a context fill: white as macOS draws checkboxes, near-black only on yellow. */
 [data-context], [data-context] .sidebar {

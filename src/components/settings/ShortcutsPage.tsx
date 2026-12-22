@@ -1,8 +1,8 @@
-import { bindingHolders, ShortcutsPage as BurrowShortcutsPage, useApiResult, usePageCommands, type ShortcutItem } from "@burrow/ui";
+import { bindingHolders, ShortcutsPage as BurrowShortcutsPage, useApiResult, usePageCommands, type ShortcutEdit, type ShortcutItem } from "@burrow/ui";
 import { api } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { useStore } from "../../state/store";
-import { globalAction, globalGroup, holdersIn, menuGroups, windowGroups, withHotkey, withKeybinding } from "./shortcutRows";
+import { globalAction, globalGroup, holdersIn, menuGroups, windowGroups, withHotkey } from "./shortcutRows";
 
 /** Global shortcuts and the menu's keys would take the keys being recorded. */
 const pauseShortcuts = (recording: boolean) => void api.shortcutsPause(recording).catch(() => {});
@@ -12,17 +12,23 @@ const pauseShortcuts = (recording: boolean) => void api.shortcutsPause(recording
 export function ShortcutsPage({ s, set }: SettingsPageProps) {
   const overview = useApiResult("shortcuts", api.shortcutOverview).data;
   const overrides = useStore((state) => state.keybindings);
-  const saveKeybindings = useStore((state) => state.saveKeybindings);
+  const editKeybinding = useStore((state) => state.editKeybinding);
   const commands = usePageCommands();
   const hotkeys = overview ? globalGroup(overview, s.hotkeys) : null;
   const groups = [...(overview && hotkeys ? [hotkeys, ...menuGroups(overview.menu)] : []), ...windowGroups(commands, overrides)];
 
   const holders = (item: ShortcutItem, binding: string) =>
     globalAction(item.id) !== null ? holdersIn(hotkeys?.rows ?? [], item, binding) : bindingHolders(item.id, binding, overrides);
-  const change = (item: ShortcutItem, binding: string | null, takenFrom: string[]) => {
+  const change = (edit: ShortcutEdit, item: ShortcutItem) => {
     const action = globalAction(item.id);
-    if (action !== null) set({ hotkeys: withHotkey(s.hotkeys, action, binding, takenFrom) });
-    else void saveKeybindings(withKeybinding(overrides, item.id, binding, takenFrom));
+    if (action === null) {
+      void editKeybinding(edit);
+    } else if (edit.action === "clear") {
+      set({ hotkeys: withHotkey(s.hotkeys, action, null, []) });
+    } else {
+      const binding = edit.action === "set" ? edit.binding : item.defaultBinding;
+      set({ hotkeys: withHotkey(s.hotkeys, action, binding, edit.takenFrom) });
+    }
   };
   return <BurrowShortcutsPage groups={groups} holders={holders} onChange={change} onRecordingChange={pauseShortcuts} />;
 }

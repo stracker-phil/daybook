@@ -231,32 +231,38 @@ describe("ShortcutsPage", () => {
         expect(screen.queryByRole("button", { name: "Reset Toggle sidebar" })).not.toBeInTheDocument();
       });
 
-      it("drops the override by saving no entry", async () => {
+      it("sends a reset edit for the command", async () => {
         await renderPage({}, {}, { "sidebar.toggle": "Mod+Shift+J" });
         await userEvent.click(screen.getByRole("button", { name: "Reset Toggle sidebar" }));
-        expect(mocked.setKeybindings).toHaveBeenLastCalledWith({});
+        expect(mocked.keybindingEdit).toHaveBeenLastCalledWith(expect.objectContaining({ action: "reset", command: "sidebar.toggle" }));
       });
 
       it("disappears after the default key is recorded again", async () => {
         await renderPage({}, {}, { "sidebar.toggle": "Mod+Shift+J" });
         await userEvent.click(field("Toggle sidebar"));
         await userEvent.keyboard("{Meta>}{Control>}s{/Control}{/Meta}");
-        expect(mocked.setKeybindings).toHaveBeenLastCalledWith({});
+        expect(mocked.keybindingEdit).toHaveBeenLastCalledWith(expect.objectContaining({ command: "sidebar.toggle" }));
         await vi.waitFor(() => expect(screen.queryByRole("button", { name: "Reset Toggle sidebar" })).not.toBeInTheDocument());
       });
     });
 
-    it("saves a recorded key in stored notation", async () => {
+    it("sends a set edit with the recorded key in stored notation", async () => {
       await renderPage();
       await userEvent.click(field("Toggle sidebar"));
       await userEvent.keyboard("{Meta>}{Shift>}j{/Shift}{/Meta}");
-      expect(mocked.setKeybindings).toHaveBeenLastCalledWith({ "sidebar.toggle": "Mod+Shift+J" });
+      expect(mocked.keybindingEdit).toHaveBeenLastCalledWith(expect.objectContaining({ action: "set", command: "sidebar.toggle", binding: "Mod+Shift+J" }));
     });
 
-    it("saves a null override when Remove clears a key", async () => {
+    it("sends a clear edit when Remove clears a key", async () => {
       await renderPage();
       await userEvent.click(screen.getByRole("button", { name: "Remove shortcut for Toggle sidebar" }));
-      expect(mocked.setKeybindings).toHaveBeenLastCalledWith({ "sidebar.toggle": null });
+      expect(mocked.keybindingEdit).toHaveBeenLastCalledWith({ action: "clear", command: "sidebar.toggle" });
+    });
+
+    it("leaves the global shortcuts untouched when a window key is edited", async () => {
+      await renderPage();
+      await userEvent.click(screen.getByRole("button", { name: "Remove shortcut for Toggle sidebar" }));
+      expect(mocked.updateSettings).not.toHaveBeenCalled();
     });
 
     describe("a key another command in an overlapping scope holds", () => {
@@ -270,22 +276,22 @@ describe("ShortcutsPage", () => {
         await recordZoomInKeyOnSidebar();
         const sheet = await screen.findByRole("alertdialog", { name: "⌘= is used by “Larger text”" });
         expect(within(sheet).getByRole("button", { name: "Reassign" })).toBeInTheDocument();
-        expect(mocked.setKeybindings).not.toHaveBeenCalled();
+        expect(mocked.keybindingEdit).not.toHaveBeenCalled();
       });
 
-      it("saves the new key and clears the other command in one save when reassigned", async () => {
+      it("sends one set edit that takes the key from the other command when reassigned", async () => {
         await renderPage();
         await recordZoomInKeyOnSidebar();
         await userEvent.click(await screen.findByRole("button", { name: "Reassign" }));
-        await vi.waitFor(() => expect(mocked.setKeybindings).toHaveBeenCalledTimes(1));
-        expect(mocked.setKeybindings).toHaveBeenLastCalledWith({ "sidebar.toggle": "Mod+=", "zoom.in": null });
+        await vi.waitFor(() => expect(mocked.keybindingEdit).toHaveBeenCalledTimes(1));
+        expect(mocked.keybindingEdit).toHaveBeenLastCalledWith({ action: "set", command: "sidebar.toggle", binding: "Mod+=", takenFrom: ["zoom.in"] });
       });
 
       it("saves nothing when cancelled", async () => {
         await renderPage();
         await recordZoomInKeyOnSidebar();
         await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
-        expect(mocked.setKeybindings).not.toHaveBeenCalled();
+        expect(mocked.keybindingEdit).not.toHaveBeenCalled();
         expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
       });
     });

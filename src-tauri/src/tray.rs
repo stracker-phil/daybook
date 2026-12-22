@@ -5,7 +5,7 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use burrow_tauri::menu::{KeyOverrides, MenuBar, plan};
+use burrow_tauri::menu::MenuBar;
 use chrono::Local;
 use tauri::image::Image;
 use tauri::menu::{
@@ -86,11 +86,9 @@ pub fn refresh(app: &AppHandle) {
     let title = menu_bar_title(&state, Local::now().naive_local());
     let entries = entries(app, &state);
     let commands = app.state::<bus::Commands>();
-    let menu = plan(
-        &[tray_spec(&entries)],
-        &commands.available(app),
-        &KeyOverrides::new(),
-    );
+    let menu = shown
+        .bar
+        .plan(&[tray_spec(&entries)], &commands.available(app));
     shown.bar.show(app, menu_turn, menu);
     crate::menu::refresh(app);
     let handle = app.clone();

@@ -12,16 +12,14 @@ mod prune;
 mod title;
 pub mod tray_spec;
 
-use burrow_tauri::menu::{
-    Entry, Item, KeyOverrides, MenuBar, MenuSpec, Native, PlanOptions, plan_with,
-};
+use burrow_tauri::menu::{Entry, Item, MenuBar, MenuSpec, Native};
 use tauri::{AppHandle, Manager};
 
 use self::command_shortcuts::{
     CLOSE, CLOSE_WITH_Q, DAYBOOK, JOURNAL, MenuKey, PALETTE, SEARCH, SETTINGS,
 };
 use crate::usage::Via;
-use crate::{bus, shortcuts, tray};
+use crate::{bus, tray};
 
 fn keyed(label: &str, key: &MenuKey) -> Entry {
     Item::new(label, key.command).key(key.shortcut).into()
@@ -97,18 +95,15 @@ pub fn menus() -> Vec<MenuSpec> {
 }
 
 /// Brings the app menu up to the bus's enabled states, in place unless its items or keys changed. While
-/// Settings records a shortcut (`shortcuts::paused`) its keys rest and macOS's own items are left out.
+/// Settings records a shortcut (`MenuBar::pause_keys`) its keys rest and macOS's own items are left out.
 /// Any thread: `MenuBar` makes the native calls on the main thread.
 pub fn refresh(app: &AppHandle) {
     let bar = app.state::<MenuBar>();
     let turn = bar.begin();
     let registry = app.state::<bus::Commands>();
     let commands = registry.available(app);
-    let options = PlanOptions {
-        keys_paused: shortcuts::paused(app),
-    };
     // The app menu's keys are fixed (`command_shortcuts`); the owner binds only global shortcuts.
-    let plan = plan_with(&menus(), &commands, &KeyOverrides::new(), options);
+    let plan = bar.plan(&menus(), &commands);
     bar.show(app, turn, plan);
 }
 
@@ -132,7 +127,9 @@ mod tests {
     use std::collections::BTreeSet;
 
     use burrow_core::bus::CommandStatus;
-    use burrow_tauri::menu::{Plan, PlannedEntry, PlannedItem};
+    use burrow_tauri::menu::{
+        KeyOverrides, Plan, PlanOptions, PlannedEntry, PlannedItem, plan_with,
+    };
 
     use super::*;
     use crate::APP_NAME;
