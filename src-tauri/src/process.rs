@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use burrow_core::process::Run;
 pub use burrow_core::process::{
-    Output, RunError, find_tool, is_executable, path_with_tools, user_tool_folders,
+    Output, RunError, find_tool, is_executable, path_with_tools, stop_all, user_tool_folders,
 };
 
 pub fn run(program: &Path, args: &[String], timeout: Duration) -> Result<Output, RunError> {

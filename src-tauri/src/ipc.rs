@@ -1,6 +1,5 @@
 //! The messages a second `daybook` process sends the running app, and their answers.
 
-use std::fmt;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -68,33 +67,11 @@ impl IpcMessage {
 }
 
 /// Why a request failed, as its sender sees it.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
-pub struct IpcError {
-    pub kind: ErrorKind,
-    pub message: String,
-}
+pub type IpcError = burrow_core::remote::IpcError<ErrorKind>;
 
-impl IpcError {
-    pub fn new(kind: ErrorKind, message: impl Into<String>) -> Self {
-        Self {
-            kind,
-            message: message.into(),
-        }
-    }
-
-    /// The answer to a line that is no message this build knows.
-    pub fn unknown_request() -> Self {
-        Self::new(
-            ErrorKind::InvalidInput,
-            "The running Daybook does not know this request; it may be older than this command",
-        )
-    }
-}
-
-impl fmt::Display for IpcError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.message)
-    }
+/// The answer to a line that is no message this build knows.
+pub fn unknown_request() -> IpcError {
+    IpcError::unknown_request(ErrorKind::InvalidInput, "Daybook")
 }
 
 impl From<AppError> for IpcError {
@@ -198,7 +175,7 @@ mod tests {
         }
 
         fn malformed(&self) -> IpcError {
-            IpcError::unknown_request()
+            unknown_request()
         }
     }
 
@@ -307,7 +284,7 @@ mod tests {
                 "id": "7",
                 "ok": false,
                 "result": null,
-                "error": { "kind": "invalid_input", "message": "failed: x" }
+                "error": { "kind": "invalidInput", "message": "failed: x" }
             })
         );
     }
@@ -325,10 +302,10 @@ mod tests {
                 "id": "",
                 "ok": false,
                 "result": null,
-                "error": serde_json::to_value(IpcError::unknown_request()).unwrap()
+                "error": serde_json::to_value(unknown_request()).unwrap()
             })
         );
-        assert_eq!(IpcError::unknown_request().kind, ErrorKind::InvalidInput);
+        assert_eq!(unknown_request().kind, ErrorKind::InvalidInput);
 
         ask(&served.socket, IpcMessage::Hide).await.unwrap();
         assert_eq!(served.seen.recv().await, Some(IpcMessage::Hide));
@@ -351,7 +328,7 @@ mod tests {
                 "id": "7",
                 "ok": false,
                 "result": null,
-                "error": { "kind": "invalid_input", "message": IpcError::unknown_request().message }
+                "error": { "kind": "invalidInput", "message": unknown_request().message }
             })
         );
 

@@ -9,7 +9,7 @@ import { useActivityKeys } from "./useActivityKeys";
 import { useCheckInTimeout } from "./useCheckInTimeout";
 
 const MAX_VISIBLE = 8;
-const TT_FAILURES: Partial<Record<ErrorKind, TtState>> = { timetracker_not_running: "notRunning", timetracker_missing: "missing" };
+const TT_FAILURES: Partial<Record<ErrorKind, TtState>> = { timetrackerNotRunning: "notRunning", timetrackerMissing: "missing" };
 
 /** TimeTracker's state and its timer, kept current by `timer_changed`; the session's state until the first answer. */
 function useTracking(initial: TtState) {

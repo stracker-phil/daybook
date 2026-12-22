@@ -78,7 +78,7 @@ fn app_word(app: &AppHandle, word: AppWord, json: bool) -> CliReply {
             CliReply::default()
         }
         AppWord::Quit => {
-            remote::quit_after_reply(app.clone());
+            burrow_tauri::remote::quit_after_reply(app.clone());
             CliReply::default()
         }
         AppWord::Report => report_reply(app, json),

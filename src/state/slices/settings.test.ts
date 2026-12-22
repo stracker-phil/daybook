@@ -40,7 +40,7 @@ describe("settings slice", () => {
     });
 
     it("resolves the field's message without a toast when Rust refuses one value", async () => {
-      mocked.updateSettings.mockRejectedValue({ kind: "invalid_input", message: "Invalid value", field: { path: "api.port", message: "Enter a port from 1024 to 65535." } });
+      mocked.updateSettings.mockRejectedValue({ kind: "invalidInput", message: "Invalid value", field: { path: "api.port", message: "Enter a port from 1024 to 65535." } });
 
       await expect(useStore.getState().commitSettings({ accent: "teal" })).resolves.toBe("Enter a port from 1024 to 65535.");
 

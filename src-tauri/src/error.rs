@@ -2,6 +2,7 @@
 
 use burrow_core::bus::BusError;
 use burrow_core::error::ErrorClass;
+use burrow_core::error_json::{ErrorJson, FieldJson};
 use burrow_core::json_file::SaveError;
 use burrow_core::keybindings::KeyError;
 use burrow_core::process::RunError;
@@ -65,38 +66,19 @@ impl AppError {
 
 impl Serialize for AppError {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        ErrorJson {
-            kind: self.kind(),
-            message: self.to_string(),
-            field: self.field(),
-        }
-        .serialize(serializer)
+        ErrorJson::new(self.kind(), self.to_string(), self.field()).serialize(serializer)
     }
 }
 
-/// The JSON shape of an `AppError`.
-#[derive(Serialize, TS)]
+/// The page's name for an `AppError`'s JSON shape.
+#[derive(TS)]
 #[ts(export, export_to = "src/api/types.gen.ts", rename = "AppError")]
-struct ErrorJson<'a> {
-    kind: ErrorKind,
-    message: String,
-    /// The form field the error is about (`InvalidField` only).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    field: Option<FieldJson<'a>>,
-}
-
-/// `message` is the error's message without the `` `path`: `` prefix.
-#[derive(Serialize, TS, Debug, PartialEq, Eq)]
-#[ts(export, export_to = "src/api/types.gen.ts", rename = "AppErrorField")]
-pub struct FieldJson<'a> {
-    pub path: &'a str,
-    pub message: &'a str,
-}
+#[allow(dead_code, reason = "exists only for its TypeScript export")]
+struct AppErrorType(ErrorJson<'static, ErrorKind>);
 
 #[derive(Serialize, Deserialize, TS, Debug, Clone, Copy, PartialEq, Eq)]
 #[ts(export, export_to = "src/api/types.gen.ts")]
-#[serde(rename_all = "snake_case")]
+#[serde(rename_all = "camelCase")]
 pub enum ErrorKind {
     Io,
     InvalidInput,
@@ -160,7 +142,15 @@ mod tests {
     fn serializes_kind_and_message() {
         assert_eq!(
             serde_json::to_value(AppError::NotFound("Note 3".into())).unwrap(),
-            json!({ "kind": "not_found", "message": "Note 3" })
+            json!({ "kind": "notFound", "message": "Note 3" })
+        );
+    }
+
+    #[test]
+    fn timetracker_not_running_serializes_with_a_camel_case_kind() {
+        assert_eq!(
+            serde_json::to_value(AppError::TimeTrackerNotRunning("Start it".into())).unwrap(),
+            json!({ "kind": "timetrackerNotRunning", "message": "Start it" })
         );
     }
 
@@ -173,7 +163,7 @@ mod tests {
         assert_eq!(
             serde_json::to_value(&err).unwrap(),
             json!({
-                "kind": "invalid_input",
+                "kind": "invalidInput",
                 "message": "`appearance.accent`: must be a hue",
                 "field": { "path": "appearance.accent", "message": "must be a hue" }
             })

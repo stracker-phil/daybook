@@ -321,7 +321,7 @@ describe("LinksView", () => {
 
     it.each([
       ["its message", { kind: "io", message: "Disk full" }, "Disk full"],
-      ["the message of the field it is about", { kind: "invalid_input", message: "Invalid link", field: { path: "target", message: "Not a valid URL" } }, "Not a valid URL"],
+      ["the message of the field it is about", { kind: "invalidInput", message: "Invalid link", field: { path: "target", message: "Not a valid URL" } }, "Not a valid URL"],
     ])("shows %s when the edit is refused, and keeps the form with what was typed", async (_, failure, shown) => {
       mocked.linksReplace.mockRejectedValue(failure);
       await renderView([BOARD]);

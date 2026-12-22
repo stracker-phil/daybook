@@ -198,7 +198,7 @@ mod tests {
         assert_eq!(reply.stderr, "");
         assert_eq!(
             stdout_json(&reply),
-            json!({ "kind": "invalid_input", "message": "0 to 100" })
+            json!({ "kind": "invalidInput", "message": "0 to 100" })
         );
     }
 
@@ -217,7 +217,7 @@ mod tests {
         assert_eq!(reply.code, 1);
         assert_eq!(
             stdout_json(&reply),
-            json!({ "kind": "not_found", "message": "Unknown command “x”." })
+            json!({ "kind": "notFound", "message": "Unknown command “x”." })
         );
     }
 

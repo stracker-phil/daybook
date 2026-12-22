@@ -4,7 +4,7 @@
 notes; it never edits a note as a document and never touches frontmatter
 ([ADR 0015](adr/0015-one-write-path-into-the-vault.md)). Every write into the vault goes through
 `vault::writer::NoteWriter::edit_note`. The vault is `settings.vault.path`; without one every vault call fails
-with `invalid_input` ("Choose your vault in Settings first.").
+with `invalidInput` ("Choose your vault in Settings first.").
 
 | File | Holds |
 |---|---|
@@ -109,7 +109,7 @@ with `1/3` or `Done`) and the reminder rule of each group (due while its `timing
 | Command | Arguments | Returns |
 |---|---|---|
 | `journal_info` | – | `JournalInfo`: today's groups with their answers, `noteExists` (`JournalView` reads it through `useApiResult` on open, `note_changed` and `settings_changed`; the latest read wins) |
-| `journal_save` | `group`, `answers` | –; writes `NoteOp::JournalGroup` through the writer (waits for the note when it doesn't exist); `not_found` for an unknown group, `invalid_input` past 50 answers or entries or 20,000 characters |
+| `journal_save` | `group`, `answers` | –; writes `NoteOp::JournalGroup` through the writer (waits for the note when it doesn't exist); `notFound` for an unknown group, `invalidInput` past 50 answers or entries or 20,000 characters |
 
 ## The writer
 
@@ -126,7 +126,7 @@ with `1/3` or `Done`) and the reminder rule of each group (due while its `timing
    was; a failed write removes the temp file.
 
 It returns whether the file changed. `WriteError::Edit` (the op can't apply) and `OutsideVault` become
-`invalid_input` for the page, `Io` becomes `io`.
+`invalidInput` for the page, `Io` becomes `io`.
 
 ## Today's note and waiting changes
 
@@ -231,13 +231,13 @@ around it.
 
 | Command | Args | Returns | Errors |
 |---|---|---|---|
-| `daily_note_open` | `day: string \| null` (`YYYY-MM-DD`, default today), `heading: string \| null` | – (opens the note in Obsidian through `obsidian://open`, at `heading` when given; today's missing note is created instead) | `invalid_input` (no vault, not a day), `not_found` (no note that day), `io` |
-| `todo_open` | `file` (vault-relative) | – (opens the todo's note in Obsidian) | `invalid_input` (no vault, outside the vault), `io` |
-| `todo_complete` | `file`, `line`, `text` | – (ticks the todo, [Open todos](#open-todos)) | `invalid_input` (no vault, not a daily note, the line changed: `TODO_CHANGED`), `io` |
-| `quick_notes_list` | `query` | `QuickNoteTopics`: the picker's rows, whether today has any topic, the notes heading | `invalid_input` (no vault), `io` |
-| `quick_notes_open` | `topic: NoteSectionRef`, `create: bool` | – (closes the picker, writes a new topic, opens the editor on it) | `invalid_input` (bad topic) |
-| `quick_note_get` | – | `QuickNote \| null`: the editor's topic and its text | `invalid_input`, `io` |
-| `quick_note_save` | `topic`, `newTitle` (empty keeps it), `body`, `base` | `QuickNoteSaved`: `saved { topic, body, nested }` (its heading and text as stored; `nested` when headings moved below the topic) or `changed { note }` | `invalid_input` (bad topic or title, over 200 000 characters, no vault), `io` |
+| `daily_note_open` | `day: string \| null` (`YYYY-MM-DD`, default today), `heading: string \| null` | – (opens the note in Obsidian through `obsidian://open`, at `heading` when given; today's missing note is created instead) | `invalidInput` (no vault, not a day), `notFound` (no note that day), `io` |
+| `todo_open` | `file` (vault-relative) | – (opens the todo's note in Obsidian) | `invalidInput` (no vault, outside the vault), `io` |
+| `todo_complete` | `file`, `line`, `text` | – (ticks the todo, [Open todos](#open-todos)) | `invalidInput` (no vault, not a daily note, the line changed: `TODO_CHANGED`), `io` |
+| `quick_notes_list` | `query` | `QuickNoteTopics`: the picker's rows, whether today has any topic, the notes heading | `invalidInput` (no vault), `io` |
+| `quick_notes_open` | `topic: NoteSectionRef`, `create: bool` | – (closes the picker, writes a new topic, opens the editor on it) | `invalidInput` (bad topic) |
+| `quick_note_get` | – | `QuickNote \| null`: the editor's topic and its text | `invalidInput`, `io` |
+| `quick_note_save` | `topic`, `newTitle` (empty keeps it), `body`, `base` | `QuickNoteSaved`: `saved { topic, body, nested }` (its heading and text as stored; `nested` when headings moved below the topic) or `changed { note }` | `invalidInput` (bad topic or title, over 200 000 characters, no vault), `io` |
 | `quick_notes_close` | – | – (hides the editor, keeping its frame) | – |
 | `quick_notes_presentation` | – | `QuickNotePresentation { presenting }` (the event `quick_note_presentation` carries the same on every change; [windows.md](windows.md#quick-notes-editor)) | – |
 | `vault_info` | – | `VaultInfo` (`DailyNotes::info`, for Settings → Connections → Vault): the `DailyNoteFormat` in use (`null` without a vault), today's note path and whether it exists, the Obsidian CLI's path | – |

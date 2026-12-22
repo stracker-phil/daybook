@@ -743,7 +743,7 @@ describe("ActivityView", () => {
 
   describe("errors", () => {
     it("shows that TimeTracker isn't running after a refused submit and keeps the note and the pick", async () => {
-      mocked.activitySubmit.mockRejectedValueOnce(rejection("timetracker_not_running", "not running"));
+      mocked.activitySubmit.mockRejectedValueOnce(rejection("timetrackerNotRunning", "not running"));
       await renderView();
       await keys("{Alt>}2{/Alt}");
       await userEvent.clear(input());
@@ -774,7 +774,7 @@ describe("ActivityView", () => {
     });
 
     it("points to Settings when TimeTracker isn't installed", async () => {
-      mocked.activitySubmit.mockRejectedValueOnce(rejection("timetracker_missing", "missing"));
+      mocked.activitySubmit.mockRejectedValueOnce(rejection("timetrackerMissing", "missing"));
       await renderView();
       await keys("{Enter}");
       expect(await screen.findByText("TimeTracker isn't installed (Settings → Connections → TimeTracker).")).toBeInTheDocument();

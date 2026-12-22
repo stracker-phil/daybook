@@ -63,8 +63,8 @@ These rules hold everywhere in the code. Keep them when you change things.
    (`src/test/boundary.test.ts`) enforces it.
 3. **Errors are data** ([ADR 0003](adr/0003-errors-as-kinds.md)). Every command returns
    `Result<T, AppError>`, serialized as `{ kind, message, field? }` (`ErrorJson` in `error.rs`) with the kinds
-   `io`, `invalid_input`, `not_found`, `network`, `cancelled` and `timetracker_not_running`,
-   `timetracker_refused`, `timetracker_missing`. The UI branches on `kind` only.
+   `io`, `invalidInput`, `notFound`, `network`, `cancelled` and `timetrackerNotRunning`,
+   `timetrackerRefused`, `timetrackerMissing`. The UI branches on `kind` only.
 4. **Types are generated** ([ADR 0004](adr/0004-generated-ipc-types.md)). Every type crossing IPC derives
    `ts_rs::TS` and exports to `src/api/types.gen.ts` (camelCase). `bun run types` regenerates it;
    `bun run lint` fails on drift. Never edit the generated file.

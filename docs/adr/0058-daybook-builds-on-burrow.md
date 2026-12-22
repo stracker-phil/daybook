@@ -46,6 +46,11 @@ What stays Daybook's, and why:
   `MenuBar::tray` (`MenuSpec::flat`, `menu/tray_spec.rs`); the menu-bar title, which Burrow does not set, and
   the rail's right-click menu (`tray::context_menu`, a one-off native menu Burrow cannot build from a plan)
   stay Daybook's.
+- **The launch queue and the run-loop arms** (`launch.rs`, `app.rs`). Daybook holds launch notices while
+  `AppState` opens, before an `AppHandle` exists, so it keeps Burrow's `LaunchQueue` itself instead of
+  `PageLaunches`, which delivers through a handle. A Dock click shows the window through `window::show_main`
+  (pointer screen, Dock icon, usage record), which `run_event`'s `MainWindow::show` doesn't do; the exit arm
+  adds Daybook's work and `process::stop_all`.
 - **Smaller helpers without a Burrow module:** the notification settings (`notify/`, ADR 0057), the local
   HTTP API (`http_api/`, ADR 0021), the global-hotkey notation at the recorder (`lib/shortcuts.ts`
   `storedBinding`, `settingsShortcut`) and the standard menus' keys it checks against, and the rail.

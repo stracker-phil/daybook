@@ -2,7 +2,7 @@
 //! folders, the log folder) the page calls.
 
 use burrow_core::keybindings::KeyEdit;
-use burrow_core::log_text::sanitize_log_text;
+use burrow_core::links::is_web_url;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
@@ -149,25 +149,22 @@ pub async fn set_ui_state(state: State<'_, AppState>, ui: UiState) -> AppResult<
 
 #[tauri::command]
 pub async fn open_log_folder(app: AppHandle) -> AppResult<()> {
-    crate::error::blocking(move || open_folder(&app, app.path().app_log_dir())).await
-}
-
-pub fn show_data_folder(app: AppHandle) -> AppResult<()> {
-    open_folder(&app, app.path().app_config_dir())
-}
-
-fn open_folder(app: &AppHandle, dir: tauri::Result<std::path::PathBuf>) -> AppResult<()> {
-    let dir = dir.map_err(|e| AppError::Io(e.to_string()))?;
-    app.opener()
-        .open_path(dir.to_string_lossy(), None::<&str>)
-        .map_err(|e| AppError::Io(e.to_string()))
-}
-
-/// http(s) only, and without credentials, which the browser would send on.
-pub fn is_web_url(url: &str) -> bool {
-    url::Url::parse(url).is_ok_and(|u| {
-        matches!(u.scheme(), "http" | "https") && u.username().is_empty() && u.password().is_none()
+    crate::error::blocking(move || {
+        burrow_tauri::folders::reveal_log_folder(&app)?;
+        Ok(())
     })
+    .await
+}
+
+pub async fn show_data_folder(app: AppHandle) -> AppResult<()> {
+    crate::error::blocking(move || {
+        let dir = app
+            .path()
+            .app_config_dir()
+            .map_err(|e| AppError::Io(e.to_string()))?;
+        Ok(burrow_tauri::folders::reveal(&dir)?)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -209,7 +206,7 @@ pub fn launch_listen(app: AppHandle) {
 
 #[tauri::command]
 pub fn log_frontend_error(message: String) {
-    log::error!(target: "frontend", "{}", sanitize_log_text(&message));
+    burrow_tauri::log::page_error(&message);
 }
 
 #[cfg(test)]

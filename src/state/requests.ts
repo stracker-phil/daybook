@@ -5,7 +5,7 @@ import { toastError } from "../lib/toast";
 /** Rust's message for the one field a call refused (`AppError::InvalidField`), without its path. */
 function fieldMessageOf(e: unknown): string | null {
   const error = toAppError(e);
-  return error.kind === "invalid_input" ? (error.field?.message ?? null) : null;
+  return error.kind === "invalidInput" ? (error.field?.message ?? null) : null;
 }
 
 /** Calls whose failure shows as an error toast `<failure>: <reason>`, which also goes to the log; `refusalOf`

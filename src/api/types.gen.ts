@@ -123,18 +123,9 @@ export type ApiStatus = { running: boolean,
 error: string | null, port: number, };
 
 /**
- * The JSON shape of an `AppError`.
+ * The page's name for an `AppError`'s JSON shape.
  */
-export type AppError = { kind: ErrorKind, message: string, 
-/**
- * The form field the error is about (`InvalidField` only).
- */
-field?: AppErrorField, };
-
-/**
- * `message` is the error's message without the `` `path`: `` prefix.
- */
-export type AppErrorField = { path: string, message: string, };
+export type AppError = import("@burrow/ui").AppError<ErrorKind>;
 
 /**
  * An app picked in Settings: its name to show and the bundle id that opens it.
@@ -455,7 +446,7 @@ export type EndOfDayCheck = { reminder: string, question: string,
  */
 url: string, };
 
-export type ErrorKind = "io" | "invalid_input" | "not_found" | "network" | "cancelled" | "timetracker_not_running" | "timetracker_refused" | "timetracker_missing";
+export type ErrorKind = "io" | "invalidInput" | "notFound" | "network" | "cancelled" | "timetrackerNotRunning" | "timetrackerRefused" | "timetrackerMissing";
 
 export type EventRow = { key: string, 
 /**

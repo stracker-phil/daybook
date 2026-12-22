@@ -13,7 +13,7 @@ The family lets an app be a Dock app or a menu-bar app; Daybook's pick had no re
 ## Decision
 
 - **A menu-bar app.** The tray item (`tray.rs`) is always there; the Dock icon shows only while the Daybook
-  window or Settings is open (`window::set_dock_icon`). Setup turns Daybook into an accessory app before it
+  window or Settings is open (`burrow_tauri::window::set_dock_icon`). Setup turns Daybook into an accessory app before it
   builds any window: macOS keeps a panel built while the app was a regular one off full-screen Spaces, so the
   rail would show only on desktop Spaces.
 - **Closing hides.** The red button and ⌘W hide the window; only Quit Daybook (menu-bar menu, palette)

@@ -156,6 +156,7 @@ pub fn start(
                 stage::unpublish(app);
                 timetracker::stop(app);
                 restore_after_call(app);
+                crate::process::stop_all();
             }
             _ => {}
         });

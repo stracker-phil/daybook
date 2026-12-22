@@ -113,7 +113,7 @@ pub fn open(app: &AppHandle, page: Option<&str>) {
     let Some(window) = settings_window().prepare(app, page) else {
         return;
     };
-    super::set_dock_icon(app, true);
+    burrow_tauri::window::set_dock_icon(app, true);
     show_on_pointer_screen(app, window);
 }
 

@@ -13,8 +13,8 @@ its host so it is tested without Tauri. `bus::CommandBus<H: Host>` wraps it with
 titles. The app is the host (`bus/app.rs`): `has_vault` reads the settings, `choose_vault` opens Settings,
 `report_failure` logs the command (`command_name`: a family by its prefix, never its argument) and the error's
 kind and shows a notification (`notify/`). The managed `bus::Commands` (`CommandBus<AppHandle>`) holds the
-app's bus, filled once at startup (`app.rs` `commands_bus`). `From<BusError>` maps an unknown id to `not_found`
-and a disabled command to `invalid_input`.
+app's bus, filled once at startup (`app.rs` `commands_bus`). `From<BusError>` maps an unknown id to `notFound`
+and a disabled command to `invalidInput`.
 
 - **Commands.** `Command::new(id, title)` gives a `Spec`: `.help(line)` (defaults to the title), `.hidden()`
   (left out of help and lists), `.quits()` (the app is gone afterwards, so a caller answers first),
@@ -47,7 +47,7 @@ adds the hidden Stage spellings `app:showWindow`, `app:toggleWindow`, `view:pale
 | Id | Title | Notes |
 |---|---|---|
 | `app:settings` | Settings… | opens the Settings window where it was (`window::open_settings`) |
-| `settings:<page>` | Open a Settings page | family; choices: `window::settings::PAGES`, then `SECTIONS` (former pages, titled "Calendar (Connections)"), which open their page scrolled to that group; a renamed page's former id (`RENAMED`: `workflows`, `status`) opens the page it became and isn't offered; an unknown page is `not_found`; `settings:open:<page>` is the prototype's hidden spelling |
+| `settings:<page>` | Open a Settings page | family; choices: `window::settings::PAGES`, then `SECTIONS` (former pages, titled "Calendar (Connections)"), which open their page scrolled to that group; a renamed page's former id (`RENAMED`: `workflows`, `status`) opens the page it became and isn't offered; an unknown page is `notFound`; `settings:open:<page>` is the prototype's hidden spelling |
 | `view:toggleInspector` | Show or Hide the Inspector | shows the Daybook window and toggles its right column |
 | `app:quit` | Quit Daybook | quits |
 | `app:data` | Show Data Folder | opens the config dir in Finder (`commands::show_data_folder`) |

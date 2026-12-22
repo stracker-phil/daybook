@@ -7,8 +7,6 @@ pub mod link;
 mod request;
 pub mod state;
 
-use std::time::Duration;
-
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 use tauri::{AppHandle, Manager};
@@ -25,9 +23,6 @@ use crate::store::settings::SlackStatus;
 use crate::usage::{self, Via};
 use crate::{action_log, slack, stage, status, window};
 use cli::CliInfo;
-
-/// Lets the answer to a command that quits reach its caller before the app exits.
-const QUIT_DELAY: Duration = Duration::from_millis(200);
 
 /// What an action returns besides the state.
 pub type Outcome = Map<String, Value>;
@@ -116,7 +111,7 @@ pub(crate) async fn command(app: &AppHandle, id: &str) -> Result<(), AutomationE
     if info.quits {
         let (app, id) = (app.clone(), id.to_string());
         tauri::async_runtime::spawn(async move {
-            tokio::time::sleep(QUIT_DELAY).await;
+            tokio::time::sleep(burrow_core::remote::QUIT_DELAY).await;
             app.state::<bus::Commands>().run(app.clone(), &id).await;
         });
         return Ok(());

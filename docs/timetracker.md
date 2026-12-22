@@ -13,14 +13,14 @@ maps the result (`client::reply_result`):
 | Exit | Means | Error kind |
 |---|---|---|
 | 0 | done; stdout is the JSON reply (empty means `null`) | – |
-| 1 | TimeTracker refused; its JSON error is on stdout | `timetracker_refused` |
-| 2, "TimeTracker is not running" or "Could not reach…" | not running or hung | `timetracker_not_running` |
-| 2, `error: …` | an older TimeTracker or bad words | `timetracker_refused` |
-| no exit code, timeout | didn't answer | `timetracker_not_running` |
-| can't start the tool | not installed | `timetracker_missing` |
+| 1 | TimeTracker refused; its JSON error is on stdout | `timetrackerRefused` |
+| 2, "TimeTracker is not running" or "Could not reach…" | not running or hung | `timetrackerNotRunning` |
+| 2, `error: …` | an older TimeTracker or bad words | `timetrackerRefused` |
+| no exit code, timeout | didn't answer | `timetrackerNotRunning` |
+| can't start the tool | not installed | `timetrackerMissing` |
 
 Notes go as `--note=<text>`, so a note starting with `-` is never read as a flag; an id that starts with `-` is
-refused before the run (`client::id_arg`, `invalid_input`). **Debug builds never send a
+refused before the run (`client::id_arg`, `invalidInput`). **Debug builds never send a
 command that changes TimeTracker's data** (`timer start`, `timer stop`, `activity add`, `record`, `edit`, `delete`: anything
 `client::changes_data` doesn't list as a read): they log it as a dry run, so a debug Daybook can't touch the owner's
 real timers. Reads, `show` and `focus` run as usual. Every data-changing run is one line in the action log

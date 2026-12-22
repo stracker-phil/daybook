@@ -441,7 +441,7 @@ Loads repair; a save Rust refuses answers with `AppError::InvalidField` (`field.
 that doesn't start with `https://` (or `http://`) and a Default project that isn't a project key
 (`jira::checked_settings`, paths `jira.baseUrl` and `jira.defaultPrefix`). Those fields commit through
 `commit` → `commitSettings`, which resolves to Rust's message through `refusalOf` (`state/requests.ts`, Burrow's
-request helpers with `fieldMessageOf`: the `field.message` of an `invalid_input` error); any other failure is
+request helpers with `fieldMessageOf`: the `field.message` of an `invalidInput` error); any other failure is
 toasted and its "Could not save settings" stays under the field. The field keeps the typed text with a red frame
 and the message in `--danger-text` under it; a new edit and commit, Escape (the saved value comes back) or a
 save that succeeds clears it.

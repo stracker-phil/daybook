@@ -132,6 +132,6 @@ without emoji and text after their expiry. The sidebar's footer shows it (emoji,
 | Command | Arguments | Returns |
 |---|---|---|
 | `slack_info` | – | `SlackInfo`: `connected`, the `identity` from the last check |
-| `slack_connect` | `token` | `SlackIdentity` (team, user); `invalid_input` for a malformed token, `network` when Slack refuses it, `io` when the Keychain fails |
-| `slack_test` | – | `SlackIdentity`; `not_found` without a token, `network` |
+| `slack_connect` | `token` | `SlackIdentity` (team, user); `invalidInput` for a malformed token, `network` when Slack refuses it, `io` when the Keychain fails |
+| `slack_test` | – | `SlackIdentity`; `notFound` without a token, `network` |
 | `slack_disconnect` | – | –; `io` when the Keychain fails |

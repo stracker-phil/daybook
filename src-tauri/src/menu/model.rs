@@ -1,5 +1,7 @@
 //! The menu-bar menu as plain data; `tray` turns it into native items. Pure.
 
+use burrow_core::bus::standard;
+
 use super::activity::activity_entries;
 use super::choices::{choices_of, overlay_then, with_choices};
 pub use super::entry::MenuEntry;
@@ -251,8 +253,8 @@ fn pending_entries(state: &ToolState) -> Vec<MenuEntry> {
 fn settings_and_quit() -> Vec<MenuEntry> {
     vec![
         // ⌘, is the app menu's key (`MENU_ITEMS`), not a global shortcut.
-        command("Settings…", "app:settings", "cmd+,"),
-        plain("Quit Daybook", "app:quit"),
+        command("Settings…", standard::SETTINGS, "cmd+,"),
+        plain("Quit Daybook", standard::QUIT),
     ]
 }
 
@@ -260,7 +262,10 @@ fn settings_and_quit() -> Vec<MenuEntry> {
 pub fn build_menu(input: &MenuInput) -> Vec<MenuEntry> {
     let state = input.state;
     if !state.has_vault {
-        let mut menu = vec![plain("Choose Vault…", "app:settings"), MenuEntry::Separator];
+        let mut menu = vec![
+            plain("Choose Vault…", standard::SETTINGS),
+            MenuEntry::Separator,
+        ];
         menu.extend(settings_and_quit());
         return menu;
     }

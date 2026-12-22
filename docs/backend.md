@@ -172,34 +172,34 @@ the vault ([vault.md](vault.md#commands)), routines ([routines.md](routines.md))
 | Command | Args | Returns | Errors |
 |---|---|---|---|
 | `get_settings` | – | `Settings` | – |
-| `update_settings` | `patch`: the top-level parts of `Settings` that changed, merged into the stored ones (`Settings::patched`); `launchAtLogin` is ignored (only `autostart_set` changes it) | `Settings` (repaired by `from_json`); emits `settings_changed` | `io`; `invalid_input` for a bad Jira URL or prefix |
-| `get_keybindings` / `keybinding_edit` | – / `edit: KeyEdit` (Burrow's `ShortcutEdit`: set, clear or reset, with the commands that lose the key) | `Keybindings` (as stored); `keybinding_edit` applies the edit in one write and emits `keybindings_changed` | `io`, `invalid_input` |
+| `update_settings` | `patch`: the top-level parts of `Settings` that changed, merged into the stored ones (`Settings::patched`); `launchAtLogin` is ignored (only `autostart_set` changes it) | `Settings` (repaired by `from_json`); emits `settings_changed` | `io`; `invalidInput` for a bad Jira URL or prefix |
+| `get_keybindings` / `keybinding_edit` | – / `edit: KeyEdit` (Burrow's `ShortcutEdit`: set, clear or reset, with the commands that lose the key) | `Keybindings` (as stored); `keybinding_edit` applies the edit in one write and emits `keybindings_changed` | `io`, `invalidInput` |
 | `get_ui_state` / `set_ui_state` | – / `ui: UiState` | `UiState` | `io` |
 | `autostart_set` (`autostart.rs`) | `enabled: bool` | `bool`: whether the LaunchAgent is installed now; also saves `settings.launchAtLogin` | `io` |
 | `autostart_status` (`autostart.rs`) | – | `bool`: whether the LaunchAgent is installed | – |
 | `open_log_folder` | – | – | `io` |
-| `open_url` | `url: String` | – | `invalid_input` unless `http(s)` without credentials (`is_web_url`) |
+| `open_url` | `url: String` | – | `invalidInput` unless `http(s)` written with `://` and a host, without credentials, blanks or control characters (`burrow_core::links::is_web_url`) |
 | `log_frontend_error` | `message: String` | – | – |
 | `launch_listen` | – | – (the page listens: held launch events arrive as `launch` events, waiting links run) | – |
 | `choose_folder` | – | `string \| null` (the folder panel, which can create a folder; `null` when cancelled) | `io` |
 | `context_state` (`contexts/mod.rs`) | – | `ContextState` | – |
-| `hub_view` (`hub/mod.rs`) | `day: string \| null` (`YYYY-MM-DD`, today when null) | `HubView`: the day, its weekday and date, the board's title (a greeting today), the closest days with a note (`hub/days.rs` `adjacent_days`; today always counts), the sidebar's tool rows, today's status, the reminder (today only), the day's events ([calendar.md](calendar.md#the-day-model)), focus, routines and journal, the note's topics and every open todo ([vault.md](vault.md#open-todos); `hub/index.rs`) | `invalid_input` for a malformed day |
-| `calendar_info`, `calendar_request_access`, `calendar_join` (`calendar/mod.rs`) | – / – / `url` | `CalendarInfo` / `CalendarAccess` / – ([calendar.md](calendar.md)); `calendar_join` joins through `calls::join` ([presence-and-calls.md](presence-and-calls.md#joining)) | `calendar_request_access`: `io` when the privacy settings don't open; `calendar_join`: `invalid_input` unless a join link |
-| `slack_info`, `slack_connect`, `slack_test`, `slack_disconnect` (`slack/commands.rs`) | – / `token` / – / – | `SlackInfo` / `SlackIdentity` / `SlackIdentity` / – ([slack.md](slack.md#commands)) | `slack_connect`: `invalid_input`, `network`, `io`; `slack_test`: `not_found`, `network` |
-| `calls_info`, `calls_request_access`, `calls_pick_app` (`calls/mod.rs`) | – / `permission` / – | `CallsInfo` / whether Accessibility is allowed / `AppRef \| null` ([presence-and-calls.md](presence-and-calls.md#commands)) | `calls_request_access`: `io`; `calls_pick_app`: `invalid_input` for anything but an app |
+| `hub_view` (`hub/mod.rs`) | `day: string \| null` (`YYYY-MM-DD`, today when null) | `HubView`: the day, its weekday and date, the board's title (a greeting today), the closest days with a note (`hub/days.rs` `adjacent_days`; today always counts), the sidebar's tool rows, today's status, the reminder (today only), the day's events ([calendar.md](calendar.md#the-day-model)), focus, routines and journal, the note's topics and every open todo ([vault.md](vault.md#open-todos); `hub/index.rs`) | `invalidInput` for a malformed day |
+| `calendar_info`, `calendar_request_access`, `calendar_join` (`calendar/mod.rs`) | – / – / `url` | `CalendarInfo` / `CalendarAccess` / – ([calendar.md](calendar.md)); `calendar_join` joins through `calls::join` ([presence-and-calls.md](presence-and-calls.md#joining)) | `calendar_request_access`: `io` when the privacy settings don't open; `calendar_join`: `invalidInput` unless a join link |
+| `slack_info`, `slack_connect`, `slack_test`, `slack_disconnect` (`slack/commands.rs`) | – / `token` / – / – | `SlackInfo` / `SlackIdentity` / `SlackIdentity` / – ([slack.md](slack.md#commands)) | `slack_connect`: `invalidInput`, `network`, `io`; `slack_test`: `notFound`, `network` |
+| `calls_info`, `calls_request_access`, `calls_pick_app` (`calls/mod.rs`) | – / `permission` / – | `CallsInfo` / whether Accessibility is allowed / `AppRef \| null` ([presence-and-calls.md](presence-and-calls.md#commands)) | `calls_request_access`: `io`; `calls_pick_app`: `invalidInput` for anything but an app |
 | `shortcut_overview` (`shortcuts/overview.rs`) | – | `ShortcutOverview`: whether this build registers global shortcuts, the global shortcuts of the commands that exist (action, command, title, help), the app menu's keys (`burrow_tauri::menu::MenuShortcut`, typed from `@burrow/ui`) | – |
-| `run_command` (`bus/app.rs`) | `id: String` | – (runs a bus command, [commands.md](commands.md)) | `not_found` (unknown), `invalid_input` (disabled), the command's error |
-| `palette_query`, `palette_run` (`palette/mod.rs`) | `query` / `command` | `PaletteResults` / – ([commands.md](commands.md#palette)) | `palette_run`: `not_found` |
+| `run_command` (`bus/app.rs`) | `id: String` | – (runs a bus command, [commands.md](commands.md)) | `notFound` (unknown), `invalidInput` (disabled), the command's error |
+| `palette_query`, `palette_run` (`palette/mod.rs`) | `query` / `command` | `PaletteResults` / – ([commands.md](commands.md#palette)) | `palette_run`: `notFound` |
 | `shortcuts_pause` (`shortcuts/mod.rs`) | `paused: bool` | – (global shortcuts and the app menu's keys step aside) | – |
 | `remote_reply` (`remote.rs`) | `id, result, error` | – | – |
 | `diagnostics_get` (`diagnostics/mod.rs`) | – | the groups of Settings → Diagnostics | – |
 | `automation_info` (`automation/mod.rs`), `automation_new_token` (`http_api/mod.rs`) | – | `AutomationInfo` (the `daybook` command, the HTTP API's state, token, base URL and examples, Stage's file and register command) / the new API token, which the running server takes at once ([automation.md](automation.md)) | `io` |
 | `daily_note_open`, `vault_info` (`vault/commands.rs`) | see [vault.md](vault.md#commands) | | |
 | `status_set` (`status/mod.rs`) | `status, message, endOfDay: "done" \| "incomplete" \| null, endOfDayList: string \| null` | – (posts the end-of-day list going Off, sets today's status, closes the status overlay) | `io`, `network` |
-| `focus_info`, `focus_save`, `focus_send` (`focus/mod.rs`) | – / `body` / `body` | `FocusInfo` / – / – ([slack.md](slack.md#the-days-message)) | `invalid_input` (over 8000 characters; `focus_send` when not shared or already sent), `not_found` (Slack not connected), `network`, `io` |
+| `focus_info`, `focus_save`, `focus_send` (`focus/mod.rs`) | – / `body` / `body` | `FocusInfo` / – / – ([slack.md](slack.md#the-days-message)) | `invalidInput` (over 8000 characters; `focus_send` when not shared or already sent), `notFound` (Slack not connected), `network`, `io` |
 | `panel_close`, `panel_session`, `panel_ready`, `panel_painted`, `panel_set_height`, `panel_keep_open` (`window/panel/commands.rs`) | see [windows.md](windows.md#commands-and-events) | | |
 | `dev_edit_today_note` (`dev.rs`, debug builds only) | `op: NoteOp` | `WriteOutcome` | as `edit_today` |
-| `dev_wizard_fire` (`dev.rs`, debug builds only) | `reason, at` | – (gives the wizard a chance as if `reason` happened at `at`, [routines.md](routines.md#the-wizard)) | `invalid_input` |
+| `dev_wizard_fire` (`dev.rs`, debug builds only) | `reason, at` | – (gives the wizard a chance as if `reason` happened at `at`, [routines.md](routines.md#the-wizard)) | `invalidInput` |
 
 **Adding a command:** write it in its module (or `commands.rs` for app-wide ones), register it in
 `handlers.rs`, export its types with ts-rs (`#[ts(export, export_to = "src/api/types.gen.ts")]`, then
@@ -301,7 +301,7 @@ messages, `IpcError` and the timeouts. `remote::Remote` is the `ipc::Handler`.
   ← {"id":"7f0c…","ok":true,"result":{"version":"0.1.0","windowVisible":false},"error":null}
   ```
 
-  A line that is no message this build knows is answered with `IpcError::unknown_request` (`invalid_input`,
+  A line that is no message this build knows is answered with `ipc::unknown_request` (Burrow's `IpcError::unknown_request`, `invalidInput`,
   under the request's id when it has one); oversized, incomplete or late lines get no answer.
 - **Launch outcomes** of `forward_or_lock`: forwarded (exit 0, 2 for a CLI error), owner (start the app), the
   running app refused the message or could not be asked, such as a timeout (print and exit 2, so a hung
@@ -322,7 +322,7 @@ Every message is logged by type (`IpcMessage::kind`, never the contents).
 | `activate`, `error` | `launch::queue` ([Launch queue](#launch-queue)) | `null` |
 | `show { focus }` | `window::show_main`, or `show_main_in_background` without `focus` | `null` |
 | `hide` | `window::hide_main` | `null` |
-| `quit` | `app.exit(0)` 200 ms after replying (`QUIT_DELAY`), so the reply reaches the sender | `null` |
+| `quit` | `app.exit(0)` 200 ms after replying (`burrow_tauri::remote::quit_after_reply`, `burrow_core::remote::QUIT_DELAY`), so the reply reaches the sender | `null` |
 | `status` | `remote::status_report` | `StatusReport` |
 | `cli { words, json }` | `automation::cli::answer`: parses the words and runs the action or command | `CliReply` |
 | `eval { js }` | Burrow's `dev::eval` ([Dev hooks](#dev-hooks)) | `null` |
@@ -420,9 +420,9 @@ cached for 60 s, only for Settings because it may start Project Launcher) and `o
 |---|---|---|
 | `links_view` | – | `QuickAccess { now, more, context, project }`: `LinkItem { title, target, command, index, link }` |
 | `links_check` | `text` | `LinkCheck { target, problem, title, url, existing }`: what a typed target would be saved as |
-| `links_add`, `links_replace`, `links_remove`, `links_restore`, `links_move` | `link`; `index`, `original` and `link`; `index`, `original`; `index`, `link`; `index`, `original`, `step` | `LinkEdit { view, index }`; `invalid_input` when another link is at `index` now |
+| `links_add`, `links_replace`, `links_remove`, `links_restore`, `links_move` | `link`; `index`, `original` and `link`; `index`, `original`; `index`, `link`; `index`, `original`, `step` | `LinkEdit { view, index }`; `invalidInput` when another link is at `index` now |
 | `projects_view` | – | `ProjectGroup[]`: a Daybook project and its `LauncherRow { id, name, command }` |
-| `jira_open` | `input` | the key; `invalid_input` for an unreadable input or without Taskboard and a Jira URL, `io` when Taskboard failed and there is no URL |
+| `jira_open` | `input` | the key; `invalidInput` for an unreadable input or without Taskboard and a Jira URL, `io` when Taskboard failed and there is no URL |
 | `jira_suggestions` | – | the keys of the last 7 days, today's first, newest first |
 | `launcher_projects` | `fresh` | `LauncherProjects { found, projects: LauncherProject { id, name, archived }[], error }` |
 
@@ -649,7 +649,7 @@ and `Daybook.log`, rotating 3 files of 5 MiB with local timestamps, sends record
 `--log-level` for that run; there is no setting. Nothing opens before them: the stores open in `after_logging`. A `settings.json` (it held the vault path)
 or `keybindings.json` (the owner's shortcuts, `KeybindingsStore::loaded`) that had to be moved aside
 (`AppState::open`) adds a launch notice each. `open_log_folder` (Help → Open Log Folder) opens the
-folder. Text from `log_frontend_error` (target `frontend`) is cut to 4 KiB on a character boundary and its
+folder. Text from `log_frontend_error` (target `frontend`, `burrow_tauri::log::page_error`) is cut to 4 KiB on a character boundary and its
 `\n`/`\r` escaped (`burrow_core::log_text::sanitize_log_text`), so the page cannot flood or forge log lines. Messages from other
 processes are logged by kind only (a malformed line by serde's error category and its length, a handler's error
 message through `sanitize_log_text`); a deep link is logged without its URL, an unknown link action unnamed.
@@ -661,20 +661,20 @@ record of what was sent and keeps its descriptions.
 
 ## Errors
 
-`error.rs`: `AppError` serializes through `ErrorJson` as `{ kind, message, field? }` ([ADR 0003](adr/0003-errors-as-kinds.md)):
+`error.rs`: `AppError` serializes through Burrow's `burrow_core::error_json::ErrorJson` as `{ kind, message, field? }`, kinds in camelCase ([ADR 0003](adr/0003-errors-as-kinds.md)):
 
 - `message`: the `Display` text.
-- `field`: `{ path, message }` (`FieldJson`) for `AppError::InvalidField` (kind `invalid_input`); `message`
+- `field`: `{ path, message }` (Burrow's `FieldJson`) for `AppError::InvalidField` (kind `invalidInput`); `message`
   there is without the `` `path`: `` prefix.
 
 | kind | Variant | Raised for |
 |---|---|---|
 | `io` | `Io` | file and system errors (`From<std::io::Error>`, message `File error: …`) |
-| `invalid_input` | `InvalidInput`, `InvalidField { field, message }` | bad arguments (`From<serde_json::Error>` too); a form field |
-| `not_found` | `NotFound` | something that names nothing (no README in this build) |
+| `invalidInput` | `InvalidInput`, `InvalidField { field, message }` | bad arguments (`From<serde_json::Error>` too); a form field |
+| `notFound` | `NotFound` | something that names nothing (no README in this build) |
 | `network` | `Network` | a remote service failed or couldn't be reached (Slack) |
 | `cancelled` | `Cancelled` | the user cancelled |
-| `timetracker_not_running`, `timetracker_refused`, `timetracker_missing` | `TimeTrackerNotRunning`, `TimeTrackerRefused`, `TimeTrackerMissing` | TimeTracker isn't running, refused the command, or its tool isn't there ([timetracker.md](timetracker.md#the-client)) |
+| `timetrackerNotRunning`, `timetrackerRefused`, `timetrackerMissing` | `TimeTrackerNotRunning`, `TimeTrackerRefused`, `TimeTrackerMissing` | TimeTracker isn't running, refused the command, or its tool isn't there ([timetracker.md](timetracker.md#the-client)) |
 
 Burrow's errors (`SaveError`, `SecretError`, `RunError`) convert through one mapping, `from_burrow(ErrorClass,
 message)`, and `burrow_core::from_burrow_errors!`: `Io`, `Unavailable` and `Internal` become `Io`,

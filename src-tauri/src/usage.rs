@@ -2,13 +2,13 @@
 //! in `<log dir>/usage/usage-YYYY-MM.jsonl`. Lines carry ids and kinds only: a command is recorded by the id
 //! the bus registered it under, without a family's argument (a context, link or routine id is the owner's word).
 
+use burrow_core::usage::UsageSource;
 pub use burrow_core::usage::{LaunchHow, UsageEvent, Via, WindowAction};
-use burrow_core::usage::{UsageLog, UsageSource};
-pub use burrow_tauri::usage::{close, record};
-use tauri::{AppHandle, Manager, State};
+pub use burrow_tauri::usage::{close, record, record_command, set_enabled};
+use tauri::{AppHandle, Manager};
 
 use crate::bus;
-use crate::error::{AppError, AppResult};
+use crate::error::AppResult;
 
 const SOURCE: UsageSource = UsageSource {
     app: "daybook",
@@ -27,13 +27,6 @@ pub fn manage(app: &AppHandle, enabled: bool) {
     });
 }
 
-/// Starts or stops recording at once.
-pub fn set_enabled(app: &AppHandle, on: bool) {
-    if let Some(log) = app.try_state::<UsageLog>() {
-        log.set_enabled(on);
-    }
-}
-
 /// A window opening: `main`, `settings` or `quicknotes`.
 pub fn record_window(app: &AppHandle, name: &str) {
     let name = name.to_string();
@@ -46,27 +39,16 @@ pub fn record_window(app: &AppHandle, name: &str) {
     );
 }
 
-/// A command by the id the bus registered it under; an id the bus doesn't know isn't recorded.
-pub fn record_command(app: &AppHandle, id: &str, via: Via) {
-    let id = id.to_string();
-    record(app, UsageEvent::Command { id, via });
-}
-
 /// What the page saw the owner do: commands by key or button, views, overlays and error kinds.
 #[tauri::command]
-pub fn usage_record(log: State<'_, UsageLog>, event: UsageEvent) {
-    log.record_from_page(event);
+pub fn usage_record(app: AppHandle, event: UsageEvent) {
+    burrow_tauri::usage::record_from_page(&app, event);
 }
 
-/// Shows the usage folder in Finder.
-pub fn show_folder(app: &AppHandle) -> AppResult<()> {
-    use tauri_plugin_opener::OpenerExt;
-    let log = app
-        .try_state::<UsageLog>()
-        .ok_or_else(|| AppError::NotFound("The usage log isn't running.".into()))?;
-    let dir = log.dir();
-    burrow_core::fs::create_private_dir(dir)?;
-    app.opener()
-        .open_path(dir.to_string_lossy(), None::<&str>)
-        .map_err(|e| AppError::Io(e.to_string()))
+pub async fn show_folder(app: AppHandle) -> AppResult<()> {
+    crate::error::blocking(move || {
+        let dir = burrow_tauri::usage::folder(&app)?;
+        Ok(burrow_tauri::folders::reveal(&dir)?)
+    })
+    .await
 }

@@ -17,8 +17,6 @@ use crate::window;
 
 /// Below the IPC client's timeout (`ipc::TIMEOUT`), so the sender still reads the reply.
 const REPLY_TIMEOUT: Duration = Duration::from_secs(4);
-/// Lets the reply to `quit` reach the sender before the app exits.
-const QUIT_DELAY: Duration = Duration::from_millis(200);
 
 /// What the page is asked to do on behalf of another process.
 #[derive(Serialize, Debug, Clone, PartialEq, TS)]
@@ -99,13 +97,6 @@ pub fn status_report(app: &AppHandle) -> StatusReport {
     }
 }
 
-pub fn quit_after_reply(app: AppHandle) {
-    tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(QUIT_DELAY).await;
-        app.exit(0);
-    });
-}
-
 /// The app's side of Burrow's socket: every message goes to `handle`.
 pub struct Remote(pub AppHandle);
 
@@ -123,7 +114,7 @@ impl burrow_core::ipc::Handler for Remote {
     }
 
     fn malformed(&self) -> IpcError {
-        IpcError::unknown_request()
+        crate::ipc::unknown_request()
     }
 }
 
@@ -144,7 +135,7 @@ pub async fn handle(app: AppHandle, message: IpcMessage) -> HandlerResult {
             Ok(serde_json::Value::Null)
         }
         IpcMessage::Quit => {
-            quit_after_reply(app);
+            burrow_tauri::remote::quit_after_reply(app);
             Ok(serde_json::Value::Null)
         }
         IpcMessage::Status => json(status_report(&app)),

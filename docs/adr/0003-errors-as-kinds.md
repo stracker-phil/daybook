@@ -5,9 +5,13 @@
 Accepted (2026-10-24), implemented. Inherited from the family catalog (errors-as-kinds).
 
 Amended (2026-10-27): later steps added the kinds `network` ([ADR 0020](0020-network-only-to-listed-hosts.md))
-and `timetracker_not_running`, `timetracker_refused`, `timetracker_missing`
+and `timetrackerNotRunning`, `timetrackerRefused`, `timetrackerMissing`
 ([ADR 0022](0022-daybook-drives-timetracker-through-its-cli.md)); the page's known kinds are `ERROR_KINDS` in
 `src/api/index.ts`.
+
+Changed (2026-12-22): kinds are camelCase (`invalidInput`, `notFound`), Burrow's format; the shape comes
+from `burrow_core::error_json` and the CLI's replies from `burrow_core::remote::IpcError`. A reader of
+`daybook … --json` or the HTTP API that compared a snake_case kind compares the camelCase one.
 
 ## Context
 
@@ -17,7 +21,7 @@ carried a database result `code` and conflict `details`; Daybook needs neither.
 
 ## Decision
 
-`AppError` serializes to a stable `kind` (`io`, `invalid_input`, `not_found`, `cancelled`), the display
+`AppError` serializes to a stable `kind` (`io`, `invalidInput`, `notFound`, `cancelled`), the display
 `message` and, for form errors (`InvalidField`), `field: { path, message }` (`ErrorJson` in `error.rs`). The
 UI branches on `kind` only; `toAppError` accepts only known kinds and turns anything else into `io`. The
 socket carries the same pair as `IpcError { kind, message }`, so `daybook --json` prints it. A new kind is

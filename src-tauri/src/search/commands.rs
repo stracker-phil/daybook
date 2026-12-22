@@ -116,7 +116,7 @@ fn is_openable(url: &str) -> bool {
     url.split_once(':').is_some_and(|(scheme, _)| {
         let is = |known: &str| scheme.eq_ignore_ascii_case(known);
         if is("http") || is("https") {
-            crate::commands::is_web_url(url)
+            burrow_core::links::is_web_url(url)
         } else {
             is("mailto") || is("obsidian")
         }

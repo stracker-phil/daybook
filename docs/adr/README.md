@@ -15,7 +15,7 @@ Context, Decision, Consequences), at most one page; the docs pages explain how.
 |---|---|---|
 | [0001](0001-rust-owns-the-logic.md) | Rust owns the logic, React only renders | Accepted (2026-10-24), implemented |
 | [0002](0002-ipc-in-api-files.md) | IPC only through `api.ts` files | Accepted (2026-10-24), implemented |
-| [0003](0003-errors-as-kinds.md) | Errors cross IPC as `{kind, message}` | Accepted (2026-10-24), implemented; amended 2026-10-27 |
+| [0003](0003-errors-as-kinds.md) | Errors cross IPC as `{kind, message}` | Accepted (2026-10-24), implemented; amended 2026-10-27; changed 2026-12-22 (camelCase kinds) |
 | [0004](0004-generated-ipc-types.md) | TypeScript IPC types are generated from Rust with ts-rs | Accepted (2026-10-24), implemented |
 | [0005](0005-panic-unwind.md) | Keep `panic = "unwind"` | Accepted (2026-10-24), implemented |
 | [0006](0006-test-doubles-behind-test-util.md) | Test doubles ship behind a `test-util` feature | Accepted (2026-10-24), implemented |

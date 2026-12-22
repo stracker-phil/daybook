@@ -116,7 +116,7 @@ describe("JiraView", () => {
 
   describe("a rejected open", () => {
     it("shows its message in the footer next to the hints until the next keystroke", async () => {
-      mocked.jiraOpen.mockRejectedValue({ kind: "not_found", message: "No such issue", code: null });
+      mocked.jiraOpen.mockRejectedValue({ kind: "notFound", message: "No such issue", code: null });
       await renderView([]);
       await userEvent.type(input(), "9{Enter}");
       expect(await screen.findByText("No such issue")).toBeInTheDocument();

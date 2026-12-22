@@ -346,13 +346,13 @@ export const api = {
 /** Every `ErrorKind` Rust sends; the `Record` makes the compiler check the list is complete. */
 const ERROR_KINDS: Record<ErrorKind, true> = {
   io: true,
-  invalid_input: true,
-  not_found: true,
+  invalidInput: true,
+  notFound: true,
   network: true,
   cancelled: true,
-  timetracker_not_running: true,
-  timetracker_refused: true,
-  timetracker_missing: true,
+  timetrackerNotRunning: true,
+  timetrackerRefused: true,
+  timetrackerMissing: true,
 };
 
 export function toAppError(e: unknown): AppError {

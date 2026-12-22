@@ -76,7 +76,7 @@ for `all`).
 | `search_asset` | `path` | a `data:` URL |
 | `search_open` | `path` | –; closes the overlay, handing focus on, and opens the note in Obsidian (`vault::commands::open_note`: a vault path, never a URL) |
 | `search_link` | `path` | the wikilink: `[[Name]]`, or `[[folder/Name]]` when another note has the same name |
-| `search_open_url` | `url` | –; opens `http` and `https` links without credentials, `mailto` and `obsidian` links, anything else is `invalid_input` |
+| `search_open_url` | `url` | –; opens `http` and `https` links without credentials, `mailto` and `obsidian` links, anything else is `invalidInput` |
 
 Bus commands: `search:open` (Search Vault…, ⌘F in the app; the default scope of the context) and the family
 `search:scope:<scope>` (one scope; the menus, the palette and the tools list the resolved names).

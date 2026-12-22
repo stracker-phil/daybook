@@ -11,6 +11,7 @@ pub mod presentation;
 pub mod quick_notes;
 pub mod settings;
 
+use burrow_tauri::window::set_dock_icon;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
 use crate::events::{SHOW_ACTIVITY_TAB_EVENT, TOGGLE_INSPECTOR_EVENT, WINDOW_OPENED_EVENT};
@@ -18,16 +19,9 @@ use crate::events::{SHOW_ACTIVITY_TAB_EVENT, TOGGLE_INSPECTOR_EVENT, WINDOW_OPEN
 /// The Daybook window's label.
 pub(crate) const MAIN: &str = "main";
 
-/// Unminimizes and focuses the window; skipped with `DAYBOOK_BACKGROUND=1` in debug builds so
-/// scripts/dev never steal focus.
+/// Burrow's `bring_to_front` with Daybook's dev prefix.
 fn bring_to_front(window: &WebviewWindow) {
-    #[cfg(debug_assertions)]
-    if burrow_tauri::dev::background(crate::dev::PREFIX) {
-        return;
-    }
-    // Failing only means the window is gone; there is nothing left to bring forward.
-    let _ = window.unminimize();
-    let _ = window.set_focus();
+    burrow_tauri::window::bring_to_front(window, crate::dev::PREFIX);
 }
 
 /// Shows the hidden or minimized main window and brings it to the front.
@@ -71,13 +65,6 @@ fn is_visible(app: &AppHandle, label: &str) -> bool {
 
 pub fn main_visible(app: &AppHandle) -> bool {
     is_visible(app, MAIN)
-}
-
-fn set_dock_icon(app: &AppHandle, shown: bool) {
-    #[cfg(target_os = "macos")]
-    if let Err(e) = app.set_dock_visibility(shown) {
-        log::warn!("Couldn't change the Dock icon: {e}");
-    }
 }
 
 /// Hides a window as closing it does; the app keeps running in the menu bar. The Dock icon goes with

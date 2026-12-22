@@ -119,7 +119,7 @@ Owner-specific: delete the module and its calls in `app.rs` (`prepare_data`, `op
 | Piece | Where | Linux | Windows |
 |---|---|---|---|
 | **Tray**: template images (black with alpha, tinted by macOS), menu on left click | `tray.rs`, `src-tauri/icons/tray/` | Works with an `AppIndicator`; template tinting does not apply, ship colored icons | Works; colored icons |
-| **Dock icon**: hidden by Hide to Menu Bar, shown with the window | `window/mod.rs` `set_dock_icon` | No Dock; nothing to do | Same |
+| **Dock icon**: hidden by Hide to Menu Bar, shown with the window | `burrow_tauri::window::set_dock_icon` | No Dock; nothing to do | Same |
 | **Calendar**: EventKit through `objc2-event-kit`, the usage strings in `src-tauri/Info.plist` | `calendar/eventkit.rs` | No EventKit: read CalDAV or `.ics` instead behind the same `Store` | No EventKit: the Windows calendar APIs |
 | **Presence**: NSWorkspace sleep/wake, the distributed lock/unlock notifications, `ioreg` for the lock state | `presence/native.rs` | logind / D-Bus session signals | `WTSRegisterSessionNotification` |
 | **Call detection**: `lsappinfo`, `pgrep`, `pmset -g assertions`, `ps`, `CGWindowListCopyWindowInfo`, `osascript` (Chrome and Arc tabs; the Automation usage string `NSAppleEventsUsageDescription` in `src-tauri/Info.plist`), Accessibility window titles; bundle ids in `store/settings/calls.rs` | `calls/probe.rs`, `calls/access.rs`, `calls/checks.rs`; the `Probe` trait in `calls/detect.rs` | Process names and PulseAudio/PipeWire sources behind the same `Probe` | Process list and the audio session API behind the same `Probe` |

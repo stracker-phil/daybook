@@ -12,6 +12,7 @@ mod prune;
 mod title;
 pub mod tray_spec;
 
+use burrow_core::bus::standard;
 use burrow_tauri::menu::{Entry, Item, MenuBar, MenuSpec, Native};
 use tauri::{AppHandle, Manager};
 
@@ -31,8 +32,8 @@ fn plain(label: &str, command: &str) -> Entry {
 
 fn help_items() -> Vec<Entry> {
     let mut items = vec![
-        plain("Show Data Folder", "app:data"),
-        plain("Open Log Folder", "app:logs"),
+        plain("Show Data Folder", standard::DATA),
+        plain("Open Log Folder", standard::LOGS),
         plain("README", "app:readme"),
     ];
     if cfg!(debug_assertions) {

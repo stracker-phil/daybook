@@ -28,9 +28,9 @@ wait for today's note when it doesn't exist yet.
 
 | Command | Args | Returns |
 |---|---|---|
-| `routine_view_today` | `id` | `RoutineView`: today's items, ticked or not; `not_found` for an unknown routine |
+| `routine_view_today` | `id` | `RoutineView`: today's items, ticked or not; `notFound` for an unknown routine |
 | `routine_step` | `id`, `index`, `done` | –; ticks or unticks the item at `index` of the routine's steps |
-| `routine_open_link` | `link` | –; opens an `http(s)://` or `obsidian://` link as it is, anything else as a vault path in Obsidian (`.md` added without an extension; a path leaving the vault is `invalid_input`). `vault::commands::open_target` |
+| `routine_open_link` | `link` | –; opens an `http(s)://` or `obsidian://` link as it is, anything else as a vault path in Obsidian (`.md` added without an extension; a path leaving the vault is `invalidInput`). `vault::commands::open_target` |
 
 Progress shows in the board's Routines row (`HubView.routines`, the current context's routines on the shown
 day), the tool snapshot (`ToolState.routines`: the Journal menu's Routines section and the palette) and the

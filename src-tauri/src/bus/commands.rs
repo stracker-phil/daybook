@@ -1,5 +1,6 @@
 //! The app's own commands; features add theirs with their own `register`.
 
+use burrow_core::bus::standard;
 use serde_json::Value;
 use tauri::{AppHandle, Manager};
 
@@ -38,7 +39,7 @@ fn creating_today(app: &AppHandle) -> bool {
 
 pub fn register(bus: &mut Bus) {
     bus.add(
-        Command::new("app:settings", "Settings…")
+        Command::new(standard::SETTINGS, "Settings…")
             .with(Flags::NAVIGATES)
             .help("Open Settings")
             .run_now(|app: &AppHandle| window::open_settings(app, None)),
@@ -60,25 +61,25 @@ pub fn register(bus: &mut Bus) {
             .run(|app, page| async move { window::settings::open_page(&app, &page) }),
     );
     bus.add(
-        Command::new("app:quit", "Quit Daybook")
+        Command::new(standard::QUIT, "Quit Daybook")
             .quits()
             .run_now(|app: &AppHandle| app.exit(0)),
     );
     bus.add(
-        Command::new("app:data", "Show Data Folder")
+        Command::new(standard::DATA, "Show Data Folder")
             .with(Flags::NAVIGATES)
             .help("Show Daybook's settings and state files in Finder")
-            .run(|app| async move { commands::show_data_folder(app) }),
+            .run(|app| async move { commands::show_data_folder(app).await }),
     );
     bus.add(
-        Command::new("app:logs", "Open Log Folder")
+        Command::new(standard::LOGS, "Open Log Folder")
             .with(Flags::NAVIGATES)
             .run(|app| async move { commands::open_log_folder(app).await }),
     );
     bus.add(
-        Command::new("app:usageLog", "Show Usage Log")
+        Command::new(standard::USAGE_LOG, "Show Usage Log")
             .with(Flags::NAVIGATES)
-            .run(|app| async move { crate::usage::show_folder(&app) }),
+            .run(|app| async move { crate::usage::show_folder(app).await }),
     );
     bus.add(
         Command::new("app:readme", "README")
@@ -87,7 +88,7 @@ pub fn register(bus: &mut Bus) {
             .run(|app| async move { help::open_readme(app) }),
     );
     bus.add(
-        Command::new("window:close", "Close Window")
+        Command::new(standard::WINDOW_CLOSE, "Close Window")
             .help("Close the focused window")
             .hidden()
             .run_now(window::close_focused),
