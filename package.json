@@ -1,7 +1,7 @@
 {
   "name": "daybook",
   "private": true,
-  "version": "1.20.2",
+  "version": "1.21.0",
   "description": "A menu-bar companion for the day and the Obsidian vault",
   "license": "MIT",
   "type": "module",
