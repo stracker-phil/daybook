@@ -1,6 +1,7 @@
 //! A new process and the running Daybook: handing a launch over or taking the instance lock, and
 //! asking the running app on behalf of a subcommand.
 
+use std::io::{self, Write};
 use std::path::Path;
 
 use burrow_core::instance::{self, InstanceLock, Launch, LaunchError, Timeouts};
@@ -84,32 +85,22 @@ pub fn ask_words(socket: &Path, words: Vec<String>, json: bool) -> Option<i32> {
         }
     };
     if !reply.stdout.is_empty() {
-        println!("{}", reply.stdout);
+        let _ = writeln!(io::stdout(), "{}", reply.stdout);
     }
     if !reply.stderr.is_empty() {
-        eprintln!("{}", reply.stderr);
+        let _ = writeln!(io::stderr(), "{}", reply.stderr);
     }
     Some(reply.code)
 }
 
 fn print_error(error: &IpcError, json: bool) {
-    if json {
-        println!("{}", serde_json::to_value(error).unwrap_or_default());
-    } else {
-        eprintln!("{}", error.message);
-    }
+    burrow_core::cli::print_error(&mut io::stdout(), &mut io::stderr(), error, json);
 }
 
 fn print_result(message: &IpcMessage, result: &serde_json::Value, json: bool) {
-    if json {
-        if !result.is_null() {
-            println!("{result}");
-        }
-        return;
-    }
-    match cli::reply::render(message, result) {
-        Ok(Some(text)) => println!("{text}"),
-        Ok(None) => {}
-        Err(e) => fail(&e),
+    if let Err(e) =
+        burrow_core::cli::print_result(&mut io::stdout(), message, result, json, cli::reply::render)
+    {
+        fail(&e);
     }
 }

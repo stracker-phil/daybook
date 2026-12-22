@@ -432,6 +432,7 @@ version = "0.14.1"
 source = "git+https://github.com/stracker-phil/burrow?tag=v0.14.1#8ec72e96fb2b48c12aa57f2ca1c119330bc85faa"
 dependencies = [
  "chrono",
+ "clap",
  "libc",
  "log",
  "notify",

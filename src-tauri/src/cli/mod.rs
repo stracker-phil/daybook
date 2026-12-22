@@ -13,28 +13,7 @@ use clap::{CommandFactory, Parser};
 use crate::ipc::IpcMessage;
 use grammar::{Plan, parse_cli};
 
-/// The `--log-level` of the CLI; without it the app logs at `Info`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, clap::ValueEnum)]
-pub enum LogLevel {
-    Error,
-    Warn,
-    #[default]
-    Info,
-    Debug,
-    Trace,
-}
-
-impl From<LogLevel> for log::LevelFilter {
-    fn from(level: LogLevel) -> Self {
-        match level {
-            LogLevel::Error => log::LevelFilter::Error,
-            LogLevel::Warn => log::LevelFilter::Warn,
-            LogLevel::Info => log::LevelFilter::Info,
-            LogLevel::Debug => log::LevelFilter::Debug,
-            LogLevel::Trace => log::LevelFilter::Trace,
-        }
-    }
-}
+pub use burrow_core::cli::LogLevel;
 
 /// Only the flags of a launch; the words go to the app, `--help` with them.
 #[derive(Parser, Debug)]

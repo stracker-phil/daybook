@@ -71,10 +71,12 @@ pub mod vault;
 pub mod window;
 pub mod wizard;
 
+use std::io::Write;
 use std::path::PathBuf;
 
 use crate::cli::{CliError, CliOutcome};
 use crate::ipc::IpcMessage;
+use burrow_core::cli::fail;
 use burrow_core::fs::create_private_dir;
 
 /// The bundle identifier and config folder name; the debug build's own keeps its data apart (ADR 0033).
@@ -99,19 +101,15 @@ pub const LINK_SCHEME: &str = if cfg!(debug_assertions) {
     "daybook"
 };
 
-/// Same directory Tauri resolves as `app_config_dir`, but available before the app starts.
+const NO_HOME: &str = "Cannot locate the home directory for Daybook's settings";
+
+/// The folder Tauri resolves as `app_config_dir`, known before the app starts.
 fn config_dir() -> PathBuf {
-    home().join("Library/Application Support").join(IDENTIFIER)
+    burrow_core::cli::config_dir(IDENTIFIER).unwrap_or_else(|| fail(NO_HOME))
 }
 
 pub(crate) fn home() -> PathBuf {
-    std::env::home_dir()
-        .unwrap_or_else(|| fail("Cannot locate the home directory for Daybook's settings"))
-}
-
-fn fail(message: &str) -> ! {
-    eprintln!("{message}");
-    std::process::exit(2);
+    std::env::home_dir().unwrap_or_else(|| fail(NO_HOME))
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -133,7 +131,7 @@ pub fn run() {
     let outcome = cli::parse(std::env::args_os());
     let (message, log_level, hidden) = match outcome {
         Ok(CliOutcome::Exit { message }) => {
-            print!("{message}");
+            let _ = write!(std::io::stdout(), "{message}");
             std::process::exit(0);
         }
         Ok(CliOutcome::Run { hidden, log_level }) => {
@@ -155,7 +153,7 @@ pub fn run() {
             }
             match cli::help_without_app(&words) {
                 Some(text) => {
-                    println!("{text}");
+                    let _ = writeln!(std::io::stdout(), "{text}");
                     std::process::exit(0);
                 }
                 None => fail("Daybook isn't running"),

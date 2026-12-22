@@ -51,7 +51,7 @@ percent-encoding = "2"
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "form"] }
 security-framework = "3"
 # The family's shared library (docs/architecture.md → Burrow), pinned by tag.
-burrow-core = { git = "https://github.com/stracker-phil/burrow", tag = "v0.14.1", features = ["ts", "watch", "dates"] }
+burrow-core = { git = "https://github.com/stracker-phil/burrow", tag = "v0.14.1", features = ["ts", "watch", "dates", "clap"] }
 burrow-tauri = { git = "https://github.com/stracker-phil/burrow", tag = "v0.14.1", features = ["ts", "panel", "tray", "screens", "notifications"] }
 
 [features]
