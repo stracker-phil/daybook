@@ -37,4 +37,4 @@ captions or tiles, a look that differs from the app's, and nothing a test can dr
 ## Consequences
 
 - A new choice of several is a `PopUpButton`; a new context menu calls `openContextMenu`.
-- Tests open a pop-up by its name and pick its `menuitemradio` (`src/test/popUp.ts`).
+- Tests open a pop-up by its name and pick its `menuitemradio` (`popUpOptions` and `choosePopUp` from `@burrow/ui/testing`).

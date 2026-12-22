@@ -1,3 +1,4 @@
+import { choosePopUp, popUpOptions, popUpValue, withMenus } from "@burrow/ui/testing";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Workflow } from "lucide-react";
@@ -11,14 +12,13 @@ import { resetStore, useStore } from "../../state/store";
 import { events } from "../../test/apiMock";
 import { settings } from "../../test/settings";
 import { SettingsWindow } from "./SettingsWindow";
-import { choose, popUpOptions, popUpValue } from "../../test/popUp";
 
 const mocked = vi.mocked(api, true);
 
 function renderWindow(page?: string, patch: Parameters<typeof settings>[0] = {}) {
   window.history.pushState({}, "", page ? `/?page=${page}` : "/");
   resetStore({ settings: settings(patch) });
-  return render(<SettingsWindow />);
+  return render(withMenus(<SettingsWindow />));
 }
 
 /** Rust asks the open window to show a page or row. */
@@ -263,7 +263,7 @@ describe("SettingsWindow", () => {
     it("does not wash it again when the same request renders again", () => {
       const { rerender } = renderWindow("jira");
       document.querySelector('[data-anchor="jira"]')?.removeAttribute("data-found");
-      rerender(<SettingsWindow />);
+      rerender(withMenus(<SettingsWindow />));
       expect(document.querySelector('[data-anchor="jira"]')).not.toHaveAttribute("data-found");
     });
   });
@@ -374,13 +374,13 @@ describe("SettingsWindow", () => {
 
       it("saves the chosen start and keeps the end", async () => {
         renderAppearance({ timeline: { firstHour: 0, lastHour: 24 } });
-        await choose("Starts at", hourLabel(8));
+        await choosePopUp("Starts at", hourLabel(8));
         expect(mocked.updateSettings).toHaveBeenLastCalledWith({ timeline: { firstHour: 8, lastHour: 24 } });
       });
 
       it("saves the chosen end and keeps the start", async () => {
         renderAppearance({ timeline: { firstHour: 6, lastHour: 24 } });
-        await choose("Ends at", hourLabel(20));
+        await choosePopUp("Ends at", hourLabel(20));
         expect(mocked.updateSettings).toHaveBeenLastCalledWith({ timeline: { firstHour: 6, lastHour: 20 } });
       });
     });

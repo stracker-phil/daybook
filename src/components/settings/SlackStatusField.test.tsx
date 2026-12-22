@@ -1,15 +1,15 @@
+import { choosePopUp, popUpButton, popUpValue, withMenus } from "@burrow/ui/testing";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { SlackStatus } from "../../api";
 import { SlackStatusEditor } from "./SlackStatusField";
-import { choose, popUp, popUpValue } from "../../test/popUp";
 
 const status = (patch: Partial<SlackStatus> = {}): SlackStatus => ({ keepStatus: false, emoji: ":white_check_mark:", text: "9:00 - 18:00", presence: "auto", ...patch });
 
 function renderEditor(value: SlackStatus = status()) {
   const onChange = vi.fn();
-  render(<SlackStatusEditor value={value} onChange={onChange} />);
+  render(withMenus(<SlackStatusEditor value={value} onChange={onChange} />));
   return onChange;
 }
 
@@ -129,7 +129,7 @@ describe("SlackStatusEditor", () => {
     ] as const)("saves presence %s as %s", async (label, expected) => {
       const onChange = renderEditor(status({ presence: expected === "auto" ? "away" : "auto" }));
       await edit();
-      await choose("Presence", label);
+      await choosePopUp("Presence", label);
       expect(onChange).toHaveBeenLastCalledWith(status({ presence: expected }));
     });
 
@@ -145,7 +145,7 @@ describe("SlackStatusEditor", () => {
       await edit();
       expect(screen.getByLabelText("Emoji")).toBeDisabled();
       expect(screen.getByLabelText("Status text")).toBeDisabled();
-      expect(popUp("Presence")).toBeEnabled();
+      expect(popUpButton("Presence")).toBeEnabled();
     });
   });
 });

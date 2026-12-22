@@ -1,3 +1,4 @@
+import { choosePopUp, popUpOptions, popUpValue, withMenus } from "@burrow/ui/testing";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
@@ -8,7 +9,6 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 import { api, type ArtistSearch, type MusicEntry, type Settings } from "../../api";
 import { settings } from "../../test/settings";
 import { MusicPage } from "./MusicPage";
-import { choose, chooseOn, optionsOf, popUpOptions, queryPopUp, shownChoice } from "../../test/popUp";
 
 const mocked = vi.mocked(api, true);
 const save = vi.fn<(patch: Partial<Settings>) => void>();
@@ -39,8 +39,11 @@ function Harness({ initial }: { initial: Settings }) {
 }
 
 function renderPage(music: MusicEntry[]) {
-  render(<Harness initial={settings({ music })} />);
+  render(withMenus(<Harness initial={settings({ music })} />));
 }
+
+const entryLine = (index: number) => screen.getAllByRole("textbox", { name: "Name" })[index].closest<HTMLElement>(".item-line")!;
+const queryPopUp = (name: string) => screen.queryByRole("button", { name });
 
 const savedEntries = () => save.mock.lastCall![0].music!;
 const savedEntry = (i = 0) => savedEntries()[i];
@@ -76,7 +79,7 @@ describe("MusicPage", () => {
 
     it("resets source, artist and storefront when the kind changes", async () => {
       renderPage([entry({ kind: "artist", source: "Muse", artistId: "7", storefront: "de" })]);
-      await choose("Kind", "Link");
+      await choosePopUp("Kind", "Link");
       expect(savedEntry()).toMatchObject({ kind: "link", source: "", artistId: "", storefront: "" });
       expect(screen.getByRole("textbox", { name: "Apple Music link" })).toHaveValue("");
     });
@@ -93,7 +96,7 @@ describe("MusicPage", () => {
       renderPage([entry({ id: "a", name: "A" }), entry({ id: "b", name: "B", kind: "link", source: "https://music.apple.com/x" })]);
       expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Playlists and stations"]);
       expect(screen.getAllByRole("textbox", { name: "Name" }).map((t) => (t as HTMLInputElement).value)).toEqual(["A", "B"]);
-      expect(screen.getAllByRole("button", { name: "Kind" }).map(shownChoice)).toEqual(["Playlist", "Link"]);
+      expect(screen.getAllByRole("textbox", { name: "Name" }).map((_, i) => popUpValue("Kind", { inside: entryLine(i) }))).toEqual(["Playlist", "Link"]);
       expect(screen.getAllByRole("button", { name: "Remove Entry" })).toHaveLength(2);
     });
 
@@ -154,7 +157,8 @@ describe("MusicPage", () => {
       mocked.musicPlaylists.mockResolvedValue(["A", "B"]);
       renderPage([entry({ source: "A" })]);
       await userEvent.click(screen.getByRole("button", { name: "Load My Playlists" }));
-      await chooseOn(await screen.findByRole("button", { name: "Playlist" }), "B");
+      await screen.findByRole("button", { name: "Playlist" });
+      await choosePopUp("Playlist", "B");
       expect(savedEntry().source).toBe("B");
     });
 
@@ -162,7 +166,8 @@ describe("MusicPage", () => {
       mocked.musicPlaylists.mockResolvedValue(["A", "B"]);
       renderPage([entry({ source: "Gone" })]);
       await userEvent.click(screen.getByRole("button", { name: "Load My Playlists" }));
-      expect(await optionsOf(await screen.findByRole("button", { name: "Playlist" }))).toEqual(["Gone", "A", "B"]);
+      await screen.findByRole("button", { name: "Playlist" });
+      expect(await popUpOptions("Playlist")).toEqual(["Gone", "A", "B"]);
       expect(screen.getByRole("button", { name: "Playlist" })).toHaveTextContent("Gone");
     });
 
@@ -172,7 +177,7 @@ describe("MusicPage", () => {
       await userEvent.click(screen.getByRole("button", { name: "Load My Playlists" }));
       const button = await screen.findByRole("button", { name: "Playlist" });
       expect(button).toHaveTextContent("Choose a playlist");
-      expect(await optionsOf(button)).toEqual(["A"]);
+      expect(await popUpOptions("Playlist")).toEqual(["A"]);
     });
 
     it("shows the error of a failed load inline and keeps the text field", async () => {
@@ -243,9 +248,9 @@ describe("MusicPage", () => {
       );
       renderPage([artistEntry()]);
       await typeArtist("Muse");
-      const button = await screen.findByRole("button", { name: "Which artist" });
-      expect(await optionsOf(button)).toEqual(["Muse · Rock", "Muse · Jazz", "Muse Tribute"]);
-      await chooseOn(button, "Muse · Jazz");
+      await screen.findByRole("button", { name: "Which artist" });
+      expect(await popUpOptions("Which artist")).toEqual(["Muse · Rock", "Muse · Jazz", "Muse Tribute"]);
+      await choosePopUp("Which artist", "Muse · Jazz");
       expect(savedEntry()).toMatchObject({ source: "Muse", artistId: "2", storefront: "fr" });
     });
 

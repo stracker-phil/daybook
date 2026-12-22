@@ -1,3 +1,4 @@
+import { choosePopUp, popUpOptions, popUpValue, withMenus } from "@burrow/ui/testing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
@@ -8,7 +9,8 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 import type { QuickLink, Settings } from "../../api";
 import { settings } from "../../test/settings";
 import { LinksPage } from "./LinksPage";
-import { choose, popUpOptions, popUpValue, queryPopUp } from "../../test/popUp";
+
+const queryPopUp = (name: string) => screen.queryByRole("button", { name });
 
 const save = vi.fn<(patch: Partial<Settings>) => void>();
 
@@ -41,7 +43,7 @@ function Harness({ initial }: { initial: Settings }) {
 }
 
 function renderPage(links: QuickLink[], patch: Partial<Settings> = {}) {
-  render(<Harness initial={settings({ links, ...patch })} />);
+  render(withMenus(<Harness initial={settings({ links, ...patch })} />));
 }
 
 const savedLinks = () => save.mock.lastCall![0].links!;
@@ -295,7 +297,7 @@ describe("LinksPage", () => {
     ])("saves %s as the window", async (label, value) => {
       renderPage([link({ event: "Weekly" })]);
       await show();
-      await choose("Shows", label);
+      await choosePopUp("Shows", label);
       expect(savedLink().eventWindow).toBe(value);
     });
 

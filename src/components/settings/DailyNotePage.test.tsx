@@ -1,3 +1,4 @@
+import { choosePopUp, popUpButton, popUpValue, withMenus } from "@burrow/ui/testing";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,7 +7,6 @@ vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await i
 
 import { api, type DailyNote } from "../../api";
 import { resetStore } from "../../state/store";
-import { choose, popUp, popUpValue } from "../../test/popUp";
 import { settings } from "../../test/settings";
 import { SettingsWindow } from "./SettingsWindow";
 
@@ -15,11 +15,11 @@ const mocked = vi.mocked(api, true);
 function renderPage(patch: Partial<DailyNote> = {}) {
   resetStore({ settings: settings({ dailyNote: { ...settings().dailyNote, ...patch } }) });
   window.history.pushState({}, "", "/?page=daily-note");
-  render(<SettingsWindow />);
+  render(withMenus(<SettingsWindow />));
 }
 
 const saved = () => mocked.updateSettings.mock.lastCall![0].dailyNote!;
-const level = (section: string) => popUp(`${section} heading level`);
+const level = (section: string) => popUpButton(`${section} heading level`);
 const levelNames = () => screen.getAllByRole("button", { name: /heading level$/ }).map((b) => b.getAttribute("aria-label"));
 const text = (section: string) => screen.getByRole("textbox", { name: `${section} heading text` });
 const rowOf = (section: string) => within(level(section).closest<HTMLElement>(".settings-row")!);
@@ -88,7 +88,7 @@ describe("DailyNotePage", () => {
 
     it("saves a changed level for a section and keeps its text", async () => {
       renderPage();
-      await choose("Focus heading level", "Level 3 (###)");
+      await choosePopUp("Focus heading level", "Level 3 (###)");
       expect(saved().focus).toEqual({ level: "###", text: "Focus" });
     });
 
@@ -108,7 +108,7 @@ describe("DailyNotePage", () => {
 
     it("stores the notes heading as one line", async () => {
       renderPage();
-      await choose("Notes heading level", "Level 4 (####)");
+      await choosePopUp("Notes heading level", "Level 4 (####)");
       expect(saved().notes).toBe("#### Notes");
 
       await userEvent.clear(text("Notes"));

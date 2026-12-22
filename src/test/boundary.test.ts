@@ -1,30 +1,35 @@
+/// <reference types="node" />
+import { join, sep } from "node:path";
+import { readSources, tauriImportOffenders } from "@burrow/ui/testing";
 import { describe, expect, it } from "vitest";
 
-const sources = import.meta.glob<string>(
-  ["/src/**/*.{ts,tsx}", "!/src/**/*.test.*", "!/src/test/**", "!/src/test-setup.ts", "!/src/**/*.gen.ts", "!/src/**/*.d.ts"],
-  { query: "?raw", import: "default", eager: true },
-);
+const srcDir = join(process.cwd(), "src");
+const inSrc = (path: string) => path.slice(srcDir.length).split(sep).join("/");
 
-const IMPORT_SPECIFIER = /(?:\bfrom\s+|\bimport\s*\(\s*|^\s*import\s+)["']([^"']+)["']/gm;
+const isNonProduction = (path: string) => {
+  const rel = inSrc(path);
+  return (
+    /\.test\./.test(rel) ||
+    rel.startsWith("/test/") ||
+    rel === "/test-setup.ts" ||
+    /\.gen\.ts$/.test(rel) ||
+    /\.d\.ts$/.test(rel)
+  );
+};
 
-function specifiers(source: string): string[] {
-  return [...source.matchAll(IMPORT_SPECIFIER)].map((m) => m[1]);
-}
-
-const files = Object.entries(sources);
+const files = readSources(srcDir, {
+  extensions: [".ts", ".tsx"],
+  skip: isNonProduction,
+});
 
 describe("module boundaries", () => {
   it("finds the sources it checks", () => {
     expect(files.length).toBeGreaterThan(20);
-    expect(Object.keys(sources)).toContain("/src/api/index.ts");
+    expect(files.map(({ path }) => inSrc(path))).toContain("/api/index.ts");
   });
 
   it("keeps Tauri imports in src/api/index.ts and src/<module>/api.ts", () => {
-    const allowed = (file: string) => file === "/src/api/index.ts" || /^\/src\/[^/]+\/api\.ts$/.test(file);
-    const offenders = files
-      .filter(([file]) => !allowed(file))
-      .filter(([, source]) => specifiers(source).some((s) => s.startsWith("@tauri-apps/api") || s.startsWith("@tauri-apps/plugin-")))
-      .map(([file]) => file);
-    expect(offenders).toEqual([]);
+    const allowed = (path: string) => inSrc(path) === "/api/index.ts" || /^\/[^/]+\/api\.ts$/.test(inSrc(path));
+    expect(tauriImportOffenders(files, allowed)).toEqual([]);
   });
 });

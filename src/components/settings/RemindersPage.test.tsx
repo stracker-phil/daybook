@@ -1,3 +1,4 @@
+import { choosePopUp, popUpOptions, withMenus } from "@burrow/ui/testing";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,14 +9,13 @@ import { api, type ReminderRule, type Settings } from "../../api";
 import { resetStore } from "../../state/store";
 import { settings } from "../../test/settings";
 import { SettingsWindow } from "./SettingsWindow";
-import { chooseOn, optionsOf } from "../../test/popUp";
 
 const mocked = vi.mocked(api, true);
 
 function renderPage(patch: Partial<Settings> = {}) {
   resetStore({ settings: settings(patch) });
   window.history.pushState({}, "", "/?page=reminders");
-  render(<SettingsWindow />);
+  render(withMenus(<SettingsWindow />));
 }
 
 const withTodosOn = (patch: Partial<Extract<ReminderRule, { kind: "todos" }>> = {}) => ({
@@ -107,9 +107,9 @@ describe("RemindersPage", () => {
 
     it("offers the todo spans and saves the chosen one", async () => {
       renderPage(withTodosOn());
-      const button = group("Open todos").getByRole("button", { name: "Todos from" });
-      expect(await optionsOf(button)).toEqual(["from today", "from this week", "from this month", "from any day"]);
-      await chooseOn(button, "from this week");
+      const inside = screen.getByRole("switch", { name: "Open todos" }).closest<HTMLElement>(".lead-block")!;
+      expect(await popUpOptions("Todos from", { inside })).toEqual(["from today", "from this week", "from this month", "from any day"]);
+      await choosePopUp("Todos from", "from this week", { inside });
       expect(saved().at(-1)).toEqual(expect.objectContaining({ kind: "todos", span: "week" }));
     });
 

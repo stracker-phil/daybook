@@ -531,7 +531,7 @@ window's `--hairline`, `--wash` and `--wash-strong`), `sidebar.css`, `board.css`
 - **Scans.** `test/boundary.test.ts` (Tauri imports only in `src/api/index.ts` and `src/<module>/api.ts`),
   `styles/colors.test.ts` (no color literals outside the palettes; exactly the four palette files; both
   content palettes and both sidebar palettes define the same custom properties), `styles/contrast.test.ts`
-  (the OKLCH math of `styles/oklch.ts` with Burrow's `contrastRatio`, `hexToRgb` and `over`; then each content palette's
+  (Burrow's OKLCH math and `paletteColors` with its `contrastRatio`, `hexToRgb` and `over`; then each content palette's
   `--text-secondary` at 4.5:1 and `--text-muted` at 3:1 on its background; each sidebar palette's `--sidebar-text` and
   `--sidebar-muted` at 4.5:1 and its tone's accent hues at 3:1 on `--sidebar-bg`).
 - **Style.** Query by role or text, drive the UI with `userEvent`, and assert what is visible or which `api`

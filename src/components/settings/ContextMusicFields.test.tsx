@@ -1,3 +1,4 @@
+import { choosePopUp, popUpButton, popUpOptions, popUpValue, withMenus } from "@burrow/ui/testing";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
@@ -6,7 +7,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import type { Context, ContextMusic, MusicEntry } from "../../api";
-import { choose, popUp, popUpOptions, popUpValue, queryPopUp } from "../../test/popUp";
 import { settings } from "../../test/settings";
 import { ContextMusicFields } from "./ContextMusicFields";
 
@@ -40,8 +40,10 @@ function Harness({ initial, entries }: { initial: Context; entries: MusicEntry[]
 }
 
 function renderFields(context: Context, music: Partial<ContextMusic> = {}, entries: MusicEntry[] = [entry()]) {
-  render(<Harness initial={{ ...context, music: { ...context.music, ...music } }} entries={entries} />);
+  render(withMenus(<Harness initial={{ ...context, music: { ...context.music, ...music } }} entries={entries} />));
 }
+
+const queryPopUp = (name: string) => screen.queryByRole("button", { name });
 
 const savedMusic = () => change.mock.lastCall![0].music!;
 const volume = () => screen.getByRole("spinbutton", { name: "Volume during a call in percent" });
@@ -68,7 +70,7 @@ describe("ContextMusicFields", () => {
       ["Pause", "pause"],
     ])("saves %s and hides the volume", async (label, value) => {
       renderFields(work);
-      await choose("Music during a call", label);
+      await choosePopUp("Music during a call", label);
       expect(savedMusic()).toMatchObject({ onCall: value, resume: true });
       expect(screen.queryByRole("spinbutton", { name: "Volume during a call in percent" })).not.toBeInTheDocument();
     });
@@ -123,9 +125,9 @@ describe("ContextMusicFields", () => {
 
     it("saves the entry to start with the workday and Nothing again", async () => {
       renderFields(work);
-      await choose("Start music with the workday", "Focus");
+      await choosePopUp("Start music with the workday", "Focus");
       expect(savedMusic().startWith).toBe("m1");
-      await choose("Start music with the workday", "Nothing");
+      await choosePopUp("Start music with the workday", "Nothing");
       expect(savedMusic().startWith).toBe("");
     });
   });
@@ -135,7 +137,7 @@ describe("ContextMusicFields", () => {
       renderFields(priv);
       expect(screen.queryByRole("switch", { name: "Pause music on Break and Done for today" })).not.toBeInTheDocument();
       expect(queryPopUp("Start music with the workday")).not.toBeInTheDocument();
-      expect(popUp("Music during a call")).toBeInTheDocument();
+      expect(popUpButton("Music during a call")).toBeInTheDocument();
       expect(screen.getByRole("switch", { name: "Resume music when back" })).toBeInTheDocument();
     });
   });

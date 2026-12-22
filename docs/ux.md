@@ -863,7 +863,7 @@ and run it again for the other mode. Each scheme is one look in either mode; the
 chrome and, where the sidebar's tone matches it, lets the sidebar material show through. Fixes live in
 `src/styles/palettes/` only.
 
-Targets, computed by Burrow's `contrastRatio` (WCAG contrast) and `src/styles/oklch.ts` (OKLCH as the CSS computes it), checked by
+Targets, computed by Burrow's `contrastRatio` (WCAG contrast) and `oklchToRgb` and `paletteColors` from `@burrow/ui/testing` (OKLCH as the CSS computes it), checked by
 `src/styles/contrast.test.ts`:
 
 - `--text-secondary` at least 4.5:1 and `--text-muted` at least 3:1 on `--panel-bg`, in both content palettes.

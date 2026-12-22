@@ -1,3 +1,4 @@
+import { choosePopUp, popUpValue, withMenus } from "@burrow/ui/testing";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,18 +9,18 @@ import { api, type Settings } from "../../api";
 import { resetStore } from "../../state/store";
 import { settings } from "../../test/settings";
 import { SettingsWindow } from "./SettingsWindow";
-import { chooseOn, shownChoice } from "../../test/popUp";
 
 const mocked = vi.mocked(api, true);
 
 function renderPage(patch: Partial<Settings> = {}) {
   resetStore({ settings: settings(patch) });
   window.history.pushState({}, "", "/?page=journal");
-  render(<SettingsWindow />);
+  render(withMenus(<SettingsWindow />));
 }
 
 const card = (title: string) => within(screen.getByRole("heading", { name: title }).closest("section")!);
 const morgen = () => card("Dawn");
+const questionLine = (index: number) => morgen().getAllByRole("textbox", { name: "Question" })[index].closest<HTMLElement>(".item-line")!;
 const gesundheit = () => card("Health");
 
 const saved = () => mocked.updateSettings.mock.lastCall![0].journal!;
@@ -136,7 +137,7 @@ describe("JournalPage", () => {
         "My current goal",
         "The \"One Thing\"",
       ]);
-      expect(morgen().getAllByRole("button", { name: "Answer" }).map(shownChoice)).toEqual(["List (1, 2, 3 …)", "Text", "Task (optional)"]);
+      expect(morgen().getAllByRole("textbox", { name: "Question" }).map((_, i) => popUpValue("Answer", { inside: questionLine(i) }))).toEqual(["List (1, 2, 3 …)", "Text", "Task (optional)"]);
       expect(morgen().getAllByRole("textbox", { name: "Hint" })[1]).toHaveValue("Where do I want to be in a year?");
     });
 
@@ -175,13 +176,13 @@ describe("JournalPage", () => {
       ["Task (optional)", "task"],
     ])("saves the answer %s as kind %s", async (option, kind) => {
       renderPage();
-      await chooseOn(morgen().getAllByRole("button", { name: "Answer" })[1], option);
+      await choosePopUp("Answer", option, { inside: questionLine(1) });
       expect(savedGroup("Dawn").questions[1].kind).toBe(kind);
     });
 
     it("saves the answer Text as kind text", async () => {
       renderPage();
-      await chooseOn(morgen().getAllByRole("button", { name: "Answer" })[0], "Text");
+      await choosePopUp("Answer", "Text", { inside: questionLine(0) });
       expect(savedGroup("Dawn").questions[0].kind).toBe("text");
     });
 

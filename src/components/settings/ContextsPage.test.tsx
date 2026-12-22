@@ -1,3 +1,4 @@
+import { choosePopUp, popUpOptions, withMenus } from "@burrow/ui/testing";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,7 +9,6 @@ import { api, type CalendarInfo, type Context, type Settings } from "../../api";
 import { resetStore, useStore } from "../../state/store";
 import { settings } from "../../test/settings";
 import { SettingsWindow } from "./SettingsWindow";
-import { chooseOn, optionsOf } from "../../test/popUp";
 
 const mocked = vi.mocked(api, true);
 
@@ -16,11 +16,12 @@ function renderPage(patch: Partial<Settings> = {}) {
   const s = settings(patch);
   resetStore({ settings: s });
   window.history.pushState({}, "", "/?page=contexts");
-  render(<SettingsWindow />);
+  render(withMenus(<SettingsWindow />));
   return s;
 }
 
-const card = (title: string) => within(screen.getByRole("heading", { name: title }).closest("section")!);
+const cardElement = (title: string) => screen.getByRole("heading", { name: title }).closest("section")!;
+const card = (title: string) => within(cardElement(title));
 const work = () => card("[W] Work");
 const priv = () => card("[P] Private");
 
@@ -48,7 +49,7 @@ describe("ContextsPage", () => {
 
     it("offers all and the search scopes once, with the context's scope selected", async () => {
       renderPage();
-      expect(await optionsOf(work().getByRole("button", { name: "Search scope" }))).toEqual(["all", "journal", "work", "private"]);
+      expect(await popUpOptions("Search scope", { inside: cardElement("[W] Work") })).toEqual(["all", "journal", "work", "private"]);
       expect(work().getByRole("button", { name: "Search scope" })).toHaveTextContent("work");
     });
 
@@ -110,7 +111,7 @@ describe("ContextsPage", () => {
 
     it("saves the chosen search scope", async () => {
       renderPage();
-      await chooseOn(work().getByRole("button", { name: "Search scope" }), "journal");
+      await choosePopUp("Search scope", "journal", { inside: cardElement("[W] Work") });
       expect(savedContext("work").searchScope).toBe("journal");
     });
 

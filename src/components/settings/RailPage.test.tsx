@@ -1,4 +1,5 @@
 import { shownToasts } from "@burrow/ui";
+import { choosePopUp, popUpButton, popUpOptions, popUpValue, withMenus } from "@burrow/ui/testing";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
@@ -10,7 +11,6 @@ import { api, type Rail, type Settings } from "../../api";
 import { resetStore } from "../../state/store";
 import { settings } from "../../test/settings";
 import { RailPage } from "./RailPage";
-import { choose, popUp, popUpOptions, popUpValue } from "../../test/popUp";
 
 const mocked = vi.mocked(api, true);
 const save = vi.fn<(patch: Partial<Settings>) => void>();
@@ -32,7 +32,7 @@ function Harness({ initial }: { initial: Settings }) {
 function renderGroups(patch: Partial<Rail> = {}) {
   const base = settings();
   const initial = settings({ rail: { ...base.rail, ...patch } });
-  render(<Harness initial={initial} />);
+  render(withMenus(<Harness initial={initial} />));
   return initial.rail;
 }
 
@@ -95,14 +95,14 @@ describe("RailPage", () => {
       ["First tooltip after", "Long", { tooltipDelay: 600 }],
     ] as [string, string, Partial<Rail>][])("saves %s as a number when %s is picked", async (label, option, patch) => {
       const rail = renderGroups();
-      await choose(label, option);
+      await choosePopUp(label, option);
       expect(savedRail()).toEqual({ ...rail, ...patch });
     });
 
     it("keeps a preset pop-up in a disabled row disabled and saves nothing when it is clicked", async () => {
       renderGroups({ enabled: false });
-      await userEvent.click(popUp("Show after"));
-      expect(popUp("Show after")).toBeDisabled();
+      await userEvent.click(popUpButton("Show after"));
+      expect(popUpButton("Show after")).toBeDisabled();
       expect(screen.queryByRole("menuitemradio")).not.toBeInTheDocument();
       expect(save).not.toHaveBeenCalled();
     });
@@ -135,23 +135,23 @@ describe("RailPage", () => {
   describe("controls that depend on others", () => {
     it("enables the edge triggers while Show at the screen edge is on", () => {
       renderGroups();
-      expect(popUp("Trigger zone")).toBeEnabled();
-      expect(popUp("Show after")).toBeEnabled();
+      expect(popUpButton("Trigger zone")).toBeEnabled();
+      expect(popUpButton("Show after")).toBeEnabled();
       for (const button of group("Trigger along").getAllByRole("radio")) expect(button).toBeEnabled();
     });
 
     it("disables Trigger zone, Show after and Trigger along while Show at the screen edge is off", async () => {
       renderGroups();
       await userEvent.click(screen.getByRole("switch", { name: "Show at the screen edge" }));
-      expect(popUp("Trigger zone")).toBeDisabled();
-      expect(popUp("Show after")).toBeDisabled();
+      expect(popUpButton("Trigger zone")).toBeDisabled();
+      expect(popUpButton("Show after")).toBeDisabled();
       for (const button of group("Trigger along").getAllByRole("radio")) expect(button).toBeDisabled();
     });
 
     it("keeps Hide after and the tooltip delay enabled while Show at the screen edge is off", () => {
       renderGroups({ enabled: false });
-      expect(popUp("Hide after")).toBeEnabled();
-      expect(popUp("First tooltip after")).toBeEnabled();
+      expect(popUpButton("Hide after")).toBeEnabled();
+      expect(popUpButton("First tooltip after")).toBeEnabled();
     });
 
     it("disables Trigger along when Position is At the pointer, and enables it again for another position", async () => {

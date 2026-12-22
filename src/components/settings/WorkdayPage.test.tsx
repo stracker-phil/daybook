@@ -1,3 +1,4 @@
+import { choosePopUp, withMenus } from "@burrow/ui/testing";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,19 +9,19 @@ import { api, type EndOfDay, type Settings } from "../../api";
 import { resetStore } from "../../state/store";
 import { settings } from "../../test/settings";
 import { SettingsWindow } from "./SettingsWindow";
-import { chooseOn } from "../../test/popUp";
 
 const mocked = vi.mocked(api, true);
 
 function renderPage(patch: Partial<Settings> = {}) {
   resetStore({ settings: settings(patch) });
   window.history.pushState({}, "", "/?page=workday");
-  render(<SettingsWindow />);
+  render(withMenus(<SettingsWindow />));
 }
 
 const lastSaved = () => mocked.updateSettings.mock.lastCall![0] as Settings;
 const field = (name: string) => screen.getByRole("textbox", { name });
-const blockOf = (switchName: string) => within(screen.getByRole("switch", { name: switchName }).closest(".lead-block") as HTMLElement);
+const blockElement = (switchName: string) => screen.getByRole("switch", { name: switchName }).closest(".lead-block") as HTMLElement;
+const blockOf = (switchName: string) => within(blockElement(switchName));
 const message = (status: string) => blockOf(status).getByRole("textbox", { name: "Channel message" });
 
 const STATUS_BLOCKS = [
@@ -122,7 +123,7 @@ describe("WorkdayPage", () => {
     it("saves a changed presence of the Break status", async () => {
       renderPage();
       await userEvent.click(blockOf("Taking a break").getByRole("button", { name: "Edit Slack status" }));
-      await chooseOn(blockOf("Taking a break").getByRole("button", { name: "Presence" }), "No change");
+      await choosePopUp("Presence", "No change", { inside: blockElement("Taking a break") });
       expect(lastSaved().slack.statuses.break.presence).toBe("keep");
     });
   });
