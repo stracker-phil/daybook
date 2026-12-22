@@ -155,11 +155,13 @@ left out, while every menu keeps its title. `menu::clicked` runs any menu item's
 ## Global shortcuts
 
 `shortcuts/`: the hotkeys in Settings (`Hotkeys`, `ctrl+alt+cmd+a` notation) mapped to commands by
-`hotkey_commands`, converted by `accelerator` (`keys::Chord::parse(..).accelerator()`: `shift+cmd+k` →
-`CmdOrCtrl+Shift+K`; `None` for a shortcut without a single key or a key Tauri can't name), registered through
-`tauri-plugin-global-shortcut` by `apply` (again after a save that changed them); a shortcut whose command no
-feature registered is skipped. `shortcuts_pause(paused)` takes them away while Settings records one.
-The debug build registers none, so the installed app keeps its keys (`REGISTERED`,
+`hotkey_commands` and registered by `apply` through `burrow_tauri::hotkeys::replace` (again after a save that
+changed them); a shortcut whose command no feature registered is skipped. A key that can't be a global shortcut
+(no ⌘ or ⌃, unreadable, given twice) or that another app holds is refused on its own, and its reason
+(`Refused`) shows on its row in Settings → Shortcuts (`GlobalShortcut.refused`); the others still register.
+`accelerator` converts a stored key for the tray's hints. `shortcuts_pause(paused)` takes them away while
+Settings records one.
+The debug build registers none, so the installed app keeps its keys (`burrow_tauri::hotkeys::REGISTERED`,
 [ADR 0030](adr/0030-global-shortcuts-only-in-release-builds.md)); `shortcuts::shown` is what menus and the Daybook window's sidebar show next
 to their items, so the debug build shows no hints. `HOTKEY_ACTIONS` pairs each `Hotkeys` key with its command;
 `shortcut_overview` (`shortcuts/overview.rs`) gives Settings → Shortcuts the ones whose command exists, with

@@ -20,13 +20,13 @@ export function globalGroup({ global, menu, registered }: ShortcutOverview, hotk
     id: "global",
     title: "In every app",
     description: `Global shortcuts. Click a shortcut and press the new keys; ⌫ clears it, Esc cancels.${registered ? "" : " The debug build registers none; they take effect in the installed app."}`,
-    rows: global.map(({ action, title, help, defaultShortcut }) => {
+    rows: global.map(({ action, title, help, defaultShortcut, refused }) => {
       const binding = storedBinding(storedShortcut(hotkeys, action));
       const clash = findTakenShortcut(binding, taken);
       return {
         id: GLOBAL_PREFIX + action,
         title,
-        description: clash ? `Also used by ${clash.label}.` : help,
+        description: refused ?? (clash ? `Also used by ${clash.label}.` : help),
         binding,
         defaultBinding: storedBinding(defaultShortcut),
         accepts: acceptsGlobal,

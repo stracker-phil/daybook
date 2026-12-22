@@ -44,7 +44,6 @@ regex = "1"
 # Pinned (Tauri pulls it in): the overlay's panel class repeats `TaoWindow`'s `focusable` ivar, which 0.37.2
 # moved into a Rust struct. See docs/windows.md.
 tao = { version = "=0.37.1", default-features = false }
-tauri-plugin-global-shortcut = "2"
 tauri-plugin-notification = "2"
 percent-encoding = "2"
 # The only network client (ADR 0020): Slack now, Apple's catalog later.
@@ -52,7 +51,7 @@ reqwest = { version = "0.13", default-features = false, features = ["rustls", "f
 security-framework = "3"
 # The family's shared library (docs/architecture.md → Burrow), pinned by tag.
 burrow-core = { git = "https://github.com/stracker-phil/burrow", tag = "v0.14.1", features = ["ts", "watch", "dates", "clap"] }
-burrow-tauri = { git = "https://github.com/stracker-phil/burrow", tag = "v0.14.1", features = ["ts", "panel", "tray", "screens", "notifications"] }
+burrow-tauri = { git = "https://github.com/stracker-phil/burrow", tag = "v0.14.1", features = ["ts", "panel", "tray", "screens", "notifications", "global-shortcut"] }
 
 [features]
 # Exposes test helpers to integration tests in tests/.

@@ -3,11 +3,15 @@
 
 pub mod overview;
 
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Mutex;
+
 use burrow_core::keys::Chord;
+use burrow_tauri::hotkeys::{self, Hotkey, HotkeyError, REGISTERED, hotkey_accelerator};
 use burrow_tauri::menu::MenuBar;
 use tauri::{AppHandle, Manager};
-use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
+use crate::lock::MutexExt;
 use crate::state::AppState;
 use crate::store::settings::Hotkeys;
 use crate::{bus, menu};
@@ -18,8 +22,20 @@ pub fn accelerator(shortcut: &str) -> Option<String> {
     Chord::parse(shortcut)?.accelerator()
 }
 
-/// The debug build registers none, so the installed app keeps its keys (ADR 0030).
-pub const REGISTERED: bool = !cfg!(debug_assertions);
+/// Why a global shortcut isn't registered, by its action (`palette`): another app holds the key, or it isn't
+/// one a global shortcut can have.
+#[derive(Default)]
+pub struct Refused(Mutex<BTreeMap<String, String>>);
+
+impl Refused {
+    pub fn get(&self) -> BTreeMap<String, String> {
+        self.0.lock_unpoisoned().clone()
+    }
+
+    fn set(&self, refused: BTreeMap<String, String>) {
+        *self.0.lock_unpoisoned() = refused;
+    }
+}
 
 pub struct HotkeyAction {
     /// Its key in `Settings.hotkeys`, as stored.
@@ -72,41 +88,62 @@ pub fn shown(app: &AppHandle) -> Hotkeys {
     }
 }
 
-/// Registers the shortcuts from Settings whose commands exist, replacing the ones before. Always on
-/// the main thread, one after the other: two that interleave would leave a replaced key registered.
+/// Registers the Settings shortcuts whose commands exist, replacing the ones before, and records why any
+/// of them is refused.
 pub fn apply(app: &AppHandle) {
-    let handle = app.clone();
-    if let Err(e) = app.run_on_main_thread(move || apply_now(&handle)) {
-        log::warn!("Couldn't update the global shortcuts: {e}");
+    let mut refused = BTreeMap::new();
+    let mut actions = BTreeMap::new();
+    let wanted = if app.state::<MenuBar>().keys_paused() {
+        Vec::new()
+    } else {
+        wanted_hotkeys(app, &mut actions, &mut refused)
+    };
+    if let Err(errors) = hotkeys::replace(app, wanted) {
+        for error in errors {
+            if let Some(action) = actions.get(error.binding()) {
+                refused.insert(action.to_string(), error.to_string());
+            }
+        }
     }
+    if !refused.is_empty() {
+        log::warn!("{} global shortcuts aren't registered", refused.len());
+    }
+    app.state::<Refused>().set(refused);
 }
 
-fn apply_now(app: &AppHandle) {
-    let shortcuts = app.global_shortcut();
-    if let Err(e) = shortcuts.unregister_all() {
-        log::warn!("Couldn't remove the global shortcuts: {e}");
-    }
-    if !REGISTERED || app.state::<MenuBar>().keys_paused() {
-        return;
-    }
-    let hotkeys = app.state::<AppState>().settings.get().hotkeys;
+/// The hotkeys to register, each binding's action in `actions`. A key that can't be a global shortcut is
+/// refused on its own, since Burrow would refuse the whole list for it.
+fn wanted_hotkeys(
+    app: &AppHandle,
+    actions: &mut BTreeMap<String, &'static str>,
+    refused: &mut BTreeMap<String, String>,
+) -> Vec<Hotkey<tauri::Wry>> {
+    let settings = app.state::<AppState>().settings.get();
     let commands = app.state::<bus::Commands>();
-    for (shortcut, command) in hotkey_commands(&hotkeys) {
-        let Some(accelerator) = accelerator(shortcut) else {
-            continue;
-        };
-        if !commands.knows(command) {
+    let mut accelerators = BTreeSet::new();
+    let mut wanted = Vec::new();
+    for hotkey in &HOTKEY_ACTIONS {
+        let binding = (hotkey.shortcut)(&settings.hotkeys);
+        if binding.is_empty() || !commands.knows(hotkey.command) {
             continue;
         }
-        let registered = shortcuts.on_shortcut(accelerator.as_str(), move |app, _, event| {
-            if event.state == ShortcutState::Pressed {
-                bus::spawn(app, command, crate::usage::Via::Key);
-            }
+        let checked = hotkey_accelerator(binding).and_then(|accelerator| {
+            accelerators
+                .insert(accelerator)
+                .then_some(())
+                .ok_or_else(|| HotkeyError::Duplicate(binding.clone()))
         });
-        if let Err(e) = registered {
-            log::warn!("Couldn't register {accelerator} for {command}: {e}");
+        if let Err(e) = checked {
+            refused.insert(hotkey.action.to_string(), e.to_string());
+            continue;
         }
+        let command = hotkey.command;
+        actions.insert(binding.clone(), hotkey.action);
+        wanted.push(Hotkey::new(binding.clone(), move |app: &AppHandle| {
+            bus::spawn(app, command, crate::usage::Via::Key);
+        }));
     }
+    wanted
 }
 
 /// Settings records a shortcut: global shortcuts and the menu's key equivalents step aside meanwhile.

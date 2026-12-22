@@ -738,7 +738,7 @@ dev-dependency on itself turns on for integration tests ([ADR 0006](adr/0006-tes
 | `tauri-plugin-opener` | web links, the log folder, the README, Finder reveal |
 | `tauri-plugin-dialog` | the folder panel |
 | `tauri-plugin-deep-link` | `daybook://` links |
-| `tauri-plugin-global-shortcut` | global shortcuts ([commands.md](commands.md#global-shortcuts)) |
+| `tauri-plugin-global-shortcut` (through `burrow-tauri`'s `global-shortcut` feature) | global shortcuts ([commands.md](commands.md#global-shortcuts)) |
 | `tauri-plugin-notification` | notifications (`notify/mod.rs`): failed commands nobody waits for |
 | `reqwest` (rustls, form) | the only HTTP client, in `net.rs` ([ADR 0020](adr/0020-network-only-to-listed-hosts.md)) |
 | `security-framework` | random bytes for the HTTP API token (`http_api/token.rs`); the Keychain itself is Burrow's `secrets` |

@@ -54,6 +54,7 @@ pub fn start(
         .manage(deep_link::PendingLinks::default())
         .manage(crate::automation::link::LinkQuestions::default())
         .manage(http_api::HttpApi::default())
+        .manage(shortcuts::Refused::default())
         .plugin(burrow_tauri::log::plugin_with(
             burrow_tauri::log::log_builder_routing(action_log::TARGET, action_log::FILE_NAME),
             log_level.into(),
@@ -70,7 +71,7 @@ pub fn start(
         .plugin(burrow_tauri::navigation::guard())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_deep_link::init())
-        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(burrow_tauri::hotkeys::plugin())
         .plugin(tauri_plugin_notification::init())
         .plugin(crate::autostart::plugin())
         .on_page_load(|webview, payload| {

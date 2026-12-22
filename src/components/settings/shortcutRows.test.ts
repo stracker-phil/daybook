@@ -23,8 +23,8 @@ const menuKey = (command: string, label: string, key: string | null, menu = "Fil
 const overview = (patch: Partial<ShortcutOverview> = {}): ShortcutOverview => ({
   registered: true,
   global: [
-    { action: "journal", command: "journal:open", title: "Open journal", help: "Answer today's journal.", defaultShortcut: "" },
-    { action: "search", command: "search:open", title: "Search vault", help: "Find notes.", defaultShortcut: "ctrl+alt+cmd+f" },
+    { action: "journal", command: "journal:open", title: "Open journal", help: "Answer today's journal.", defaultShortcut: "", refused: null },
+    { action: "search", command: "search:open", title: "Search vault", help: "Find notes.", defaultShortcut: "ctrl+alt+cmd+f", refused: null },
   ],
   menu: [],
   ...patch,
@@ -75,6 +75,22 @@ describe("globalGroup", () => {
   it("does not match an empty shortcut to a menu item without a key", () => {
     const group = globalGroup(overview({ menu: [menuKey("x:open", "Without key", null)] }), hotkeys);
     expect(group.rows[1].description).toBe("Find notes.");
+  });
+
+  describe("a refused shortcut", () => {
+    const refusedSearch = (reason: string) =>
+      overview().global.map((g) => (g.action === "search" ? { ...g, refused: reason } : g));
+
+    it("shows the reason as its description instead of the help text", () => {
+      const group = globalGroup(overview({ global: refusedSearch("Another app holds this key.") }), hotkeys);
+      expect(group.rows[1].description).toBe("Another app holds this key.");
+      expect(group.rows[0].description).toBe("Answer today's journal.");
+    });
+
+    it("shows the reason also when the key clashes with a macOS shortcut", () => {
+      const group = globalGroup(overview({ global: refusedSearch("Another app holds this key.") }), { ...hotkeys, search: "cmd+space" });
+      expect(group.rows[1].description).toBe("Another app holds this key.");
+    });
   });
 
   it.each([

@@ -524,7 +524,11 @@ action: string, command: string, title: string, help: string,
 /**
  * The shortcut a new install has, in Settings notation; `""` for none. Reset goes back to it.
  */
-defaultShortcut: string, };
+defaultShortcut: string, 
+/**
+ * Why its shortcut isn't registered: another app holds the key, or a global shortcut can't have it.
+ */
+refused: string | null, };
 
 export type HeadingLevel = "##" | "###" | "####";
 

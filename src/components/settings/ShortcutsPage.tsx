@@ -10,7 +10,8 @@ const pauseShortcuts = (recording: boolean) => void api.shortcutsPause(recording
 /** Settings → Shortcuts on Burrow's page: the global shortcuts (`Settings.hotkeys`), the app menu's fixed keys and
  *  the windows' own keys (`keybindings.json`). */
 export function ShortcutsPage({ s, set }: SettingsPageProps) {
-  const overview = useApiResult("shortcuts", api.shortcutOverview).data;
+  // Saving keys registers them before the answer, so the overview read after it knows which were refused.
+  const overview = useApiResult(`shortcuts:${JSON.stringify(s.hotkeys)}`, api.shortcutOverview, { keepData: true }).data;
   const overrides = useStore((state) => state.keybindings);
   const editKeybinding = useStore((state) => state.editKeybinding);
   const commands = usePageCommands();

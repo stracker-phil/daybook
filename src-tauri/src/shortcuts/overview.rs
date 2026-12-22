@@ -1,13 +1,16 @@
 //! What Settings → Shortcuts lists: the global shortcuts of the commands that exist, and the fixed keys
 //! of the app menu as Burrow's `MenuShortcut`.
 
+use std::collections::BTreeMap;
+
 use burrow_core::keys::normalize;
+use burrow_tauri::hotkeys::REGISTERED;
 use burrow_tauri::menu::MenuShortcut;
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
 use ts_rs::TS;
 
-use super::{HOTKEY_ACTIONS, REGISTERED};
+use super::{HOTKEY_ACTIONS, Refused};
 use crate::bus::{self, CommandBus, Host};
 use crate::menu::command_shortcuts::MENU_ITEMS;
 use crate::store::settings::Hotkeys;
@@ -23,6 +26,8 @@ pub struct GlobalShortcut {
     pub help: String,
     /// The shortcut a new install has, in Settings notation; `""` for none. Reset goes back to it.
     pub default_shortcut: String,
+    /// Why its shortcut isn't registered: another app holds the key, or a global shortcut can't have it.
+    pub refused: Option<String>,
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq, TS)]
@@ -36,8 +41,12 @@ pub struct ShortcutOverview {
     pub menu: Vec<MenuShortcut>,
 }
 
-/// The shortcuts of the commands `bus` knows.
-pub fn overview<H: Host>(bus: &CommandBus<H>, registered: bool) -> ShortcutOverview {
+/// The shortcuts of the commands `bus` knows; `refused` holds why a global one isn't registered, by action.
+pub fn overview<H: Host>(
+    bus: &CommandBus<H>,
+    registered: bool,
+    refused: &BTreeMap<String, String>,
+) -> ShortcutOverview {
     let defaults = Hotkeys::default();
     ShortcutOverview {
         registered,
@@ -51,6 +60,7 @@ pub fn overview<H: Host>(bus: &CommandBus<H>, registered: bool) -> ShortcutOverv
                     title: info.title.to_string(),
                     help: info.help().to_string(),
                     default_shortcut: (hotkey.shortcut)(&defaults).clone(),
+                    refused: refused.get(hotkey.action).cloned(),
                 })
             })
             .collect(),
@@ -73,7 +83,7 @@ pub fn overview<H: Host>(bus: &CommandBus<H>, registered: bool) -> ShortcutOverv
 #[tauri::command]
 pub fn shortcut_overview(app: AppHandle) -> ShortcutOverview {
     let commands = app.state::<bus::Commands>();
-    overview(&commands, REGISTERED)
+    overview(&commands, REGISTERED, &app.state::<Refused>().get())
 }
 
 #[cfg(test)]
@@ -111,7 +121,7 @@ mod tests {
             ("app:settings", "Settings", "Opens Settings."),
         ]);
 
-        let global = overview(&bus, true).global;
+        let global = overview(&bus, true, &BTreeMap::new()).global;
 
         assert_eq!(
             global,
@@ -122,6 +132,7 @@ mod tests {
                     title: "Command palette".into(),
                     help: "Opens the palette.".into(),
                     default_shortcut: "".into(),
+                    refused: None,
                 },
                 GlobalShortcut {
                     action: "search".into(),
@@ -129,9 +140,36 @@ mod tests {
                     title: "Search vault".into(),
                     help: "Searches the vault.".into(),
                     default_shortcut: "ctrl+alt+cmd+f".into(),
+                    refused: None,
                 },
             ]
         );
+    }
+
+    #[test]
+    fn a_refused_action_carries_its_reason_and_the_others_carry_none() {
+        let bus = bus_with(&[
+            ("search:open", "Search vault", ""),
+            ("palette:open", "Command palette", ""),
+        ]);
+        let refused = BTreeMap::from([(
+            "palette".to_string(),
+            "Another app already uses this key.".to_string(),
+        )]);
+
+        let global = overview(&bus, true, &refused).global;
+
+        let refused_of = |action: &str| {
+            global
+                .iter()
+                .find(|shortcut| shortcut.action == action)
+                .map(|shortcut| shortcut.refused.clone())
+        };
+        assert_eq!(
+            refused_of("palette"),
+            Some(Some("Another app already uses this key.".to_string()))
+        );
+        assert_eq!(refused_of("search"), Some(None));
     }
 
     #[test]
@@ -141,7 +179,7 @@ mod tests {
             ("hub:toggle", "Hub", ""),
         ]);
 
-        let global = overview(&bus, true).global;
+        let global = overview(&bus, true, &BTreeMap::new()).global;
 
         let default_of = |action: &str| {
             global
@@ -161,7 +199,7 @@ mod tests {
             ("search:open", "Search vault", ""),
         ]);
 
-        let menu = overview(&bus, true).menu;
+        let menu = overview(&bus, true, &BTreeMap::new()).menu;
 
         let row = |menu: &str, command: &str, label: &str, key: &str| MenuShortcut {
             menu: menu.into(),
@@ -186,7 +224,7 @@ mod tests {
         let bus = CommandBus::<TestHost>::default();
         for registered in [true, false] {
             assert_eq!(
-                overview(&bus, registered),
+                overview(&bus, registered, &BTreeMap::new()),
                 ShortcutOverview {
                     registered,
                     global: Vec::new(),

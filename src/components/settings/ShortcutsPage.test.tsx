@@ -16,9 +16,9 @@ const mocked = vi.mocked(api, true);
 const OVERVIEW: ShortcutOverview = {
   registered: true,
   global: [
-    { action: "journal", command: "journal:open", title: "Open journal", help: "Answer today's journal.", defaultShortcut: "" },
-    { action: "search", command: "search:open", title: "Search vault", help: "Find notes.", defaultShortcut: "ctrl+alt+cmd+f" },
-    { action: "hub", command: "hub:open", title: "Open Daybook", help: "Show the window.", defaultShortcut: "" },
+    { action: "journal", command: "journal:open", title: "Open journal", help: "Answer today's journal.", defaultShortcut: "", refused: null },
+    { action: "search", command: "search:open", title: "Search vault", help: "Find notes.", defaultShortcut: "ctrl+alt+cmd+f", refused: null },
+    { action: "hub", command: "hub:open", title: "Open Daybook", help: "Show the window.", defaultShortcut: "", refused: null },
   ],
   menu: [
     { menu: "View", label: "Command palette", command: "palette:open", defaultKey: "Mod+K", key: "Mod+K" },
@@ -174,6 +174,38 @@ describe("ShortcutsPage", () => {
         await renderPage();
         expect(screen.getByText("Show the window.")).toBeInTheDocument();
         expect(screen.queryByText(/Also used by/)).not.toBeInTheDocument();
+      });
+    });
+
+    describe("a refused shortcut", () => {
+      const withRefusal = (action: string, refused: string | null): ShortcutOverview["global"] =>
+        OVERVIEW.global.map((g) => (g.action === action ? { ...g, refused } : g));
+
+      it("shows why it could not be registered on its row", async () => {
+        await renderPage({ global: withRefusal("search", "Another app holds this key.") });
+        expect(screen.getByText("Another app holds this key.")).toBeInTheDocument();
+        expect(screen.queryByText("Find notes.")).not.toBeInTheDocument();
+      });
+
+      it("reads the overview again after a shortcut is saved and shows the new reason", async () => {
+        await renderPage();
+        mocked.shortcutOverview.mockResolvedValue({ ...OVERVIEW, global: withRefusal("hub", "Taken by a made-up launcher.") });
+        await userEvent.click(field("Open Daybook"));
+        await userEvent.keyboard("{Meta>}{Shift>}k{/Shift}{/Meta}");
+        expect(await screen.findByText("Taken by a made-up launcher.")).toBeInTheDocument();
+      });
+
+      it("keeps the rows up while the overview is read again", async () => {
+        await renderPage();
+        let answer!: (overview: ShortcutOverview) => void;
+        mocked.shortcutOverview.mockReturnValue(new Promise<ShortcutOverview>((resolve) => (answer = resolve)));
+        await userEvent.click(field("Open Daybook"));
+        await userEvent.keyboard("{Meta>}{Shift>}k{/Shift}{/Meta}");
+        await vi.waitFor(() => expect(field("Open Daybook")).toHaveTextContent("⇧⌘K"));
+        expect(screen.getByRole("heading", { name: "In every app" })).toBeInTheDocument();
+        expect(field("Search vault")).toBeInTheDocument();
+        answer({ ...OVERVIEW, global: withRefusal("hub", "Taken by a made-up launcher.") });
+        expect(await screen.findByText("Taken by a made-up launcher.")).toBeInTheDocument();
       });
     });
 
