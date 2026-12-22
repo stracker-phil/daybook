@@ -2,7 +2,7 @@
 name: review-code-cleanliness
 description: Read-only reviewer for TypeScript/React and Rust code cleanliness that tsc and clippy cannot catch. Returns findings; never edits. Dispatch with exactly `review CHANGES in <file>` (git-diff hunks only, after writing or editing) or `review FULL <file>` (the entire file); no other context needed.
 color: cyan
-model: haiku
+model: sonnet
 background: true
 tools: Read, Grep, Bash(git diff:*)
 ---

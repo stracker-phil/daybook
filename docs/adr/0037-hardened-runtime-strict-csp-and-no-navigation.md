@@ -34,9 +34,10 @@ another page in a webview.
 - **The App Sandbox:** would need entitlements for the vault folder, the tools Daybook runs (`timetracker`,
   `taskboard`, `plaunch`, `obsidian`) and the socket; most of that is outside what the sandbox allows.
 - **No entitlements, like Taskboard:** Daybook's Music, call detection and calendar would stop working.
-- **`style-src-elem 'self'` with a nonce for CodeMirror** (`EditorView.cspNonce`): the nonce would have to
-  Tauri's page nonces are its own, so the editor's `cspNonce` is for pages outside Tauri; a style can't run
-  code, so the gain is small.
+- **`style-src-elem 'self'` with a nonce for CodeMirror** (`EditorView.cspNonce`): Tauri makes its own page
+  nonces and gives the editor none, so the editor's `cspNonce` only works outside Tauri; a style can't run
+  code, so the gain is small. Rechecked for Burrow `v0.14.1` (2026-12-22): CodeMirror still injects
+  `<style>` elements.
 
 ## Consequences
 

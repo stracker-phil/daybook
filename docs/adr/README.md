@@ -64,3 +64,4 @@ Context, Decision, Consequences), at most one page; the docs pages explain how.
 | [0059](0059-routines-wait-until-done.md) | A routine that falls due waits until done; it opens only after the owner's own step | Accepted (2026-12-15), implemented |
 | [0060](0060-a-purple-sidebar-tells-daybook-apart.md) | A purple tint on the sidebar and the Settings page list tells Daybook apart | Accepted (2026-12-15), implemented |
 | [0061](0061-a-usage-log-records-what-the-owner-does.md) | A usage log records what the owner does, without content | Accepted (2026-12-15), implemented |
+| [0062](0062-process-files-that-differ-from-the-blueprint.md) | Some process files differ from the blueprint's templates on purpose | Accepted (2026-12-22), implemented |

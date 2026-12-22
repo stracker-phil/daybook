@@ -39,6 +39,7 @@ The rules in [`.claude/rules/`](../.claude/rules/) are binding for changes:
 - [`robustness.md`](../.claude/rules/robustness.md)
 - [`rust-test-conventions.md`](../.claude/rules/rust-test-conventions.md)
 - [`ts-test-conventions.md`](../.claude/rules/ts-test-conventions.md)
+- [`agents.md`](../.claude/rules/agents.md)
 
 ## Sibling apps and Burrow
 
