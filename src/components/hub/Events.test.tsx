@@ -1,4 +1,4 @@
-import { shownToasts } from "@burrow/ui";
+import { flushAutosaves, shownToasts } from "@burrow/ui";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type DayEvents, type EventRow, type HubView, type TimelineBlock } from "../../api";
-import { flushUiState, resetStore, useStore } from "../../state/store";
+import { resetStore, useStore } from "../../state/store";
 import { Events } from "./Events";
 
 const mocked = vi.mocked(api, true);
@@ -160,7 +160,7 @@ describe("Events", () => {
     it("saves the choice in the window layout", async () => {
       mixed();
       await userEvent.click(screen.getByRole("button", { name: "Hide Past Events" }));
-      flushUiState();
+      await flushAutosaves();
       expect(mocked.setUiState).toHaveBeenCalledWith(expect.objectContaining({ hidePastEvents: true }));
     });
 

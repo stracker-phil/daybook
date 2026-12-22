@@ -152,6 +152,9 @@ pub fn start(
             } => api.prevent_exit(),
             RunEvent::Reopen { .. } => window::show_main(app),
             RunEvent::Exit => {
+                if let Err(e) = app.state::<AppState>().ui_state.flush() {
+                    log::warn!("Could not save the window layout on quit: {:?}", e.kind());
+                }
                 usage::record(app, UsageEvent::Quit);
                 usage::close(app);
                 stage::unpublish(app);

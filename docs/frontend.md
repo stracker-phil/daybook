@@ -41,7 +41,7 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
    3. It subscribes to `launch` (drain again), `remote` (to `answerRemote`), `settings_changed`,
       `keybindings_changed` (`applyKeybindings`), `toggle_inspector` (Burrow's `runPageCommand("inspector.toggle")`, which waits while a sheet or popover is open, as its key does) and `show_activity_tab`
       (`showActivityTab`).
-   4. It routes the window's keys to the page commands with Burrow's `installPageKeys` and adds `beforeunload` to `flushUiState`.
+   4. It routes the window's keys to the page commands with Burrow's `installPageKeys`.
 7. `useLook(lookOf(settings))` (Burrow's `useLook`; `lookOf` in `lib/theme.ts`) applies the appearance whenever the settings or the OS appearance change;
    `useContextColor()` (`lib/useContextColor.ts`) puts the current context's colour on the root, as Settings
    and the overlay do ([ux.md](ux.md#contexts)).
@@ -113,7 +113,7 @@ its members with `declare module "../state/store" { interface Store { … } }`.
 `refusalOf` gives a field's own message from Rust's field error. `attempt(call, failure)` resolves to the value
 or `null` after that toast, `succeeded(call, failure)` to whether the call went through;
 `runBusCommand(id, failure)` runs a bus command and toasts `<failure>: <reason>` when it fails. The store
-re-exports `fail` with `flushUiState`. Toasts and questions are Burrow's module state,
+re-exports `fail`. Toasts and questions are Burrow's module state,
 not the store's: `toast` and `confirm` from `@burrow/ui`.
 
 | Slice | Holds |
@@ -122,7 +122,7 @@ not the store's: `toast` and `confirm` from `@burrow/ui`.
 | `viewState` | `uiState` (`UiState` from Rust: `sidebarHidden`, `inspectorHidden`, `hidePastEvents`, `collapsedTodoGroups`, `inspectorTab`; `EMPTY_UI_STATE` until it loads), `loadUiState`, `toggleSidebar`, `toggleInspector`, `toggleHidePastEvents`, `toggleTodoGroup(label)`, `setInspectorTab(tab)`, `showActivityTab` |
 | `hub` | `hub` (the `HubView`, `null` until loaded), `shownDay` (`null`: today, so the window follows midnight), `loadHub` (`api.hubView(shownDay)`; one load at a time, with one more after it when something asked meanwhile; a stale answer for a day no longer shown is dropped, and an answer that is today resets `shownDay`), `showDay(day)` |
 
-Every `viewState` change is written through `api.setUiState` 500 ms after the last one; `flushUiState` writes a pending change at once.
+Every `viewState` change is written through `api.setUiState` by Burrow's `createAutosave`: 500 ms after the last one, at least every 2 s during steady changes, and at once when the window hides or unloads (tests call `flushAutosaves`).
 
 Components select narrowly (`useStore((s) => s.uiState.sidebarHidden)`), never the whole store.
 Reads outside the store stay on two hooks ([ADR 0042](adr/0042-reads-stay-on-useapiresult-and-pushes.md)):

@@ -10,7 +10,7 @@ import { answerRemote } from "./commands/remote";
 import { lookOf } from "./lib/theme";
 import { useContextColor } from "./lib/useContextColor";
 import { showError } from "./state/requests";
-import { flushUiState, useStore } from "./state/store";
+import { useStore } from "./state/store";
 import "./styles";
 
 function handleLaunchEvent(event: LaunchEvent) {
@@ -64,13 +64,11 @@ function useBackendEvents() {
     ];
 
     const removePageKeys = installPageKeys();
-    window.addEventListener("beforeunload", flushUiState);
     return () => {
       window.clearInterval(everyMinute);
       stopWatchingShown();
       subscriptions.forEach(unlisten);
       removePageKeys();
-      window.removeEventListener("beforeunload", flushUiState);
     };
   }, []);
 }

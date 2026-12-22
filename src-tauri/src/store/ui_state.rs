@@ -2,6 +2,7 @@
 //! folded todo groups. Unknown keys are ignored.
 
 use std::path::Path;
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -35,6 +36,9 @@ pub struct UiState {
     pub inspector_tab: InspectorTab,
 }
 
+/// Layout changes come in bursts (toggles, folds), and a power cut may lose the last one.
+const WRITE_DELAY: Duration = Duration::from_millis(500);
+
 pub struct UiStateStore {
     store: JsonStore<UiState>,
 }
@@ -42,8 +46,13 @@ pub struct UiStateStore {
 impl UiStateStore {
     pub fn open(dir: &Path) -> Self {
         Self {
-            store: JsonStore::open(dir.join("ui_state.json")),
+            store: JsonStore::open(dir.join("ui_state.json")).coalescing(WRITE_DELAY),
         }
+    }
+
+    /// Writes a layout change still waiting for its delay; for the app's quit.
+    pub fn flush(&self) -> AppResult<()> {
+        Ok(self.store.flush()?)
     }
 
     pub fn get(&self) -> UiState {
@@ -89,10 +98,9 @@ mod tests {
             collapsed_todo_groups: vec!["Last Week".to_string(), "2025".to_string()],
             ..UiState::default()
         };
-        UiStateStore::open(dir.path())
-            .set(ui.clone())
-            .await
-            .unwrap();
+        let store = UiStateStore::open(dir.path());
+        store.set(ui.clone()).await.unwrap();
+        store.flush().unwrap();
         assert_eq!(
             UiStateStore::open(dir.path()).get().collapsed_todo_groups,
             ["Last Week", "2025"]
@@ -130,7 +138,9 @@ mod tests {
             hide_past_events: true,
             ..UiState::default()
         };
-        UiStateStore::open(dir.path()).set(ui).await.unwrap();
+        let store = UiStateStore::open(dir.path());
+        store.set(ui).await.unwrap();
+        store.flush().unwrap();
         assert!(UiStateStore::open(dir.path()).get().hide_past_events);
     }
 
@@ -141,10 +151,9 @@ mod tests {
             inspector_hidden: true,
             ..UiState::default()
         };
-        UiStateStore::open(dir.path())
-            .set(ui.clone())
-            .await
-            .unwrap();
+        let store = UiStateStore::open(dir.path());
+        store.set(ui.clone()).await.unwrap();
+        store.flush().unwrap();
         assert_eq!(UiStateStore::open(dir.path()).get(), ui);
 
         let other = temp_config_dir();
@@ -166,10 +175,9 @@ mod tests {
             collapsed_todo_groups: vec!["Today".to_string()],
             inspector_tab: InspectorTab::Activity,
         };
-        let saved = UiStateStore::open(dir.path())
-            .set(ui.clone())
-            .await
-            .unwrap();
+        let store = UiStateStore::open(dir.path());
+        let saved = store.set(ui.clone()).await.unwrap();
+        store.flush().unwrap();
         assert_eq!(saved, ui);
         assert_eq!(UiStateStore::open(dir.path()).get(), ui);
     }
@@ -216,6 +224,7 @@ mod tests {
             })
             .await
             .unwrap();
+        store.flush().unwrap();
 
         let saved: serde_json::Value = serde_json::from_str(
             &std::fs::read_to_string(dir.path().join("ui_state.json")).unwrap(),
@@ -223,6 +232,44 @@ mod tests {
         .unwrap();
         assert_eq!(saved["sidebarHidden"], false);
         assert_eq!(UiStateStore::open(dir.path()).get().sidebar_hidden, false);
+    }
+
+    #[tokio::test]
+    async fn a_flushed_change_is_read_by_a_store_opened_afterwards() {
+        let dir = temp_config_dir();
+        let ui = UiState {
+            sidebar_hidden: true,
+            collapsed_todo_groups: vec!["Today".to_string()],
+            inspector_tab: InspectorTab::Activity,
+            ..UiState::default()
+        };
+        let store = UiStateStore::open(dir.path());
+        store.set(ui.clone()).await.unwrap();
+        store.flush().unwrap();
+
+        assert_eq!(UiStateStore::open(dir.path()).get(), ui);
+    }
+
+    #[tokio::test]
+    async fn a_change_is_read_at_once_without_a_flush() {
+        let dir = temp_config_dir();
+        let ui = UiState {
+            inspector_hidden: true,
+            ..UiState::default()
+        };
+        let store = UiStateStore::open(dir.path());
+        store.set(ui.clone()).await.unwrap();
+
+        assert_eq!(store.get(), ui);
+    }
+
+    #[test]
+    fn flushing_with_nothing_waiting_succeeds() {
+        let dir = temp_config_dir();
+        let store = UiStateStore::open(dir.path());
+
+        assert!(store.flush().is_ok());
+        assert!(store.flush().is_ok());
     }
 
     #[test]

@@ -4,7 +4,6 @@ import { settingsSlice, type SettingsSlice } from "./slices/settings";
 import { viewStateSlice, type ViewStateSlice } from "./slices/viewState";
 
 export { fail } from "./requests";
-export { flushUiState } from "./slices/viewState";
 
 /** Every slice's members; modules add theirs with `declare module "../state/store" { interface Store { … } }`. */
 export interface Store extends SettingsSlice, ViewStateSlice, HubSlice {}

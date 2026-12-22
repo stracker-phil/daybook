@@ -1,4 +1,4 @@
-import { shownToasts } from "@burrow/ui";
+import { flushAutosaves, shownToasts } from "@burrow/ui";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, EMPTY_UI_STATE, type OpenTodo, type TodoGroup } from "../../api";
-import { flushUiState, resetStore, useStore } from "../../state/store";
+import { resetStore, useStore } from "../../state/store";
 import { Inspector } from "./Inspector";
 
 const mocked = vi.mocked(api, true);
@@ -23,7 +23,7 @@ async function renderInspector(todos: TodoGroup[] | null, collapsed: string[] = 
 describe("Inspector", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  afterEach(() => flushUiState());
+  afterEach(() => flushAutosaves());
 
   it("titles the column with the number of open todos across all groups", async () => {
     await renderInspector([group("Today", [todo("Write report"), todo("Call Sam")]), group("Last week", [todo("Pay invoice")])]);

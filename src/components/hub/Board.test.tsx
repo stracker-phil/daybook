@@ -1,4 +1,4 @@
-import { shownToasts } from "@burrow/ui";
+import { flushAutosaves, shownToasts } from "@burrow/ui";
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../../api", async (orig) => ({ ...(await orig<object>()), api: (await import("../../test/apiMock")).createApiMock() }));
 
 import { api, type HubView } from "../../api";
-import { flushUiState, resetStore, useStore } from "../../state/store";
+import { resetStore, useStore } from "../../state/store";
 import { settings } from "../../test/settings";
 import { Board } from "./Board";
 
@@ -21,7 +21,7 @@ async function renderBoard(patch: Partial<HubView> = {}) {
 describe("Board", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  afterEach(() => flushUiState());
+  afterEach(() => flushAutosaves());
 
   describe("inspector toggle", () => {
     it("is pressed and offers to hide the inspector while it is shown", async () => {

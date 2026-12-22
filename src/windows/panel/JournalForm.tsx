@@ -15,7 +15,7 @@ export function JournalForm({ group, onError }: { group: JournalGroupView; onErr
   const [draft, setDraft] = useState(() => draftFrom(group));
   const shown = useRef(draft);
   const form = useRef<HTMLDivElement>(null);
-  const { change, flush, isDirty } = useAutosave<JournalGroupAnswers>({
+  const { change, isDirty } = useAutosave<JournalGroupAnswers>({
     delayMs: AUTOSAVE_MS,
     maxWaitMs: AUTOSAVE_MAX_WAIT_MS,
     save: async (next) => {
@@ -31,8 +31,6 @@ export function JournalForm({ group, onError }: { group: JournalGroupView; onErr
     shown.current = next;
     setDraft(next);
   }, [group, isDirty]);
-
-  useEffect(() => () => void flush(), [flush]);
 
   useEffect(() => {
     form.current?.querySelector<HTMLElement>("[data-journal-field]")?.focus();

@@ -464,7 +464,7 @@ The file itself is Burrow's `JsonFile` (`store::json_file`), which:
 |---|---|
 | `settings.json` | `Settings` ([Settings](#settings)) |
 | `keybindings.json` | `{ "commandId": "Mod+Shift+X" \| null }` overrides; `null` unbinds ([Key bindings](#key-bindings)) |
-| `ui_state.json` | `UiState` (`store/ui_state.rs`): `sidebarHidden`, `inspectorHidden`, `hidePastEvents`, `collapsedTodoGroups` (the folded todo groups), `inspectorTab` (`todos`, `activity`); missing keys take the defaults, unknown keys are ignored |
+| `ui_state.json` | `UiState` (`store/ui_state.rs`): `sidebarHidden`, `inspectorHidden`, `hidePastEvents`, `collapsedTodoGroups` (the folded todo groups), `inspectorTab` (`todos`, `activity`); missing keys take the defaults, unknown keys are ignored; written at most every 500 ms (`coalescing`), and what waits on quit (`RunEvent::Exit`) |
 | `daybook.sock`, `daybook.lock` | single instance |
 | `context.json` | `Active { id, setAt }`, the current context (`contexts::Contexts`) |
 | `status-memory.json` | `StatusMemory { date, status, since, workedToday }`, today's status (`status::Statuses`, [status.md](status.md)) |
