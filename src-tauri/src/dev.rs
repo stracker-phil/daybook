@@ -16,8 +16,7 @@ use crate::vault::ops::NoteOp;
 use crate::vault::{WriteOutcome, commands::blocking};
 use crate::wizard::prompts::{Moment, Reason};
 
-/// The environment prefix of the debug build's switches (`DAYBOOK_*`).
-pub const PREFIX: &str = "DAYBOOK";
+pub(crate) use crate::DEV_PREFIX as PREFIX;
 
 /// Applies a note op to today's note, for checking the write path from `scripts/dev/js.sh`.
 #[tauri::command]

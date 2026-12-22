@@ -21,7 +21,7 @@ pub(crate) const MAIN: &str = "main";
 
 /// Burrow's `bring_to_front` with Daybook's dev prefix.
 fn bring_to_front(window: &WebviewWindow) {
-    burrow_tauri::window::bring_to_front(window, crate::dev::PREFIX);
+    burrow_tauri::window::bring_to_front(window, crate::DEV_PREFIX);
 }
 
 /// Shows the hidden or minimized main window and brings it to the front.

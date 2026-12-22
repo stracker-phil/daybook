@@ -90,6 +90,8 @@ pub const APP_NAME: &str = if cfg!(debug_assertions) {
     "Daybook"
 };
 const SOCKET_NAME: &str = "daybook.sock";
+/// The environment prefix of the debug build's switches (`DAYBOOK_*`); the release build reads none.
+pub(crate) const DEV_PREFIX: &str = "DAYBOOK";
 /// Debug builds claim their own scheme (`tauri.debug.conf.json`), so links reach the installed app.
 pub const LINK_SCHEME: &str = if cfg!(debug_assertions) {
     "daybook-debug"
