@@ -24,7 +24,8 @@ const labelledRows = () =>
 
 async function renderPage(id: string) {
   resetStore({ settings: settings() });
-  render(<SettingsWindow request={{ id }} onOpen={() => {}} />);
+  window.history.pushState({}, "", `/?page=${id}`);
+  render(<SettingsWindow />);
   await screen.findByRole("heading", { level: 2 });
   await act(async () => {});
 }

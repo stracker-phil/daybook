@@ -1,6 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
 import { Workflow } from "lucide-react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -16,14 +15,16 @@ import { choose, popUpOptions, popUpValue } from "../../test/popUp";
 
 const mocked = vi.mocked(api, true);
 
-function Shell({ initial }: { initial: string | undefined }) {
-  const [request, setRequest] = useState({ id: initial });
-  return <SettingsWindow request={request} onOpen={(id) => setRequest({ id })} />;
+function renderWindow(page?: string, patch: Parameters<typeof settings>[0] = {}) {
+  window.history.pushState({}, "", page ? `/?page=${page}` : "/");
+  resetStore({ settings: settings(patch) });
+  return render(<SettingsWindow />);
 }
 
-function renderWindow(page?: string, patch: Parameters<typeof settings>[0] = {}) {
-  resetStore({ settings: settings(patch) });
-  return render(<Shell initial={page} />);
+/** Rust asks the open window to show a page or row. */
+async function openAt(id: string) {
+  await vi.waitFor(() => expect(events.listening("open_settings")).toBeGreaterThan(0));
+  act(() => events.emit("open_settings", id));
 }
 
 const nav = () => screen.getByRole("navigation", { name: "Settings pages" });
@@ -44,8 +45,15 @@ describe("SettingsWindow", () => {
 
   it("renders nothing until the settings arrived", () => {
     resetStore({ settings: null });
-    render(<SettingsWindow request={{ id: "connections" }} onOpen={() => {}} />);
+    window.history.pushState({}, "", "/?page=connections");
+    render(<SettingsWindow />);
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+  });
+
+  it("shows the page Rust asks for while the window is open", async () => {
+    renderWindow("connections");
+    await openAt("appearance");
+    expect(heading("Appearance")).toBeInTheDocument();
   });
 
   it("opens on the page it is given", () => {
@@ -90,9 +98,9 @@ describe("SettingsWindow", () => {
       expect(within(nav()).getByRole("button", { name: "Rail" })).toHaveAttribute("aria-current", "page");
     });
 
-    it("scrolls to the section the navigation was asked for again", () => {
-      const { rerender } = renderWindow("vault");
-      rerender(<SettingsWindow request={{ id: "jira" }} onOpen={() => {}} />);
+    it("scrolls to the section the navigation was asked for again", async () => {
+      renderWindow("vault");
+      await openAt("jira");
       expect(scrolledTo()).toBe("jira");
     });
   });
@@ -172,6 +180,21 @@ describe("SettingsWindow", () => {
         expect(navLabels()).toEqual(expect.arrayContaining(["General", "Appearance", "Shortcuts", "Automation", "Privacy & Data", "Diagnostics", "About"]));
       });
 
+      it.each([
+        ["log folder", "Logs, About"],
+        ["startup", "Launch at login, General"],
+      ])("finds the row for the keyword %s", async (query, hit) => {
+        renderWindow();
+        await userEvent.type(searchField(), query);
+        expect(within(nav()).getByRole("button", { name: hit })).toBeInTheDocument();
+      });
+
+      it("no longer finds the About page's Data row by config", async () => {
+        renderWindow();
+        await userEvent.type(searchField(), "config");
+        expect(within(nav()).queryByRole("button", { name: "Data, About" })).not.toBeInTheDocument();
+      });
+
       it("says No Results when nothing matches", async () => {
         renderWindow();
         await userEvent.type(searchField(), "zzzzz");
@@ -228,21 +251,19 @@ describe("SettingsWindow", () => {
   });
 
   describe("asking for the same row again", () => {
-    it("washes the row again for a new request", () => {
-      const { rerender } = renderWindow("jira");
+    it("washes the row again for a new request", async () => {
+      renderWindow("jira");
       const row = () => document.querySelector('[data-anchor="jira"]');
       expect(row()).toHaveAttribute("data-found");
       row()?.removeAttribute("data-found");
-      rerender(<SettingsWindow request={{ id: "jira" }} onOpen={() => {}} />);
+      await openAt("jira");
       expect(row()).toHaveAttribute("data-found");
     });
 
     it("does not wash it again when the same request renders again", () => {
-      const request = { id: "jira" };
-      const { rerender } = renderWindow();
-      rerender(<SettingsWindow request={request} onOpen={() => {}} />);
+      const { rerender } = renderWindow("jira");
       document.querySelector('[data-anchor="jira"]')?.removeAttribute("data-found");
-      rerender(<SettingsWindow request={request} onOpen={() => {}} />);
+      rerender(<SettingsWindow />);
       expect(document.querySelector('[data-anchor="jira"]')).not.toHaveAttribute("data-found");
     });
   });
@@ -364,22 +385,22 @@ describe("SettingsWindow", () => {
       });
     });
 
-    it("saves the accent of the clicked swatch", async () => {
+    it("saves the accent of the swatch clicked in the Accent radiogroup", async () => {
       renderAppearance();
-      await userEvent.click(screen.getByRole("radio", { name: "Teal" }));
+      await userEvent.click(schemes("Accent").getByRole("radio", { name: "Teal" }));
       expect(mocked.updateSettings).toHaveBeenLastCalledWith({ accent: "teal" });
     });
 
     it("saves the system accent when the System swatch is clicked", async () => {
-      renderAppearance();
-      await userEvent.click(screen.getByRole("radio", { name: "System" }));
+      renderAppearance({ accent: "teal" });
+      await userEvent.click(schemes("Accent").getByRole("radio", { name: "System" }));
       expect(mocked.updateSettings).toHaveBeenLastCalledWith({ accent: "system" });
     });
 
-    it("checks the current accent", () => {
+    it("checks the current accent in the Accent radiogroup", () => {
       renderAppearance({ accent: "system" });
-      expect(screen.getByRole("radio", { name: "System" })).toHaveAttribute("aria-checked", "true");
-      expect(screen.getByRole("radio", { name: "Orange" })).toHaveAttribute("aria-checked", "false");
+      expect(schemes("Accent").getByRole("radio", { name: "System" })).toHaveAttribute("aria-checked", "true");
+      expect(schemes("Accent").getByRole("radio", { name: "Orange" })).toHaveAttribute("aria-checked", "false");
     });
   });
 

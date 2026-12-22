@@ -2,7 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import { WindowRoot } from "@burrow/ui";
-import { applyInitialLook } from "./lib/theme";
+import { applyEntryLook } from "./lib/theme";
 import { logError, openLogFolder } from "./lib/windowErrors";
 import { installUsage } from "./lib/usage";
 import { installModules } from "./modules";
@@ -12,7 +12,7 @@ import { installStageHooks } from "./stage/hooks";
 
 installModules("main");
 installUsage();
-applyInitialLook();
+applyEntryLook();
 void installStageHooks("hub");
 
 // Lets scripts/dev/js.sh drive the debug build; release builds don't hand the whole store to the page.

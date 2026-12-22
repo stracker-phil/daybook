@@ -1,8 +1,8 @@
-import { bindingHolders, ShortcutsPage as BurrowShortcutsPage, useApiResult, usePageCommands, type ShortcutEdit, type ShortcutItem } from "@burrow/ui";
+import { bindingHolders, commandShortcutGroups, ShortcutsPage as BurrowShortcutsPage, useApiResult, usePageCommands, type ShortcutEdit, type ShortcutItem } from "@burrow/ui";
 import { api } from "../../api";
 import type { SettingsPageProps } from "../../registry/settingsPages";
 import { useStore } from "../../state/store";
-import { globalAction, globalGroup, holdersIn, menuGroups, windowGroups, withHotkey } from "./shortcutRows";
+import { globalAction, globalGroup, holdersIn, menuGroups, withHotkey } from "./shortcutRows";
 
 /** Global shortcuts and the menu's keys would take the keys being recorded. */
 const pauseShortcuts = (recording: boolean) => void api.shortcutsPause(recording).catch(() => {});
@@ -16,7 +16,7 @@ export function ShortcutsPage({ s, set }: SettingsPageProps) {
   const editKeybinding = useStore((state) => state.editKeybinding);
   const commands = usePageCommands();
   const hotkeys = overview ? globalGroup(overview, s.hotkeys) : null;
-  const groups = [...(overview && hotkeys ? [hotkeys, ...menuGroups(overview.menu)] : []), ...windowGroups(commands, overrides)];
+  const groups = [...(overview && hotkeys ? [hotkeys, ...menuGroups(overview.menu)] : []), ...commandShortcutGroups(commands, overrides)];
 
   const holders = (item: ShortcutItem, binding: string) =>
     globalAction(item.id) !== null ? holdersIn(hotkeys?.rows ?? [], item, binding) : bindingHolders(item.id, binding, overrides);

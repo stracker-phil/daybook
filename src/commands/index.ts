@@ -1,4 +1,4 @@
-import { getPageScope, isTextInput, overlayTakesKeys, recorded, registerPageCommands, registerPageScope, setBindingOverrides, textSizeCommands, type PageCommand } from "@burrow/ui";
+import { getPageScope, isTextInput, overlayTakesKeys, recorded, registerPageCommands, registerPageScope, setBindingOverrides, settingsWindowCommands, textSizeCommands, type PageCommand } from "@burrow/ui";
 import { DEFAULT_TEXT_SIZE, TEXT_SIZES, type TextSize } from "../api";
 import { runBusCommand } from "../state/requests";
 import { useStore } from "../state/store";
@@ -16,6 +16,7 @@ export function registerCoreScopes() {
   // Settings lists the Daybook window's keys without running them.
   registerPageScope({ id: "hub", label: "In the Daybook window", isActive: () => currentWindow === "main" });
   registerPageScope({ id: "quickNotes", label: "In the quick notes editor", isActive: () => currentWindow === "quicknotes" });
+  registerPageScope({ id: "settings", label: "In the Settings window", isActive: () => currentWindow === "settings" });
 }
 
 /** The heading of the commands without a scope. */
@@ -41,6 +42,12 @@ function toggleShortcuts() {
 const closeWindow = () => runBusCommand("window:close", "Could not close the window");
 
 const notTyping = () => !isTextInput(document.activeElement);
+
+/** ⌘F and Escape in Settings. Escape's scope lies inside the unscoped `window.close`, so it takes the key and the
+ *  window closes once; `exclusiveWith` lets the two share it on the Shortcuts page. */
+const SETTINGS_COMMANDS = settingsWindowCommands({ close: closeWindow, scope: "settings" }).map((command) =>
+  command.id === "settings.close" ? { ...command, exclusiveWith: ["window.close"] } : command,
+);
 
 let quickNoteLoaded = false;
 
@@ -68,6 +75,7 @@ const APP_COMMANDS: PageCommand[] = [
   { id: "inspector.toggle", title: "Toggle inspector", scope: "hub", defaultBinding: "Mod+Ctrl+I", run: () => useStore.getState().toggleInspector() },
   { id: "quickNotes.present", title: "Present quick note", scope: "quickNotes", defaultBinding: "Mod+Alt+P", when: () => quickNoteLoaded, run: presentQuickNote },
   { id: "window.close", title: "Close window", defaultBinding: "Escape", when: notTyping, run: closeWindow },
+  ...SETTINGS_COMMANDS,
   ...TEXT_SIZE_COMMANDS,
 ];
 

@@ -142,7 +142,7 @@ export; moving to a newer tag is the blueprint's `upgrade` mode.
 | `@burrow/ui` keys and commands | page commands, `installPageKeys`, `chordLabel`, `ShortcutsDialog`, `ShortcutsPage` | `commands/index.ts`, `components/ShortcutsHost.tsx`, `lib/shortcuts.ts` |
 | `@burrow/ui` settings | `SettingsWindow`, pages, blocks and fields, `useDraft`, About, Diagnostics, Appearance rows | `components/settings/` |
 | `@burrow/ui` controls and helpers | `Sidebar`, `PopUpButton`, `SegmentedControl`, `useApiResult`, `useAutosave`, `useLaunchEvents`, `isDocumentVisible`, `timeAgo` | `components/`, `windows/`, `lib/` |
-| `@burrow/ui` theme | `applyAppearance`, `useAppearance`, `applyTextSize` | `lib/theme.ts` |
+| `@burrow/ui` theme | `applyAppearance`, `applyRememberedAppearance`, `useLook`, `applyTextSize` | `lib/theme.ts` |
 | `@burrow/ui/styles.css` | metrics, motion, base, the shared components' styles (`burrow` layer) | `styles/index.ts` |
 | `@burrow/ui/testing` | `mockApi` for the API mock | `src/test/apiMock.ts` |
 
@@ -164,7 +164,7 @@ Changing the accent, the main write path today:
    `launchAtLogin`, through `autostart::apply`), the daily-notes watcher, search, global shortcuts, the rail,
    the HTTP API, TimeTracker, calls and the tray; then it emits `settings_changed`.
 5. The saved `Settings` comes back as the command's result; the slice stores it, and each window's root
-   (`App`, `SettingsApp`, the overlay and the quick-notes editor) calls `useSettingsLook` or `applySettingsLook` (`lib/theme.ts`),
+   (`App`, `SettingsApp`, the overlay and the quick-notes editor) calls `useLook(lookOf(…))` or `applySettingsLook` (`lib/theme.ts`),
    which set `data-scheme`, `data-accent` and the font sizes on `<html>` through Burrow's appearance.
 
 ## A CLI request, end to end

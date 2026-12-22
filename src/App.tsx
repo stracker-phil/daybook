@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { confirm, installPageKeys, isDocumentVisible, onShown, runPageCommand, runVia, setMenuKeys, toast, unlisten, useLaunchEvents } from "@burrow/ui";
+import { confirm, installPageKeys, isDocumentVisible, onShown, runPageCommand, runVia, setMenuKeys, toast, unlisten, useLaunchEvents, useLook } from "@burrow/ui";
 import { api, type LaunchEvent, type LinkQuestion } from "./api";
 import { Board } from "./components/hub/Board";
 import { Inspector } from "./components/hub/Inspector";
@@ -7,7 +7,7 @@ import { ShortcutsHost } from "./components/ShortcutsHost";
 import { Sidebar } from "./components/Sidebar";
 import { installCommands } from "./commands";
 import { answerRemote } from "./commands/remote";
-import { useSettingsLook } from "./lib/theme";
+import { lookOf } from "./lib/theme";
 import { useContextColor } from "./lib/useContextColor";
 import { showError } from "./state/requests";
 import { flushUiState, useStore } from "./state/store";
@@ -111,7 +111,7 @@ function Workspace() {
 
 export default function App() {
   const settings = useStore((s) => s.settings);
-  useSettingsLook(settings);
+  useLook(lookOf(settings));
   useBackendEvents();
   useLaunchRequests();
   useContextColor();

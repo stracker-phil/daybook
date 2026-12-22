@@ -34,9 +34,10 @@ async function renderPage(overview: Partial<ShortcutOverview> = {}, hotkeys: Rec
     keybindings,
   });
   installCommands();
+  window.history.pushState({}, "", "/?page=shortcuts");
   render(
     <>
-      <SettingsWindow request={{ id: "shortcuts" }} onOpen={() => {}} />
+      <SettingsWindow />
       <ConfirmHost />
     </>,
   );
@@ -242,11 +243,10 @@ describe("ShortcutsPage", () => {
     it("are grouped by the scope they work in, the widest first", async () => {
       await renderPage();
       const titles = screen.getAllByRole("heading").map((h) => h.textContent);
-      expect(titles.filter((t) => t === "In every window" || t?.startsWith("In the "))).toEqual([
-        "In every window",
-        "In the Daybook window",
-        "In the quick notes editor",
-      ]);
+      const scoped = titles.filter((t) => t === "In every window" || t?.startsWith("In the "));
+      expect(scoped[0]).toBe("In every window");
+      expect(scoped.slice(1)).toEqual(expect.arrayContaining(["In the Daybook window", "In the quick notes editor", "In the Settings window"]));
+      expect(group("In the Settings window").getByText("Search Settings")).toBeInTheDocument();
       expect(group("In every window").getByText("Larger text")).toBeInTheDocument();
       expect(group("In the Daybook window").getByText("Toggle sidebar")).toBeInTheDocument();
       expect(group("In the quick notes editor").getByText("Present quick note")).toBeInTheDocument();

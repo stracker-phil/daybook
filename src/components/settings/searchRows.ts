@@ -1,5 +1,6 @@
 /** Every anchored row and group of the core Settings pages, for the search (ADR 0046); kept in step with the
  *  pages by `searchIndex.test.tsx`. */
+import { settingsIndexRows } from "@burrow/ui";
 import type { SettingsRow } from "../../registry/settingsPages";
 
 export const SETTINGS_ROWS: Record<string, SettingsRow[]> = {
@@ -126,9 +127,7 @@ export const SETTINGS_ROWS: Record<string, SettingsRow[]> = {
   "music": [
     { id: "music.playlists-and-stations", title: "Playlists and stations" },
   ],
-  "general": [
-    { id: "launch-at-login", title: "Launch at login" },
-  ],
+  "general": settingsIndexRows().launchAtLogin,
   "appearance": [
     { id: "appearance.look", title: "Look" },
     { id: "appearance.light-mode-scheme", title: "Light mode scheme" },

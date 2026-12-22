@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { handlePageKeydown, unlisten } from "@burrow/ui";
+import { handlePageKeydown, unlisten, useLook } from "@burrow/ui";
 import { api, type Settings } from "../../api";
 import { installCommands, setQuickNoteLoaded } from "../../commands";
-import { useSettingsLook } from "../../lib/theme";
+import { lookOf } from "../../lib/theme";
 import { useStore } from "../../state/store";
 import { MarkdownEditor, type MarkdownEditorHandle } from "@burrow/ui/markdown";
 import { HIGHLIGHT } from "./look";
@@ -16,7 +16,7 @@ function useAppearance() {
     const subscription = api.onSettingsChanged(setSettings);
     return () => unlisten(subscription);
   }, []);
-  useSettingsLook(settings);
+  useLook(lookOf(settings));
 }
 
 const STATUS_TEXT: Record<Exclude<SaveStatus["kind"], "error">, string> = {

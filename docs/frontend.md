@@ -9,8 +9,8 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
 2. `main.tsx` calls `installModules("main")` (`src/modules.ts`) before the first render:
    `registerCoreSettingsPages()` (`components/settings/pages.tsx`), then `installCommands()` (the core scopes,
    then the page commands).
-3. `applyInitialLook()` (`lib/theme.ts`) sets the default look for the OS appearance (light mode Default, dark
-   mode Dark) and the System accent, so the first paint has colors before settings load.
+3. `applyEntryLook()` (`lib/theme.ts`, Burrow's `applyRememberedAppearance`) paints the look the last window remembered, else the
+   defaults (light mode Default, dark mode Dark, System accent), so the first paint has colors before settings load.
 4. `installStageHooks("hub")` ([stage.md](stage.md)), then Burrow's `installNativeMenuGuard()`: a
    right-click that no app menu handled shows nothing, so the WebView's Reload and Inspect Element never appear;
    text fields keep Cut, Copy and Paste.
@@ -42,7 +42,7 @@ renders and forwards intent; [Rust owns the logic](architecture.md#design-rules)
       `keybindings_changed` (`applyKeybindings`), `toggle_inspector` (Burrow's `runPageCommand("inspector.toggle")`, which waits while a sheet or popover is open, as its key does) and `show_activity_tab`
       (`showActivityTab`).
    4. It routes the window's keys to the page commands with Burrow's `installPageKeys` and adds `beforeunload` to `flushUiState`.
-7. `useSettingsLook(settings)` applies the appearance whenever the settings or the OS appearance change;
+7. `useLook(lookOf(settings))` (Burrow's `useLook`; `lookOf` in `lib/theme.ts`) applies the appearance whenever the settings or the OS appearance change;
    `useContextColor()` (`lib/useContextColor.ts`) puts the current context's colour on the root, as Settings
    and the overlay do ([ux.md](ux.md#contexts)).
 8. `WindowRoot` keeps `data-window-blurred` on `<html>` while the window isn't key;
@@ -378,12 +378,15 @@ shown page's title (a drag region), `intro` and body. Each registered page becom
 registration stays: the title is its `label`, the icon its lucide icon, and the component a wrapper that reads the
 settings from the store and renders `Body` with `s`, `set` (`saveSettings` quietly, so every change applies at
 once) and `commit` (`commitSettings`) inside `.settings-page`, Stage's `settings:<page>`. A `MutationObserver`
-marks Burrow's nav buttons (`data-page`) as Stage's `settings-nav:<page>`. `api.onSettingsFind` (⌘F while
-Settings is in front) calls Burrow's `focusSettingsSearch`. The window shows a `SettingsRequest` (`{ id }`, a new
-object per request, from `?page=`, `open_settings` or a click): Burrow's `resolveSettingsTarget` turns the id into
-the page and the row, and a row becomes the `reveal` (one object per request), which scrolls the element with that
-`anchor` into view and washes it once (`data-found`), or its `under` row while it isn't shown; a picked search hit
-is revealed by Burrow itself. Nothing renders until the settings are loaded.
+marks Burrow's nav buttons (`data-page`) as Stage's `settings-nav:<page>`. `SettingsWindow` takes no props: Burrow's `useSettingsRoute` (`record: false`, each page body records its own
+view) opens it at `?page=` and follows `api.onOpenSettings` (`open_settings`) and the owner's picks; a row id
+becomes the `reveal` (new per request), which scrolls the element with that `anchor` into view and washes it once
+(`data-found`), or its `under` row while it isn't shown. `commands/index.ts` registers Burrow's
+`settingsWindowCommands` in the `settings` scope (active in the Settings window only): `settings.search` (⌘F,
+`focusSettingsSearch`) and `settings.close` (Escape, the `window:close` command). The scope lies inside the
+unscoped `window.close`, so Escape closes once; `exclusiveWith` lets both hold the key on the Shortcuts page.
+The app menu owns ⌘F (`search:open`), so while Settings is in front Rust sends `settings_find` and `useFindKey`
+calls `focusSettingsSearch` ([windows.md](windows.md#settings)). Nothing renders until the settings are loaded.
 
 A page's blocks are Burrow's: `Group` (heading, `description`, `anchor`), `Row` (`anchor`, `icon`, `stacked`,
 `nested`, `disabled`), `Switch` (a disabled one dims its row), `SwitchInput` (`readOnly` for a fixed value: the
@@ -428,11 +431,11 @@ text disabled while it is checked).
 | Tools | Music (`music`) | `MusicPage`: one card "Playlists and stations", one line per entry (Name, Kind, the source: a playlist from the library or by name, an artist found with the search, or an Apple Music link; Shuffle for a playlist; ↑ ↓ and trash), then Add Entry and Load My Playlists. The context card adds `ContextMusicFields` (during a call, pause on Break and Done for today, start with the workday, resume) |
 | System | General (`general`) | `LaunchAtLoginSwitch` (Burrow's `LaunchAtLoginRow`): checked from `api.autostartStatus()` through `useApiResult` (the LaunchAgent, not the stored setting), changed through `setLaunchAtLogin` |
 | System | Appearance (`appearance`) | `AppearancePage`: Look: "Light mode scheme" and "Dark mode scheme", stacked rows of three tiles each (Burrow's `SchemePicker`, a miniature window per scheme carrying its `data-scheme`, checked for `lightScheme` or `darkScheme`), Accent (Burrow's `AccentRow` over `ACCENTS`, System first); Text: Text size (Burrow's `TextSizeRow`); Day timeline: Starts at and Ends at (`timeline.firstHour`, `lastHour`) |
-| System | Shortcuts (`shortcuts`) | `ShortcutsPage`: Burrow's `ShortcutsPage` (a filter field, a recorder per row with Reset and Remove in kept slots, the reassign question; shortcuts pause while one records, `api.shortcutsPause`) with the groups of `shortcutRows.ts`: "In every app" (`globalGroup`: the global shortcuts from `api.shortcutOverview()`, converted between Settings notation and the stored form, a key macOS or the menu holds named as "Also used by …", a note when this build registers none; saved into `settings.hotkeys` by `withHotkey`), "In every Daybook window" (`menuGroups`: the app menu's keys, fixed, through Burrow's `menuShortcutGroups` with `oneGroup`), then the page commands of every window by scope (`windowGroups`; each Reset, Remove or recorded key saved as one edit through `editKeybinding` → `api.keybindingEdit`, applied in Rust; Reset drops the override) |
+| System | Shortcuts (`shortcuts`) | `ShortcutsPage`: Burrow's `ShortcutsPage` (a filter field, a recorder per row with Reset and Remove in kept slots, the reassign question; shortcuts pause while one records, `api.shortcutsPause`) with the groups of `shortcutRows.ts`: "In every app" (`globalGroup`: the global shortcuts from `api.shortcutOverview()`, converted between Settings notation and the stored form, a key macOS or the menu holds named as "Also used by …", a note when this build registers none; saved into `settings.hotkeys` by `withHotkey`), "In every Daybook window" (`menuGroups`: the app menu's keys, fixed, through Burrow's `menuShortcutGroups` with `oneGroup`), then the page commands of every window by scope (Burrow's `commandShortcutGroups`, group ids `commands:<scope>`, a command that stands in for another (`fallbackFor`) has no row; each Reset, Remove or recorded key saved as one edit through `editKeybinding` → `api.keybindingEdit`, applied in Rust; Reset drops the override) |
 | System | Automation (`automation`) | `AutomationPage`: the `daybook` command (path, linked, a test command with Copy, examples), the HTTP API (switch, state, port, the token with Copy and New Token, curl examples), then `PresentationsGroup` (Allow presentations, its state, the discovery file with Show in Finder, the Stage register command with Copy, the last presenter request in Burrow's `timeAgo`; [stage.md](stage.md)); `api.automationInfo()` through `useApiResult`, again when a switch or the port changes and every 3 s while open |
 | System | Privacy & Data (`privacy`) | `PrivacyPage`: from `api.aboutInfo()` (`about_info`): On this Mac (the config dir, the vault path, the Keychain service and accounts of the tokens), then Sent elsewhere (each host of `net::HOSTS` with what it receives, `Unindexed`; the sibling apps through their CLIs; the Action log row naming `Actions.log` with Open Log Folder, `app:logs`) |
-| System | Diagnostics (`diagnostics`; former `status`) | `DiagnosticsPage`: diagnostics from `api.diagnosticsGet()` on Burrow's `DiagnosticsGroups` (`settings/DiagnosticsGroups.tsx`: a card per group, each value with its tone icon copies on a click, a row's command becomes its button; reloaded on show and focus) |
-| System | About (`about`) | `AboutPage` (Burrow's `AboutPage`): name and version, the data folder with Show Data Folder (`DataFolderRow`, `app:data`) and the log folder with Open Log Folder (`LogFolderRow`, `app:logs`), each under its path, from `api.aboutInfo()` |
+| System | Diagnostics (`diagnostics`; former `status`) | `DiagnosticsPage`: diagnostics from `api.diagnosticsGet()` on Burrow's `DiagnosticsGroups` (`settings/DiagnosticsGroups.tsx`: a card per group, each value with its tone icon copies on a click, a row's command becomes its button through Burrow's `statusDiagnostics`, its callback runs the command, reports a failure with `fail` and reads the groups again; reloaded on show and focus) |
+| System | About (`about`) | `AboutPage` (Burrow's `AboutPage`): name and version, the data folder with Show Data Folder (`DataFolderRow`, `app:data`) and the log folder with Open Log Folder (`LogFolderRow`, `app:logs`), each under its path, from `api.aboutInfo()`; its search rows (`ABOUT_ROWS`) are Burrow's `settingsIndexRows().about` plus the "config" keyword on Data |
 
 ### Field errors
 
@@ -463,13 +466,14 @@ window's `--hairline`, `--wash` and `--wash-strong`), `sidebar.css`, `board.css`
 [ux.md](ux.md#appearance-and-tokens).
 
 - **Appearance.** `lib/theme.ts` maps the settings onto Burrow's appearance (`@burrow/ui`, `theme/`):
-  `schemesOf` turns `lightScheme` and `darkScheme` into a scheme per macOS mode, and `useSettingsLook` (each
+  `schemesOf` turns `lightScheme` and `darkScheme` into a scheme per macOS mode, and `lookOf` turns the settings into the `Look` that Burrow's `useLook` (each
   window root: `App`, `SettingsApp`, the quick-notes editor) or `applySettingsLook` (the overlay, once per
   session) set `data-scheme` (`default`, `light`, `dark`) and `data-accent` on `<html>` and `--ui-font-size` and
   `--data-font-size` from the `textSize` entry of `TEXT_SIZES` (`applyTextSize`). Burrow follows a macOS
-  switch. `applyInitialLook` paints the defaults (Default in light mode, Dark in dark mode) before the first
-  render. The rail and its tooltip pass their own Look (`system`, `light`, `dark`) to `useAppearance`
-  (`windows/rail/railLook.ts`). `system` maps `--accent` to WebKit's `AccentColor` and `--text-on-accent` to
+  switch. `applyEntryLook` (each entry file) paints the look the last window remembered, else Default in light mode and Dark in
+  dark mode, before the first render. The rail and its tooltip follow their own Look (`system`, `light`,
+  `dark`) through `followAppearance` (`useRailTheme`, `windows/rail/railLook.ts`), which remembers nothing, so
+  they never change the next window's first paint. `system` maps `--accent` to WebKit's `AccentColor` and `--text-on-accent` to
   `--on-system-accent`. The native window theme is never set, so it follows macOS
   ([ADR 0010](adr/0010-a-scheme-per-system-mode.md)). The palettes match `[data-scheme="…"]` on any element, so
   any element can preview a scheme (the scheme tiles do).

@@ -14,7 +14,8 @@ const mocked = vi.mocked(api, true);
 
 function renderPage(patch: Partial<Settings> = {}) {
   resetStore({ settings: settings(patch) });
-  render(<SettingsWindow request={{ id: "workday" }} onOpen={() => {}} />);
+  window.history.pushState({}, "", "/?page=workday");
+  render(<SettingsWindow />);
 }
 
 const lastSaved = () => mocked.updateSettings.mock.lastCall![0] as Settings;

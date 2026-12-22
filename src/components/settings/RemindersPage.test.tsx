@@ -14,7 +14,8 @@ const mocked = vi.mocked(api, true);
 
 function renderPage(patch: Partial<Settings> = {}) {
   resetStore({ settings: settings(patch) });
-  render(<SettingsWindow request={{ id: "reminders" }} onOpen={() => {}} />);
+  window.history.pushState({}, "", "/?page=reminders");
+  render(<SettingsWindow />);
 }
 
 const withTodosOn = (patch: Partial<Extract<ReminderRule, { kind: "todos" }>> = {}) => ({

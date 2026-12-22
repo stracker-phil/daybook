@@ -46,7 +46,7 @@ describe("app commands", () => {
       listPageCommands()
         .map((c) => c.id)
         .sort(),
-    ).toEqual(["day.next", "day.previous", "day.today", "inspector.toggle", "quickNotes.present", "shortcuts.show", "sidebar.toggle", "window.close", "zoom.in", "zoom.out", "zoom.reset"]);
+    ).toEqual(["day.next", "day.previous", "day.today", "inspector.toggle", "quickNotes.present", "settings.close", "settings.search", "shortcuts.show", "sidebar.toggle", "window.close", "zoom.in", "zoom.out", "zoom.reset"]);
   });
 
   it.each(["app.settings", "palette.toggle", "app.background", "app.quit", "settings.toggle"])("has no %s command", (id) => {
@@ -248,6 +248,14 @@ describe("app commands", () => {
       installCommands("settings");
       await press("{Escape}");
       expect(mocked.runCommand).toHaveBeenCalledWith("window:close");
+    });
+
+    it("reports a failed close once in the Settings window, where its own Escape command takes the key", async () => {
+      installCommands("settings");
+      mocked.runCommand.mockRejectedValue({ kind: "io", message: "No window", code: null });
+      await press("{Escape}");
+      await vi.waitFor(() => expect(shownToasts().map((t) => t.message).join()).toContain("No window"));
+      expect(shownToasts().filter((t) => t.message.includes("No window"))).toHaveLength(1);
     });
 
     it.each([

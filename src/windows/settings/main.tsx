@@ -1,7 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { WindowRoot } from "@burrow/ui";
-import { applyInitialLook } from "../../lib/theme";
+import { applyEntryLook } from "../../lib/theme";
 import { logError, openLogFolder } from "../../lib/windowErrors";
 import { installUsage } from "../../lib/usage";
 import { installModules } from "../../modules";
@@ -13,7 +13,7 @@ import { installStageHooks } from "../../stage/hooks";
 
 installModules("settings");
 installUsage();
-applyInitialLook();
+applyEntryLook();
 void installStageHooks("settings");
 
 if (import.meta.env.VITE_DEV_HOOKS === "1") window.daybook = useStore;

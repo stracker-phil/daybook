@@ -1,7 +1,6 @@
 /** Settings → Shortcuts' groups for Burrow's `ShortcutsPage`, and what a change saves. Pure. */
-import { acceptsGlobal, bindingOf, chordLabel, findTakenShortcut, menuShortcutGroups, SYSTEM_SHORTCUTS, type BindingOverrides, type MenuShortcut, type PageCommand, type ShortcutGroup, type ShortcutHolder, type ShortcutItem } from "@burrow/ui";
+import { acceptsGlobal, chordLabel, findTakenShortcut, menuShortcutGroups, SYSTEM_SHORTCUTS, type MenuShortcut, type ShortcutGroup, type ShortcutHolder, type ShortcutItem } from "@burrow/ui";
 import type { Hotkeys, ShortcutOverview } from "../../api";
-import { scopeTitle } from "../../commands";
 import { settingsShortcut, STANDARD_MENU_SHORTCUTS, storedBinding } from "../../lib/shortcuts";
 
 /** Keeps a global shortcut's row id (`Settings.hotkeys` key) apart from the commands' ids. */
@@ -42,20 +41,6 @@ export function menuGroups(menu: readonly MenuShortcut[]): ShortcutGroup[] {
     description: "The app menu's keys; they can't be changed.",
     // One command can have two keys (⌘Q and ⌘W close the window), so the key joins the row's id.
     rows: group.rows.map((row) => ({ ...row, id: `${row.id}:${row.binding}`, fixed: true })),
-  }));
-}
-
-/** The windows' own keys (`keybindings.json`) under the scope they work in: the commands of every window first,
- *  then each scope in the order it came. */
-export function windowGroups(commands: readonly PageCommand[], overrides: BindingOverrides): ShortcutGroup[] {
-  const scoped = [...new Set(commands.map((c) => c.scope))].filter((scope) => scope !== undefined);
-  const scopes = commands.some((c) => c.scope === undefined) ? [undefined, ...scoped] : scoped;
-  return scopes.map((scope) => ({
-    id: `window:${scope ?? ""}`,
-    title: scopeTitle(scope),
-    rows: commands
-      .filter((c) => c.scope === scope)
-      .map((c) => ({ id: c.id, title: c.title, binding: bindingOf(c.id, overrides), defaultBinding: bindingOf(c.id, {}) })),
   }));
 }
 

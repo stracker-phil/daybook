@@ -13,7 +13,8 @@ const mocked = vi.mocked(api, true);
 
 function renderPage(patch: Partial<Settings> = {}) {
   resetStore({ settings: settings(patch) });
-  render(<SettingsWindow request={{ id: "absences" }} onOpen={() => {}} />);
+  window.history.pushState({}, "", "/?page=absences");
+  render(<SettingsWindow />);
 }
 
 const lastSaved = () => mocked.updateSettings.mock.lastCall![0] as Pick<Settings, "statusRules">;

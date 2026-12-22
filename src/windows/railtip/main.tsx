@@ -2,12 +2,12 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { installNativeMenuGuard } from "@burrow/ui";
 import { RailWindowRoot } from "../../components/RailWindowRoot";
-import { applyInitialLook } from "../../lib/theme";
+import { applyEntryLook } from "../../lib/theme";
 import "../../styles";
 import "./railtip.css";
 import { RailTipApp } from "./RailTipApp";
 
-applyInitialLook();
+applyEntryLook();
 installNativeMenuGuard();
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(

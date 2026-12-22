@@ -153,7 +153,9 @@ inspector each scroll below their titlebar row, with macOS's overlay scrollbars.
   see [Rows](#rows)): a 16px icon, the title (Music reads "Music · <entry>" while an entry plays) and, where one
   works, the global shortcut as a key chip; the context row in the context's colour (`--context-text`, 500); a
   row that only tells (the call) reads in `--sidebar-muted`; `--sidebar-line` hairlines for the separators (6px
-  above and below, 18px in). A tool shows only once its feature exists and while it has something to offer. At
+  above and below, 18px in). A tool shows only once its feature exists and while it has something to offer. The
+  rows run tools rather than pick a view, so they stay Daybook's own buttons instead of Burrow's `SidebarRow`
+  (which marks the current view and has no disabled, detail or context-coloured row). At
   the bottom, floating 10px from the edges (`.sidebar__footer`): the Slack status as Slack draws it (a 32px pill,
   8px radius, `#1a1d21` with a white 15% frame, 13px `#d1d2d3` text, the emoji at most 64px, "No status" italic
   at 50%, the presence dot `#59d499` while active), then the Settings gear, a borderless 28px `.icon-btn` in
@@ -246,9 +248,9 @@ setting for both modes.
 | Light | light (vibrant in light mode) | light | |
 | Dark | dark (a shade lighter than the content; vibrant in dark mode) | dark | dark mode |
 
-`lib/theme.ts` hands the two settings to Burrow's appearance (`useAppearance`, `applyAppearance`) as a scheme per
+`lib/theme.ts` hands the two settings to Burrow's appearance (`useLook`, `applyAppearance`) as a scheme per
 mode, which sets the current mode's scheme as `data-scheme` (`default`, `light` or `dark`) on `<html>` (Settings'
-scheme tiles set it on their own element); `applyInitialLook` paints the defaults before the settings load. Four
+scheme tiles set it on their own element); `applyEntryLook` paints the remembered look, else the defaults, before the settings load. Four
 palettes in `src/styles/palettes/` answer it, neutral macOS greys: `content-light` (Default and Light),
 `content-dark` (Dark), `sidebar-dark` (Default and Dark) and `sidebar-light` (Light). The content palettes define
 every token of Burrow's contract (`PALETTE_TOKENS`); palettes of a kind define the same tokens; no color literal

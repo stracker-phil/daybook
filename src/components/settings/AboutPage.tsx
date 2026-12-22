@@ -1,15 +1,10 @@
-import { AboutPage as BurrowAboutPage, DataFolderRow, InlineAlert, LogFolderRow, useApiResult } from "@burrow/ui";
+import { AboutPage as BurrowAboutPage, DataFolderRow, InlineAlert, LogFolderRow, settingsIndexRows, useApiResult } from "@burrow/ui";
 import { api, toAppError } from "../../api";
 import type { SettingsRow } from "../../registry/settingsPages";
 import { runBusCommand } from "../../state/requests";
 import { PathText, tildePath } from "./controls";
 
-/** Burrow's anchors for the version, data and log rows. */
-export const ABOUT_ROWS: SettingsRow[] = [
-  { id: "about-version", title: "Version", keywords: ["release", "build"] },
-  { id: "about-data", title: "Data", keywords: ["data folder", "settings", "config", "files"] },
-  { id: "about-logs", title: "Logs", keywords: ["log folder", "bug report"] },
-];
+export const ABOUT_ROWS: SettingsRow[] = settingsIndexRows().about;
 
 /** Settings → About on Burrow's page: the name, the version and the folders Daybook writes to. */
 export function AboutPage() {

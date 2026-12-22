@@ -1,22 +1,9 @@
-import type { MenuShortcut, PageCommand, ShortcutItem } from "@burrow/ui";
-import { acceptsGlobal, registerPageCommands, registerPageScope } from "@burrow/ui";
-import { beforeEach, describe, expect, it } from "vitest";
+import type { MenuShortcut, ShortcutItem } from "@burrow/ui";
+import { acceptsGlobal } from "@burrow/ui";
+import { describe, expect, it } from "vitest";
 import type { ShortcutOverview } from "../../api";
 import { settings } from "../../test/settings";
-import { globalAction, globalGroup, holdersIn, menuGroups, windowGroups, withHotkey } from "./shortcutRows";
-
-const cmd = (id: string, scope: string | undefined, defaultBinding?: string): PageCommand => ({ id, title: `Title of ${id}`, scope, defaultBinding, run: () => {} });
-
-const everywhere = cmd("zoom", undefined, "Mod+1");
-const inHub = cmd("sidebar", "hub", "Mod+2");
-const inNotes = cmd("present", "quickNotes", "Mod+3");
-const unbound = cmd("inspector", "hub");
-
-beforeEach(() => {
-  registerPageScope({ id: "hub", label: "In the Daybook window", isActive: () => true });
-  registerPageScope({ id: "quickNotes", label: "In the quick notes editor", isActive: () => true });
-  registerPageCommands([inNotes, inHub, everywhere, unbound]);
-});
+import { globalAction, globalGroup, holdersIn, menuGroups, withHotkey } from "./shortcutRows";
 
 const menuKey = (command: string, label: string, key: string | null, menu = "File"): MenuShortcut => ({ menu, label, command, defaultKey: key, key });
 
@@ -122,32 +109,6 @@ describe("menuGroups", () => {
     const [group] = menuGroups([menuKey("window:close", "Close window", "Mod+Q"), menuKey("window:close", "Close window", "Mod+W")]);
     const ids = group.rows.map((r) => r.id);
     expect(new Set(ids).size).toBe(2);
-  });
-});
-
-describe("windowGroups", () => {
-  it("groups the commands by scope under its label, every window first, then in the order the scopes came", () => {
-    const groups = windowGroups([inNotes, inHub, everywhere, unbound], {});
-    expect(groups.map((g) => g.title)).toEqual(["In every window", "In the quick notes editor", "In the Daybook window"]);
-    expect(groups.map((g) => g.rows.map((r) => r.id))).toEqual([["zoom"], ["present"], ["sidebar", "inspector"]]);
-  });
-
-  it("leaves out a scope without commands, and every window when nothing is unscoped", () => {
-    expect(windowGroups([inHub], {}).map((g) => g.title)).toEqual(["In the Daybook window"]);
-  });
-
-  it("reads the key from the overrides and the default from the command", () => {
-    const [row] = windowGroups([inHub], { sidebar: "Mod+9" })[0].rows;
-    expect(row.binding).toBe("Mod+9");
-    expect(row.defaultBinding).toBe("Mod+2");
-  });
-
-  it("shows a removed key as none, and a command without a default as none", () => {
-    const rows = windowGroups([inHub, unbound], { sidebar: null })[0].rows;
-    expect(rows.map((r) => [r.binding, r.defaultBinding])).toEqual([
-      [null, "Mod+2"],
-      [null, null],
-    ]);
   });
 });
 
