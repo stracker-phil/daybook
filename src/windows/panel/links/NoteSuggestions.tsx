@@ -1,30 +1,27 @@
-import { useApiResult } from "@burrow/ui";
-import { useState, type KeyboardEvent } from "react";
+import { useApiResult, useFieldListKeys } from "@burrow/ui";
+import type { KeyboardEvent } from "react";
 import { FileText } from "lucide-react";
 import { api, type SearchResult } from "../../../api";
-import { cycle } from "../listKeys";
 import { PanelList, PanelOption } from "../parts";
 
 const MAX_NOTES = 5;
 const DELAY_MS = 120;
-const STEPS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
+const pathOf = (note: SearchResult) => note.path;
 
 /** The vault's notes that match `text`, none for `null`; ↑ ↓ highlight one and ↵ picks it. */
 export function useNoteSuggestions(text: string | null, onPick: (path: string) => void) {
-  const [active, setActive] = useState<string | null>(null);
   const search = useApiResult(text || null, () => api.searchQuery(text ?? "", []), { delayMs: DELAY_MS, keepData: true });
   const notes: SearchResult[] = text ? (search.data?.results ?? []).slice(0, MAX_NOTES) : [];
-  const index = notes.findIndex((note) => note.path === active);
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.nativeEvent.isComposing || e.metaKey || e.altKey || e.ctrlKey || notes.length === 0) return;
-    const step = STEPS[e.key];
-    if (step) {
+  // No highlight before the first note, so ↵ still saves the form until one is picked.
+  const { active, onKeyDown: listKeys } = useFieldListKeys({ rows: notes, idOf: pathOf, allowNone: true });
+  const index = active ? notes.indexOf(active) : -1;
+  const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    if (notes.length === 0) return;
+    // Home and End stay with the caret of the URL field.
+    if (e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "PageUp" || e.key === "PageDown") listKeys(e);
+    else if (e.key === "Enter" && active && !e.defaultPrevented && !e.nativeEvent.isComposing) {
       e.preventDefault();
-      const next = index < 0 && step < 0 ? notes.length - 1 : cycle(index, step, notes.length);
-      setActive(notes[next].path);
-    } else if (e.key === "Enter" && index >= 0) {
-      e.preventDefault();
-      onPick(notes[index].path);
+      if (!e.repeat) onPick(active.path);
     }
   };
   return { notes, index, onKeyDown };

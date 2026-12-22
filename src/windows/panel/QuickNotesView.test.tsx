@@ -96,6 +96,26 @@ describe("QuickNotesView", () => {
       expect(selected()).toBe("###Planning");
     });
 
+    it("jumps to the last row with PageDown and End, and to the first with Home", async () => {
+      await renderView();
+      await screen.findByRole("option", { name: /Planning/ });
+      await userEvent.keyboard("{PageDown}");
+      expect(selected()).toBe("###Ideas");
+      await userEvent.keyboard("{Home}");
+      expect(selected()).toBe("###Planning");
+      await userEvent.keyboard("{End}");
+      expect(selected()).toBe("###Ideas");
+    });
+
+    it("opens once while Enter is held", async () => {
+      await renderView();
+      await screen.findByRole("option", { name: /Planning/ });
+      fireEvent.keyDown(input(), { key: "Enter" });
+      fireEvent.keyDown(input(), { key: "Enter", repeat: true });
+      await vi.waitFor(() => expect(mocked.quickNotesOpen).toHaveBeenCalled());
+      expect(mocked.quickNotesOpen.mock.calls).toEqual([[{ title: "Planning", level: 3 }, false]]);
+    });
+
     it("opens a clicked topic", async () => {
       await renderView();
       await userEvent.click(await screen.findByRole("option", { name: /Ideas/ }));

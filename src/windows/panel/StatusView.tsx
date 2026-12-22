@@ -1,4 +1,5 @@
 import { useRef, useState, type KeyboardEvent } from "react";
+import { useFieldListKeys } from "@burrow/ui";
 import { CircleCheck, Coffee, Moon, type LucideIcon } from "lucide-react";
 import { api, toAppError, type EndOfDayAnswer, type Status, type StatusMap, type StatusRequest } from "../../api";
 import { EndOfDayStep } from "./EndOfDayStep";
@@ -11,7 +12,7 @@ const OPTIONS: { status: Status; icon: LucideIcon; label: string; placeholder: s
   { status: "off", icon: Moon, label: "Done for today", placeholder: "Message" },
 ];
 
-const STEPS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
+const statusOf = (option: (typeof OPTIONS)[number]) => option.status;
 
 /** The suggested message follows the pick; anything typed stays. */
 function useStatusMessage(suggested: StatusMap<string>, initial: Status) {
@@ -56,6 +57,14 @@ export function StatusView({ request }: { request: StatusRequest }) {
     else send(status);
   };
 
+  const keys = useFieldListKeys({
+    rows: OPTIONS,
+    idOf: statusOf,
+    active: picked,
+    onHighlight: (row) => row && pick(row.status),
+    onEnter: (row) => row && submit(row.status),
+  });
+
   if (step === "list") {
     return (
       <EndOfDayListStep
@@ -72,21 +81,13 @@ export function StatusView({ request }: { request: StatusRequest }) {
     return <EndOfDayStep check={request.endOfDay} message={messageFor("off")} error={error} onAnswer={(answer) => send("off", answer, list ?? undefined)} />;
   }
 
-  const current = OPTIONS.findIndex((option) => option.status === picked);
-  const option = OPTIONS[current];
+  const option = OPTIONS.find((candidate) => candidate.status === picked) ?? OPTIONS[0];
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.nativeEvent.isComposing) return;
-    const step = STEPS[e.key];
+    if (e.nativeEvent.isComposing || keys.onKeyDown(e)) return;
     const numbered = e.metaKey ? OPTIONS.findIndex((_, i) => e.code === `Digit${i + 1}`) : -1;
-    if (step) {
-      e.preventDefault();
-      pick(OPTIONS[(current + step + OPTIONS.length) % OPTIONS.length].status);
-    } else if (numbered >= 0) {
+    if (numbered >= 0) {
       e.preventDefault();
       pick(OPTIONS[numbered].status);
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      if (!e.repeat) submit(picked);
     }
   };
 

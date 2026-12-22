@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { api, toAppError, type ContextState } from "../../api";
+import { useFieldListKeys } from "@burrow/ui";
+import { api, toAppError, type ContextItem, type ContextState } from "../../api";
 import { CurrentMarker, ESCAPE_HINT, PanelFooter, PanelList, PanelOption, PanelPrompt } from "./parts";
+import { useActiveScroll } from "./useActiveScroll";
 
-const STEPS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
+const idOf = (context: ContextItem) => context.id;
 
 /** A digit 1…9, alone or with ⌘ only; else 0. */
 function digitOf(e: KeyboardEvent): number {
@@ -13,7 +15,7 @@ function digitOf(e: KeyboardEvent): number {
 /** The contexts, numbered; ↑↓ and ↵ or 1…9 (also with ⌘) switch. Rust closes the overlay, also when the pick is current. */
 export function ContextView() {
   const [state, setState] = useState<ContextState | null>(null);
-  const [active, setActive] = useState(0);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
 
@@ -21,7 +23,7 @@ export function ContextView() {
     api.contextState().then(
       (next) => {
         setState(next);
-        setActive(Math.max(0, next.contexts.findIndex((context) => context.id === next.current)));
+        setActiveId(next.current);
       },
       (e) => setError(toAppError(e).message),
     );
@@ -32,25 +34,26 @@ export function ContextView() {
   }, [state]);
 
   const contexts = state?.contexts ?? [];
-  const choose = (index: number) => {
-    const context = contexts[index];
-    if (!context) return;
-    api.runCommand(`mode:${context.id}`).catch((e) => setError(toAppError(e).message));
+  const choose = (context: ContextItem | null | undefined) => {
+    if (context) api.runCommand(`mode:${context.id}`).catch((e) => setError(toAppError(e).message));
   };
 
+  const keys = useFieldListKeys({
+    rows: contexts,
+    idOf,
+    active: activeId,
+    onHighlight: (context) => setActiveId(context?.id ?? null),
+    onEnter: choose,
+  });
+  const activeRef = useActiveScroll<HTMLLIElement>(keys.keyMoves);
+
+
   const onKeyDown = (e: KeyboardEvent<HTMLUListElement>) => {
-    if (e.nativeEvent.isComposing) return;
-    const step = STEPS[e.key];
+    if (keys.onKeyDown(e)) return;
     const digit = digitOf(e);
-    if (step && contexts.length > 0) {
+    if (digit && !e.nativeEvent.isComposing) {
       e.preventDefault();
-      setActive((i) => (i + step + contexts.length) % contexts.length);
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      if (!e.repeat) choose(active);
-    } else if (digit) {
-      e.preventDefault();
-      if (!e.repeat) choose(digit - 1);
+      if (!e.repeat) choose(contexts[digit - 1]);
     }
   };
 
@@ -59,7 +62,7 @@ export function ContextView() {
       <PanelPrompt>Switch context</PanelPrompt>
       <PanelList ref={list} aria-label="Contexts" tabIndex={0} onKeyDown={onKeyDown}>
         {contexts.map((context, i) => (
-          <PanelOption key={context.id} selected={i === active} keys={i < 9 ? `${i + 1}` : ""} narrowKeys onMouseMove={() => setActive(i)} onClick={() => choose(i)}>
+          <PanelOption key={context.id} ref={context.id === keys.active?.id ? activeRef : undefined} selected={context.id === keys.active?.id} keys={i < 9 ? `${i + 1}` : ""} narrowKeys onMouseMove={() => keys.highlight(context)} onClick={() => choose(context)}>
             <span className="grow-text">{context.title}</span>
             {context.id === state?.current && <CurrentMarker context={context.color} />}
           </PanelOption>

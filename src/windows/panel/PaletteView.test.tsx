@@ -165,6 +165,16 @@ describe("PaletteView", () => {
       expect(selected()).toBe("Team wikiWork");
     });
 
+    it("jumps to the last entry with PageDown and End, and back to the first with Home", async () => {
+      await renderPalette();
+      await userEvent.keyboard("{PageDown}");
+      expect(selected()).toBe("Team wikiWork");
+      await userEvent.keyboard("{Home}");
+      expect(selected()).toBe("Open Settings⌘,");
+      await userEvent.keyboard("{End}");
+      expect(selected()).toBe("Team wikiWork");
+    });
+
     it("runs the second entry's command on ArrowDown then Enter", async () => {
       await renderPalette();
       await userEvent.keyboard("{ArrowDown}{Enter}");

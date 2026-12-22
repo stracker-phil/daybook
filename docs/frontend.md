@@ -66,7 +66,7 @@ The Settings window is a page of its own, `src/windows/settings/` (a Vite input 
 settings, follows `settings_changed` and `keybindings_changed`, shows the page from `?page=` and then from
 `open_settings`, routes its keys with `installPageKeys`, and renders `SettingsWindow` and Burrow's `Toasts`; its `main.tsx` mounts Burrow's `ConfirmHost`.
 
-The links form is in `src/windows/panel/links/` (`LinkForm`, `LinkRuleRows`, `NoteSuggestions`, the pure `linkDraft.ts`); Settings → Links shares `src/lib/linkRules.ts`. The `links`, `projects` and `jira` overlay views are `LinksView`, `ProjectsView` (both on `ShortcutListView`) and `JiraView` (`fuzzy.ts` filters its suggestions). The project card's Launcher projects are `LauncherProjectsField` (`useLauncherProjects`: the list from `api.launcherProjects`, renamed projects saved once per list).
+The links form is in `src/windows/panel/links/` (`LinkForm`, `LinkRuleRows`, `NoteSuggestions`, the pure `linkDraft.ts`); Settings → Links shares `src/lib/linkRules.ts`. The `links`, `projects` and `jira` overlay views are `LinksView`, `ProjectsView` (both on `ShortcutListView`) and `JiraView` (Burrow's `rankIndex` ranks its suggestions). The project card's Launcher projects are `LauncherProjectsField` (`useLauncherProjects`: the list from `api.launcherProjects`, renamed projects saved once per list).
 
 The rail and its tooltip are pages of their own: `src/windows/rail/` (`RailApp`, `RailButton`, `useRailLayout`: the model, the shown state and the relayed pointer from Rust) and `src/windows/railtip/` (`RailTipApp`: one card, placed by Rust) ([windows.md](windows.md#the-rail)).
 
@@ -359,6 +359,7 @@ Settings' search and fields, the menu's search, the link adder and Burrow's page
   `PanelFooter` (`hints`, `status`, `error`, children between them; a drag region; the status is a live region),
   `PanelHint` (`{ keys, label }`, one cap per key) and `PanelHintItem` (one hint's caps and label). It adds
   `ESCAPE_HINT` (`esc Cancel`), `CLOSE_HINT` (`esc Close`), `CONTEXT_HIGHLIGHT` and `fieldStage`.
+- Panel views with a list under a field take their keys from Burrow's `useFieldListKeys` (↑↓ wrapping, PageUp/PageDown, Home/End, ↵ once) and scroll the highlighted row into view on its `keyMoves`; `ActivityView` ranks its suggestions with Burrow's `rankIndex`.
 - `CurrentMarker.tsx`: `CurrentMarker` (the "Current" pill in a `context`'s colour, else the current one's).
 - `PanelKey.tsx`: `PanelKey` (one outline key cap in a button or a palette prefix).
 - `ProjectKeys.tsx`: `ProjectKeys` (the first nine names as ⌘1…⌘9 caps) and `MAX_PROJECT_KEYS`.

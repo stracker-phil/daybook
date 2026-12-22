@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useFieldListKeys } from "@burrow/ui";
+import { useEffect, useRef, useState } from "react";
 import { NotebookPen, Plus } from "lucide-react";
 import { api, toAppError, type QuickNoteTopics, type TopicRow } from "../../api";
-import { useKeyScroll } from "./listKeys";
 import { ESCAPE_HINT, fieldStage, PanelFooter, PanelInput, PanelList, PanelOption } from "./parts";
+import { useActiveScroll } from "./useActiveScroll";
 
-const STEPS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
 /** How far each `#` past `###` indents a topic, in px. */
 const INDENT = 14;
+
+const rowId = (row: TopicRow) => `${row.create ? "new" : "old"}:${row.topic.level}:${row.topic.title}`;
 
 /** The quick-notes picker: today's topics and a new one for the typed title; ↵ opens it in the editor. */
 export function QuickNotesView() {
@@ -15,9 +17,7 @@ export function QuickNotesView() {
   const [data, setData] = useState<{ query: string; topics: QuickNoteTopics } | null>(null);
   const openWhenListed = useRef(false);
   const opening = useRef(false);
-  const [active, setActive] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const { ref: activeRef, keyMoved } = useKeyScroll<HTMLLIElement>();
 
   useEffect(() => {
     let current = true;
@@ -25,8 +25,6 @@ export function QuickNotesView() {
       (next) => {
         if (!current) return;
         setData({ query, topics: next });
-        setActive(0);
-        keyMoved();
         if (openWhenListed.current) {
           openWhenListed.current = false;
           open(next.rows[0]);
@@ -39,10 +37,19 @@ export function QuickNotesView() {
     return () => {
       current = false;
     };
-  }, [query, keyMoved]);
+  }, [query]);
 
   const topics = data?.topics;
   const rows = topics?.rows ?? [];
+  const { active, highlight, onKeyDown, keyMoves } = useFieldListKeys({
+    rows,
+    idOf: rowId,
+    onEnter: (row) => {
+      if (data?.query === query) open(row ?? undefined);
+      else openWhenListed.current = true;
+    },
+  });
+  const activeRef = useActiveScroll<HTMLLIElement>(keyMoves, data);
   /** One open at a time, so a create can't run twice. */
   function open(row: TopicRow | undefined) {
     if (!row || opening.current) return;
@@ -54,21 +61,6 @@ export function QuickNotesView() {
         opening.current = false;
       });
   }
-
-  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.nativeEvent.isComposing) return;
-    const step = STEPS[e.key];
-    if (step && rows.length > 0) {
-      e.preventDefault();
-      setActive((i) => (i + step + rows.length) % rows.length);
-      keyMoved();
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      if (e.repeat) return;
-      if (data?.query === query) open(rows[active]);
-      else openWhenListed.current = true;
-    }
-  };
 
   return (
     <div className="panel-card palette-view">
@@ -82,14 +74,14 @@ export function QuickNotesView() {
         onKeyDown={onKeyDown}
       />
       <PanelList className="quick-topics" aria-label="Topics">
-        {rows.map((row, index) => (
+        {rows.map((row) => (
           <PanelOption
-            key={`${row.create ? "new" : "old"}:${row.topic.level}:${row.topic.title}`}
-            ref={index === active ? activeRef : undefined}
-            selected={index === active}
+            key={rowId(row)}
+            ref={row === active ? activeRef : undefined}
+            selected={row === active}
             lead={row.create ? <Plus size={16} aria-hidden="true" /> : undefined}
             leadTone="secondary"
-            onMouseMove={() => setActive(index)}
+            onMouseMove={() => highlight(row)}
             onClick={() => open(row)}
           >
             {!row.create && (

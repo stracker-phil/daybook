@@ -1,15 +1,16 @@
-import { unlisten } from "@burrow/ui";
+import { unlisten, useFieldListKeys } from "@burrow/ui";
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { Music } from "lucide-react";
 import { api, toAppError, type MusicEntry, type MusicListItem, type MusicState } from "../../api";
 import { entryLabel } from "../../lib/music";
-import { cycle, useKeyScroll } from "./listKeys";
 import { CLOSE_HINT, CONTEXT_HIGHLIGHT, CurrentMarker, fieldStage, PanelFooter, PanelInput, PanelList, PanelOption, type PanelHint } from "./parts";
+import { useActiveScroll } from "./useActiveScroll";
 
 const VOLUME_STEP = 10;
 const SHORTCUT_ROWS = 9;
-const DIRECTION: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
 const VOLUME_BY_KEY: Record<string, number> = { ArrowUp: VOLUME_STEP, ArrowDown: -VOLUME_STEP };
+
+const entryId = (entry: MusicListItem) => entry.id;
 
 const listItem = (entry: MusicEntry): MusicListItem => ({ id: entry.id, name: entryLabel(entry) });
 
@@ -70,13 +71,16 @@ function useMusicState() {
 export function MusicView() {
   const { music, setMusic, entries, error, setError } = useMusicState();
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState(0);
   const [starting, setStarting] = useState<string | null>(null);
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const shown = (entries ?? []).filter((entry) => words.every((word) => entry.name.toLowerCase().includes(word)));
-  const current = Math.min(selected, Math.max(0, shown.length - 1));
-  const { ref: activeRef, keyMoved } = useKeyScroll<HTMLLIElement>();
+  const { active, highlight, onKeyDown: listKeys, keyMoves } = useFieldListKeys({
+    rows: shown,
+    idOf: entryId,
+    onEnter: (entry) => play(entry ?? undefined),
+  });
+  const activeRef = useActiveScroll<HTMLLIElement>(keyMoves, query);
 
   const act = (request: Promise<MusicState>) =>
     request.then(
@@ -109,7 +113,6 @@ export function MusicView() {
     if (e.nativeEvent.isComposing) return;
     const command = commandOnly(e);
     const digit = command ? digitKey(e.code) : 0;
-    const step = DIRECTION[e.key];
     if (command && e.code === "KeyP") {
       e.preventDefault();
       if (!e.repeat) void act(api.musicToggle());
@@ -119,13 +122,8 @@ export function MusicView() {
     } else if (digit) {
       e.preventDefault();
       if (!e.repeat) play(shown[digit - 1]);
-    } else if (step && !e.metaKey && shown.length > 0) {
-      e.preventDefault();
-      setSelected(cycle(current, step, shown.length));
-      keyMoved();
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      if (!e.repeat) play(shown[current]);
+    } else {
+      listKeys(e);
     }
   };
 
@@ -139,8 +137,6 @@ export function MusicView() {
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);
-          setSelected(0);
-          keyMoved();
         }}
         onKeyDown={onKeyDown}
       />
@@ -157,13 +153,13 @@ export function MusicView() {
           </li>
         )}
         {shown.map((entry, index) => (
+          // The second click of a double-click lands on the highlighted row and plays it.
           <PanelOption
             key={entry.id}
-            ref={index === current ? activeRef : undefined}
-            selected={index === current}
+            ref={entry === active ? activeRef : undefined}
+            selected={entry === active}
             keys={index < SHORTCUT_ROWS ? `⌘${index + 1}` : ""}
-            // The second click of a double-click lands on the selected row and plays it.
-            onClick={() => (index === current ? play(entry) : setSelected(index))}
+            onClick={() => (entry === active ? play(entry) : highlight(entry))}
           >
             <span className="grow-text">{entry.name}</span>
             {entry.id === music?.entry && <CurrentMarker />}

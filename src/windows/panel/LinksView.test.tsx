@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -79,6 +79,24 @@ describe("LinksView", () => {
       expect(selected()).toBe("⌘2Wiki");
       await userEvent.keyboard("{ArrowDown}");
       expect(selected()).toBe("⌘1Board");
+    });
+
+    it("jumps to the last row with PageDown and End, and to the first with Home", async () => {
+      await renderView([BOARD, WIKI], [DOCS]);
+      await userEvent.keyboard("{PageDown}");
+      expect(selected()).toBe("⌘3Docs");
+      await userEvent.keyboard("{Home}");
+      expect(selected()).toBe("⌘1Board");
+      await userEvent.keyboard("{End}");
+      expect(selected()).toBe("⌘3Docs");
+    });
+
+    it("opens the selected row once while Enter is held", async () => {
+      await renderView([BOARD], [WIKI]);
+      await userEvent.keyboard("{ArrowDown}");
+      fireEvent.keyDown(input(), { key: "Enter" });
+      fireEvent.keyDown(input(), { key: "Enter", repeat: true });
+      expect(mocked.runCommand.mock.calls).toEqual([["link:Wiki"]]);
     });
 
     it("selects an unselected row on click and opens it on the next click", async () => {

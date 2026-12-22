@@ -1,11 +1,8 @@
 import type { KeyboardEvent } from "react";
-import type { ActivitySuggestion } from "../../api";
-import { cycle } from "./listKeys";
 import { MAX_PROJECT_KEYS } from "./parts";
 
 type Modifier = "meta" | "alt" | "metaAlt";
 
-const STEPS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
 const SIDE_STEPS: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
 
 const HELD: Record<Modifier, { meta: boolean; alt: boolean }> = {
@@ -33,42 +30,36 @@ function sideStepWith(e: KeyboardEvent, modifier: Modifier): number | null {
 /** The choice `step` places from `picked` in `choices`, wrapping; the first when `picked` isn't one. */
 function stepped<T>(choices: T[], picked: T, step: number): T {
   const at = choices.indexOf(picked);
-  return choices[at < 0 ? 0 : cycle(at, step, choices.length)];
+  return choices[at < 0 ? 0 : (at + step + choices.length) % choices.length];
 }
 
 interface ActivityKeys {
-  items: ActivitySuggestion[];
-  /** The highlighted suggestion, -1 for your own input. */
-  current: number;
+  /** The suggestion list's keys (`useFieldListKeys`): ↑↓, PageUp/PageDown, Home/End; true when it took the key. */
+  listKeys: (e: KeyboardEvent<HTMLInputElement>) => boolean;
   /** The Daybook projects' names, in picker order. */
   projects: string[];
   project: string;
   /** The timer row's ids, "None" (`null`) first; empty without the row. */
   timers: (string | null)[];
   pickedTimer: string | null;
-  highlight: (index: number) => void;
   pickProject: (name: string) => void;
   pickTimer: (id: string | null) => void;
   submit: (withoutTimer: boolean) => void;
 }
 
 /**
- * The note field's keys: ↑↓ suggestions, ⌘1–9, ⌘←→ and Tab the project, ⌥0–9 and ⌥⌘←→ the timer, ↵ submits, ⇧⌘↵ without a timer.
+ * The note field's keys: the suggestions' (`listKeys`), ⌘1–9, ⌘←→ and Tab the project, ⌥0–9 and ⌥⌘←→ the timer, ↵ submits, ⇧⌘↵ without a timer.
  * ⌘←→ moves the caret as usual while there is nothing to switch; ⌥←→ always jumps words.
  */
-export function useActivityKeys({ items, current, projects, project, timers, pickedTimer, highlight, pickProject, pickTimer, submit }: ActivityKeys) {
+export function useActivityKeys({ listKeys, projects, project, timers, pickedTimer, pickProject, pickTimer, submit }: ActivityKeys) {
   return (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.nativeEvent.isComposing) return;
-    const step = STEPS[e.key];
+    if (listKeys(e)) return;
     const projectDigit = digitWith(e, "meta");
     const timerDigit = digitWith(e, "alt");
     const projectStep = sideStepWith(e, "meta");
     const timerStep = sideStepWith(e, "metaAlt");
-    if (step) {
-      e.preventDefault();
-      // Your input sits before the suggestions as position -1, so the cycle runs over one more place.
-      if (items.length > 0) highlight(cycle(current + 1, step, items.length + 1) - 1);
-    } else if (projectDigit !== null) {
+    if (projectDigit !== null) {
       e.preventDefault();
       if (projectDigit > 0 && projectDigit <= Math.min(MAX_PROJECT_KEYS, projects.length)) pickProject(projects[projectDigit - 1]);
     } else if (timerDigit !== null) {

@@ -51,7 +51,7 @@ Inherited from Taskboard, for every control, list and overlay:
 - **Hovering never moves anything.** Hover changes colour only, never layout, scroll position or order. In the
   overlay panel's lists only a moved pointer highlights a row (`onMouseMove`, never `onMouseEnter`), so rows that
   slide under a resting pointer while typing or scrolling keep the keyboard's highlight; a list scrolls the
-  highlighted row into view only for a key (`useKeyScroll` in `windows/panel/listKeys.ts`: ↑↓, typing), never
+  highlighted row into view only for a key (an effect on `keyMoves` of Burrow's `useFieldListKeys`, and typing), never
   for the pointer or a click. Search goes further: the pointer never moves its highlight, a click does.
 - **Nothing jumps.** What appears fades in, what leaves fades out (toasts: Burrow's `Toasts`), what moves
   glides and a changing height animates; see [Motion](#motion). Burrow's `useListGlide` measures rows relative

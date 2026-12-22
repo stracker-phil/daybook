@@ -415,6 +415,15 @@ describe("ActivityView", () => {
       expect(options()).toEqual(["Oscorp · Lunch talk"]);
     });
 
+    it("ranks a suggestion starting with the text above one that only contains it", async () => {
+      const contains = suggestion({ note: "Replan sprint", display: "Replan sprint" });
+      const starts = suggestion({ note: "Plan sprint", display: "Plan sprint" });
+      await renderView({}, [contains, starts]);
+      await userEvent.clear(input());
+      await userEvent.type(input(), "plan");
+      expect(options()).toEqual(["Plan sprint", "Replan sprint"]);
+    });
+
     it("offers to start the text when typing hides every suggestion", async () => {
       await renderView();
       await userEvent.clear(input());
@@ -468,6 +477,31 @@ describe("ActivityView", () => {
       expect(input()).toHaveValue("QRS-1 review");
       expect(project()).toEqual(["Oscorp"]);
       expect(timer()).toEqual(["QRS"]);
+    });
+  });
+
+  describe("page keys", () => {
+    it("PageDown and End highlight the last suggestion, Home the first", async () => {
+      await renderView();
+      await keys("{PageDown}");
+      expect(selected()).toBe("Oscorp · Lunch talk");
+      await keys("{Home}");
+      expect(selected()).toBe("Oscorp · Sprint planning");
+      await keys("{End}");
+      expect(selected()).toBe("Oscorp · Lunch talk");
+    });
+
+    it("PageUp from the last suggestion returns to your own input", async () => {
+      await renderView();
+      await keys("{End}{PageUp}");
+      expect(selected()).toBeUndefined();
+      expect(input()).toHaveValue("QRS-1 review");
+    });
+
+    it.each(["Meta", "Control", "Alt"])("do not move the highlight with an arrow key held with %s", async (modifier) => {
+      await renderView();
+      await keys(`{${modifier}>}{ArrowDown}{/${modifier}}`);
+      expect(selected()).toBeUndefined();
     });
   });
 

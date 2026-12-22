@@ -1,12 +1,11 @@
-import { unlisten, useApiResult } from "@burrow/ui";
-import { useEffect, useRef, useState } from "react";
+import { rankIndex, unlisten, useApiResult, useFieldListKeys } from "@burrow/ui";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api, toAppError, type ActivitySession, type ActivitySuggestion, type ErrorKind, type TimerChanged, type TtState } from "../../api";
 import { ActivityIcon, GROUPS, ProjectPicker, SuggestionList, TimerRow, keepFocus, timerChoices } from "./ActivityParts";
-import { fuzzyFilter } from "./fuzzy";
-import { useKeyScroll } from "./listKeys";
 import { ESCAPE_HINT, fieldStage, PanelFooter, PanelInput, PanelPrompt, ProjectKeys, type PanelHint } from "./parts";
 import { useActivityKeys } from "./useActivityKeys";
 import { useCheckInTimeout } from "./useCheckInTimeout";
+import { useActiveScroll } from "./useActiveScroll";
 
 const MAX_VISIBLE = 8;
 const TT_FAILURES: Partial<Record<ErrorKind, TtState>> = { timetrackerNotRunning: "notRunning", timetrackerMissing: "missing" };
@@ -43,6 +42,8 @@ interface Pick {
   ttProjectId: string | null;
 }
 
+const suggestionId = (s: ActivitySuggestion) => [s.group, s.display, s.note, s.project, s.ttProjectId].join("\u0000");
+
 /** Like an address bar: ↑↓ preview a suggestion in the fields; typing or picking makes the shown value your own. */
 export function ActivityView({ session }: { session: ActivitySession }) {
   const checkIn = session.mode === "checkin";
@@ -55,16 +56,25 @@ export function ActivityView({ session }: { session: ActivitySession }) {
   // The suggestion your input came from; its tag goes along.
   const [origin, setOrigin] = useState<ActivitySuggestion | null>(null);
   const [edited, setEdited] = useState(false);
-  const [highlighted, setHighlighted] = useState(-1);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   // Until you type, the prefilled note doesn't hide the other suggestions.
-  const visible = fuzzyFilter(suggestions.data ?? [], edited ? typed : "", (suggestion) => suggestion.display).slice(0, MAX_VISIBLE);
+  const ranking = useMemo(() => rankIndex(suggestions.data ?? [], (suggestion) => [suggestion.display, ""]), [suggestions.data]);
+  const visible = ranking.ranked(edited ? typed : "").slice(0, MAX_VISIBLE);
   // In the order they show, so ↑↓ follow the groups.
   const items = GROUPS.flatMap(({ group }) => visible.filter((suggestion) => suggestion.group === group));
-  const current = highlighted < items.length ? highlighted : -1;
-  const picked = current >= 0 ? items[current] : null;
+  // Your own input is the place before the first suggestion.
+  const { active: picked, onKeyDown: listKeys, keyMoves } = useFieldListKeys({
+    rows: items,
+    idOf: suggestionId,
+    allowNone: true,
+    active: highlightedId,
+    onHighlight: (row) => setHighlightedId(row && suggestionId(row)),
+  });
+  const activeRef = useActiveScroll<HTMLLIElement>(keyMoves);
+  const current = picked ? items.indexOf(picked) : -1;
 
   /** A suggestion's project and timer; one without a project keeps yours. */
   const pickOf = (suggestion: ActivitySuggestion | null): Pick =>
@@ -75,7 +85,6 @@ export function ActivityView({ session }: { session: ActivitySession }) {
   const shown = pickOf(picked);
   const note = picked?.note ?? typed;
   const shownProject = session.projects.find((project) => project.name === shown.project);
-  const { ref: activeRef, keyMoved } = useKeyScroll<HTMLLIElement>();
   // Display only; Rust decides what happens (`activity/pick.rs`).
   const sameNote = (other: string | null | undefined) => (other ?? "").trim() === note.trim();
   const sameTimer = !shownProject?.timerRow || shown.ttProjectId === (timer?.projectId ?? null);
@@ -115,7 +124,7 @@ export function ActivityView({ session }: { session: ActivitySession }) {
     setOwn(shown);
     setOrigin(picked);
     setEdited(true);
-    setHighlighted(-1);
+    setHighlightedId(null);
   };
 
   // Another project starts its timer row on "None".
@@ -141,16 +150,11 @@ export function ActivityView({ session }: { session: ActivitySession }) {
     );
 
   const onKeyDown = useActivityKeys({
-    items,
-    current,
+    listKeys,
     projects: names,
     project: shown.project,
     timers: timerChoices(shownProject),
     pickedTimer: shown.ttProjectId,
-    highlight: (index) => {
-      setHighlighted(index);
-      keyMoved();
-    },
     pickProject,
     pickTimer,
     submit: (withoutTimer) => submit(note, shown, picked ?? origin, withoutTimer),
@@ -182,7 +186,7 @@ export function ActivityView({ session }: { session: ActivitySession }) {
           }
           setTyped(e.target.value);
           setEdited(true);
-          setHighlighted(-1);
+          setHighlightedId(null);
           setError(null);
         }}
         onKeyDown={onKeyDown}

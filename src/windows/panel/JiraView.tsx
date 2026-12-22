@@ -1,46 +1,43 @@
-import { useApiResult } from "@burrow/ui";
-import { useState, type KeyboardEvent } from "react";
+import { rankIndex, useApiResult, useFieldListKeys } from "@burrow/ui";
+import { useMemo, useState } from "react";
 import { History, Ticket } from "lucide-react";
 import { api, toAppError } from "../../api";
-import { fuzzyFilter } from "./fuzzy";
-import { cycle, useKeyScroll } from "./listKeys";
 import { CONTEXT_HIGHLIGHT, ESCAPE_HINT, fieldStage, PanelCaption, PanelFooter, PanelInput, PanelList, PanelOption, PanelPrompt, type PanelHint } from "./parts";
+import { useActiveScroll } from "./useActiveScroll";
 
 const MAX_SUGGESTIONS = 8;
-const STEPS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
+const keyOf = (key: string) => key;
+const textOf = (key: string): [string, string] => [key, ""];
 const HINTS: PanelHint[] = [{ keys: ["↑", "↓"], label: "Suggestions" }, { keys: ["↵"], label: "Open" }, ESCAPE_HINT];
 
 /**
- * Opens a Jira issue by number, key or link. Like an address bar: ↑↓ put a recent key into the field, -1 being
+ * Opens a Jira issue by number, key or link. Like an address bar: ↑↓ put a recent key into the field, none being
  * your own text; ↵ opens what the field shows. Rust closes the overlay once the issue opens.
  */
 export function JiraView() {
   const suggestions = useApiResult("jira", api.jiraSuggestions).data;
   const [typed, setTyped] = useState("");
-  const [highlighted, setHighlighted] = useState(-1);
+  const [highlighted, setHighlighted] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const visible = fuzzyFilter(suggestions ?? [], typed).slice(0, MAX_SUGGESTIONS);
-  const current = highlighted < visible.length ? highlighted : -1;
-  const value = current >= 0 ? visible[current] : typed;
-  const { ref: activeRef, keyMoved } = useKeyScroll<HTMLLIElement>();
+  const index = useMemo(() => rankIndex(suggestions ?? [], textOf), [suggestions]);
+  const visible = useMemo(() => index.ranked(typed).slice(0, MAX_SUGGESTIONS), [index, typed]);
 
   const open = (input: string) => {
     if (input.trim()) api.jiraOpen(input).catch((e) => setError(toAppError(e).message));
   };
 
-  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.nativeEvent.isComposing) return;
-    const step = STEPS[e.key];
-    if (step) {
-      e.preventDefault();
-      // The typed text sits before the suggestions as position -1, so the cycle runs over one more place.
-      if (visible.length > 0) setHighlighted(cycle(current + 1, step, visible.length + 1) - 1);
-      keyMoved();
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      open(value);
-    }
-  };
+  const keys = useFieldListKeys({
+    rows: visible,
+    idOf: keyOf,
+    allowNone: true,
+    active: highlighted,
+    onHighlight: setHighlighted,
+    onEnter: (key) => open(key ?? typed),
+  });
+  const activeRef = useActiveScroll<HTMLLIElement>(keys.keyMoves);
+  const current = keys.active;
+  const value = current ?? typed;
+
 
   return (
     <div className="panel-card">
@@ -53,10 +50,10 @@ export function JiraView() {
         value={value}
         onChange={(e) => {
           setTyped(e.target.value);
-          setHighlighted(-1);
+          setHighlighted(null);
           setError(null);
         }}
-        onKeyDown={onKeyDown}
+        onKeyDown={keys.onKeyDown}
       />
       {suggestions && suggestions.length > 0 && (
         <PanelList highlight={CONTEXT_HIGHLIGHT} className="jira-suggestions" aria-label="Last 7 days">
@@ -67,8 +64,8 @@ export function JiraView() {
           ) : (
             <PanelCaption>Last 7 Days</PanelCaption>
           )}
-          {visible.map((key, index) => (
-            <PanelOption key={key} ref={index === current ? activeRef : undefined} selected={index === current} lead={<History size={16} aria-hidden="true" />} onClick={() => open(key)}>
+          {visible.map((key) => (
+            <PanelOption key={key} ref={key === current ? activeRef : undefined} selected={key === current} lead={<History size={16} aria-hidden="true" />} onClick={() => open(key)}>
               <span className="grow-text">{key}</span>
             </PanelOption>
           ))}

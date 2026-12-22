@@ -76,6 +76,16 @@ describe("ContextView", () => {
     expect(mocked.runCommand).toHaveBeenCalledWith("mode:side");
   });
 
+  it("jumps to the last context with PageDown and End, and to the first with Home", async () => {
+    await renderView();
+    await userEvent.keyboard("{PageDown}");
+    expect(selected()).toBe("3Side");
+    await userEvent.keyboard("{Home}");
+    expect(selected()).toBe("1[W] WorkCurrent");
+    await userEvent.keyboard("{End}{Enter}");
+    expect(mocked.runCommand).toHaveBeenCalledWith("mode:side");
+  });
+
   it("switches to the clicked context", async () => {
     await renderView();
     await userEvent.click(screen.getByRole("option", { name: /Side/ }));

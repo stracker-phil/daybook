@@ -1,8 +1,9 @@
 import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { useFieldListKeys } from "@burrow/ui";
 import type { LinkedProject, Project } from "../../api";
 
 const MAX_MATCHES = 8;
-const STEPS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
+const idOf = (item: { id: string }) => item.id;
 
 interface Named {
   id: string;
@@ -52,30 +53,20 @@ interface LinkAdderProps<T extends Named> {
 /** Type part of a name, ↵ adds the highlighted match; the field keeps the focus for the next one. */
 export function LinkAdder<T extends Named>({ candidates, label, noun, placeholder, searchText = (item) => item.name, renderMatch, onAdd }: LinkAdderProps<T>) {
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
   const found = matches(candidates, query, searchText);
-  const current = Math.min(active, Math.max(0, found.length - 1));
-  const add = (item: T | undefined) => {
+  const add = (item: T | null) => {
     if (!item) return;
     onAdd(item);
     setQuery("");
-    setActive(0);
   };
+  const keys = useFieldListKeys({ rows: found, idOf, onEnter: add });
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.nativeEvent.isComposing) return;
-    const step = STEPS[e.key];
-    if (step && found.length > 0) {
-      e.preventDefault();
-      setActive((current + step + found.length) % found.length);
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      if (!e.repeat) add(found[current]);
-    } else if (e.key === "Escape" && query) {
+    if (keys.onKeyDown(e)) return;
+    if (e.key === "Escape" && query && !e.nativeEvent.isComposing) {
       // Clears the text instead of closing the window.
       e.preventDefault();
       e.stopPropagation();
       setQuery("");
-      setActive(0);
     }
   };
 
@@ -86,23 +77,20 @@ export function LinkAdder<T extends Named>({ candidates, label, noun, placeholde
         aria-label={label}
         placeholder={placeholder}
         value={query}
-        onChange={(e) => {
-          setQuery(e.target.value);
-          setActive(0);
-        }}
+        onChange={(e) => setQuery(e.target.value)}
         onKeyDown={onKeyDown}
       />
       {query.trim() && (
         <ul className="choice-matches" role="listbox" aria-label={`Matching ${noun}`}>
           {found.length === 0 && <li className="o3">No matching project.</li>}
-          {found.map((item, i) => (
+          {found.map((item) => (
             <li
               key={item.id}
               role="option"
-              aria-selected={i === current}
-              className={i === current ? "launcher-match active" : "launcher-match"}
+              aria-selected={item === keys.active}
+              className={item === keys.active ? "launcher-match active" : "launcher-match"}
               onMouseDown={(e) => e.preventDefault()}
-              onMouseMove={() => setActive(i)}
+              onMouseMove={() => keys.highlight(item)}
               onClick={() => add(item)}
             >
               {renderMatch(item)}

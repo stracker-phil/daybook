@@ -151,6 +151,17 @@ describe("SearchView", () => {
       expect(field()).toHaveValue("");
     });
 
+    it("highlights the last suggestion with End and PageDown, and the first with Home", async () => {
+      await renderView();
+      await user.type(field(), "@");
+      await user.keyboard("{End}");
+      expect(highlighted()).toHaveTextContent("all");
+      await user.keyboard("{Home}");
+      expect(highlighted()).toHaveTextContent("journal");
+      await user.keyboard("{PageDown}");
+      expect(highlighted()).toHaveTextContent("all");
+    });
+
     it("adds a suggestion that is clicked", async () => {
       await renderView();
       await user.type(field(), "@wo");
@@ -196,6 +207,32 @@ describe("SearchView", () => {
       expect(highlighted()).toHaveTextContent("Plan");
       await user.keyboard("{ArrowUp}");
       expect(highlighted()).toHaveTextContent("Log");
+    });
+
+    it("jumps to the last result with PageDown and End, and to the first with Home", async () => {
+      await showResults(PLAN.path, HOME.path, LOG.path);
+      await user.keyboard("{PageDown}");
+      expect(highlighted()).toHaveTextContent("Log");
+      await user.keyboard("{Home}");
+      expect(highlighted()).toHaveTextContent("Plan");
+      await user.keyboard("{End}");
+      expect(highlighted()).toHaveTextContent("Log");
+    });
+
+    it("moves the highlight with Ctrl+N and Ctrl+P", async () => {
+      await showResults(PLAN.path, HOME.path, LOG.path);
+      await user.keyboard("{Control>}n{/Control}");
+      expect(highlighted()).toHaveTextContent("Home");
+      await user.keyboard("{Control>}p{/Control}");
+      expect(highlighted()).toHaveTextContent("Plan");
+    });
+
+    it("opens the highlighted result once while Enter is held", async () => {
+      await showResults(PLAN.path, HOME.path);
+      await user.keyboard("{ArrowDown}");
+      fireEvent.keyDown(field(), { key: "Enter" });
+      fireEvent.keyDown(field(), { key: "Enter", repeat: true });
+      expect(mocked.searchOpen.mock.calls).toEqual([["Home.md"]]);
     });
 
     it("does not move the highlight when the pointer hovers a row", async () => {

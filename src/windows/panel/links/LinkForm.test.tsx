@@ -293,6 +293,26 @@ describe("LinkForm", () => {
       expect(mocked.linksAdd).not.toHaveBeenCalled();
     });
 
+    it("highlights the last note with PageDown and returns to the typed text with PageUp", async () => {
+      await renderForm();
+      await userEvent.type(field("URL"), "pla");
+      const options = within(await list());
+      await userEvent.keyboard("{PageDown}");
+      expect(options.getByRole("option", { selected: true })).toHaveTextContent("Planning");
+      await userEvent.keyboard("{PageUp}");
+      expect(options.queryByRole("option", { selected: true })).not.toBeInTheDocument();
+    });
+
+    it("leaves Home and End to the caret of the URL field", async () => {
+      await renderForm();
+      await userEvent.type(field("URL"), "pla");
+      const options = within(await list());
+      await userEvent.keyboard("{ArrowDown}{End}");
+      expect(options.getByRole("option", { selected: true })).toHaveTextContent("PlanProjects");
+      await userEvent.keyboard("{Home}");
+      expect(options.getByRole("option", { selected: true })).toHaveTextContent("PlanProjects");
+    });
+
     it("puts the path of a clicked note in URL and closes the list", async () => {
       await renderForm();
       await userEvent.type(field("URL"), "pla");

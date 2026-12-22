@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -59,6 +59,12 @@ describe("JiraView", () => {
       expect(keys()).toEqual(["QRS-6805", "QRS-12"]);
     });
 
+    it("ranks a key starting with the text above one that only contains it", async () => {
+      await renderView(["QRS-1", "RSX-1"]);
+      await userEvent.type(input(), "rs");
+      expect(keys()).toEqual(["RSX-1", "QRS-1"]);
+    });
+
     it("offers to open the text when every suggestion is hidden", async () => {
       await renderView(["QRS-1"]);
       await userEvent.type(input(), "zzz");
@@ -88,7 +94,28 @@ describe("JiraView", () => {
     });
   });
 
+  describe("page keys", () => {
+    it("PageDown and End highlight the last suggestion, Home the first", async () => {
+      await renderView(["QRS-1", "QRS-2", "QRS-3"]);
+      await userEvent.keyboard("{PageDown}");
+      expect(selected()).toBe("QRS-3");
+      await userEvent.keyboard("{Home}");
+      expect(selected()).toBe("QRS-1");
+      await userEvent.keyboard("{End}");
+      expect(selected()).toBe("QRS-3");
+      expect(input()).toHaveValue("QRS-3");
+    });
+  });
+
   describe("opening", () => {
+    it("opens once while Enter is held", async () => {
+      await renderView(["QRS-1"]);
+      await userEvent.type(input(), "6805");
+      fireEvent.keyDown(input(), { key: "Enter" });
+      fireEvent.keyDown(input(), { key: "Enter", repeat: true });
+      expect(mocked.jiraOpen.mock.calls).toEqual([["6805"]]);
+    });
+
     it("opens what the field shows with Enter", async () => {
       await renderView(["QRS-1"]);
       await userEvent.type(input(), "6805{Enter}");

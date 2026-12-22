@@ -1,9 +1,9 @@
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type Ref } from "react";
-import { KeyCaps } from "@burrow/ui";
+import { Fragment, useEffect, useMemo, useRef, useState, type Ref } from "react";
+import { KeyCaps, useFieldListKeys } from "@burrow/ui";
 import { Check, Command, FolderOpen, Layers, Link2, Music, type LucideIcon } from "lucide-react";
 import { api, toAppError, type PaletteEntry, type PaletteKind, type PalettePrefix, type PaletteResults } from "../../api";
-import { useKeyScroll } from "./listKeys";
 import { CONTEXT_HIGHLIGHT, fieldStage, PanelCaption, PanelFooter, PanelInput, PanelKey, PanelList, PanelOption } from "./parts";
+import { useActiveScroll } from "./useActiveScroll";
 
 const ICONS: Record<PaletteKind, LucideIcon> = {
   command: Command,
@@ -13,7 +13,7 @@ const ICONS: Record<PaletteKind, LucideIcon> = {
   context: Layers,
 };
 
-const STEPS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
+const commandOf = (entry: PaletteEntry) => entry.command;
 
 interface RowProps {
   entry: PaletteEntry;
@@ -91,9 +91,7 @@ export function PaletteView() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PaletteResults | null>(null);
   const [answered, setAnswered] = useState<string | null>(null);
-  const [active, setActive] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const { ref: activeRef, keyMoved } = useKeyScroll<HTMLLIElement>();
 
   useEffect(() => {
     let current = true;
@@ -102,8 +100,6 @@ export function PaletteView() {
         if (!current) return;
         setResults(next);
         setAnswered(query);
-        setActive(0);
-        keyMoved();
       },
       (e) => {
         if (current) setError(toAppError(e).message);
@@ -112,14 +108,13 @@ export function PaletteView() {
     return () => {
       current = false;
     };
-  }, [query, keyMoved]);
+  }, [query]);
 
   const groups = results?.groups ?? [];
-  const entries = groups.flatMap((group) => group.entries);
-  const starts = groups.map((_, i) => groups.slice(0, i).reduce((sum, group) => sum + group.entries.length, 0));
+  const entries = useMemo(() => (results?.groups ?? []).flatMap((group) => group.entries), [results]);
   const prefix = results?.prefix ?? null;
 
-  const run = (entry: PaletteEntry | undefined) => {
+  const run = (entry: PaletteEntry | null | undefined) => {
     if (entry) api.paletteRun(entry.command).catch((e) => setError(toAppError(e).message));
   };
 
@@ -139,20 +134,16 @@ export function PaletteView() {
     setQuery(value);
   };
 
-  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.nativeEvent.isComposing) return;
-    const step = STEPS[e.key];
-    if (step && entries.length > 0) {
-      e.preventDefault();
-      setActive((i) => (i + step + entries.length) % entries.length);
-      keyMoved();
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      if (e.repeat) return;
+  const keys = useFieldListKeys({
+    rows: entries,
+    idOf: commandOf,
+    onEnter: (entry) => {
       if (loading) runWhenLoaded.current = true;
-      else run(entries[active]);
-    }
-  };
+      else run(entry);
+    },
+  });
+  const activeRef = useActiveScroll<HTMLLIElement>(keys.keyMoves, results);
+
 
   return (
     <div className="panel-card command-palette">
@@ -163,26 +154,23 @@ export function PaletteView() {
         placeholder={prefix ? `Search ${prefix.label.toLowerCase()}…` : "Search commands, links, projects, music and contexts…"}
         value={query}
         onChange={(e) => changeQuery(e.target.value)}
-        onKeyDown={onKeyDown}
+        onKeyDown={keys.onKeyDown}
       />
       <PanelList highlight={CONTEXT_HIGHLIGHT} className="palette-results" aria-label="Results" data-stage-list="palette:results">
-        {groups.map((group, g) => (
+        {groups.map((group) => (
           <Fragment key={group.kind}>
             <PanelCaption>{group.heading}</PanelCaption>
-            {group.entries.map((entry, i) => {
-              const index = starts[g] + i;
-              return (
-                <PaletteRow
-                  key={entry.command}
-                  entry={entry}
-                  icon={ICONS[group.kind]}
-                  active={index === active}
-                  activeRef={activeRef}
-                  onHover={() => setActive(index)}
-                  onRun={() => run(entry)}
-                />
-              );
-            })}
+            {group.entries.map((entry) => (
+              <PaletteRow
+                key={entry.command}
+                entry={entry}
+                icon={ICONS[group.kind]}
+                active={entry.command === keys.active?.command}
+                activeRef={activeRef}
+                onHover={() => keys.highlight(entry)}
+                onRun={() => run(entry)}
+              />
+            ))}
           </Fragment>
         ))}
         {results && entries.length === 0 && answered !== null && <EmptyResults typed={answered} prefix={prefix} onClear={changeQuery} />}

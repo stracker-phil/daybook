@@ -1,8 +1,9 @@
 import { Fragment, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useFieldListKeys } from "@burrow/ui";
 import type { LucideIcon } from "lucide-react";
 import { api, toAppError } from "../../api";
-import { cycle, useKeyScroll } from "./listKeys";
 import { fieldStage, PanelCaption, PanelFooter, PanelInput, PanelList, PanelOption, type PanelHint } from "./parts";
+import { useActiveScroll } from "./useActiveScroll";
 
 export interface CommandRow {
   key: string;
@@ -57,8 +58,8 @@ interface ShortcutListViewProps<T extends CommandRow> {
 
 /** Rows numbered ⌘1…⌘9. */
 const SHORTCUT_ROWS = 9;
-const STEPS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
 const EXTRA_KEY = "extra-row";
+const keyOf = (key: string) => key;
 
 /** ⌘1…⌘9 as 1…9, else 0; ⌘ alone, so ⌃ and ⌥ combinations stay free. */
 function commandDigit(e: KeyboardEvent): number {
@@ -87,32 +88,31 @@ export function ShortcutListView<T extends CommandRow>(props: ShortcutListViewPr
   const [runError, setRunError] = useState<string | null>(null);
   const shown = matching(rows ?? [], query, alwaysShown);
   const keys = [...shown.map((row) => row.key), ...(extra ? [EXTRA_KEY] : [])];
-  const current = Math.max(0, keys.indexOf(selected ?? alwaysShown ?? ""));
-  const currentRow: T | undefined = shown[current];
-  const onExtra = current === shown.length;
-  const { ref: activeRef, keyMoved } = useKeyScroll<HTMLLIElement>();
   const error = runError ?? loadError;
 
-  const select = (index: number) => setState({ query, selected: keys[index] });
+  const select = (key: string | null) => setState({ query, selected: key });
   const open = (row: CommandRow | undefined) => {
     if (row) api.runCommand(row.command).catch((e) => setRunError(toAppError(e).message));
   };
-  const openCurrent = () => (onExtra ? extra?.run() : open(currentRow));
+  const listKeys = useFieldListKeys({
+    rows: keys,
+    idOf: keyOf,
+    active: selected ?? alwaysShown ?? null,
+    onHighlight: select,
+    onEnter: (key) => (key === EXTRA_KEY ? extra?.run() : open(shown.find((row) => row.key === key))),
+  });
+  const activeRef = useActiveScroll<HTMLLIElement>(listKeys.keyMoves, query);
+  const current = listKeys.active;
+  const currentRow: T | undefined = shown.find((row) => row.key === current);
+
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.nativeEvent.isComposing) return;
     onKey?.(e, currentRow);
     if (e.defaultPrevented) return;
-    const step = STEPS[e.key];
+    if (listKeys.onKeyDown(e)) return;
     const digit = commandDigit(e);
-    if (step && keys.length > 0) {
-      e.preventDefault();
-      select(cycle(current, step, keys.length));
-      keyMoved();
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      openCurrent();
-    } else if (digit) {
+    if (digit) {
       e.preventDefault();
       open(shown[digit - 1]);
     }
@@ -126,10 +126,7 @@ export function ShortcutListView<T extends CommandRow>(props: ShortcutListViewPr
         aria-label={inputLabel}
         placeholder={placeholder}
         value={query}
-        onChange={(e) => {
-          setState({ query: e.target.value, selected: null });
-          keyMoved();
-        }}
+        onChange={(e) => setState({ query: e.target.value, selected: null })}
         onKeyDown={onKeyDown}
       />
       <PanelList className="shortcut-list" aria-label={label}>
@@ -138,12 +135,12 @@ export function ShortcutListView<T extends CommandRow>(props: ShortcutListViewPr
           <Fragment key={row.key}>
             {(index === 0 || shown[index - 1].group !== row.group) && <PanelCaption>{row.group}</PanelCaption>}
             <PanelOption
-              ref={index === current ? activeRef : undefined}
-              selected={index === current}
+              ref={row.key === current ? activeRef : undefined}
+              selected={row.key === current}
               keys={index < SHORTCUT_ROWS ? `⌘${index + 1}` : ""}
               {...row.data}
               // The second click of a double-click lands on the selected row and opens it.
-              onClick={() => (index === current ? open(row) : select(index))}
+              onClick={() => (row.key === current ? open(row) : select(row.key))}
             >
               <span className="grow-text">{row.title}</span>
               {renderEnd?.(row)}
@@ -152,10 +149,10 @@ export function ShortcutListView<T extends CommandRow>(props: ShortcutListViewPr
         ))}
         {extra && (
           <PanelOption
-            ref={onExtra ? activeRef : undefined}
-            selected={onExtra}
+            ref={current === EXTRA_KEY ? activeRef : undefined}
+            selected={current === EXTRA_KEY}
             keys=""
-            onClick={() => (onExtra ? extra.run() : select(shown.length))}
+            onClick={() => (current === EXTRA_KEY ? extra.run() : select(EXTRA_KEY))}
           >
             <extra.icon size={16} aria-hidden="true" />
             <span className="grow-text">{extra.title}</span>

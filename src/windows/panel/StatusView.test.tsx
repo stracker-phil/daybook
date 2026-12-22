@@ -70,6 +70,17 @@ describe("StatusView", () => {
       expect(selected()).toContain("Done for today");
     });
 
+    it("picks the last status with PageDown and End, and the first with Home", async () => {
+      render(<StatusView request={request({ status: "break" })} />);
+      await userEvent.keyboard("{PageDown}");
+      expect(selected()).toContain("Done for today");
+      await userEvent.keyboard("{Home}");
+      expect(selected()).toContain("Working and present");
+      await userEvent.keyboard("{End}");
+      expect(selected()).toContain("Done for today");
+      expect(message()).toHaveValue("bye");
+    });
+
     it("picks with ⌘3 without setting the status", async () => {
       render(<StatusView request={request()} />);
       await userEvent.keyboard("{Meta>}3{/Meta}");

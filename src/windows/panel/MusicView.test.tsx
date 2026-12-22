@@ -141,6 +141,22 @@ describe("MusicView", () => {
       expect(selected()).toBe("⌘1Focus");
     });
 
+    it("jumps to the last row with PageDown and End, and to the first with Home", async () => {
+      await renderView();
+      await userEvent.keyboard("{PageDown}");
+      expect(selected()).toBe("⌘3Jazz Focus");
+      await userEvent.keyboard("{Home}");
+      expect(selected()).toBe("⌘1Focus");
+      await userEvent.keyboard("{End}");
+      expect(selected()).toBe("⌘3Jazz Focus");
+    });
+
+    it.each(["Control", "Alt"])("does not move with an arrow key held with %s", async (modifier) => {
+      await renderView();
+      await userEvent.keyboard(`{${modifier}>}{ArrowDown}{/${modifier}}`);
+      expect(selected()).toBe("⌘1Focus");
+    });
+
     it("selects an unselected row on click and plays it on the next click", async () => {
       mocked.musicPlay.mockResolvedValue(state());
       await renderView();
@@ -159,6 +175,12 @@ describe("MusicView", () => {
       await userEvent.keyboard("{ArrowDown}{Enter}");
       expect(mocked.musicPlay).toHaveBeenCalledWith("b");
       await vi.waitFor(() => expect(mocked.panelClose).toHaveBeenCalled());
+    });
+
+    it("does not play on ⌘↵", async () => {
+      await renderView();
+      await userEvent.keyboard("{Meta>}{Enter}{/Meta}");
+      expect(mocked.musicPlay).not.toHaveBeenCalled();
     });
 
     it("plays the numbered row with ⌘ plus a digit", async () => {

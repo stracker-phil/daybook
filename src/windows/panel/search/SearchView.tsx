@@ -1,4 +1,4 @@
-import { useApiResult } from "@burrow/ui";
+import { useApiResult, useFieldListKeys } from "@burrow/ui";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Search } from "lucide-react";
 import { api, toAppError, type SearchResult } from "../../../api";
@@ -12,17 +12,8 @@ import { ESCAPE_HINT, fieldStage, PanelFooter, PanelInput, type PanelHint } from
 /** While the index builds, the results are asked for again this often. */
 const INDEXING_POLL_MS = 700;
 
-const STEPS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
 const CTRL_STEPS: Record<string, number> = { n: 1, j: 1, p: -1, k: -1 };
-
-/** How far a key moves the highlight in a list of `count`; null for any other key. */
-function stepFor(e: KeyboardEvent, index: number, count: number): number | null {
-  if (e.metaKey || e.altKey) return null;
-  if (e.ctrlKey) return CTRL_STEPS[e.key] ?? null;
-  if (e.key === "Home") return -index;
-  if (e.key === "End") return count - 1 - index;
-  return STEPS[e.key] ?? null;
-}
+const identity = (item: string) => item;
 
 /** ⌘C copies the selected text instead of the link when there is any. */
 function hasTextSelection(target: EventTarget): boolean {
@@ -87,17 +78,28 @@ export function SearchView({ scope }: { scope: string | null }) {
 
   const response = search.data;
   const results = response?.results ?? [];
-  const selected: SearchResult | undefined = results.find((result) => result.path.toLowerCase() === highlighted.toLowerCase()) ?? results[0];
-  const preview = usePreviewHistory(selected?.path ?? null);
   const suggesting = chips.suggestions.length > 0;
   const items = suggesting ? chips.suggestions : results.map((result) => result.path);
-  const active = suggesting ? (items.find((item) => item === highlighted) ?? items[0]) : (selected?.path ?? "");
-
   // Enter while the results for the text still load opens the first of them once they are there, never one
   // of the results before.
   const openWhenLoaded = useRef(false);
   const { state } = search;
   const loading = state === "loading";
+  const { active: highlightedItem, onKeyDown: listKeys } = useFieldListKeys({
+    rows: items,
+    idOf: identity,
+    active: highlighted,
+    onHighlight: (item) => setHighlighted(item ?? ""),
+    onEnter: () => {
+      if (suggesting) chips.addChip(active);
+      else if (loading) openWhenLoaded.current = true;
+      else if (selected) open(selected.path);
+    },
+  });
+  const active = highlightedItem ?? "";
+  const selected: SearchResult | undefined = results.find((result) => result.path === active) ?? results[0];
+  const preview = usePreviewHistory(selected?.path ?? null);
+
   const firstPath = selected?.path;
   useEffect(() => {
     if (loading || !openWhenLoaded.current) return;
@@ -111,18 +113,15 @@ export function SearchView({ scope }: { scope: string | null }) {
     if (!chips.consumeTypedScope(value)) setText(value);
   };
 
-  const onKeyDown = (e: KeyboardEvent) => {
+  const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     if (e.defaultPrevented || e.nativeEvent.isComposing) return;
-    const index = Math.max(0, items.indexOf(active));
-    const step = stepFor(e, index, items.length);
-    if (step !== null && items.length > 0) {
+    const ctrlStep = e.ctrlKey && !e.metaKey && !e.altKey ? CTRL_STEPS[e.key] : undefined;
+    if (ctrlStep && items.length > 0) {
       e.preventDefault();
-      setHighlighted(items[(index + step + items.length) % items.length]);
-    } else if (e.key === "Enter" && !e.metaKey) {
-      e.preventDefault();
-      if (suggesting) chips.addChip(active);
-      else if (loading) openWhenLoaded.current = true;
-      else if (selected) open(selected.path);
+      const index = Math.max(0, items.indexOf(active));
+      setHighlighted(items[(index + ctrlStep + items.length) % items.length]);
+    } else if (listKeys(e)) {
+      return;
     } else if (e.key === "Enter" && e.metaKey) {
       e.preventDefault();
       if (preview.shown) open(preview.shown);
